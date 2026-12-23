@@ -1,50 +1,148 @@
-# Any Colour You Like
+<p align="center">
+  <img src="docs/images/logo.svg" alt="Any Colour You Like: a pen line enters a sketched prism and leaves as six strokes of ink" width="820">
+</p>
 
-An open-source infinite-canvas board for iPad and Apple Pencil, licensed under [Apache-2.0](LICENSE).
+<p align="center">
+  <b>An open-source infinite whiteboard for iPad and Apple Pencil.</b><br>
+  Your boards are files on your device. No account, no subscription.
+</p>
 
-**Status: early.** Tested on macOS and in an iPad (A16) simulator; not yet on a physical iPad or with an Apple Pencil.
+<p align="center">
+  <img alt="Licence: Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-blue">
+  <img alt="Platform: iPadOS 26 and macOS 26" src="https://img.shields.io/badge/platform-iPadOS%2026%20%7C%20macOS%2026-black">
+  <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-orange">
+  <img alt="Third-party dependencies: none" src="https://img.shields.io/badge/dependencies-none-brightgreen">
+</p>
 
-- **Draw:** PencilKit inks, draw-and-hold shapes, scratch to erase, handwriting to text, solve sums.
-- **Build:** 337 shapes, sticky notes, text, connectors, tables, stickers, 14 templates, mind maps.
-- **Media:** photos, PDFs, scans, picture adjustments and background removal, any file as a card.
-- **Organise:** folders, tags, favorites, search, layers, board links, Face ID lock, version history.
-- **Work together:** live sharing with nearby devices, scenes and presenting, timer, voting, comments, laser pointer.
-- **Move data:** PNG, PDF, SVG and JSON Canvas export; JSON Canvas and Excalidraw import; paste, drag and drop, Shortcuts, `anycolour://` links.
-- **On-device assistant:** brainstorm, mind map, summary, task table and rewrite, where Apple Intelligence is available.
+<p align="center">
+  <img src="docs/images/board.png" alt="A planning board with sticky notes, a flowchart, a table and red handwritten notes" width="900">
+</p>
 
-There is no cloud sync. [docs/PARITY.md](docs/PARITY.md) lists every Freeform feature and its state, and [docs/TESTING.md](docs/TESTING.md) what to try on a real iPad.
+> **Early days.** It is tested on macOS and in an iPad (A16) simulator, but it has not yet run on a physical iPad or with an Apple Pencil. [docs/TESTING.md](docs/TESTING.md) lists what to try.
 
-## Supported devices
+## Why
 
-iPadOS 26 on an **iPad (A16) performance or better**: iPad (A16), iPad mini (A17 Pro) and M-series iPads.
-iPadOS 26 also installs on A12 to A15 iPads. Those are not supported.
+Freeform is a good canvas with gaps people keep asking Apple to fill: folders, layers, templates, history, open file formats and a way out of one ecosystem. The research behind this project is in [market_research/](market_research/README.md).
+
+## Features
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### ✏️ Draw
+- PencilKit pens, pencil, marker, fountain pen, crayon and watercolor
+- Draw and hold for lines, arrows, rectangles, ellipses, triangles, diamonds and stars
+- Scratch out to erase
+- Handwriting to text, and it solves your sums
+- Lasso part of a drawing, break apart, join, fill
+
+</td>
+<td width="50%" valign="top">
+
+### 🧱 Build
+- 337 shapes, searchable, with boolean combine
+- Sticky notes, rich text, tables, stickers
+- Connectors that stay attached, with labels and dashes
+- 14 templates and keyboard-friendly mind maps
+- Layers, groups, locking, snapping, align and distribute
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🤝 Work together
+- Live sharing with nearby iPads and Macs, no server
+- Scenes you can present, with a laser pointer
+- Timer, voting and comments
+- Undo only ever reverts your own changes
+
+</td>
+<td valign="top">
+
+### 🗂 Stay organised
+- Folders, tags, favorites and thumbnails
+- Search typed text and handwriting
+- Version history and Recently Deleted
+- Boards that link to boards
+- Face ID lock for private boards
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🎞 Bring things in
+- Photos, camera, document scans, PDFs
+- Voice notes, video and any file as a card
+- Crop, adjust, filter and remove backgrounds
+- Paste and drag and drop from other apps
+- Import Excalidraw and JSON Canvas
+
+</td>
+<td valign="top">
+
+### 📤 Take them out
+- PNG, PDF, SVG and JSON Canvas
+- Export just the selection, or print
+- Send a whole board to someone else
+- Shortcuts actions and `anycolour://` links
+- A [documented package format](Sources/AnyColourCore/BoardStore.swift): JSON and your files
+
+</td>
+</tr>
+</table>
+
+There is also an **on-device assistant** (brainstorm, mind map, summarise, task table, rewrite) where Apple Intelligence is available, and **VoiceOver** access to every item on the canvas. Nothing is sent to a server.
+
+## Screenshots
+
+| Dark Mode | Your boards |
+|---|---|
+| ![The planning board in Dark Mode](docs/images/board-dark.png) | ![The library with four board thumbnails](docs/images/library.png) |
+| **Mind maps** | **Shape library** |
+| ![A mind map with three coloured branches](docs/images/mindmap.png) | ![The shape library sheet](docs/images/shapes.png) |
+| **Inks** | **Templates** |
+| ![Six wide strokes in different inks with the PencilKit tool picker](docs/images/ink.png) | ![A retrospective template with three columns of sticky notes](docs/images/retro.png) |
 
 ## Run it on your iPad
 
-1. In Xcode, add your Apple ID under Settings → Accounts.
-2. `make app`, then open `App/AnyColour.xcodeproj`.
-3. Under Signing & Capabilities, choose your team. `make app` regenerates the project, so choose it again after running it.
-4. Plug in the iPad, turn on Developer Mode, select it and press Run.
+You need a Mac with Xcode 26.
 
-A free Apple ID works; the app then expires after 7 days.
+1. In Xcode, add your Apple ID under **Settings → Accounts**.
+2. `brew install xcodegen`, then `make app`, then open `App/AnyColour.xcodeproj`.
+3. Under **Signing & Capabilities**, choose your team. `make app` regenerates the project, so choose it again if you rerun it.
+4. Plug in the iPad, turn on **Developer Mode**, select it and press Run.
+
+A free Apple ID works; the app then stops opening after 7 days until you run it again.
+
+**Supported iPads:** iPadOS 26 on A16 performance or better: iPad (A16), iPad mini (A17 Pro) and M-series iPads. iPadOS 26 also installs on A12 to A15 iPads, which are not supported.
+
+To try it on a Mac without an iPad: `make run`.
 
 ## Develop
 
 ```bash
-make setup   # tools (Homebrew), OpenGrep, habit-hooks, git hooks
-make check   # everything CI's lint and test jobs run
-make run     # the Mac build of the app
-make e2e-ipad  # XCUITests in an iPad simulator (needs Xcode)
+make setup     # tools (Homebrew), OpenGrep, habit-hooks, git hooks
+make check     # lint, rules, tests and the coverage floor
+make e2e-ipad  # XCUITests in an iPad simulator
+make bench     # redraw and save cost on large boards
 ```
 
-Tests and formatting work with the Command Line Tools alone. SwiftLint needs Xcode installed, and the iOS build needs its licence accepted.
-
-| Layout | |
+| Path | What is there |
 |---|---|
-| `Sources/AnyColourCore` | Board model and `.anycolour` package format. No UI imports |
-| `Sources/AnyColourCanvas` | Rendering, PencilKit bridge, export |
-| `Sources/AnyColourUI` | App model and views: SwiftUI, with UIKit and AppKit canvases |
-| `Sources/AnyColour`, `App/` | App entry point, iPad project and UI tests |
-| `Sources/anycolour-bench` | `make bench`: redraw and save cost on large boards |
+| `Sources/AnyColourCore` | Board model, editing, file format, collaboration merge. No UI |
+| `Sources/AnyColourCanvas` | Drawing, PencilKit bridge, export, handwriting |
+| `Sources/AnyColourUI` | SwiftUI app with UIKit and AppKit canvases |
+| `Sources/AnyColour`, `App/` | Entry point, iPad project and UI tests |
 
-Rules for contributors and coding agents are in [AGENTS.md](AGENTS.md).
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) first.
+
+## Not there yet
+
+Cloud sync, real-device testing, measured performance on iPad, and a few Freeform features. [docs/PARITY.md](docs/PARITY.md) tracks each one honestly.
+
+## Licence
+
+[Apache-2.0](LICENSE). The name is a nod to a certain 1973 album. The project is not affiliated with or endorsed by Pink Floyd or Apple.
