@@ -161,7 +161,7 @@
             await model.close()
         }
 
-        @Test(.enabled(if: screenIsUnlocked, "the screen is locked"))
+        @Test
         func doubleClickingAVideoOpensThePlayer() async throws {
             let harness = try Harness(root: temporaryRoot())
             await harness.model.newBoard()
@@ -172,7 +172,8 @@
             // Away from the play badge, the poster's red shows.
             let corner = controller.viewport.toView(Point(x: card.frame.x + 30, y: card.frame.y + 30))
             let colour = try await harness.pixel(corner.x, corner.y)
-            #expect(colour.redComponent > 0.8 && colour.greenComponent < 0.3 && colour.blueComponent < 0.3)
+            // The exact shade depends on the display's colour profile.
+            #expect(colour.redComponent > 2 * max(colour.greenComponent, colour.blueComponent))
             let centre = controller.viewport.toView(card.frame.center)
             try await harness.drag([(centre.x, centre.y)], clicks: 2)
             try await harness.until("the video is on screen") { harness.window.attachedSheet != nil }

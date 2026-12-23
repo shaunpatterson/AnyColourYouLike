@@ -9,7 +9,7 @@
 
     @MainActor @Suite(.serialized)
     struct EndToEndTests {
-        @Test(.enabled(if: screenIsUnlocked, "the screen is locked"))
+        @Test
         func drawnInkIsStillThereAfterRelaunch() async throws {
             let root = temporaryRoot()
             defer { try? FileManager.default.removeItem(at: root) }

@@ -20,6 +20,8 @@
                 contentRect: NSRect(x: 0, y: 0, width: 1_200, height: 800), styleMask: [.titled],
                 backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
+            // Tests check colours, and a Mac may turn dark at sunset.
+            window.appearance = NSAppearance(named: .aqua)
             window.contentView = NSHostingView(rootView: RootView(model: model))
             window.makeKeyAndOrderFront(nil)
         }
@@ -96,12 +98,6 @@
             window.close()
         }
     }
-
-    /// Whether macOS will draw PencilKit ink and video in a window: it does not while the screen is locked.
-    let screenIsUnlocked: Bool = {
-        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
-        return session?["CGSSessionScreenIsLocked"] as? Bool != true
-    }()
 
     func temporaryRoot() -> URL {
         FileManager.default.temporaryDirectory.appending(path: "e2e-\(UUID().uuidString)")
