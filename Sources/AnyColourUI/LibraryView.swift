@@ -11,6 +11,8 @@ struct LibraryView: View {
     @State private var importingBoard = false
     @State private var tagging: BoardInfo?
     @State private var confirmingEmpty = false
+    @State private var showingAbout = false
+    @State private var training = false
 
     var body: some View {
         List {
@@ -43,7 +45,7 @@ struct LibraryView: View {
             Button("New Board", systemImage: "square.and.pencil") { Task { await model.newBoard() } }
                 .keyboardShortcut("n")
                 .accessibilityIdentifier("newBoard")
-            Menu("Library Options", systemImage: "ellipsis.circle") {
+            Menu("Library Options", systemImage: "ellipsis") {
                 Button("Import Board…") { importingBoard = true }
                 Button("Empty Recently Deleted", role: .destructive) { confirmingEmpty = true }
                 Button("New Folder") {
@@ -54,8 +56,13 @@ struct LibraryView: View {
                     Text("Last Modified").tag(BoardSort.modified)
                     Text("Title").tag(BoardSort.title)
                 }
+                Divider()
+                Button("Handwriting Gym…") { training = true }.accessibilityIdentifier("gym")
+                Button("About Any Colour You Like") { showingAbout = true }.accessibilityIdentifier("about")
             }
         }
+        .sheet(isPresented: $training) { GymView(coach: model.writing) }
+        .sheet(isPresented: $showingAbout) { AboutSheet() }
         .alert("Tags", isPresented: presence($tagging), presenting: tagging) { info in
             TextField("Words separated by spaces", text: $name)
             Button("Save") { Task { await model.setTags(info.id, from: name) } }

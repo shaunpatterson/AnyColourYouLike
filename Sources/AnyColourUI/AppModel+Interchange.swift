@@ -73,7 +73,7 @@ public extension AppModel {
         let ids = editor.selection
         guard !strokes.isEmpty, let frame = editor.selectionFrame else { return }
         let text: String
-        do { text = try await Handwriting.recognize(strokes) } catch {
+        do { text = try await writing.text(strokes) } catch {
             self.error = "Could not read the handwriting."
             return
         }
@@ -106,7 +106,7 @@ public extension AppModel {
         var sum = editor.selectedItems.first?.text ?? ""
         if !strokes.isEmpty {
             // Vision tends to read a handwritten times sign as the letter.
-            sum = ((try? await Handwriting.recognize(strokes)) ?? "")
+            sum = ((try? await writing.text(strokes)) ?? "")
                 .replacingOccurrences(of: "x", with: "×", options: .caseInsensitive)
         }
         guard let answer = Arithmetic.answer(for: sum) else {

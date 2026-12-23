@@ -161,7 +161,7 @@
             await model.close()
         }
 
-        @Test
+        @Test(.enabled(if: screenIsUnlocked, "the screen is locked"))
         func doubleClickingAVideoOpensThePlayer() async throws {
             let harness = try Harness(root: temporaryRoot())
             await harness.model.newBoard()

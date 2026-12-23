@@ -91,7 +91,56 @@ final class AnyColourUITests: XCTestCase {
         point(0.45, 0.5).tap()
         tap("format")
         // Only a line, not ink, offers arrow heads.
-        XCTAssertTrue(app.buttons["Toggle End Arrow"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.switches["endArrow"].waitForExistence(timeout: 10))
+    }
+
+    /// Portrait, and then with an item at the right edge, where controls used to scroll or slide out of reach.
+    func testControlsStayWithinReachInPortrait() {
+        XCUIDevice.shared.orientation = .portrait
+        tap("emptyNewBoard")
+        let screen = app.windows.firstMatch.frame
+        for identifier in ["tool-Select", "tool-Draw", "tool-shapes", "insert", "tool-Laser Pointer"] {
+            let button = app.descendants(matching: .any)[identifier].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 10), "missing \(identifier)")
+            XCTAssertTrue(screen.contains(button.frame) && button.isHittable, "\(identifier) is cut off")
+            // Layout rounds to pixels.
+            XCTAssertGreaterThanOrEqual(min(button.frame.width, button.frame.height), 43.5, identifier)
+        }
+        tap("tool-Draw")
+        XCTAssertTrue(app.buttons["tool-Draw"].isSelected)
+        XCTAssertFalse(app.buttons["tool-Select"].isSelected)
+
+        tap("tool-Arrow")
+        drag(from: (0.7, 0.3), to: (0.95, 0.4))
+        expectCanvas("1 item")
+        let delete = app.buttons["quickDelete"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 10))
+        XCTAssertTrue(screen.contains(delete.frame), "the selection bar runs off the edge")
+        delete.tap()
+        expectCanvas("0 items")
+    }
+
+    /// The setting that lets the Pencil draw with any tool must leave fingers selecting.
+    func testAFingerStillSelectsWhileThePencilMayDraw() {
+        tap("emptyNewBoard")
+        tap("tool-Rectangle")
+        drag(from: (0.3, 0.3), to: (0.5, 0.5))
+        tap("tool-Select")
+        point(0.8, 0.8).tap()
+        XCTAssertFalse(app.buttons["quickDelete"].waitForExistence(timeout: 2))
+        tap("format")
+        let setting = app.switches["pencilDraws"]
+        // Below the board's settings; the list only makes the rows in sight.
+        XCTAssertTrue(app.switches.firstMatch.waitForExistence(timeout: 10))
+        for _ in 0..<4 where !setting.exists {
+            app.collectionViews.element(boundBy: app.collectionViews.count - 1).swipeUp()
+        }
+        XCTAssertTrue(setting.waitForExistence(timeout: 10))
+        XCTAssertEqual(setting.value as? String, "1")
+        tap("format")
+        point(0.4, 0.4).tap()
+        XCTAssertTrue(app.buttons["quickDelete"].waitForExistence(timeout: 10))
+        expectCanvas("1 item")
     }
 
     func testPrintOpensTheSystemSheet() {
@@ -99,7 +148,7 @@ final class AnyColourUITests: XCTestCase {
         tap("tool-Rectangle")
         drag(from: (0.3, 0.3), to: (0.5, 0.5))
         tap("export")
-        app.buttons["Print"].firstMatch.tap()
+        tap("print")
         let sheet = app.navigationBars.matching(
             NSPredicate(format: "identifier CONTAINS[c] 'Print' OR identifier CONTAINS[c] 'Options'"))
         XCTAssertTrue(

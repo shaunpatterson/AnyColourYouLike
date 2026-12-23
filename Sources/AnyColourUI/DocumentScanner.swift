@@ -11,7 +11,7 @@ enum CameraCapture: String, Identifiable {
 
     /// The Insert menu entries that use the camera, shown only where they can work.
     struct CameraButtons: View {
-        @Binding var panels: BoardPanels
+        let panels: BoardPanels
 
         var body: some View {
             if VNDocumentCameraViewController.isSupported {

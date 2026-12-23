@@ -39,6 +39,8 @@ public final class AppModel {
     let library: Library
     let root: URL
     let inkText = InkText()
+    /// What has been learnt of the owner's handwriting.
+    let writing: WritingCoach
     private var saving: Task<Void, Never>?
     private var savedRevision = 0
     /// Small renderings of boards, remembered until the board changes.
@@ -52,6 +54,9 @@ public final class AppModel {
     public init(root: URL) throws {
         library = try Library(root: root)
         self.root = root
+        writing = WritingCoach(url: root.appending(path: "Handwriting.json"))
+        inkText.recognize = { [writing] in try await writing.text($0) }
+        writing.onLearning = { [inkText] in inkText.forget() }
     }
 
     /// `ANYCOLOUR_LIBRARY` points tests at a throwaway directory.

@@ -9,8 +9,10 @@ private let area = Rect(x: 0, y: 0, width: 200, height: 200)
 
 /// Red, green and blue at a board point of `items` rendered at 2x.
 @MainActor
-private func sample(_ items: [Item], _ points: [(Double, Double)]) throws -> [[UInt8]] {
-    let png = try Exporter.png(Board(title: "t", items: items), rect: area)
+private func sample(
+    _ items: [Item], _ points: [(Double, Double)], images: [String: CGImage] = [:]
+) throws -> [[UInt8]] {
+    let png = try Exporter.png(Board(title: "t", items: items), rect: area, images: images)
     let image = try #require(Exporter.decode(png))
     let bytes = try #require(image.dataProvider?.data) as Data
     return points.map { x, y in
@@ -31,6 +33,24 @@ private func isWhite(_ rgb: [UInt8]) -> Bool { rgb.allSatisfy { $0 > 240 } }
             let row = try sample([Item(content: .connector(line))], (20..<180).map { (Double($0), 100) })
             #expect(row.contains(where: isWhite) && row.contains { !isWhite($0) }, "\(dash)")
         }
+    }
+
+    @Test func aVideoShowsItsPosterUnderAPlayButton() throws {
+        let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        let context = try #require(
+            CGContext(
+                data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.setFillColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        let poster = try #require(context.makeImage())
+        let card = FileCard(frame: Rect(x: 20, y: 20, width: 160, height: 160), asset: "clip", name: "clip.mov")
+        // A corner, the button's rim, and the triangle in its middle.
+        let seen = try sample(
+            [Item(content: .file(card))], [(30, 30), (100, 78), (100, 100)], images: ["clip": poster])
+        #expect(seen[0][0] > 240 && seen[0][1] < 20, "the poster")
+        #expect(seen[1][0] < 160 && seen[1][1] < 20, "the poster darkened by the button")
+        #expect(isWhite(seen[2]), "the triangle")
     }
 
     @Test func aLineLabelAndCardsAreDrawn() throws {

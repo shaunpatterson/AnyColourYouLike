@@ -23,7 +23,8 @@ let package = Package(
         // AVKit is named because nothing but SwiftUI's VideoPlayer uses it: the linker would drop it, and the
         // player then crashes when it cannot find AVPlayerView.
         .target(
-            name: "AnyColourUI", dependencies: ["AnyColourCore", "AnyColourCanvas"], swiftSettings: strict,
+            name: "AnyColourUI", dependencies: ["AnyColourCore", "AnyColourCanvas"],
+            resources: [.process("Resources")], swiftSettings: strict,
             linkerSettings: [.linkedFramework("AVKit")]),
         // Not named "AnyColour": Xcode would confuse it with the iPad app target built from the same file.
         .executableTarget(

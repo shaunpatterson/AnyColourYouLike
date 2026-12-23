@@ -20,6 +20,12 @@ final class InkText {
         try await Handwriting.recognize($0)
     }
 
+    /// Everything is read again, because the reader has learnt something.
+    func forget() {
+        readings = [:]
+        boards = [:]
+    }
+
     func known(_ strokes: [Stroke]) -> String? { readings[Self.fingerprint(strokes)] }
 
     /// The words in the ink, on one line, or `nil` if it could not be read this time.

@@ -11,7 +11,12 @@ enum BoardSheet: String, Identifiable {
 }
 
 /// What is open over or beside the board.
-struct BoardPanels {
+///
+/// A shared object rather than view state: the menu bar changes it too, and SwiftUI crashes when one window's
+/// view state is written through a binding held by another part of the app.
+@MainActor
+@Observable
+final class BoardPanels {
     var sheet: BoardSheet?
     var importing: FileImport?
     var exporting: ExportedFile?
@@ -20,6 +25,7 @@ struct BoardPanels {
     var pickingPhoto = false
     var capturing: CameraCapture?
     var addingLink = false
+    var collaboration: CollaborationSheet?
     var inspector = false
     var finding = false
     var playing: MediaClip?
@@ -50,10 +56,14 @@ struct BoardView: View {
 
     var editor: Editor { controller.editor }
 
+    private var context: BoardContext {
+        BoardContext(model: model, controller: controller, assistant: assistant, panels: panels)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             if model.presenting == nil {
-                ToolStrip(model: model, controller: controller, panels: $panels)
+                ToolStrip(board: context)
                 Divider()
             }
             CanvasView(model: model, controller: controller, fingerDraws: fingerDraws)
@@ -72,8 +82,10 @@ struct BoardView: View {
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
         #endif
-        .toolbar { BoardToolbar(model: model, editor: editor, assistant: assistant, panels: $panels) }
+        .toolbar { BoardToolbar(board: context) }
+        .focusedSceneValue(\.board, context)
         .modifier(AssistantPresentation(model: model, session: assistant))
+        .modifier(CollaborationPresentation(model: model, sheet: $panels.collaboration))
         .inspector(isPresented: $panels.inspector) {
             InspectorView(model: model, controller: controller, fingerDraws: $fingerDraws)
         }
@@ -110,7 +122,7 @@ struct BoardView: View {
     }
 
     /// Whether an optional panel is showing; dismissing it clears it.
-    private func presence<T>(_ panel: WritableKeyPath<BoardPanels, T?>) -> Binding<Bool> {
+    private func presence<T>(_ panel: ReferenceWritableKeyPath<BoardPanels, T?>) -> Binding<Bool> {
         Binding(get: { panels[keyPath: panel] != nil }, set: { if !$0 { panels[keyPath: panel] = nil } })
     }
 
@@ -169,15 +181,20 @@ struct BoardView: View {
     }
 
     private var zoomMenu: some View {
-        Menu("\(Int((controller.viewport.zoom * 100).rounded()))%") {
-            Button("Zoom In") { model.zoom(by: 1.25) }.keyboardShortcut("+")
-            Button("Zoom Out") { model.zoom(by: 0.8) }.keyboardShortcut("-")
-            Button("Actual Size") { model.zoom(by: 1 / controller.viewport.zoom) }.keyboardShortcut("0")
-            Button("Zoom to Fit") { model.zoomToFit() }.keyboardShortcut("9")
-            Button("Zoom to Selection") { model.zoomToSelection() }.keyboardShortcut("8")
+        let percent = ValueSlider.percent(controller.viewport.zoom)
+        return Menu {
+            ZoomItems(model: model)
+        } label: {
+            Text(percent).monospacedDigit().padding(.horizontal, 8).hitTarget()
         }
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .buttonStyle(.plain)
+        .background(.regularMaterial, in: Capsule())
         .fixedSize()
         .padding(8)
+        .accessibilityLabel("Zoom")
+        .accessibilityValue(percent)
         .accessibilityIdentifier("zoom")
     }
 

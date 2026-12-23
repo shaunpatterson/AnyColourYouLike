@@ -23,9 +23,9 @@ struct TemplateGallery: View {
                 }
             }
             .navigationTitle("Templates")
-            .toolbar { Button("Cancel") { dismiss() } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
-        .frame(minWidth: 360, minHeight: 480)
+        .sheetSize(width: 360, height: 480)
     }
 }
 
@@ -57,9 +57,9 @@ struct ShapeLibrarySheet: View {
             }
             .searchable(text: $query, prompt: "Search shapes")
             .navigationTitle("Shapes")
-            .toolbar { Button("Cancel") { dismiss() } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
-        .frame(minWidth: 420, minHeight: 520)
+        .sheetSize(width: 420, height: 520)
     }
 
     private func cell(_ entry: ShapeLibrary.Entry) -> some View {
@@ -70,9 +70,22 @@ struct ShapeLibrarySheet: View {
             Path(ShapeLibrary.shape(entry, frame: Rect(x: 0, y: 0, width: 44, height: 44)).cgPath)
                 .fill(.tint)
                 .frame(width: 44, height: 44)
+                // A thin shape is as easy to press as a solid one.
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .help(entry.name)
         .accessibilityLabel(entry.name)
+    }
+}
+
+extension View {
+    /// A Mac sheet is as big as its content asks; on iPad the window decides, and may be narrower than this.
+    func sheetSize(width: Double, height: Double) -> some View {
+        #if os(macOS)
+            frame(minWidth: width, minHeight: height)
+        #else
+            self
+        #endif
     }
 }

@@ -15,7 +15,7 @@ targets:
   AnyColour:
     type: application
     platform: iOS
-    sources: [../Sources/AnyColour]
+    sources: [../Sources/AnyColour, AppIcon.icon]
     dependencies:
       - package: AnyColourPackage
         product: AnyColourUI
@@ -33,6 +33,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.shaunpatterson.anycolour
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: true
         CURRENT_PROJECT_VERSION: 1
         MARKETING_VERSION: "0.1"

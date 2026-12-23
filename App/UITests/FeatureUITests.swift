@@ -80,16 +80,16 @@ final class FeatureUITests: XCTestCase {
     }
 
     func testScenesPresentationAndTimer() {
-        tap("session")
+        tap("more")
         button("Scenes…")
         tap("addScene")
         button("Done")
-        tap("session")
+        tap("more")
         button("Present Scenes")
         XCTAssertTrue(app.staticTexts["sceneName"].waitForExistence(timeout: 10))
         keep("presenting")
         tap("endPresentation")
-        tap("session")
+        tap("more")
         button("Timer")
         button("5 min")
         XCTAssertTrue(app.descendants(matching: .any)["timer"].waitForExistence(timeout: 10))

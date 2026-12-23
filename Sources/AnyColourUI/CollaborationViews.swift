@@ -1,57 +1,77 @@
 import AnyColourCore
 import SwiftUI
 
-/// The toolbar's live sharing menu: share or join, who is here, and how to stop.
-struct CollaborationMenu: View {
-    private enum Sheet: String, Identifiable {
-        case code, join
-        var id: String { rawValue }
-    }
+/// Which live sharing sheet is open over the board.
+enum CollaborationSheet: String, Identifiable {
+    case code, join
+    var id: String { rawValue }
+}
 
+/// Kept on the board, not the toolbar, which may fold its items away.
+struct CollaborationPresentation: ViewModifier {
     let model: AppModel
-    @State private var sheet: Sheet?
+    @Binding var sheet: CollaborationSheet?
 
-    var body: some View {
-        Menu {
-            if let session = model.collaboration {
-                live(session)
-            } else {
-                Button("Share This Board") {
-                    Task {
-                        await model.shareLive()
-                        if model.collaboration?.passcode != nil { sheet = .code }
-                    }
-                }
-                .accessibilityIdentifier("shareBoard")
-                Button("Join a Nearby Board…") { sheet = .join }
-                    .accessibilityIdentifier("joinBoard")
-            }
-        } label: {
-            label
-        }
-        .accessibilityIdentifier("shareLive")
-        .sheet(item: $sheet) { sheet in
+    func body(content: Content) -> some View {
+        content.sheet(item: $sheet) { sheet in
             switch sheet {
             case .code: JoinCodeView(model: model)
             case .join: JoinView(model: model)
             }
         }
     }
+}
+
+/// The toolbar's live sharing menu.
+struct CollaborationMenu: View {
+    let model: AppModel
+    let panels: BoardPanels
+
+    var body: some View {
+        Menu {
+            CollaborationItems(model: model, panels: panels)
+        } label: {
+            label
+        }
+        .accessibilityIdentifier("shareLive")
+    }
 
     @ViewBuilder private var label: some View {
         if let session = model.collaboration {
             Label("\(session.participants)", systemImage: "person.2.wave.2.fill")
                 .labelStyle(.titleAndIcon)
-                .accessibilityLabel("Share Live, " + Self.status(of: session))
+                .accessibilityLabel("Share Live, " + CollaborationItems.status(of: session))
         } else {
             Label("Share Live", systemImage: "person.2.wave.2")
+        }
+    }
+}
+
+/// Share or join, who is here, and how to stop.
+struct CollaborationItems: View {
+    let model: AppModel
+    let panels: BoardPanels
+
+    var body: some View {
+        if let session = model.collaboration {
+            live(session)
+        } else {
+            Button("Share This Board") {
+                Task {
+                    await model.shareLive()
+                    if model.collaboration?.passcode != nil { panels.collaboration = .code }
+                }
+            }
+            .accessibilityIdentifier("shareBoard")
+            Button("Join a Nearby Board…") { panels.collaboration = .join }
+                .accessibilityIdentifier("joinBoard")
         }
     }
 
     @ViewBuilder private func live(_ session: CollaborationSession) -> some View {
         Text(Self.status(of: session))
         if session.passcode != nil {
-            Button("Show Join Code") { sheet = .code }
+            Button("Show Join Code") { panels.collaboration = .code }
         }
         Button(session.isHost ? "Stop Sharing" : "Leave", role: .destructive) { model.stopCollaboration() }
             .accessibilityIdentifier("stopSharing")
@@ -78,7 +98,7 @@ private struct JoinCodeView: View {
                         .font(.system(size: 44, weight: .bold, design: .monospaced))
                         .textSelection(.enabled)
                         .accessibilityIdentifier("joinCode")
-                    Text(CollaborationMenu.status(of: session))
+                    Text(CollaborationItems.status(of: session))
                         .foregroundStyle(.secondary)
                     Button("Stop Sharing", role: .destructive) {
                         model.stopCollaboration()

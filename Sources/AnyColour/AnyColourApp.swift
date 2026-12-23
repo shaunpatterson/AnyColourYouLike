@@ -42,6 +42,7 @@ struct AnyColourApp: App {
         #if canImport(AppKit)
             // Launched from `swift run` there is no bundle, so ask to be a normal app.
             NSApplication.shared.setActivationPolicy(.regular)
+            AppIcon.showInDock()
         #endif
     }
 
@@ -52,5 +53,26 @@ struct AnyColourApp: App {
                 // A link is handled by a window that is already open.
                 .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
         }
+        .commands { BoardCommands(model: model) }
+        #if os(macOS)
+            .commands { AboutCommands() }
+        #endif
+        #if os(macOS)
+            Window("About Any Colour You Like", id: AboutView.window) { AboutView().frame(width: 360, height: 440) }
+                .windowResizability(.contentSize)
+        #endif
     }
 }
+
+#if os(macOS)
+    /// Replaces the standard About panel, which has no room for links.
+    struct AboutCommands: Commands {
+        @Environment(\.openWindow) private var openWindow
+
+        var body: some Commands {
+            CommandGroup(replacing: .appInfo) {
+                Button("About Any Colour You Like") { openWindow(id: AboutView.window) }
+            }
+        }
+    }
+#endif

@@ -31,10 +31,12 @@ Freeform is a good canvas with gaps people keep asking Apple to fill: folders, l
 <td width="50%" valign="top">
 
 ### ✏️ Draw
+- Apple Pencil draws the moment it touches, whatever tool is chosen
 - PencilKit pens, pencil, marker, fountain pen, crayon and watercolor
 - Draw and hold for lines, arrows, rectangles, ellipses, triangles, diamonds and stars
 - Scratch out to erase
 - Handwriting to text, and it solves your sums
+- Handwriting Gym: copy phrases, mark what it misreads, and it learns your hand, on your device
 - Lasso part of a drawing, break apart, join, fill
 
 </td>

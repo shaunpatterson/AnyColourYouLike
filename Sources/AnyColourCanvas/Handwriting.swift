@@ -18,33 +18,59 @@ public enum Handwriting {
     /// Coordinates beyond this come from a damaged file, not from writing.
     private static let coordinateLimit = 1e7
 
+    /// How many readings of a line to ask for.
+    private static let guessCount = 5
+
     /// Reads handwriting. Lines are separated by newlines, top to bottom; no writing gives an empty string.
     public static func recognize(_ strokes: [Stroke]) async throws -> String {
+        try await read(strokes).compactMap(\.guesses.first).joined(separator: "\n")
+    }
+
+    /// Reads handwriting line by line, with the ink and the likeliest readings of each.
+    /// `vocabulary` is words the writer is known to use.
+    public static func read(_ strokes: [Stroke], vocabulary: [String] = []) async throws -> [WrittenLine] {
         let usable = strokes.filter(isDrawable)
-        guard !usable.isEmpty else { return "" }
+        guard !usable.isEmpty else { return [] }
         // Ink renders on the main actor; the recognition itself does not.
-        return try await recognize(image: try await page(usable))
+        let page = try await page(usable)
+        let found = rows(try await observe(page.image, vocabulary: vocabulary))
+        guard !found.isEmpty else { return [] }
+        // Each stroke belongs to the line whose middle is nearest; the picture's y runs upwards from 0 to 1.
+        var ink = [[Stroke]](repeating: [], count: found.count)
+        for stroke in usable {
+            let y = 1 - (stroke.pkStroke.renderBounds.midY - page.area.minY) / page.area.height
+            let line = found.indices.min { abs(found[$0].middle - y) < abs(found[$1].middle - y) } ?? 0
+            ink[line].append(stroke)
+        }
+        return zip(found, ink).map { WrittenLine(strokes: $1, guesses: $0.guesses) }
     }
 
     /// Reads the text in a picture. Lines are separated by newlines, top to bottom.
     public static func recognize(image: CGImage) async throws -> String {
+        rows(try await observe(image)).compactMap(\.guesses.first).joined(separator: "\n")
+    }
+
+    private static func observe(
+        _ image: CGImage, vocabulary: [String] = []
+    ) async throws -> [RecognizedTextObservation] {
         // Vision rejects images only a couple of pixels across, which cannot hold text anyway.
-        guard image.width > 2, image.height > 2 else { return "" }
+        guard image.width > 2, image.height > 2 else { return [] }
         var request = RecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = true
         request.automaticallyDetectsLanguage = true
-        return lines(try await request.perform(on: image))
+        request.customWords = vocabulary
+        return try await request.perform(on: image)
     }
 
     /// Joins the pieces Vision found: those level with each other share a line, read left to right.
-    private static func lines(_ observations: [RecognizedTextObservation]) -> String {
-        let pieces = observations.compactMap { observation -> (box: CGRect, text: String)? in
-            guard let text = observation.topCandidates(1).first?.string else { return nil }
-            return (observation.boundingBox.cgRect, text)
+    private static func rows(_ observations: [RecognizedTextObservation]) -> [(middle: Double, guesses: [String])] {
+        let pieces = observations.compactMap { observation -> (box: CGRect, guesses: [String])? in
+            let guesses = observation.topCandidates(guessCount).map(\.string)
+            return guesses.isEmpty ? nil : (observation.boundingBox.cgRect, guesses)
         }
         // Vision's origin is the bottom left, so the top line has the largest y.
-        var rows: [[(box: CGRect, text: String)]] = []
+        var rows: [[(box: CGRect, guesses: [String])]] = []
         for piece in pieces.sorted(by: { $0.box.midY > $1.box.midY }) {
             if let first = rows.last?.first, piece.box.midY > first.box.minY {
                 rows[rows.count - 1].append(piece)
@@ -52,8 +78,15 @@ public enum Handwriting {
                 rows.append([piece])
             }
         }
-        return rows.map { row in row.sorted { $0.box.minX < $1.box.minX }.map(\.text).joined(separator: " ") }
-            .joined(separator: "\n")
+        return rows.map { level in
+            let row = level.sorted { $0.box.minX < $1.box.minX }
+            // The nth guess for the line is every piece's nth guess, or its best where it has fewer.
+            let count = row.map(\.guesses.count).max() ?? 0
+            let guesses = (0..<count).map { n in
+                row.map { $0.guesses.indices.contains(n) ? $0.guesses[n] : $0.guesses[0] }.joined(separator: " ")
+            }
+            return (row.map(\.box.midY).reduce(0, +) / Double(row.count), guesses)
+        }
     }
 
     private static func isDrawable(_ stroke: Stroke) -> Bool {
@@ -70,7 +103,7 @@ public enum Handwriting {
 
     /// The strokes as solid black pen on white, whatever colour and ink they were written with.
     @MainActor
-    private static func page(_ strokes: [Stroke]) throws -> CGImage {
+    private static func page(_ strokes: [Stroke]) throws -> (image: CGImage, area: CGRect) {
         let tallest = InkRenderer.drawing(strokes).strokes.map(\.renderBounds.height).max() ?? 0
         let wanted = min(max(letterPixels / max(tallest, 1), scaleRange.lowerBound), scaleRange.upperBound)
         let drawing = InkRenderer.drawing(strokes.map { blackPen($0, atLeast: thinnestPixels / wanted) })
@@ -90,7 +123,7 @@ public enum Handwriting {
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         context.draw(ink, in: CGRect(x: 0, y: 0, width: width, height: height))
         guard let page = context.makeImage() else { throw Failure.cannotRender }
-        return page
+        return (page, area)
     }
 
     private static func blackPen(_ stroke: Stroke, atLeast width: Double) -> Stroke {

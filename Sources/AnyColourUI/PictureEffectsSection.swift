@@ -39,10 +39,7 @@ struct PictureEffectsSection: View {
     }
 
     private func slider(_ title: String, _ value: Binding<Double>, in range: ClosedRange<Double>) -> some View {
-        LabeledContent(title) {
-            Slider(value: value, in: range) { Text(title) }
-                .labelsHidden()
-        }
+        ValueSlider(title: title, text: ValueSlider.percent(value.wrappedValue), value: value, range: range)
     }
 
     private func apply(_ effect: PictureEffect) {

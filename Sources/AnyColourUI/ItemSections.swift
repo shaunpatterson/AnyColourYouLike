@@ -2,59 +2,7 @@ import AnyColourCanvas
 import AnyColourCore
 import SwiftUI
 
-/// Opacity, lines, shadow and fonts for whatever in the selection has them.
-struct AppearanceSection: View {
-    let model: AppModel
-    let editor: Editor
-    @State private var opacity = 1.0
-
-    private var contents: [Item.Content] { editor.selectedItems.map(\.content) }
-
-    private static let fonts = ["Helvetica Neue", "Avenir Next", "Georgia", "Times New Roman", "Menlo", "Noteworthy"]
-
-    var body: some View {
-        Section("Appearance") {
-            Slider(value: $opacity, in: 0.1...1) {
-                Text("Opacity")
-            } onEditingChanged: { editing in
-                if editing { editor.beginTransaction() } else { editor.endTransaction() }
-            }
-            .onChange(of: opacity) { editor.setOpacity(opacity) }
-            .onAppear { opacity = editor.selectedItems.first?.meta.opacity ?? 1 }
-            if contents.contains(where: { if case .shape = $0 { true } else { false } }) {
-                dashMenu("Outline Style") { dash in editor.setShapeStyle { $0.dash = dash } }
-                Button("Toggle Shadow") { editor.setShapeStyle { $0.shadow = $0.shadow == true ? nil : true } }
-                    .accessibilityIdentifier("shadow")
-            }
-            if contents.contains(where: { if case .connector = $0 { true } else { false } }) {
-                dashMenu("Line Style") { dash in editor.setLineStyle { $0.dash = dash } }
-            }
-            Menu("Font") {
-                Button("System") { editor.setTextStyle { $0.font = nil } }
-                ForEach(Self.fonts, id: \.self) { family in
-                    Button(family) { editor.setTextStyle { $0.font = family } }
-                }
-            }
-            Button("Underline") { editor.setTextStyle { $0.underline = $0.underline == true ? nil : true } }
-                .keyboardShortcut("u")
-            Menu("Text Color") {
-                ForEach(InspectorView.palette, id: \.0) { name, color in
-                    Button(name) { editor.setTextStyle { $0.color = color } }
-                }
-            }
-            Button("Set as Default Style") { model.rememberStyle() }
-        }
-    }
-
-    private func dashMenu(_ title: String, _ apply: @escaping (LineDash?) -> Void) -> some View {
-        Menu(title) {
-            ForEach(LineDash.allCases, id: \.self) { dash in
-                Button(dash.rawValue.capitalized) { apply(dash == .solid ? nil : dash) }
-            }
-        }
-    }
-}
-
+/// Crop and mask of the selected picture.
 struct PictureSection: View {
     let editor: Editor
     let id: UUID
@@ -69,18 +17,18 @@ struct PictureSection: View {
     var body: some View {
         Section("Picture") {
             ForEach(Edge.allCases, id: \.self) { edge in
-                Slider(value: inset(edge), in: 0...0.45) {
-                    Text("Crop \(edge.rawValue)")
-                } onEditingChanged: { editing in
+                ValueSlider(
+                    title: "Crop \(edge.rawValue)", text: ValueSlider.percent(inset(edge).wrappedValue),
+                    value: inset(edge), range: 0...0.45
+                ) { editing in
                     if editing { editor.beginTransaction() } else { editor.endTransaction() }
                 }
             }
             Button("Reset Crop") { editor.crop(id, to: Rect(x: 0, y: 0, width: 1, height: 1)) }
-            Menu("Mask") {
-                Button("None") { editor.setPicture { $0.mask = nil } }
-                ForEach(Self.masks, id: \.self) { kind in
-                    Button(BoardView.name(kind)) { editor.setPicture { $0.mask = kind } }
-                }
+            SharedPicker("Mask", .one(picture.mask), options: [nil] + Self.masks) {
+                $0.map(BoardView.name) ?? "None"
+            } set: { mask in
+                editor.setPicture { $0.mask = mask }
             }
         }
     }
@@ -166,8 +114,7 @@ struct LayersSection: View {
                     ) { editor.setLayer(layer.id, locked: !layer.locked) }
                     Button("Delete Layer \(layer.name)", systemImage: "trash") { editor.removeLayer(layer.id) }
                 }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
+                .buttonStyle(IconButtonStyle())
             }
             TextField("New layer name", text: $name)
             Button("Add Layer") {
@@ -179,18 +126,19 @@ struct LayersSection: View {
 
     /// Choosing a layer moves the selection there, or makes it the layer new items go to.
     private func row(_ id: UUID?, _ title: String) -> some View {
-        Button {
+        let active = editor.selection.isEmpty && editor.activeLayer == id
+        return Button {
             if editor.selection.isEmpty { editor.activeLayer = id } else { editor.moveSelection(toLayer: id) }
         } label: {
             HStack {
                 Text(title)
                 Spacer()
-                if editor.selection.isEmpty, editor.activeLayer == id {
-                    Image(systemName: "checkmark").accessibilityLabel("Active")
-                }
+                if active { Image(systemName: "checkmark").accessibilityHidden(true) }
             }
+            .hitTarget()
         }
         .buttonStyle(.borderless)
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 }
 
@@ -219,7 +167,7 @@ struct SmartSection: View {
                 }
                 if editor.canFill {
                     Menu("Fill") {
-                        ForEach(InspectorView.palette, id: \.0) { name, color in
+                        ForEach(ColorSwatches.palette, id: \.name) { name, color in
                             Button(name) { editor.fill(color) }
                         }
                     }

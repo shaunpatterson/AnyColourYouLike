@@ -1,111 +1,116 @@
 import AnyColourCore
 import SwiftUI
 
-/// The strip of drawing and inserting tools above the canvas.
+/// The strip of drawing and inserting tools above the canvas. The widest layout that fits is used.
 struct ToolStrip: View {
-    let model: AppModel
-    @Bindable var controller: CanvasController
-    @Binding var panels: BoardPanels
+    let board: BoardContext
 
-    private var editor: Editor { controller.editor }
+    private static let padding = 6.0
+    private static let dividerHeight = 20.0
 
-    private static let stickers = ["👍", "❤️", "⭐️", "✅", "❌", "❓", "❗️", "💡", "🔥", "🎯", "🚀", "🎉", "👀", "🤔", "😀", "📌"]
+    private var current: Tool { board.controller.tool }
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                toolButton("Select", "cursorarrow", .select, key: "v")
-                toolButton("Lasso", "lasso", .lasso, key: "q")
-                toolButton("Pan", "hand.raised", .hand, key: "h")
-                toolButton("Draw", "pencil.tip", .pen, key: "p")
-                toolButton("Erase", "eraser", .eraser, key: "e")
-                Divider().frame(height: 20)
-                shapeMenu
-                toolButton("Rectangle", "rectangle", .shape(.rectangle), key: "r")
-                toolButton("Ellipse", "circle", .shape(.ellipse), key: "o")
-                toolButton("Sticky Note", "note.text", .sticky, key: "s")
-                toolButton("Text", "textformat", .text, key: "t")
-                toolButton("Line", "line.diagonal", .connector(arrow: false), key: "l")
-                toolButton("Arrow", "arrow.up.right", .connector(arrow: true), key: "a")
-                insertMenu
-                stickerMenu
-                Divider().frame(height: 20)
-                toolButton("Laser Pointer", "rays", .laser, key: "z")
+        ViewThatFits(in: .horizontal) {
+            strip(.full)
+            strip(.regular)
+            strip(.narrow)
+            strip(.tight)
+        }
+        .frame(maxWidth: .infinity)
+        // Beyond this the icons would crowd each other out; holding one shows it large instead.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    private func strip(_ layout: ToolStripLayout) -> some View {
+        HStack(spacing: HitTarget.spacing) {
+            ForEach(Array(layout.entries.enumerated()), id: \.offset) { _, entry in view(entry, in: layout) }
+        }
+        .padding(Self.padding)
+    }
+
+    @ViewBuilder private func view(_ entry: ToolStripLayout.Entry, in layout: ToolStripLayout) -> some View {
+        switch entry {
+        case .tool(let choice): toolButton(choice)
+        case .divider: Divider().frame(height: Self.dividerHeight)
+        case .shapes:
+            menu("Shapes", "square.on.circle", id: "tool-shapes", active: isShape) { ShapeItems(board: board) }
+        case .lines:
+            let line = [ToolChoice.line, .arrow].first { $0.tool == current }
+            menu("Lines", line?.icon ?? "line.diagonal", id: "tool-lines", active: line != nil) {
+                ToolItems(board: board, choices: [.line, .arrow])
             }
-            .labelStyle(.iconOnly)
-            .padding(6)
+        case .insert: menu("Insert", "plus", id: "insert") { InsertItems(board: board) }
+        case .stickers: menu("Stickers", "face.smiling", id: "stickers") { StickerItems(model: board.model) }
+        case .more: moreMenu(layout)
         }
     }
 
-    private var shapeMenu: some View {
-        Menu {
-            Button("Shape Library…") { panels.sheet = .shapes }
+    private var isShape: Bool { if case .shape = current { true } else { false } }
+
+    /// Whatever this layout has no room for, showing the tool chosen from it.
+    private func moreMenu(_ layout: ToolStripLayout) -> some View {
+        let hasShapes = layout.entries.contains(.shapes)
+        let chosen = layout.folded.first { $0.tool == current }
+        let icon = chosen?.icon ?? (isShape && !hasShapes ? "square.on.circle" : "ellipsis")
+        return menu("More Tools", icon, id: "tool-more", active: chosen != nil || isShape && !hasShapes) {
+            ToolItems(board: board, choices: layout.folded)
             Divider()
-            ForEach(AnyColourCore.Shape.Kind.allCases.filter { $0 != .custom }, id: \.self) { kind in
-                Button(BoardView.name(kind)) { controller.tool = .shape(kind) }
-            }
-        } label: {
-            Label("Shapes", systemImage: "square.on.circle")
+            if !hasShapes { Menu("Shapes", systemImage: "square.on.circle") { ShapeItems(board: board) } }
+            Menu("Stickers", systemImage: "face.smiling") { StickerItems(model: board.model) }
         }
-        .fixedSize()
-        .accessibilityIdentifier("tool-shapes")
     }
 
-    private var insertMenu: some View {
-        Menu {
-            #if os(iOS)
-                Button("Photo", systemImage: "photo") { panels.pickingPhoto = true }
-                CameraButtons(panels: $panels)
-            #endif
-            Button("Image or PDF File", systemImage: "doc") { panels.importing = .media }
-            Button("Video File", systemImage: "film") { panels.importing = .video }
-            Button("Record Audio", systemImage: "mic") {
-                panels.playing = nil
-                Task { await model.startRecording() }
-            }
-            .disabled(model.recording != nil)
-            Button("Attach File", systemImage: "paperclip") { panels.importing = .attachment }
-            Button("Import Canvas or Excalidraw", systemImage: "square.and.arrow.down") { panels.importing = .drawing }
-            Button("Table", systemImage: "tablecells") { model.insertTable() }
-            Button("Link", systemImage: "link") { panels.addingLink = true }
-            Button("Template…", systemImage: "square.grid.2x2") { panels.sheet = .templates }
-            Menu("Link to Board", systemImage: "rectangle.on.rectangle") {
-                ForEach(model.boards.filter { $0.id != editor.board.id && $0.deleted == nil }) { info in
-                    Button(info.title) { model.insertBoardLink(info) }
+    private func menu(
+        _ title: String, _ icon: String, id: String, active: Bool = false, @ViewBuilder items: () -> some View
+    ) -> some View {
+        Menu(content: items) {
+            Label {
+                Text(title)
+            } icon: {
+                HStack(spacing: 2) {
+                    Image(systemName: icon)
+                    Image(systemName: "chevron.down").imageScale(.small).font(.caption2)
                 }
             }
-        } label: {
-            Label("Insert", systemImage: "plus.circle")
         }
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .buttonStyle(IconButtonStyle(selected: active))
         .fixedSize()
-        .accessibilityIdentifier("insert")
-    }
-
-    private var stickerMenu: some View {
-        Menu {
-            ForEach(Self.stickers, id: \.self) { sticker in
-                Button(sticker) { model.insertSticker(sticker) }
-            }
-        } label: {
-            Label("Stickers", systemImage: "face.smiling")
-        }
-        .fixedSize()
-        .accessibilityIdentifier("stickers")
-    }
-
-    private func toolButton(_ title: String, _ icon: String, _ tool: Tool, key: KeyEquivalent) -> some View {
-        Button {
-            controller.tool = tool
-        } label: {
-            Label(title, systemImage: icon)
-                .frame(width: 28, height: 28)
-                .background(controller.tool == tool ? Color.accentColor.opacity(0.25) : .clear)
-                .clipShape(RoundedRectangle(cornerRadius: 6))
-        }
-        .buttonStyle(.plain)
-        // Bare letters would swallow typing while text is being edited.
-        .keyboardShortcut(controller.editingItem == nil && !panels.finding ? KeyboardShortcut(key, modifiers: []) : nil)
         .help(title)
-        .accessibilityIdentifier("tool-\(title)")
+        .accessibilityAddTraits(active ? .isSelected : [])
+        .accessibilityIdentifier(id)
+    }
+
+    private func toolButton(_ choice: ToolChoice) -> some View {
+        let selected = current == choice.tool
+        return Button(choice.title, systemImage: choice.icon) { board.choose(choice.tool) }
+            .buttonStyle(IconButtonStyle(selected: selected))
+            .help("\(choice.title) (\(String(choice.key.character).uppercased()))")
+            .accessibilityAddTraits(selected ? .isSelected : [])
+            .accessibilityIdentifier("tool-\(choice.title)")
+    }
+}
+
+/// Tools as menu items, the current one ticked.
+struct ToolItems: View {
+    let board: BoardContext
+    let choices: [ToolChoice]
+    /// Bare letters. They are for the menu bar, where they work however the strip is folded.
+    var hasShortcuts = false
+
+    /// A letter typed into a field is text first.
+    private var listening: Bool { hasShortcuts && board.controller.editingItem == nil && !board.panels.finding }
+
+    var body: some View {
+        ForEach(choices) { choice in
+            Toggle(
+                choice.title, systemImage: choice.icon,
+                isOn: Binding(get: { board.controller.tool == choice.tool }, set: { _ in board.choose(choice.tool) })
+            )
+            .keyboardShortcut(listening ? KeyboardShortcut(choice.key, modifiers: []) : nil)
+            .accessibilityIdentifier("tool-\(choice.title)")
+        }
     }
 }

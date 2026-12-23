@@ -97,6 +97,12 @@
         }
     }
 
+    /// Whether macOS will draw PencilKit ink and video in a window: it does not while the screen is locked.
+    let screenIsUnlocked: Bool = {
+        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+        return session?["CGSSessionScreenIsLocked"] as? Bool != true
+    }()
+
     func temporaryRoot() -> URL {
         FileManager.default.temporaryDirectory.appending(path: "e2e-\(UUID().uuidString)")
     }

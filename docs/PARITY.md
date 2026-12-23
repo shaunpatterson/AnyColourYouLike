@@ -23,8 +23,8 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F014 | Draw and hold to snap | Done | Line, arrow, rectangle, ellipse, triangle, diamond, star |
 | F015 | Drawing grouping and lasso | Partial | Break apart and join drawings; lasso selects items, not strokes |
 | F016 | Scribble | Partial | System text fields only (unverified) |
-| F017 to F019, F021 | Handwriting recognition, refine, maths, scratch-out | Partial | Convert to text, solve sums, scratch to erase; no refine; synthetic ink only in tests |
-| F020 | Draw with finger toggle | Done | iPad, unverified |
+| F017 to F019, F021 | Handwriting recognition, refine, maths, scratch-out | Partial | Convert to text, solve sums, scratch to erase; the Handwriting Gym learns one person's words; no refine; synthetic ink only in tests |
+| F020 | Draw with finger toggle | Done | iPad, unverified. The Pencil also draws while Select or Pan is chosen, unless turned off |
 | F030 to F033 | Text, sticky notes, text in shapes, styles and lists | Done | |
 | F040 | Shape library | Done | 337 shapes in 10 categories, searchable |
 | F041 | Shape handles | Done | Corner and side handles; Shift keeps the aspect on Mac |
@@ -57,13 +57,13 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F130 | Folders and subfolders | Done | |
 | F131 | Favourites, duplicate, sort, grid | Done | Grid with thumbnails when no board is open |
 | F132 | Recently Deleted, 30 days | Done | |
-| F133 | Search | Partial | Titles and typed text across boards; find within a board; not handwriting |
+| F133 | Search | Partial | Titles and typed text across boards; find within a board; handwriting |
 | F140 | Send a copy | Done | Saves a board package; importable |
 | F144 | Shortcuts | Done | Create board, add note, export PDF; not tried in the Shortcuts app |
 | F142 | Print | Done | |
 | F141 | PDF export | Done | |
 | F143 | PNG | Done | A real export |
-| F145 | Keyboard shortcuts | Done | Not covered by tests |
+| F145 | Keyboard shortcuts | Done | Listed in the menu bar; not covered by tests |
 | F150 | VoiceOver | Partial | The canvas reports a summary; items are not individually reachable |
 | F151 | Analytics opt-out | Done | There is no analytics |
 | F160 | Apple platforms | Done | iPad and Mac |

@@ -40,7 +40,7 @@ struct FindBar: View {
             Button("Next Match", systemImage: "chevron.down") { step(1) }
             Button("Close Find", systemImage: "xmark", action: close).keyboardShortcut(.cancelAction)
         }
-        .labelStyle(.iconOnly)
+        .buttonStyle(IconButtonStyle())
         .padding(8)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
         .padding(8)
@@ -85,8 +85,9 @@ struct PresentationBar: View {
                     .keyboardShortcut(.cancelAction)
                     .accessibilityIdentifier("endPresentation")
             }
-            .labelStyle(.iconOnly)
-            .padding(12)
+            .buttonStyle(IconButtonStyle())
+            .padding(.horizontal, 12)
+            .padding(.vertical, 4)
             .background(.regularMaterial, in: Capsule())
             .padding(.bottom, 16)
         }
@@ -108,11 +109,13 @@ struct TimerChip: View {
                         .monospacedDigit()
                         .font(.title2.bold())
                         .foregroundStyle(left > 0 ? Color.primary : Color.red)
+                        .padding(.horizontal, 12)
+                        .hitTarget()
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
+                .buttonStyle(.plain)
                 .background(.regularMaterial, in: Capsule())
                 .padding(8)
+                .accessibilityHint("Stops the timer")
                 .accessibilityIdentifier("timer")
             }
         }

@@ -1,37 +1,47 @@
 import AnyColourCore
 import SwiftUI
 
-/// Quick actions floating above the selection.
+/// Quick actions floating beside the selection.
 struct SelectionBar: View {
     let controller: CanvasController
+    /// Known once the bar has been laid out; until then it has no place.
+    @State private var size: CGSize?
 
-    private static let gap = 56.0
-    private static let halfWidth = 130.0
+    private static let spacing = 4.0
     private var editor: Editor { controller.editor }
 
     var body: some View {
         if controller.tool == .select, controller.editingItem == nil, !controller.isDragging,
             let frame = editor.selectionFrame
         {
-            bar
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(.regularMaterial, in: Capsule())
-                .fixedSize()
-                .position(position(above: frame))
+            GeometryReader { canvas in
+                let centre = place(in: canvas.size, over: frame)
+                bar
+                    .padding(.horizontal, 8)
+                    .background(.regularMaterial, in: Capsule())
+                    .fixedSize()
+                    .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
+                    .position(centre ?? .zero)
+                    .opacity(centre == nil ? 0 : 1)
+                    .allowsHitTesting(centre != nil)
+                    .accessibilityHidden(centre == nil)
+            }
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         }
     }
 
-    /// Centred above the selection, or below it near the top edge; never off the left side.
-    private func position(above frame: Rect) -> CGPoint {
-        let top = controller.viewport.toView(Point(x: frame.midX, y: frame.minY))
-        let bottom = controller.viewport.toView(Point(x: frame.midX, y: frame.maxY))
-        let y = top.y > Self.gap + 20 ? top.y - Self.gap : bottom.y + Self.gap / 2
-        return CGPoint(x: max(Self.halfWidth, top.x), y: y)
+    private func place(in canvas: CGSize, over frame: Rect) -> CGPoint? {
+        guard let size else { return nil }
+        let viewport = controller.viewport
+        let origin = viewport.toView(Point(x: frame.x, y: frame.y))
+        let box = CGRect(
+            x: origin.x, y: origin.y, width: frame.width * viewport.zoom, height: frame.height * viewport.zoom)
+        return SelectionBarPlacement(bar: size, canvas: canvas)
+            .centre(for: box, rotationHandle: controller.rotationHandle.map { CGPoint(x: $0.x, y: $0.y) })
     }
 
     private var bar: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: Self.spacing) {
             if let item = single {
                 if case .sticky(let note) = item.content {
                     Button("Add Note Beside", systemImage: "note.text.badge.plus") { controller.addNote(beside: note) }
@@ -61,8 +71,7 @@ struct SelectionBar: View {
             Button("Delete Selection", systemImage: "trash", role: .destructive) { editor.delete() }
                 .accessibilityIdentifier("quickDelete")
         }
-        .labelStyle(.iconOnly)
-        .buttonStyle(.borderless)
+        .buttonStyle(IconButtonStyle())
     }
 
     private var single: Item? {
