@@ -2,12 +2,31 @@
 
 An open-source infinite-canvas board for iPad and Apple Pencil, licensed under [Apache-2.0](LICENSE).
 
-**Status: early.** Boards, ink, shapes, sticky notes, text, connectors, tables, images, scenes, a board library and PDF/PNG export work and are tested on macOS. The iPad app builds, and its UI tests pass in an iPad (A16) simulator; it has not been tried on a physical iPad or with an Apple Pencil. There is no sync or collaboration. [docs/PARITY.md](docs/PARITY.md) lists every Freeform feature and its state.
+**Status: early.** Tested on macOS and in an iPad (A16) simulator; not yet on a physical iPad or with an Apple Pencil.
+
+- **Draw:** PencilKit inks, draw-and-hold shapes, scratch to erase, handwriting to text, solve sums.
+- **Build:** 337 shapes, sticky notes, text, connectors, tables, stickers, 14 templates, mind maps.
+- **Media:** photos, PDFs, scans, picture adjustments and background removal, any file as a card.
+- **Organise:** folders, tags, favorites, search, layers, board links, Face ID lock, version history.
+- **Work together:** live sharing with nearby devices, scenes and presenting, timer, voting, comments, laser pointer.
+- **Move data:** PNG, PDF, SVG and JSON Canvas export; JSON Canvas and Excalidraw import; paste, drag and drop, Shortcuts, `anycolour://` links.
+- **On-device assistant:** brainstorm, mind map, summary, task table and rewrite, where Apple Intelligence is available.
+
+There is no cloud sync. [docs/PARITY.md](docs/PARITY.md) lists every Freeform feature and its state, and [docs/TESTING.md](docs/TESTING.md) what to try on a real iPad.
 
 ## Supported devices
 
 iPadOS 26 on an **iPad (A16) performance or better**: iPad (A16), iPad mini (A17 Pro) and M-series iPads.
 iPadOS 26 also installs on A12 to A15 iPads. Those are not supported.
+
+## Run it on your iPad
+
+1. In Xcode, add your Apple ID under Settings → Accounts.
+2. `make app`, then open `App/AnyColour.xcodeproj`.
+3. Under Signing & Capabilities, choose your team. `make app` regenerates the project, so choose it again after running it.
+4. Plug in the iPad, turn on Developer Mode, select it and press Run.
+
+A free Apple ID works; the app then expires after 7 days.
 
 ## Develop
 
