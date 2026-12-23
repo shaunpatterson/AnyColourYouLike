@@ -10,18 +10,18 @@ public final class Editor {
     private static let undoLimit = 200
     static let pasteOffset = Point(x: 24, y: 24)
 
-    public private(set) var board: Board
+    public internal(set) var board: Board
     public var selection: Set<UUID> = []
     /// The layer new items are put on; `nil` is the base layer.
     public var activeLayer: UUID?
-    private var undoStack: [Board] = []
-    private var redoStack: [Board] = []
+    private var undoStack: [EditStep] = []
+    private var redoStack: [EditStep] = []
     /// Set while a drag is in progress so that the whole drag is one undo step.
-    private var transaction: Board?
+    var transaction: Board?
     var clipboard: [Item] = []
     var styleClipboard: Item.Content?
     /// Bumped on every change; observers use it to schedule saves.
-    public private(set) var revision = 0
+    public internal(set) var revision = 0
 
     public init(board: Board) {
         self.board = board
@@ -48,7 +48,7 @@ public final class Editor {
         body(&next)
         Self.reattach(&next)
         guard next != board else { return }
-        if transaction == nil { push(board) }
+        if transaction == nil { push(EditStep(before: board, after: next)) }
         board = next
         revision += 1
     }
@@ -60,36 +60,33 @@ public final class Editor {
     public func endTransaction() {
         guard let before = transaction else { return }
         transaction = nil
-        if before != board { push(before) }
+        if before != board { push(EditStep(before: before, after: board)) }
     }
 
-    private func push(_ snapshot: Board) {
-        undoStack.append(snapshot)
+    private func push(_ step: EditStep) {
+        undoStack.append(step)
         if undoStack.count > Self.undoLimit { undoStack.removeFirst() }
         redoStack = []
     }
 
     public func undo() {
         endTransaction()
-        guard let previous = undoStack.popLast() else { return }
-        redoStack.append(board)
-        restore(previous)
+        // A step that others have since overwritten changes nothing, so carry on to the one before.
+        while let step = undoStack.popLast() {
+            redoStack.append(step)
+            if move(from: step.after, to: step.before) { break }
+        }
     }
 
     public func redo() {
-        guard let next = redoStack.popLast() else { return }
-        undoStack.append(board)
-        restore(next)
-    }
-
-    private func restore(_ snapshot: Board) {
-        board = snapshot
-        selection.formIntersection(snapshot.items.map(\.id))
-        revision += 1
+        while let step = redoStack.popLast() {
+            undoStack.append(step)
+            if move(from: step.before, to: step.after) { break }
+        }
     }
 
     /// Keeps attached connector ends on the edge of what they point at.
-    private static func reattach(_ board: inout Board) {
+    static func reattach(_ board: inout Board) {
         var frames: [UUID: Rect]?
         for i in board.items.indices {
             guard case .connector(var c) = board.items[i].content, c.start.item != nil || c.end.item != nil

@@ -39,8 +39,10 @@ public final class CanvasController {
     public var inkType = "com.apple.ink.pen"
     public var snapsToGrid = false
     public var snapsToItems = true
-    /// Recognise a roughly drawn line, rectangle or ellipse when the pointer is held still.
+    /// Recognise a roughly drawn line, arrow or shape when the pointer is held still.
     public var snapsToShapes = true
+    /// Erase what a quick zigzag is scribbled over, instead of keeping the zigzag.
+    public var scratchesToErase = true
     /// Held while dragging (Shift): one axis, fixed aspect, 45 degree lines.
     public var constrains = false
     /// The looks given to newly created items.
@@ -59,6 +61,8 @@ public final class CanvasController {
     public var editingItem: UUID?
     /// Set when a file or board card is double-clicked, for the app to open.
     public var activatedItem: UUID?
+    /// The table cell being edited, as an index into its cells.
+    public var editingCell = 0
     var drag: Drag?
     var downPoint = Point.zero
     var lastMoveTime = 0.0
@@ -157,8 +161,12 @@ public final class CanvasController {
             return
         }
         switch item.content {
-        case .shape, .sticky, .text, .table, .link, .connector:
+        case .shape, .sticky, .text, .link, .connector:
             editor.select(item.id)
+            editingItem = item.id
+        case .table(let table):
+            editor.select(item.id)
+            editingCell = table.cell(at: viewport.toBoard(view).rotated(by: -item.rotation, around: item.frame.center))
             editingItem = item.id
         case .file, .board:
             editor.select(item.id)
@@ -195,11 +203,12 @@ public final class CanvasController {
             points: points)
     }
 
-    /// Adds a finished stroke, turning it into a shape if it was held and looks like one.
+    /// Adds a finished stroke, turning it into a shape if it was held and looks like one,
+    /// or erasing what it was scribbled over.
     public func commit(_ stroke: Stroke, heldStill: Bool) {
         if snapsToShapes, heldStill, let content = ShapeRecognizer.recognize(stroke) {
             editor.insert(content, select: false)
-        } else {
+        } else if !scratchesToErase || !editor.scratchOut(stroke, minimumSize: 40 / viewport.zoom) {
             editor.addStroke(stroke)
         }
     }

@@ -34,7 +34,25 @@
             setAccessibilityRole(.image)
             setAccessibilityIdentifier("canvas")
             setAccessibilityLabel("Board canvas")
+            registerForDraggedTypes(GeneralPasteboard.dragTypes)
         }
+
+        override func draggingEntered(_: any NSDraggingInfo) -> NSDragOperation { .copy }
+
+        override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+            let p = convert(sender.draggingLocation, from: nil)
+            return model.accept(drag: sender.draggingPasteboard, at: controller.viewport.toBoard(Point(x: p.x, y: p.y)))
+        }
+
+        // The menu bar's Edit commands.
+        @objc
+        func cut(_: Any?) { model.run(.cut) }
+
+        @objc
+        func copy(_: Any?) { model.run(.copy) }
+
+        @objc
+        func paste(_: Any?) { model.run(.paste) }
 
         @available(*, unavailable)
         required init?(coder _: NSCoder) { nil }

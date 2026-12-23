@@ -160,6 +160,16 @@ extension CanvasController {
 
     // MARK: Creation
 
+    /// A blank note of the same look to the right of `note`, past anything already there, ready for typing.
+    public func addNote(beside note: Sticky) {
+        var next = note
+        next.text = ""
+        repeat {
+            next.frame.x += note.frame.width + Self.gridSpacing
+        } while editor.board.visibleItems.contains { $0.bounds.intersects(next.frame.insetBy(1)) }
+        create(.sticky(next), edit: true)
+    }
+
     func textFrame(at p: Point) -> Rect { Rect(x: p.x, y: p.y, width: 220, height: 44) }
 
     func create(_ content: Item.Content, edit: Bool) {

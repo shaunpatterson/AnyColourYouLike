@@ -217,3 +217,15 @@ private func drag(_ c: CanvasController, _ from: Point, _ to: Point) {
         #expect(drawn.color == .red && drawn.dash == .dotted && drawn.label == nil && drawn.end.arrow)
     }
 }
+
+@Suite struct TableCellTests {
+    @Test func doubleClickingACellEditsThatCell() {
+        var table = Table(frame: Rect(x: 0, y: 0, width: 300, height: 90), rows: 3, columns: 3)
+        table.header = true
+        let c = controller([Item(content: .table(table))])
+        c.doubleClick(at: Point(x: 250, y: 75))
+        #expect(c.editingCell == 8 && c.editingItem != nil)
+        c.doubleClick(at: Point(x: 110, y: 35))
+        #expect(c.editingCell == 4)
+    }
+}

@@ -152,10 +152,14 @@ extension BoardRenderer {
                 let cell = Rect(
                     x: table.frame.x + Double(column) * width, y: table.frame.y + Double(row) * height,
                     width: width, height: height)
-                context.stroke(cell.cgRect)
-                if showsText {
-                    drawText(table[row, column], table.textStyle, in: cell, centred: false, context: context)
+                var style = table.textStyle
+                if row == 0, table.header == true {
+                    context.setFillColor(CGColor(gray: 0.9, alpha: 1))
+                    context.fill(cell.cgRect)
+                    style.bold = true
                 }
+                context.stroke(cell.cgRect)
+                if showsText { drawText(table[row, column], style, in: cell, centred: false, context: context) }
             }
         }
     }

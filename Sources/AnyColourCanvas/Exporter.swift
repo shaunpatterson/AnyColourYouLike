@@ -73,8 +73,21 @@ public enum Exporter {
         return data as Data
     }
 
+    /// The picture the right way up, as its orientation tag says, and no larger than a board needs.
     public static func decode(_ data: Data) -> CGImage? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
-        return CGImageSourceCreateImageAtIndex(source, 0, nil)
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+            let width = properties[kCGImagePropertyPixelWidth] as? Double,
+            let height = properties[kCGImagePropertyPixelHeight] as? Double
+        else { return nil }
+        // Most pictures need neither turning nor shrinking: decode those as they are.
+        let upright = (properties[kCGImagePropertyOrientation] as? Int ?? 1) == 1
+        if upright, max(width, height) <= pixelLimit { return CGImageSourceCreateImageAtIndex(source, 0, nil) }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: min(pixelLimit, max(width, height)),
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 }

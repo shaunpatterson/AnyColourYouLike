@@ -18,6 +18,7 @@ struct BoardPanels {
     var exportType = UTType.pdf
     var sending: URL?
     var pickingPhoto = false
+    var capturing: CameraCapture?
     var addingLink = false
     var inspector = false
     var finding = false
@@ -41,6 +42,7 @@ struct BoardView: View {
     @Bindable var controller: CanvasController
     @AppStorage("fingerDraws") private var fingerDraws = true
     @State private var panels = BoardPanels()
+    @State private var assistant = AssistantSession()
     @State private var address = ""
     @State private var preview: URL?
 
@@ -53,6 +55,8 @@ struct BoardView: View {
                 Divider()
             }
             CanvasView(model: model, controller: controller, fingerDraws: fingerDraws)
+                .overlay { SelectionBar(controller: controller) }
+                .overlay(alignment: .bottomLeading) { Minimap(model: model, controller: controller) }
                 .overlay(alignment: .topLeading) { textEditor }
                 .overlay(alignment: .top) {
                     if panels.finding { FindBar(model: model, editor: editor) { panels.finding = false } }
@@ -65,7 +69,8 @@ struct BoardView: View {
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
         #endif
-        .toolbar { BoardToolbar(model: model, editor: editor, panels: $panels) }
+        .toolbar { BoardToolbar(model: model, editor: editor, assistant: assistant, panels: $panels) }
+        .modifier(AssistantPresentation(model: model, session: assistant))
         .inspector(isPresented: $panels.inspector) {
             InspectorView(model: model, controller: controller, fingerDraws: $fingerDraws)
         }
@@ -78,6 +83,7 @@ struct BoardView: View {
             }
         }
         .modifier(photoPicking)
+        .modifier(cameraCapturing)
         .fileImporter(
             isPresented: presence(\.importing), allowedContentTypes: (panels.importing ?? .media).types
         ) { result in
@@ -144,12 +150,21 @@ struct BoardView: View {
         #endif
     }
 
+    private var cameraCapturing: some ViewModifier {
+        #if os(iOS)
+            CameraCapturing(model: model, capture: $panels.capturing)
+        #else
+            EmptyModifier()
+        #endif
+    }
+
     private var zoomMenu: some View {
         Menu("\(Int((controller.viewport.zoom * 100).rounded()))%") {
             Button("Zoom In") { model.zoom(by: 1.25) }.keyboardShortcut("+")
             Button("Zoom Out") { model.zoom(by: 0.8) }.keyboardShortcut("-")
             Button("Actual Size") { model.zoom(by: 1 / controller.viewport.zoom) }.keyboardShortcut("0")
             Button("Zoom to Fit") { model.zoomToFit() }.keyboardShortcut("9")
+            Button("Zoom to Selection") { model.zoomToSelection() }.keyboardShortcut("8")
         }
         .fixedSize()
         .padding(8)

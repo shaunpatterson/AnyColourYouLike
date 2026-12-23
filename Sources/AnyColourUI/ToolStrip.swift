@@ -55,6 +55,7 @@ struct ToolStrip: View {
         Menu {
             #if os(iOS)
                 Button("Photo", systemImage: "photo") { panels.pickingPhoto = true }
+                CameraButtons(panels: $panels)
             #endif
             Button("Image or PDF File", systemImage: "doc") { panels.importing = .media }
             Button("Attach File", systemImage: "paperclip") { panels.importing = .attachment }

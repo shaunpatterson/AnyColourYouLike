@@ -40,6 +40,7 @@ struct InspectorView: View {
                 if editor.selectedItems.count == 1, let item = editor.selectedItems.first {
                     if case .picture(let picture) = item.content {
                         PictureSection(editor: editor, id: item.id, picture: picture)
+                        PictureEffectsSection(model: model, editor: editor, item: item)
                     }
                     NotesSection(editor: editor, item: item)
                 }
@@ -93,6 +94,8 @@ struct InspectorView: View {
             swatches("Ink Color") { controller.inkColor = $0 }
             Slider(value: $controller.inkWidth, in: 1...40) { Text("Width") }
             Toggle("Draw and Hold for Shapes", isOn: $controller.snapsToShapes)
+            Toggle("Scratch to Erase", isOn: $controller.scratchesToErase)
+                .accessibilityIdentifier("scratchToErase")
             Toggle("Draw with Finger", isOn: $fingerDraws)
         }
     }
@@ -174,9 +177,21 @@ struct InspectorView: View {
                 Button("Exclude") { editor.combine(.exclude) }
             }
         }
+        if editor.canBreakApart || editor.canJoin { piecesSection }
         if editor.selectedItems.count == 1, let item = editor.selectedItems.first {
             if case .table(let table) = item.content { tableSection(item.id, table) }
             if case .connector(let connector) = item.content { connectorSection(item.id, connector) }
+        }
+    }
+
+    private var piecesSection: some View {
+        Section("Pieces") {
+            if editor.canBreakApart {
+                Button("Break Apart") { editor.breakApart() }.accessibilityIdentifier("breakApart")
+            }
+            if editor.canJoin {
+                Button("Join Drawings") { editor.joinInk() }.accessibilityIdentifier("joinDrawings")
+            }
         }
     }
 
@@ -189,6 +204,13 @@ struct InspectorView: View {
             }
         }
         return Section("Table") {
+            Button("Toggle Header Row") {
+                editor.update(id) { content in
+                    var next = table
+                    next.header = table.header == true ? nil : true
+                    content = .table(next)
+                }
+            }
             Button("Add Row") { resize(table.rows + 1, table.columns) }
             Button("Remove Row") { resize(table.rows - 1, table.columns) }
             Button("Add Column") { resize(table.rows, table.columns + 1) }

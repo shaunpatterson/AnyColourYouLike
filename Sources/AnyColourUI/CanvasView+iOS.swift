@@ -108,7 +108,23 @@
             double.numberOfTapsRequired = 2
             double.cancelsTouchesInView = false
             addGestureRecognizer(double)
+            addInteraction(UIDropInteraction(delegate: self))
         }
+
+        // The menu bar and hardware keyboard send editing commands to the first responder.
+        override var canBecomeFirstResponder: Bool { true }
+
+        override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+            switch action {
+            case #selector(paste(_:)): true
+            case #selector(cut(_:)), #selector(copy(_:)): !controller.editor.selection.isEmpty
+            default: super.canPerformAction(action, withSender: sender)
+            }
+        }
+
+        override func cut(_: Any?) { model.run(.cut) }
+        override func copy(_: Any?) { model.run(.copy) }
+        override func paste(_: Any?) { model.run(.paste) }
 
         @available(*, unavailable)
         required init?(coder _: NSCoder) { nil }
@@ -177,6 +193,7 @@
 
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
             guard let touch = touches.first, event?.allTouches?.count == 1 else { return }
+            becomeFirstResponder()
             controller.pointerDown(at: location(touch), time: touch.timestamp)
         }
 
@@ -213,6 +230,24 @@
             guard controller.tool == .select else { return }
             let p = gesture.location(in: self)
             controller.doubleClick(at: Point(x: p.x, y: p.y))
+        }
+    }
+
+    /// Pictures, PDFs, words, addresses and files dragged from other apps land where they are dropped.
+    extension CanvasUIView: UIDropInteractionDelegate {
+        func dropInteraction(_: UIDropInteraction, canHandle session: any UIDropSession) -> Bool {
+            session.localDragSession == nil
+        }
+
+        func dropInteraction(_: UIDropInteraction, sessionDidUpdate _: any UIDropSession) -> UIDropProposal {
+            UIDropProposal(operation: .copy)
+        }
+
+        func dropInteraction(_: UIDropInteraction, performDrop session: any UIDropSession) {
+            let p = session.location(in: self)
+            let point = controller.viewport.toBoard(Point(x: p.x, y: p.y))
+            let loading = Incoming.load(session.items.map(\.itemProvider))
+            Task { await model.place(await loading.value, at: point) }
         }
     }
 #endif

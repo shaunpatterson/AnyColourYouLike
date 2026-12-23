@@ -33,7 +33,12 @@ public struct RootView: View {
             // An open board gets the whole screen; the library is one tap away.
             .onChange(of: model.editor?.board.id) { _, open in columns = open == nil ? .automatic : .detailOnly }
         #endif
-        .onChange(of: phase) { Task { await model.flush() } }
+        .onChange(of: phase) { _, next in
+            Task {
+                await model.flush()
+                if next == .background { await model.closeIfLocked() }
+            }
+        }
         .alert(
             "Something went wrong",
             isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })

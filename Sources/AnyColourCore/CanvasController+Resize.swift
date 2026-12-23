@@ -2,6 +2,9 @@ import Foundation
 
 /// The pointer behaviour of the selection's drag handles.
 extension CanvasController {
+    /// True while the pointer is down on the canvas.
+    public var isDragging: Bool { drag != nil }
+
     /// The turn of the selection box: an item selected alone keeps its own axes.
     public var selectionRotation: Double {
         editor.selection.count == 1 ? editor.selectedItems.first?.rotation ?? 0 : 0

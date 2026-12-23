@@ -8,6 +8,9 @@ public struct BoardInfo: Codable, Equatable, Sendable, Identifiable {
     public var modified: Date
     /// Set while the board is in Recently Deleted.
     public var deleted: Date?
+    /// Needs the device owner to open. This guards the app's screens; it does not encrypt the files.
+    public var locked: Bool?
+    public var tags: [String]?
 }
 
 public struct Folder: Codable, Equatable, Sendable, Identifiable {
@@ -151,6 +154,20 @@ public actor Library {
     public func move(_ id: UUID, to folder: UUID?) throws { try edit(id) { $0.folder = folder } }
     public func delete(_ id: UUID) throws { try edit(id) { $0.deleted = now() } }
     public func restore(_ id: UUID) throws { try edit(id) { $0.deleted = nil } }
+    public func setLocked(_ id: UUID, _ locked: Bool) throws { try edit(id) { $0.locked = locked ? true : nil } }
+
+    /// Tags are words without spaces or `#`, kept once each regardless of case.
+    public func setTags(_ id: UUID, _ tags: [String]) throws {
+        var seen: Set<String> = []
+        let clean = tags.flatMap { $0.split { $0.isWhitespace || $0 == "," || $0 == "#" } }
+            .map { String($0.prefix(40)) }
+            .filter { seen.insert($0.lowercased()).inserted }
+        try edit(id) { $0.tags = clean.isEmpty ? nil : clean }
+    }
+
+    public func emptyRecentlyDeleted() throws {
+        for info in boards(deleted: true) { try deletePermanently(info.id) }
+    }
 
     public func deletePermanently(_ id: UUID) throws {
         index.boards.removeAll { $0.id == id }
@@ -186,9 +203,10 @@ public actor Library {
     public func search(_ query: String) async -> [BoardInfo] {
         var found: [BoardInfo] = []
         for info in boards() {
-            if info.title.localizedCaseInsensitiveContains(query) {
+            let tagged = (info.tags ?? []).contains { "#\($0)".localizedCaseInsensitiveContains(query) }
+            if tagged || info.title.localizedCaseInsensitiveContains(query) {
                 found.append(info)
-            } else if let board = try? await open(info.id),
+            } else if info.locked != true, let board = try? await open(info.id),
                 board.items.contains(where: { $0.text.localizedCaseInsensitiveContains(query) })
             {
                 found.append(info)

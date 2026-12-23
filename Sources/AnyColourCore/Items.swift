@@ -167,6 +167,8 @@ public struct Table: Codable, Equatable, Sendable {
     public var cells: [String]
     public var textStyle: TextStyle
     public var lineColor: RGBA
+    /// Shades the first row and draws it bold.
+    public var header: Bool?
 
     public init(
         frame: Rect, rows: Int, columns: Int, textStyle: TextStyle = TextStyle(), lineColor: RGBA = .gray
@@ -174,6 +176,13 @@ public struct Table: Codable, Equatable, Sendable {
         (self.frame, self.rows, self.columns) = (frame, rows, columns)
         (self.cells, self.textStyle, self.lineColor) =
             (Array(repeating: "", count: rows * columns), textStyle, lineColor)
+    }
+
+    /// Index into `cells` of the cell under a point of the table's frame.
+    public func cell(at p: Point) -> Int {
+        let column = min(columns - 1, max(0, Int((p.x - frame.x) / frame.width * Double(columns))))
+        let row = min(rows - 1, max(0, Int((p.y - frame.y) / frame.height * Double(rows))))
+        return row * columns + column
     }
 
     public subscript(row: Int, column: Int) -> String {

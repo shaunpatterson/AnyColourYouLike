@@ -19,6 +19,17 @@ targets:
     dependencies:
       - package: AnyColourPackage
         product: AnyColourUI
+    info:
+      path: Info.plist # generated; XcodeGen's own version numbers must give way to the settings below
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleURLTypes:
+          - CFBundleURLName: io.github.shaunpatterson.anycolour
+            CFBundleURLSchemes: [anycolour]
+        # Live collaboration with nearby devices.
+        NSLocalNetworkUsageDescription: Draw on a board together with nearby iPads and Macs.
+        NSBonjourServices: [_anycolour._tcp]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.shaunpatterson.anycolour
@@ -26,6 +37,8 @@ targets:
         CURRENT_PROJECT_VERSION: 1
         MARKETING_VERSION: "0.1"
         INFOPLIST_KEY_CFBundleDisplayName: Any Colour
+        INFOPLIST_KEY_NSCameraUsageDescription: Scan documents and take photos to put on your boards.
+        INFOPLIST_KEY_NSFaceIDUsageDescription: Unlock your locked boards.
         INFOPLIST_KEY_UILaunchScreen_Generation: true
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: true
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: >-

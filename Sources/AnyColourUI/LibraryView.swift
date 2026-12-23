@@ -9,6 +9,8 @@ struct LibraryView: View {
     @State private var addingFolder = false
     @State private var name = ""
     @State private var importingBoard = false
+    @State private var tagging: BoardInfo?
+    @State private var confirmingEmpty = false
 
     var body: some View {
         List {
@@ -43,6 +45,7 @@ struct LibraryView: View {
                 .accessibilityIdentifier("newBoard")
             Menu("Library Options", systemImage: "ellipsis.circle") {
                 Button("Import Board…") { importingBoard = true }
+                Button("Empty Recently Deleted", role: .destructive) { confirmingEmpty = true }
                 Button("New Folder") {
                     name = ""
                     addingFolder = true
@@ -52,6 +55,15 @@ struct LibraryView: View {
                     Text("Title").tag(BoardSort.title)
                 }
             }
+        }
+        .alert("Tags", isPresented: presence($tagging), presenting: tagging) { info in
+            TextField("Words separated by spaces", text: $name)
+            Button("Save") { Task { await model.setTags(info.id, from: name) } }
+            Button("Cancel", role: .cancel) {}
+        }
+        .alert("Delete everything in Recently Deleted?", isPresented: $confirmingEmpty) {
+            Button("Delete", role: .destructive) { Task { await model.emptyRecentlyDeleted() } }
+            Button("Cancel", role: .cancel) {}
         }
         .alert("Rename Board", isPresented: presence($renaming), presenting: renaming) { info in
             TextField("Name", text: $name)
@@ -98,8 +110,14 @@ struct LibraryView: View {
                 VStack(alignment: .leading) {
                     Text(info.title).fontWeight(model.editor?.board.id == info.id ? .bold : .regular)
                     Text(info.modified, style: .date).font(.caption).foregroundStyle(.secondary)
+                    if let tags = info.tags {
+                        Text(tags.map { "#\($0)" }.joined(separator: " ")).font(.caption).foregroundStyle(.tint)
+                    }
                 }
                 Spacer()
+                if info.locked == true {
+                    Image(systemName: "lock.fill").foregroundStyle(.secondary).accessibilityLabel("Locked")
+                }
                 if info.favorite {
                     Image(systemName: "star.fill").foregroundStyle(.yellow).accessibilityLabel("Favorite")
                 }
@@ -108,27 +126,36 @@ struct LibraryView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("board-\(info.title)")
-        .contextMenu {
-            if info.deleted == nil {
-                Button("Rename") {
-                    name = info.title
-                    renaming = info
-                }
-                Button("Duplicate") { Task { await model.duplicate(info.id) } }
-                Button(info.favorite ? "Remove Favorite" : "Favorite") {
-                    Task { await model.setFavorite(info.id, !info.favorite) }
-                }
-                Menu("Move to") {
-                    Button("No Folder") { Task { await model.move(info.id, to: nil) } }
-                    ForEach(model.folders) { folder in
-                        Button(path(folder)) { Task { await model.move(info.id, to: folder.id) } }
-                    }
-                }
-                Button("Delete", role: .destructive) { Task { await model.delete(info.id) } }
-            } else {
-                Button("Restore") { Task { await model.restore(info.id) } }
-                Button("Delete Permanently", role: .destructive) { Task { await model.deletePermanently(info.id) } }
+        .contextMenu { boardActions(info) }
+    }
+
+    @ViewBuilder private func boardActions(_ info: BoardInfo) -> some View {
+        if info.deleted == nil {
+            Button("Rename") {
+                name = info.title
+                renaming = info
             }
+            Button("Tags…") {
+                name = (info.tags ?? []).joined(separator: " ")
+                tagging = info
+            }
+            Button("Duplicate") { Task { await model.duplicate(info.id) } }
+            Button(info.locked == true ? "Remove Lock" : "Lock Board") {
+                Task { await model.setLocked(info.id, info.locked != true) }
+            }
+            Button(info.favorite ? "Remove Favorite" : "Favorite") {
+                Task { await model.setFavorite(info.id, !info.favorite) }
+            }
+            Menu("Move to") {
+                Button("No Folder") { Task { await model.move(info.id, to: nil) } }
+                ForEach(model.folders) { folder in
+                    Button(path(folder)) { Task { await model.move(info.id, to: folder.id) } }
+                }
+            }
+            Button("Delete", role: .destructive) { Task { await model.delete(info.id) } }
+        } else {
+            Button("Restore") { Task { await model.restore(info.id) } }
+            Button("Delete Permanently", role: .destructive) { Task { await model.deletePermanently(info.id) } }
         }
     }
 }

@@ -30,6 +30,8 @@ public final class AppModel {
     public internal(set) var presenting: Int?
     /// When the facilitation timer runs out.
     public internal(set) var timerEnd: Date?
+    /// The live session with other devices, if there is one.
+    public internal(set) var collaboration: CollaborationSession?
     let library: Library
     let root: URL
     private var saving: Task<Void, Never>?
@@ -38,6 +40,9 @@ public final class AppModel {
     private var thumbnails: [UUID: (modified: Date, image: CGImage?)] = [:]
 
     public var editor: Editor? { controller?.editor }
+
+    /// Confirms the device owner before a locked board is shown. Replaced in tests.
+    public var authenticate: (String) async -> Bool = OwnerCheck.device
 
     public init(root: URL) throws {
         library = try Library(root: root)
@@ -78,6 +83,7 @@ public final class AppModel {
     // MARK: Open board
 
     public func open(_ id: UUID) async {
+        guard await mayOpen(id, reason: "Open this board") else { return }
         await close()
         await attempt {
             let board = try await library.open(id)
@@ -100,6 +106,7 @@ public final class AppModel {
     }
 
     public func close() async {
+        if let shared = collaboration?.editor, shared === editor { stopCollaboration() }
         await flush()
         controller = nil
         images = [:]
@@ -202,6 +209,8 @@ public final class AppModel {
 
     /// A picture of everything on the board, or `nil` when it is empty.
     public func thumbnail(for info: BoardInfo) async -> CGImage? {
+        // A locked board shows nothing of itself.
+        if info.locked == true { return nil }
         if let cached = thumbnails[info.id], cached.modified == info.modified { return cached.image }
         var image: CGImage?
         if let board = try? await library.open(info.id) {
