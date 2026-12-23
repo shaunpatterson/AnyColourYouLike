@@ -3,3 +3,6 @@
 DerivedData/
 *.xcuserstate
 xcuserdata/
+
+# Decompiled third-party code: never commit
+decompile/
