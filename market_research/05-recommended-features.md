@@ -10,7 +10,7 @@ Why this and not "Freeform with more features":
 
 - The largest block of unaddressed Freeform complaints is reliability: 31 posts on lag, heat and crashes, 27 on data loss and backup, 14 on sync, with no documented fix found ([04](04-user-demand.md)).
 - Portability gaps recur: PNG export, non-Apple access, a portable file. Apple's own pages confirm PDF and print as the documented exports [S013] and Apple-only links [S652].
-- The pen leaders (Goodnotes, Notability, Concepts) are moving onto the canvas ([S192] [S222]) but are subscription products; the nesting leaders have basic ink. None of the ten open-source projects sampled combines an infinite canvas with well-supported Apple Pencil on iPad, and no open-source native iPad app does; small browser projects found later were not tested ([02](02-competitors.md)).
+- The pen leaders (Goodnotes, Notability, Concepts) are moving onto the canvas ([S192] [S222]) but are subscription products; the nesting leaders have basic ink. None of the nine open or source-available projects sampled combines an infinite canvas with well-supported Apple Pencil on iPad, and no open-source native iPad app does; small browser projects found later were not tested ([02](02-competitors.md)).
 - Freeform's own loudest requests (folders, dark mode, Mac drawing) shipped, so they are baseline now, not a pitch.
 
 ## 1. Parity baseline: ship these or users will not switch

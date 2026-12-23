@@ -117,7 +117,7 @@ No open-source project in the sample combines an infinite canvas with well-suppo
 
 ## Addendum: later sweep of small open-source whiteboards (2026-12-23)
 
-The ten-project sample above was chosen before this sweep. A later check of [awesome-whiteboard](https://github.com/nmndwivedi/awesome-whiteboard) and three repos found small browser projects the sample missed. These were read from their README and the GitHub API only; none was run, and none is in `data/sources.csv`.
+The sample above (nine open or source-available projects) was chosen before this sweep. A later check of [awesome-whiteboard](https://github.com/nmndwivedi/awesome-whiteboard) and three repos found small browser projects the sample missed. These were read from their README and the GitHub API only; none was run, and none is in `data/sources.csv`.
 
 | Project | Licence | Notes |
 |---|---|---|
@@ -126,7 +126,7 @@ The ten-project sample above was chosen before this sweep. A later check of [awe
 | [Quickdraw](https://github.com/nmndwivedi/quickdraw) | MIT (per the awesome list) | React, React Native and plain JS; pressure ink and palm rejection claimed. Repo URL redirects; not inspected |
 | [drafft-ink](https://github.com/PatWie/drafft-ink) | AGPL-3.0 per a search snippet | Rust and WebGPU; "mobile" claimed. The repo returns 404, so nothing here is verified |
 
-None of them is a native iPad app. The claim that no open-source project offers an infinite canvas with well-supported Pencil on iPad therefore holds for **native open-source apps** and for the ten projects sampled. Commercial native apps such as Concepts do offer it. It is **not established** for browser projects, whose Pencil behaviour on iPad Safari was not tested. Treat the gap as native-only until someone tries them.
+None of them is a native iPad app. The claim that no open-source project offers an infinite canvas with well-supported Pencil on iPad therefore holds for **native open-source apps** and for the nine projects sampled. Commercial native apps such as Concepts do offer it. It is **not established** for browser projects, whose Pencil behaviour on iPad Safari was not tested. Treat the gap as native-only until someone tries them.
 
 ## Limits of this evidence
 
