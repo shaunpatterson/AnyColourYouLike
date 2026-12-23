@@ -18,12 +18,24 @@
         }
     }
 
+    /// Strokes leave this canvas as soon as they are drawn, so PencilKit's own undo would bring
+    /// one back and add it to the board twice. The board's undo is the only one.
+    private final class CaptureCanvasView: PKCanvasView {
+        override var undoManager: UndoManager? { nil }
+    }
+
     /// Board drawing underneath, a transparent PencilKit canvas on top while the pen is selected.
     final class CanvasUIView: UIView, PKCanvasViewDelegate {
         private let model: AppModel
         var controller: CanvasController
-        private let ink = PKCanvasView()
-        private let picker = PKToolPicker()
+        private let ink = CaptureCanvasView()
+        /// Pens and the ruler only: PencilKit's eraser and lasso would have nothing to act on.
+        private let picker = PKToolPicker(toolItems: [
+            PKToolPickerInkingItem(type: .pen), PKToolPickerInkingItem(type: .monoline),
+            PKToolPickerInkingItem(type: .pencil), PKToolPickerInkingItem(type: .marker),
+            PKToolPickerInkingItem(type: .fountainPen), PKToolPickerInkingItem(type: .crayon),
+            PKToolPickerInkingItem(type: .watercolor), PKToolPickerRulerItem(),
+        ])
 
         init(model: AppModel, controller: CanvasController) {
             (self.model, self.controller) = (model, controller)

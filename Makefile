@@ -35,7 +35,7 @@ check: lint habits coverage
 
 # The Mac build of the same app, for trying things without a simulator.
 run:
-	swift run -c release AnyColour
+	swift run -c release AnyColourMac
 
 app:
 	xcodegen generate --spec App/project.yml

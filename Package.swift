@@ -21,7 +21,9 @@ let package = Package(
         .target(name: "AnyColourCore", swiftSettings: strict),
         .target(name: "AnyColourCanvas", dependencies: ["AnyColourCore"], swiftSettings: strict),
         .target(name: "AnyColourUI", dependencies: ["AnyColourCore", "AnyColourCanvas"], swiftSettings: strict),
-        .executableTarget(name: "AnyColour", dependencies: ["AnyColourUI"], swiftSettings: strict),
+        // Not named "AnyColour": Xcode would confuse it with the iPad app target built from the same file.
+        .executableTarget(
+            name: "AnyColourMac", dependencies: ["AnyColourUI"], path: "Sources/AnyColour", swiftSettings: strict),
         .executableTarget(
             name: "anycolour-bench", dependencies: ["AnyColourCore", "AnyColourCanvas"], swiftSettings: strict),
         .testTarget(name: "AnyColourCoreTests", dependencies: ["AnyColourCore"], swiftSettings: strict),

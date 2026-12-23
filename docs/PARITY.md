@@ -2,7 +2,7 @@
 
 Against the feature IDs in [`market_research/data/features.csv`](../market_research/data/features.csv).
 
-**Read this first:** the shared code is tested on macOS. The iPad layer (UIKit canvas, PencilKit capture, photo picker, XCUITests) has **not yet been compiled or run**. Treat every iPad-only behaviour as unverified.
+**Read this first:** the shared code is tested on macOS. The iPad app builds and its two UI tests (finger ink surviving a relaunch; shape, sticky note and undo) pass in an iPad (A16) simulator. Nothing has run on a physical iPad or with an Apple Pencil. "Unverified" below means no test exercises it.
 
 - **Done:** works in the shared code.
 - **Partial:** works with the stated gap.
@@ -16,7 +16,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F004 | Dot grid toggle | Done | |
 | F005 | Canvas colour | Partial | Nine presets, no custom colour |
 | F006 | Dark Mode canvas | Missing | |
-| F010 | Pen set | Partial | iPad uses the PencilKit tool picker (unverified); Mac has one pen |
+| F010 | Pen set | Partial | iPad: seven PencilKit inks, erasing is the board's own tool; Mac has one pen |
 | F011 | Thickness, opacity, angle | Partial | Via the iPad tool picker (unverified); Mac has width only |
 | F012 | Fill tool | Partial | Shapes have a fill colour; no fill tool for drawn outlines |
 | F013 | Ruler | Partial | Comes with the iPad tool picker (unverified) |
@@ -76,7 +76,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F210, F214 to F216 | Encryption, other platforms, API, self-hosting | Missing | |
 | F211 | Open formats | Partial | PNG, PDF, and a documented JSON package; no SVG |
 | F212 | Import other apps' formats | Missing | |
-| F213 | Native iPad app | Partial | Written, not yet compiled |
+| F213 | Native iPad app | Partial | Simulator only so far |
 | F300 | Performance on large boards | Partial | M0 benchmark only; nothing measured on an iPad |
 | F301 | Data safety | Partial | Atomic saves; no fsync, history or backup |
 | F302 | Sync and sharing reliability | Missing | No sync |

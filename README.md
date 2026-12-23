@@ -2,7 +2,7 @@
 
 An open-source infinite-canvas board for iPad and Apple Pencil, licensed under [Apache-2.0](LICENSE).
 
-**Status: early.** Boards, ink, shapes, sticky notes, text, connectors, tables, images, scenes, a board library and PDF/PNG export work and are tested **on macOS**. The iPad build has not been compiled or run yet. There is no sync or collaboration. [docs/PARITY.md](docs/PARITY.md) lists every Freeform feature and its state.
+**Status: early.** Boards, ink, shapes, sticky notes, text, connectors, tables, images, scenes, a board library and PDF/PNG export work and are tested on macOS. The iPad app builds, and its UI tests pass in an iPad (A16) simulator; it has not been tried on a physical iPad or with an Apple Pencil. There is no sync or collaboration. [docs/PARITY.md](docs/PARITY.md) lists every Freeform feature and its state.
 
 ## Supported devices
 

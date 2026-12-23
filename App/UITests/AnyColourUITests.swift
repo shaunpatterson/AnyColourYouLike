@@ -6,14 +6,18 @@ final class AnyColourUITests: XCTestCase {
     private var app = XCUIApplication()
     private let library = "/tmp/anycolour-ui-\(UUID().uuidString)"
 
-    override func setUp() async {
+    // XCTest declares this throwing, and an override must match.
+    // swiftlint:disable:next unneeded_throws_rethrows
+    override func setUp() async throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .landscapeLeft
         app.launchEnvironment["ANYCOLOUR_LIBRARY"] = library
         app.launch()
     }
 
-    override func tearDown() async {
+    // XCTest declares this throwing, and an override must match.
+    // swiftlint:disable:next unneeded_throws_rethrows
+    override func tearDown() async throws {
         app.terminate()
     }
 
@@ -46,6 +50,11 @@ final class AnyColourUITests: XCTestCase {
         tap("tool-Draw")
         drag(from: (0.3, 0.3), to: (0.6, 0.4))
         tap("tool-Select")
+        expectCanvas("1 item")
+        // Pencil ink is on the board's undo stack, once.
+        tap("undo")
+        expectCanvas("0 items")
+        tap("redo")
         expectCanvas("1 item")
 
         app.terminate()

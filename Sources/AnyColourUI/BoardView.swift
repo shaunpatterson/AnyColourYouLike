@@ -49,6 +49,9 @@ struct BoardView: View {
                 .overlay(alignment: .bottomTrailing) { zoomMenu }
         }
         .navigationTitle(editor.board.title)
+        #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+        #endif
         .toolbar { toolbar }
         .inspector(isPresented: $showingInspector) {
             InspectorView(controller: controller, fingerDraws: $fingerDraws)
