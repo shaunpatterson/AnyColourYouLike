@@ -1,0 +1,180 @@
+import AnyColourCore
+import CoreGraphics
+import Foundation
+
+extension BoardRenderer {
+    func draw(_ item: Item, in context: CGContext) {
+        let showsText = item.id != editing
+        context.saveGState()
+        defer { context.restoreGState() }
+        Self.turn(context, for: item)
+        switch item.content {
+        case .shape(let shape): draw(shape, showsText: showsText, in: context)
+        case .sticky(let sticky): draw(sticky, showsText: showsText, in: context)
+        case .text(let box):
+            if showsText { drawText(box.text, box.style, in: box.frame, centred: false, context: context) }
+        case .picture(let picture): draw(picture, in: context)
+        case .connector(let connector): draw(connector, showsText: showsText, in: context)
+        case .table(let table): draw(table, showsText: showsText, in: context)
+        case .link, .file, .board: drawCard(for: item.content, in: context)
+        case .ink: break
+        }
+    }
+
+    private func draw(_ sticky: Sticky, showsText: Bool, in context: CGContext) {
+        context.setShadow(offset: CGSize(width: 0, height: 3), blur: 8, color: CGColor(gray: 0, alpha: 0.25))
+        context.setFillColor(sticky.color.cgColor)
+        context.fill(sticky.frame.cgRect)
+        context.setShadow(offset: .zero, blur: 0, color: nil)
+        if showsText { drawText(sticky.text, sticky.textStyle, in: sticky.frame, centred: false, context: context) }
+    }
+
+    private func drawCard(for content: Item.Content, in context: CGContext) {
+        switch content {
+        case .link(let link): drawCard(link.frame, "\(link.title)\n\(link.url)", tint: .blue, in: context)
+        case .file(let file): drawCard(file.frame, "📄 \(file.name)", tint: .black, in: context)
+        case .board(let card): drawCard(card.frame, "▦ \(card.title)", tint: .purple, in: context)
+        default: break
+        }
+    }
+
+    private func drawCard(_ frame: Rect, _ text: String, tint: RGBA, in context: CGContext) {
+        context.setFillColor(CGColor(gray: 0.95, alpha: 1))
+        context.setStrokeColor(RGBA.gray.cgColor)
+        context.addPath(CGPath(roundedRect: frame.cgRect, cornerWidth: 10, cornerHeight: 10, transform: nil))
+        context.drawPath(using: .fillStroke)
+        drawText(text, TextStyle(size: 14, color: tint), in: frame, centred: false, context: context)
+    }
+
+    private static func setDash(_ dash: LineDash?, width: Double, in context: CGContext) {
+        switch dash {
+        case .dashed: context.setLineDash(phase: 0, lengths: [width * 4, width * 3])
+        case .dotted:
+            context.setLineCap(.round)
+            context.setLineDash(phase: 0, lengths: [0.01, width * 2.5])
+        case .solid, nil: break
+        }
+    }
+
+    private func draw(_ shape: Shape, showsText: Bool, in context: CGContext) {
+        context.saveGState()
+        if shape.shadow == true {
+            context.setShadow(offset: CGSize(width: 0, height: 4), blur: 10, color: CGColor(gray: 0, alpha: 0.3))
+        }
+        if let fill = shape.fill {
+            context.addPath(shape.cgPath)
+            context.setFillColor(fill.cgColor)
+            context.fillPath()
+        }
+        if let stroke = shape.stroke {
+            context.addPath(shape.cgPath)
+            context.setStrokeColor(stroke.cgColor)
+            context.setLineWidth(shape.lineWidth)
+            context.setLineJoin(.round)
+            Self.setDash(shape.dash, width: shape.lineWidth, in: context)
+            context.strokePath()
+        }
+        context.restoreGState()
+        if showsText { drawText(shape.text, shape.textStyle, in: shape.frame, centred: true, context: context) }
+    }
+
+    private func draw(_ picture: Picture, in context: CGContext) {
+        context.saveGState()
+        defer { context.restoreGState() }
+        if let mask = picture.mask {
+            context.addPath(Shape(kind: mask, frame: picture.frame).cgPath)
+            context.clip()
+        }
+        guard let image = images[picture.asset] else {
+            context.setFillColor(CGColor(gray: 0.85, alpha: 1))
+            context.fill(picture.frame.cgRect)
+            return
+        }
+        let crop = CGRect(
+            x: picture.crop.x * Double(image.width), y: picture.crop.y * Double(image.height),
+            width: picture.crop.width * Double(image.width), height: picture.crop.height * Double(image.height))
+        let centre = picture.frame.center
+        context.translateBy(x: centre.x, y: centre.y)
+        context.scaleBy(x: picture.flipHorizontal == true ? -1 : 1, y: picture.flipVertical == true ? -1 : 1)
+        context.translateBy(x: -centre.x, y: -centre.y)
+        drawUpright(image.cropping(to: crop) ?? image, in: picture.frame.cgRect, context: context)
+    }
+
+    private func draw(_ connector: Connector, showsText: Bool, in context: CGContext) {
+        let points = connector.polyline.map { CGPoint(x: $0.x, y: $0.y) }
+        context.setStrokeColor(connector.color.cgColor)
+        context.setFillColor(connector.color.cgColor)
+        context.setLineWidth(connector.lineWidth)
+        context.setLineCap(.round)
+        context.setLineJoin(.round)
+        context.saveGState()
+        Self.setDash(connector.dash, width: connector.lineWidth, in: context)
+        context.addLines(between: points)
+        context.strokePath()
+        context.restoreGState()
+        let length = Self.arrowLength + connector.lineWidth
+        func head(at tip: CGPoint, from previous: CGPoint) {
+            let angle = atan2(tip.y - previous.y, tip.x - previous.x)
+            context.move(to: tip)
+            for side in [-1.0, 1.0] {
+                let a = angle + .pi - side * .pi / 7
+                context.addLine(to: CGPoint(x: tip.x + length * cos(a), y: tip.y + length * sin(a)))
+            }
+            context.fillPath()
+        }
+        if connector.end.arrow { head(at: points[points.count - 1], from: points[points.count - 2]) }
+        if connector.start.arrow { head(at: points[0], from: points[1]) }
+        if showsText, let label = connector.label { draw(label: label, along: connector.polyline, in: context) }
+    }
+
+    private func draw(label: String, along line: [Point], in context: CGContext) {
+        // The middle vertex pair straddles the middle of every route.
+        let a = line[(line.count - 1) / 2]
+        let b = line[line.count / 2]
+        let middle = Point(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
+        let width = Double(label.count) * 8 + 24
+        let box = Rect(x: middle.x - width / 2, y: middle.y - 16, width: width, height: 32)
+        context.setFillColor(CGColor(gray: 1, alpha: 1))
+        context.addPath(CGPath(roundedRect: box.cgRect, cornerWidth: 8, cornerHeight: 8, transform: nil))
+        context.fillPath()
+        drawText(label, TextStyle(size: 13, alignment: .center), in: box, centred: true, context: context)
+    }
+
+    private func draw(_ table: Table, showsText: Bool, in context: CGContext) {
+        let width = table.frame.width / Double(table.columns)
+        let height = table.frame.height / Double(table.rows)
+        context.setFillColor(CGColor(gray: 1, alpha: 1))
+        context.fill(table.frame.cgRect)
+        context.setStrokeColor(table.lineColor.cgColor)
+        context.setLineWidth(1)
+        for row in 0..<table.rows {
+            for column in 0..<table.columns {
+                let cell = Rect(
+                    x: table.frame.x + Double(column) * width, y: table.frame.y + Double(row) * height,
+                    width: width, height: height)
+                context.stroke(cell.cgRect)
+                if showsText {
+                    drawText(table[row, column], table.textStyle, in: cell, centred: false, context: context)
+                }
+            }
+        }
+    }
+
+    /// Small markers for votes, comments and links, drawn upright at the item's corners.
+    func drawBadges(_ item: Item, in context: CGContext) {
+        let box = item.bounds
+        func badge(_ text: String, at corner: Point, fill: RGBA) {
+            let circle = Rect(x: corner.x - 12, y: corner.y - 12, width: 24, height: 24)
+            context.setFillColor(fill.cgColor)
+            context.fillEllipse(in: circle.cgRect)
+            drawText(
+                text, TextStyle(size: 12, bold: true, alignment: .center, color: .white), in: circle.insetBy(-8),
+                centred: true, context: context)
+        }
+        if let votes = item.meta.votes, votes > 0 {
+            badge("\(votes)", at: Point(x: box.maxX, y: box.minY), fill: .red)
+        }
+        if item.meta.comment != nil { badge("💬", at: Point(x: box.minX, y: box.minY), fill: .orange) }
+        if item.meta.link != nil { badge("↗", at: Point(x: box.maxX, y: box.maxY), fill: .blue) }
+    }
+}

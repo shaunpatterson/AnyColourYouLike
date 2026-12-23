@@ -11,6 +11,35 @@ public struct BoardScene: Codable, Equatable, Sendable, Identifiable {
     }
 }
 
+/// A named set of items that can be hidden or locked together. Items with no layer are on the base layer.
+public struct Layer: Codable, Equatable, Sendable, Identifiable {
+    public var id: UUID
+    public var name: String
+    public var hidden: Bool
+    public var locked: Bool
+
+    public init(id: UUID = UUID(), name: String, hidden: Bool = false, locked: Bool = false) {
+        (self.id, self.name, self.hidden, self.locked) = (id, name, hidden, locked)
+    }
+}
+
+/// Optional extras any item may carry. Every field is optional so older boards still open.
+public struct ItemMeta: Codable, Equatable, Sendable {
+    /// 0...1; `nil` is opaque.
+    public var opacity: Double?
+    /// A web address opened from the item.
+    public var link: String?
+    public var layer: UUID?
+    public var votes: Int?
+    public var comment: String?
+
+    public init(
+        opacity: Double? = nil, link: String? = nil, layer: UUID? = nil, votes: Int? = nil, comment: String? = nil
+    ) {
+        (self.opacity, self.link, self.layer, self.votes, self.comment) = (opacity, link, layer, votes, comment)
+    }
+}
+
 /// A board. `items` is ordered back to front: array order is z-order.
 public struct Board: Equatable, Sendable {
     public var id: UUID
@@ -19,13 +48,36 @@ public struct Board: Equatable, Sendable {
     public var background: RGBA
     public var showsGrid: Bool
     public var scenes: [BoardScene]
+    public var layers: [Layer]
 
     public init(
         id: UUID = UUID(), title: String, items: [Item] = [], background: RGBA = .white,
-        showsGrid: Bool = true, scenes: [BoardScene] = []
+        showsGrid: Bool = true, scenes: [BoardScene] = [], layers: [Layer] = []
     ) {
         (self.id, self.title, self.items) = (id, title, items)
-        (self.background, self.showsGrid, self.scenes) = (background, showsGrid, scenes)
+        (self.background, self.showsGrid, self.scenes, self.layers) = (background, showsGrid, scenes, layers)
+    }
+
+    /// Items that are drawn and can be picked: those not on a hidden layer.
+    public var visibleItems: [Item] {
+        let hidden = Set(layers.filter(\.hidden).map(\.id))
+        return hidden.isEmpty ? items : items.filter { item in !(item.meta.layer.map(hidden.contains) ?? false) }
+    }
+
+    /// Names of the files the board's items refer to.
+    public var assets: [String] {
+        items.compactMap { item in
+            switch item.content {
+            case .picture(let v): v.asset
+            case .file(let v): v.asset
+            default: nil
+            }
+        }
+    }
+
+    /// Whether the item may be changed: neither it nor its layer is locked.
+    public func isEditable(_ item: Item) -> Bool {
+        !item.locked && !layers.contains { $0.id == item.meta.layer && ($0.locked || $0.hidden) }
     }
 }
 
@@ -39,6 +91,8 @@ public struct Item: Equatable, Sendable, Identifiable {
         case connector(Connector)
         case table(Table)
         case link(LinkCard)
+        case file(FileCard)
+        case board(BoardCard)
     }
 
     public var id: UUID
@@ -47,9 +101,14 @@ public struct Item: Equatable, Sendable, Identifiable {
     public var group: UUID?
     /// Radians clockwise about the centre of `frame`. Ink and lines rotate their points instead.
     public var rotation: Double
+    public var meta: ItemMeta
 
-    public init(id: UUID = UUID(), content: Content, locked: Bool = false, group: UUID? = nil, rotation: Double = 0) {
+    public init(
+        id: UUID = UUID(), content: Content, locked: Bool = false, group: UUID? = nil, rotation: Double = 0,
+        meta: ItemMeta = ItemMeta()
+    ) {
         (self.id, self.content, self.locked, self.group, self.rotation) = (id, content, locked, group, rotation)
+        self.meta = meta
     }
 }
 

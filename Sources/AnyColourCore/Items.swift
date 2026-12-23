@@ -25,6 +25,9 @@ public enum PathElement: Codable, Equatable, Sendable {
     case close
 }
 
+/// How a line is drawn.
+public enum LineDash: String, Codable, Sendable, CaseIterable { case solid, dashed, dotted }
+
 public struct TextStyle: Codable, Equatable, Sendable {
     public enum Alignment: String, Codable, Sendable, CaseIterable { case leading, center, trailing }
     public enum List: String, Codable, Sendable, CaseIterable { case plain, bullet, numbered }
@@ -35,13 +38,17 @@ public struct TextStyle: Codable, Equatable, Sendable {
     public var alignment: Alignment
     public var list: List
     public var color: RGBA
+    /// A font family name; `nil` is the system font.
+    public var font: String?
+    public var underline: Bool?
 
     public init(
         size: Double = 17, bold: Bool = false, italic: Bool = false, alignment: Alignment = .leading,
-        list: List = .plain, color: RGBA = .black
+        list: List = .plain, color: RGBA = .black, font: String? = nil, underline: Bool? = nil
     ) {
         (self.size, self.bold, self.italic) = (size, bold, italic)
         (self.alignment, self.list, self.color) = (alignment, list, color)
+        (self.font, self.underline) = (font, underline)
     }
 }
 
@@ -61,6 +68,8 @@ public struct Shape: Codable, Equatable, Sendable {
     public var text: String
     public var textStyle: TextStyle
     public var path: [PathElement]?
+    public var dash: LineDash?
+    public var shadow: Bool?
 
     public init(
         kind: Kind, frame: Rect, fill: RGBA? = .blue, stroke: RGBA? = nil, lineWidth: Double = 2,
@@ -98,6 +107,10 @@ public struct Picture: Codable, Equatable, Sendable {
     public var asset: String
     /// Visible part of the source, in unit coordinates.
     public var crop: Rect
+    public var flipHorizontal: Bool?
+    public var flipVertical: Bool?
+    /// Clips the picture to a shape.
+    public var mask: Shape.Kind?
 
     public init(frame: Rect, asset: String, crop: Rect = Rect(x: 0, y: 0, width: 1, height: 1)) {
         (self.frame, self.asset, self.crop) = (frame, asset, crop)
@@ -124,6 +137,9 @@ public struct Connector: Codable, Equatable, Sendable {
     public var route: Route
     public var color: RGBA
     public var lineWidth: Double
+    public var dash: LineDash?
+    /// Text shown at the middle of the line.
+    public var label: String?
 
     public init(start: End, end: End, route: Route = .straight, color: RGBA = .black, lineWidth: Double = 2) {
         (self.start, self.end, self.route) = (start, end, route)
@@ -170,5 +186,28 @@ public struct LinkCard: Codable, Equatable, Sendable {
 
     public init(frame: Rect, url: String, title: String) {
         (self.frame, self.url, self.title) = (frame, url, title)
+    }
+}
+
+/// Any other file kept inside the board.
+public struct FileCard: Codable, Equatable, Sendable {
+    public var frame: Rect
+    /// Content hash of the bytes in the board package.
+    public var asset: String
+    public var name: String
+
+    public init(frame: Rect, asset: String, name: String) {
+        (self.frame, self.asset, self.name) = (frame, asset, name)
+    }
+}
+
+/// A link to another board in the library.
+public struct BoardCard: Codable, Equatable, Sendable {
+    public var frame: Rect
+    public var board: UUID
+    public var title: String
+
+    public init(frame: Rect, board: UUID, title: String) {
+        (self.frame, self.board, self.title) = (frame, board, title)
     }
 }

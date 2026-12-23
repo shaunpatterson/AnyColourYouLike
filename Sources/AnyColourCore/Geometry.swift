@@ -159,6 +159,8 @@ public extension Item {
             case .picture(let v): return v.frame
             case .table(let v): return v.frame
             case .link(let v): return v.frame
+            case .file(let v): return v.frame
+            case .board(let v): return v.frame
             case .connector(let v):
                 let all = v.polyline
                 return all.dropFirst().reduce(Rect(all[0], all[0])) { $0.union(Rect($1, $1)) }
@@ -188,6 +190,12 @@ public extension Item {
             case .link(var v):
                 v.frame = newValue
                 content = .link(v)
+            case .file(var v):
+                v.frame = newValue
+                content = .file(v)
+            case .board(var v):
+                v.frame = newValue
+                content = .board(v)
             case .connector(var v):
                 // A straight line has no extent on one axis: translate on that axis.
                 v.start.point = old.mapOrTranslate(v.start.point, to: newValue)
@@ -216,7 +224,10 @@ public extension Item {
         case .text(let v): v.text
         case .table(let v): v.cells.filter { !$0.isEmpty }.joined(separator: "\n")
         case .link(let v): "\(v.title) \(v.url)"
-        case .ink, .picture, .connector: ""
+        case .file(let v): v.name
+        case .board(let v): v.title
+        case .connector(let v): v.label ?? ""
+        case .ink, .picture: ""
         }
     }
 }

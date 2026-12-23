@@ -144,7 +144,7 @@ public final class Editor {
     public func erase(at p: Point, radius: Double) {
         change { board in
             board.items = board.items.compactMap { item in
-                guard !item.locked, case .ink(let strokes) = item.content else { return item }
+                guard board.isEditable(item), case .ink(let strokes) = item.content else { return item }
                 let kept = strokes.filter { !$0.isHit(at: p, tolerance: radius) }
                 if kept.count == strokes.count { return item }
                 var next = item
@@ -190,7 +190,16 @@ public final class Editor {
             case .link(var v):
                 v.title = text
                 content = .link(v)
-            case .ink, .picture, .connector: break
+            case .file(var v):
+                v.name = text
+                content = .file(v)
+            case .board(var v):
+                v.title = text
+                content = .board(v)
+            case .connector(var v):
+                v.label = text.isEmpty ? nil : text
+                content = .connector(v)
+            case .ink, .picture: break
             }
         }
     }
@@ -212,17 +221,14 @@ public final class Editor {
 
     public func select(in rect: Rect) {
         selection = []
-        for item in board.items where !item.locked && rect.intersects(item.bounds) { select(item.id, extending: true) }
-        // Extending toggles; a group with several members inside must still end up selected.
-        for item in board.items where !item.locked && rect.intersects(item.bounds) && !selection.contains(item.id) {
-            select(item.id, extending: true)
-        }
+        let inside = board.items.filter { board.isEditable($0) && rect.intersects($0.bounds) }
+        for item in inside where !selection.contains(item.id) { select(item.id, extending: true) }
     }
 
-    public func selectAll() { selection = Set(board.items.filter { !$0.locked }.map(\.id)) }
+    public func selectAll() { selection = Set(board.items.filter { board.isEditable($0) }.map(\.id)) }
 
     /// Front-most item under `p`.
     public func hit(_ p: Point, tolerance: Double) -> Item? {
-        board.items.last { $0.isHit(at: p, tolerance: tolerance) }
+        board.visibleItems.last { $0.isHit(at: p, tolerance: tolerance) }
     }
 }

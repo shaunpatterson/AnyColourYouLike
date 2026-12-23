@@ -106,7 +106,10 @@ public extension Editor {
     func ungroup() { updateSelected { $0.group = nil } }
 
     func delete() {
-        change { board in board.items.removeAll { selection.contains($0.id) && !$0.locked } }
+        change { board in
+            let doomed = Set(board.items.filter { selection.contains($0.id) && board.isEditable($0) }.map(\.id))
+            board.items.removeAll { doomed.contains($0.id) }
+        }
         selection.formIntersection(board.items.map(\.id))
     }
 

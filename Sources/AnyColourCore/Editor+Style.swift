@@ -56,7 +56,7 @@ extension Editor {
             case .table(var v):
                 body(&v.textStyle)
                 item.content = .table(v)
-            case .ink, .picture, .connector, .link: break
+            case .ink, .picture, .connector, .link, .file, .board: break
             }
         }
     }
@@ -69,7 +69,7 @@ extension Editor {
         case .table(let v): ItemStyle(line: v.lineColor, text: v.textStyle)
         case .connector(let v): ItemStyle(line: v.color)
         case .ink(let v): ItemStyle(line: v.first?.color)
-        case .picture, .link: ItemStyle()
+        case .picture, .link, .file, .board: ItemStyle()
         }
     }
 
@@ -95,7 +95,7 @@ extension Editor {
         case .connector(var v):
             v.color = line ?? v.color
             content = .connector(v)
-        case .ink, .picture, .link: break
+        case .ink, .picture, .link, .file, .board: break
         }
     }
 }

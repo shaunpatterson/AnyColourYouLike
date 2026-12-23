@@ -29,6 +29,20 @@ extension BoardRenderer {
         context.restoreGState()
     }
 
+    private static func font(for style: TextStyle) -> CTFont {
+        var font =
+            CTFontCreateUIFontForLanguage(.system, style.size, nil)
+            ?? CTFontCreateWithName("Helvetica" as CFString, style.size, nil)
+        if let family = style.font {
+            let descriptor = CTFontDescriptorCreateWithAttributes([kCTFontFamilyNameAttribute: family] as CFDictionary)
+            font = CTFontCreateWithFontDescriptor(descriptor, style.size, nil)
+        }
+        var traits: CTFontSymbolicTraits = []
+        if style.bold { traits.insert(.traitBold) }
+        if style.italic { traits.insert(.traitItalic) }
+        return CTFontCreateCopyWithSymbolicTraits(font, style.size, nil, traits, traits) ?? font
+    }
+
     static func attributed(_ text: String, _ style: TextStyle) -> CFAttributedString {
         let shown: String =
             switch style.list {
@@ -40,13 +54,7 @@ extension BoardRenderer {
                 text.split(separator: "\n", omittingEmptySubsequences: false).enumerated()
                     .map { "\($0.offset + 1). \($0.element)" }.joined(separator: "\n")
             }
-        var font =
-            CTFontCreateUIFontForLanguage(.system, style.size, nil)
-            ?? CTFontCreateWithName("Helvetica" as CFString, style.size, nil)
-        var traits: CTFontSymbolicTraits = []
-        if style.bold { traits.insert(.traitBold) }
-        if style.italic { traits.insert(.traitItalic) }
-        font = CTFontCreateCopyWithSymbolicTraits(font, style.size, nil, traits, traits) ?? font
+        let font = font(for: style)
         var alignment: CTTextAlignment =
             switch style.alignment {
             case .leading: .natural
@@ -58,11 +66,12 @@ extension BoardRenderer {
                 spec: .alignment, valueSize: MemoryLayout<CTTextAlignment>.size, value: pointer)
             return CTParagraphStyleCreate([setting], 1)
         }
-        let attributes: [CFString: Any] = [
+        var attributes: [CFString: Any] = [
             kCTFontAttributeName: font,
             kCTForegroundColorAttributeName: style.color.cgColor,
             kCTParagraphStyleAttributeName: paragraph,
         ]
+        if style.underline == true { attributes[kCTUnderlineStyleAttributeName] = CTUnderlineStyle.single.rawValue }
         guard let result = CFAttributedStringCreate(nil, shown as CFString, attributes as CFDictionary) else {
             preconditionFailure("a string and a dictionary always make an attributed string")
         }

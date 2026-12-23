@@ -83,7 +83,7 @@ struct InspectorView: View {
     private static func hasText(_ item: Item) -> Bool {
         switch item.content {
         case .shape, .sticky, .text, .table: true
-        case .ink, .picture, .connector, .link: false
+        case .ink, .picture, .connector, .link, .file, .board: false
         }
     }
 

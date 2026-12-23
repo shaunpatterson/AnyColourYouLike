@@ -46,6 +46,7 @@ disabled_rules:
   - file_name # files are named for their subject (Items, Geometry), not one type
   - no_empty_block # SwiftUI Cancel buttons have empty actions by design
   - let_var_whitespace # conflicts with `#if` around properties
+  - discouraged_optional_boolean # optional fields are how the file format gains flags without breaking old boards
   - discouraged_optional_collection # nil means "no custom path" or "not a PDF", distinct from empty
   - raw_value_for_camel_cased_codable_enum # camelCase names are the file format
 

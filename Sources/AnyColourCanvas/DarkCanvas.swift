@@ -31,7 +31,7 @@ extension BoardRenderer {
             shape.stroke = shape.stroke.map(adapted)
             shape.textStyle.color = adapted(shape.textStyle.color)
             item.content = .shape(shape)
-        case .shape, .sticky, .picture, .table, .link: break
+        case .shape, .sticky, .picture, .table, .link, .file, .board: break
         }
         return item
     }

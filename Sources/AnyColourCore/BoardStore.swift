@@ -45,7 +45,7 @@ public actor BoardStore {
         for item in board.items {
             var entry = Manifest.Entry(
                 id: item.id, locked: item.locked, group: item.group,
-                rotation: item.rotation == 0 ? nil : item.rotation)
+                rotation: item.rotation == 0 ? nil : item.rotation, meta: item.meta == ItemMeta() ? nil : item.meta)
             if case .ink(let strokes) = item.content {
                 if let old = saved[item.id], old.strokes == strokes,
                     files.fileExists(atPath: chunkURL(old.chunk).path)
@@ -67,7 +67,8 @@ public actor BoardStore {
 
         let manifest = Manifest(
             version: Self.formatVersion, id: board.id, title: board.title, items: entries,
-            background: board.background, showsGrid: board.showsGrid, scenes: board.scenes)
+            background: board.background, showsGrid: board.showsGrid, scenes: board.scenes,
+            layers: board.layers.isEmpty ? nil : board.layers)
         try encoder.encode(manifest).write(to: manifestURL, options: .atomic)
         saved = next
     }
@@ -98,7 +99,7 @@ public actor BoardStore {
             if let content = entry.content {
                 return Item(
                     id: entry.id, content: content, locked: entry.locked, group: entry.group,
-                    rotation: entry.rotation ?? 0)
+                    rotation: entry.rotation ?? 0, meta: entry.meta ?? ItemMeta())
             }
             let name = entry.ink ?? ""
             try Self.validate(name)
@@ -106,12 +107,14 @@ public actor BoardStore {
             guard Self.hash(chunk) == name else { throw BoardStoreError.corruptChunk(name) }
             let strokes = try decoder.decode([Stroke].self, from: chunk)
             next[entry.id] = (strokes, name)
-            return Item(id: entry.id, content: .ink(strokes), locked: entry.locked, group: entry.group)
+            return Item(
+                id: entry.id, content: .ink(strokes), locked: entry.locked, group: entry.group,
+                meta: entry.meta ?? ItemMeta())
         }
         saved = next
         return Board(
             id: manifest.id, title: manifest.title, items: items, background: manifest.background,
-            showsGrid: manifest.showsGrid, scenes: manifest.scenes)
+            showsGrid: manifest.showsGrid, scenes: manifest.scenes, layers: manifest.layers ?? [])
     }
 
     /// Stores picture bytes and returns the name items refer to them by.
@@ -157,6 +160,7 @@ public actor BoardStore {
             var locked: Bool
             var group: UUID?
             var rotation: Double?
+            var meta: ItemMeta?
             var ink: String?
             var content: Item.Content?
         }
@@ -168,5 +172,6 @@ public actor BoardStore {
         var background: RGBA
         var showsGrid: Bool
         var scenes: [BoardScene]
+        var layers: [Layer]?
     }
 }

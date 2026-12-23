@@ -77,7 +77,7 @@ struct StyleTests {
     @Test func textIsSetPerKindAndPerCell() {
         let e = everyKind()
         for item in e.board.items { e.setText("x", of: item.id, cell: 1) }
-        #expect(e.board.items.map(\.text) == ["x", "x", "x", "x", "", "", "x https://example.com", ""])
+        #expect(e.board.items.map(\.text) == ["x", "x", "x", "x", "x", "", "x https://example.com", ""])
         e.setText("ignored", of: e.board.items[3].id, cell: 9)
         #expect(e.board.items[3].text == "x")
     }

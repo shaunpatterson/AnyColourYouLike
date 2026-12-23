@@ -138,7 +138,7 @@ public final class CanvasController {
             return
         }
         switch item.content {
-        case .shape, .sticky, .text, .table, .link:
+        case .shape, .sticky, .text, .table, .link, .file, .board:
             editor.select(item.id)
             editingItem = item.id
         case .ink, .picture, .connector: editor.select(item.id)

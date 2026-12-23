@@ -181,7 +181,7 @@ extension CanvasController {
     func attachable(at p: Point) -> UUID? {
         let item = editor.hit(p, tolerance: Self.hitSlop / viewport.zoom)
         switch item?.content {
-        case .shape, .sticky, .text, .picture, .table, .link: return item?.id
+        case .shape, .sticky, .text, .picture, .table, .link, .file, .board: return item?.id
         case .ink, .connector, nil: return nil
         }
     }

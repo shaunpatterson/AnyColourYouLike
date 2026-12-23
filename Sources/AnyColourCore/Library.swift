@@ -102,8 +102,8 @@ public actor Library {
         board.id = UUID()
         board.title += " copy"
         let target = store(for: board.id)
-        for case .picture(let picture) in board.items.map(\.content) {
-            _ = try await target.addAsset(try await source.asset(picture.asset))
+        for asset in board.assets {
+            _ = try await target.addAsset(try await source.asset(asset))
         }
         try await add(board, folder: index.boards.first { $0.id == id }?.folder)
         return board
