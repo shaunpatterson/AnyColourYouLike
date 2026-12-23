@@ -1,4 +1,4 @@
-# Inkwell: plan
+# Any Colour You Like: plan
 
 Open-source infinite-canvas board for iPad and Apple Pencil. Evidence and rationale: [`market_research/`](../market_research/README.md), especially [05](../market_research/05-recommended-features.md).
 
@@ -17,14 +17,14 @@ An infinite-canvas board that does not lose your work, keeps boards in an open f
 | Ink | PencilKit for live capture and rendering; JSON stroke data is the only thing persisted |
 | Licence | Apache-2.0 |
 | v0.1 | Single-user, local-first. Sync and sharing in v1.0 |
-| Name | Inkwell |
+| Name | Any Colour You Like (short display name "Any Colour"; Swift module prefix `AnyColour`; repo slug `any-colour-you-like`) |
 
 Pencil Pro features (squeeze, barrel roll) are optional, since older iPads lack them.
 
 ## Ink design
 
 - **Capture:** one `PKCanvasView` over the board captures strokes while the Pencil is down.
-- **Commit:** on stroke end or a short idle, read each `PKStroke.path` (points, force, azimuth, altitude, time offset, size, ink type) into an **ink item** in Inkwell's own model, then clear the capture view.
+- **Commit:** on stroke end or a short idle, read each `PKStroke.path` (points, force, azimuth, altitude, time offset, size, ink type) into an **ink item** in the app's own model, then clear the capture view.
 - **Store:** JSON only, never a PencilKit blob.
 - **Render:** rebuild a `PKDrawing` from an item's strokes and call `PKDrawing.image(from:scale:)`. PencilKit draws every ink, so looks match. Cache one bitmap per item (or per tile for large strokes) and re-render on zoom change.
 - **Z-order:** each ink item is its own layer, so it interleaves with shapes, stickies and images.
@@ -33,13 +33,13 @@ Pencil Pro features (squeeze, barrel roll) are optional, since older iPads lack 
 ## Architecture
 
 ```
-InkwellApp (SwiftUI + UIKit canvas host)
-  -> InkwellCanvas (viewport, tiling, PencilKit bridge, bitmap cache)
-     -> InkwellCore (board model, file format, autosave, snapshots, export)
-        -> .inkwell document package on disk
+AnyColourApp (SwiftUI + UIKit canvas host)
+  -> AnyColourCanvas (viewport, tiling, PencilKit bridge, bitmap cache)
+     -> AnyColourCore (board model, file format, autosave, snapshots, export)
+        -> .anycolour document package on disk
 ```
 
-- **InkwellCore** is pure Swift with no UIKit, so it builds and tests on macOS.
+- **AnyColourCore** is pure Swift with no UIKit, so it builds and tests on macOS.
 - **File format:** a document-package directory: `manifest.json`, chunked objects and strokes, `assets/`, `snapshots/`. Atomic autosave and cheap snapshots answer the data-loss complaints.
 - **Sync in v0.1:** document-based app in iCloud Drive; conflicts surface through `NSFileVersion`. Conflict-safe sync (CRDT) is v1.0.
 - Start from JSON Canvas (MIT) as a reference; ink, shapes and stickies need extensions.
@@ -82,6 +82,6 @@ Run first; they decide whether the document model stands. Memory thresholds are 
 
 ## Open items
 
-1. Project name: "Inkwell" is taken and "FreeInk" collides with an existing open-source e-reader project (freeink.org).
+1. Project name is chosen (Any Colour You Like). Still to check: trademark, App Store and domain availability, and a short display name that fits under the home-screen icon.
 
 Test device and floor: iPad (A16), so spike 1 on it is the floor's real test. Its RAM and Pencil features should be confirmed from Apple's spec page before setting the cache budget.

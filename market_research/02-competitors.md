@@ -115,6 +115,19 @@ The tldraw licence bars production use without a key, and a downstream open-sour
 
 No open-source project in the sample combines an infinite canvas with well-supported Apple Pencil inking. This is an inference from the feature rows: Saber is on iPad but paged and its top request is "Pageless mode" [S564], while Rnote and Lorien have infinite canvases but no iPad app [S523] [S592].
 
+## Addendum: later sweep of small open-source whiteboards (2026-12-23)
+
+The ten-project sample above was chosen before this sweep. A later check of [awesome-whiteboard](https://github.com/nmndwivedi/awesome-whiteboard) and three repos found small browser projects the sample missed. These were read from their README and the GitHub API only; none was run, and none is in `data/sources.csv`.
+
+| Project | Licence | Notes |
+|---|---|---|
+| [CITROMOSEPER/Whiteboard](https://github.com/CITROMOSEPER/Whiteboard) | MIT | Browser PWA with an infinite canvas, boards inside boards, PDF sheets, offline use, export to PNG, SVG and PDF. 1 star. Pencil quality on iPad Safari untested |
+| [alfredang/whiteboard](https://github.com/alfredang/whiteboard) | MIT badge, but the API reports no licence file | Browser whiteboard for educators with Pencil palm rejection. Fixed 1200 by 700 canvas, not infinite. 1 star |
+| [Quickdraw](https://github.com/nmndwivedi/quickdraw) | MIT (per the awesome list) | React, React Native and plain JS; pressure ink and palm rejection claimed. Repo URL redirects; not inspected |
+| [drafft-ink](https://github.com/PatWie/drafft-ink) | AGPL-3.0 per a search snippet | Rust and WebGPU; "mobile" claimed. The repo returns 404, so nothing here is verified |
+
+None of them is a native iPad app. The claim that no open-source project offers an infinite canvas with well-supported Pencil on iPad therefore holds for **native open-source apps** and for the ten projects sampled. Commercial native apps such as Concepts do offer it. It is **not established** for browser projects, whose Pencil behaviour on iPad Safari was not tested. Treat the gap as native-only until someone tries them.
+
 ## Limits of this evidence
 
 - Reddit, Product Hunt and Capterra could not be read live; Reddit was read through archive snapshots, so very little post-2025 Reddit content is represented (see the coverage notes in [evidence/evidence-user-demand.md](evidence/evidence-user-demand.md)).
