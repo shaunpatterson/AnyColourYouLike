@@ -1,0 +1,56 @@
+import AnyColourCore
+import Foundation
+import PencilKit
+import Testing
+
+@testable import AnyColourCanvas
+
+private let canvas = CGRect(x: 0, y: 0, width: 140, height: 80)
+
+private func pkStroke(_ type: PKInk.InkType, mask: PlatformBezierPath? = nil) -> PKStroke {
+    let points = (0..<24).map { i in
+        let t = Double(i)
+        return PKStrokePoint(
+            location: CGPoint(x: 10 + t * 5, y: 40 + 20 * sin(t / 3)), timeOffset: t / 120,
+            size: CGSize(width: 6 + t / 6, height: 6), opacity: 0.9, force: 0.3 + t / 40,
+            azimuth: t / 20, altitude: 0.6, secondaryScale: 1)
+    }
+    return PKStroke(
+        ink: PKInk(type, color: PlatformColor(red: 0.8, green: 0.2, blue: 0.4, alpha: 1)),
+        path: PKStrokePath(controlPoints: points, creationDate: Date(timeIntervalSince1970: 1_700_000_000)),
+        transform: CGAffineTransform(translationX: 3, y: -2).scaledBy(x: 0.95, y: 1.05),
+        mask: mask, randomSeed: 12_345)
+}
+
+private func pixels(_ stroke: PKStroke) throws -> Data {
+    let image = try #require(InkRenderer.image(PKDrawing(strokes: [stroke]), in: canvas, scale: 2))
+    return try #require(image.dataProvider?.data) as Data
+}
+
+/// PencilKit quantises point values each time it builds a stroke, so a rebuilt stroke can differ
+/// from the original by a few colour levels. Anything lost (mask, colour, transform) differs far more.
+private func looksTheSame(_ a: Data, _ b: Data) -> Bool {
+    a.count == b.count && zip(a, b).allSatisfy { abs(Int($0) - Int($1)) <= 4 }
+}
+
+/// What a save and reload does to a captured stroke.
+private func persisted(_ stroke: PKStroke) throws -> PKStroke {
+    let data = try JSONEncoder().encode(Stroke(stroke))
+    return try JSONDecoder().decode(Stroke.self, from: data).pkStroke
+}
+
+@Test(arguments: ["pen", "pencil", "marker", "monoline", "fountainpen", "watercolor", "crayon", "reedcalligraphy"])
+func reloadedInkDrawsTheSamePixels(name: String) throws {
+    let type = try #require(PKInk.InkType(rawValue: "com.apple.ink.\(name)"))
+    let original = pkStroke(type)
+    let drawn = try pixels(original)
+    #expect(drawn.contains { $0 != 0 }, "nothing was drawn, so equality would prove nothing")
+    #expect(try looksTheSame(pixels(persisted(original)), drawn))
+}
+
+@Test func partialErasureSurvivesReload() throws {
+    let mask = PlatformBezierPath(cgPath: CGPath(rect: CGRect(x: 0, y: 0, width: 60, height: 80), transform: nil))
+    let erased = pkStroke(.pen, mask: mask)
+    #expect(try !looksTheSame(pixels(erased), pixels(pkStroke(.pen))), "mask had no visible effect")
+    #expect(try looksTheSame(pixels(persisted(erased)), pixels(erased)))
+}
