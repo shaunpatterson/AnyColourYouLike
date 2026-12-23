@@ -12,7 +12,7 @@ An infinite-canvas board that does not lose your work, keeps boards in an open f
 |---|---|
 | Stack | Native Swift, iPad first |
 | OS floor | iPadOS 26 |
-| Device floor | **Open.** iPadOS 26 admits A12-class iPads (mini 5, iPad 8th gen, Air 3, Pro 1st gen). Either support all, designing for the weakest, or declare a floor such as "A15 and newer" in the README |
+| Device floor | iPad (A16) performance or better, on iPadOS 26. In practice: iPad (A16), iPad mini (A17 Pro), and every M-series iPad. Excludes A12 to A15 iPads (iPad mini 5 and 6, iPad 8th to 10th gen, Air 3 and 4, A12X and A12Z Pros), which iPadOS 26 otherwise admits. State this in the README |
 | Ink | PencilKit for live capture and rendering; JSON stroke data is the only thing persisted |
 | Licence | Apache-2.0 |
 | v0.1 | Single-user, local-first. Sync and sharing in v1.0 |
@@ -81,6 +81,6 @@ Run first; they decide whether the document model stands. Memory thresholds are 
 
 ## Open items
 
-1. Device floor: support all iPadOS 26 devices (weakest is A12-class), or declare one such as "A15 and newer".
+1. Project name: "Inkwell" is taken and "FreeInk" collides with an existing open-source e-reader project (freeink.org).
 
-Test device: iPad (A16). It is not the weakest supported device, so spike 1 passing on it does not prove the floor. Its RAM and Pencil features should be confirmed from Apple's spec page before setting the cache budget.
+Test device and floor: iPad (A16), so spike 1 on it is the floor's real test. Its RAM and Pencil features should be confirmed from Apple's spec page before setting the cache budget.
