@@ -1,0 +1,4 @@
+# Literal fixtures and sample geometry are the point here.
+disabled_rules:
+  - no_magic_numbers
+  - force_unwrapping

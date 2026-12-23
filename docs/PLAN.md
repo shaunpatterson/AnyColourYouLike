@@ -26,8 +26,8 @@ Pencil Pro features (squeeze, barrel roll) are optional, since older iPads lack 
 - **Capture:** one `PKCanvasView` over the board captures strokes while the Pencil is down.
 - **Commit:** on stroke end or a short idle, read each `PKStroke.path` (points, force, azimuth, altitude, time offset, size, ink type) into an **ink item** in the app's own model, then clear the capture view.
 - **Store:** JSON only, never a PencilKit blob.
-- **Render:** rebuild a `PKDrawing` from an item's strokes and call `PKDrawing.image(from:scale:)`. PencilKit draws every ink, so looks match. Cache one bitmap per item (or per tile for large strokes) and re-render on zoom change.
-- **Z-order:** each ink item is its own layer, so it interleaves with shapes, stickies and images.
+- **Render:** rebuild one `PKDrawing` from each run of ink items that are adjacent in z-order and call `PKDrawing.image(from:scale:)` for the viewport. PencilKit draws every ink, so looks match.
+- **Z-order:** a shape, sticky or image splits the ink into separate runs, so ink still interleaves with them.
 - **Fallback:** a custom Metal renderer, only if bitmap memory or re-render cost fails the large-board test.
 
 ## Architecture
@@ -43,6 +43,21 @@ AnyColourApp (SwiftUI + UIKit canvas host)
 - **File format:** a document-package directory: `manifest.json`, chunked objects and strokes, `assets/`, `snapshots/`. Atomic autosave and cheap snapshots answer the data-loss complaints.
 - **Sync in v0.1:** document-based app in iCloud Drive; conflicts surface through `NSFileVersion`. Conflict-safe sync (CRDT) is v1.0.
 - Start from JSON Canvas (MIT) as a reference; ink, shapes and stickies need extensions.
+
+## M0 results so far (Mac only, not yet the A16)
+
+| Finding | Consequence |
+|---|---|
+| Each `PKDrawing.image` call costs about 7 ms regardless of content. One bitmap per item took up to 7.8 s for 1,000 items | **Per-item bitmaps are out.** Draw each z-contiguous run of ink as one merged drawing over the viewport |
+| One merged draw: 13 to 95 ms at zoom 0.5 and closer (up to 50,000 strokes); up to 1.2 s fully zoomed out | Redraw off the main thread and show the scaled previous bitmap until it is ready. Far zoom may need a cached overview |
+| Bitmap memory stays at 15 MB for a merged viewport; whole process 300 to 700 MB in the benchmark, which holds every drawing in memory | Measure on the device; drawings may need to be built per visible region |
+| 50,000 one-stroke items: 21 s first save, 8.5 s load. 16 per item: 2.6 s and 1.2 s | **Commit ink in groups** (about 16 or more strokes), not one item per stroke |
+| About 1.3 KB of JSON per 20-point stroke | Acceptable for v0.1; a compact chunk encoding stays possible behind the format version |
+| Re-reading a rebuilt `PKStroke` changes values, and height drifts without limit | The stored stroke is never re-derived; enforced by an OpenGrep rule |
+| Reload draws within 3 of 255 colour levels for all eight inks, including an erase mask | Fidelity go |
+| Ink between shapes and under a sticky note keeps its order through save and reload | Spike 4 go at the model level; on-screen compositing not built yet |
+
+**Go/no-go:** go on the JSON stroke model and PencilKit rendering, with the render unit changed as above. Spikes 2, 3 (capture jump, latency) need the app on a device. Spike 5 (handwriting search) needs real handwriting.
 
 ## M0 spikes
 
@@ -78,7 +93,7 @@ Run first; they decide whether the document model stands. Memory thresholds are 
 - PencilKit bitmap memory at high zoom, on low-RAM iPads.
 - Pencil latency and heat cannot be judged without a device.
 - Effort estimates in 05 are untested; the spikes test them.
-- Xcode is required for the app, simulator and PencilKit spikes. This Mac currently has only the Command Line Tools; installation is in progress.
+- Xcode is required for the app and simulator. It is installed on the development Mac; its licence is not yet accepted.
 
 ## Open items
 
