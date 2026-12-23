@@ -1,0 +1,11 @@
+rules:
+  - id: acyl-board-writes-are-atomic
+    languages: [swift]
+    severity: ERROR
+    message: >-
+      Write with options: .atomic. A killed save must leave the previous file intact.
+    paths:
+      include: ['/Sources/']
+    patterns:
+      - pattern: '$DATA.write(to: $URL, ...)'
+      - pattern-not: '$DATA.write(to: $URL, options: .atomic)'

@@ -1,0 +1,13 @@
+rules:
+  - id: acyl-test-no-sleep
+    languages: [swift]
+    severity: ERROR
+    message: >-
+      Tests must not sleep: await the event or condition instead.
+    paths:
+      include: ['/Tests/', '/App/UITests/']
+    pattern-either:
+      - pattern: Task.sleep(...)
+      - pattern: Thread.sleep(...)
+      - pattern: sleep($N)
+      - pattern: usleep($N)

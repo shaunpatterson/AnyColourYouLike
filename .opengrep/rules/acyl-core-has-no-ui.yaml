@@ -1,0 +1,13 @@
+rules:
+  - id: acyl-core-has-no-ui
+    languages: [swift]
+    severity: ERROR
+    message: >-
+      AnyColourCore is the platform-free document model. Put UI and PencilKit code in AnyColourCanvas.
+    paths:
+      include: ['/Sources/AnyColourCore/', '/.opengrep/']
+    pattern-either:
+      - pattern: import UIKit
+      - pattern: import AppKit
+      - pattern: import SwiftUI
+      - pattern: import PencilKit

@@ -1,0 +1,2 @@
+035dd8fd2410fe68513916df0c2895257fffafcd5314b4a118484ce8db62bedb  opengrep_osx_arm64
+2f0d0c7a41a3e48dc02c30dabc4851bc37c18f021b46c9ae54b15177ece088ee  opengrep_osx_x86

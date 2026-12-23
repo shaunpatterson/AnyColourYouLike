@@ -1,0 +1,5 @@
+{
+  "path": ["Sources", "Tests"],
+  "format": ["swift"],
+  "minTokens": 70
+}

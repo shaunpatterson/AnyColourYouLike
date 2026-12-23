@@ -1,0 +1,9 @@
+rules:
+  - id: acyl-no-pencilkit-blob
+    languages: [swift]
+    severity: ERROR
+    message: >-
+      Never persist a PencilKit blob: the open JSON format is the only stored form of ink.
+    paths:
+      include: ['/Sources/']
+    pattern: $DRAWING.dataRepresentation()

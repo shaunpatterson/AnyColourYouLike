@@ -1,0 +1,12 @@
+rules:
+  - id: acyl-test-no-constant-assertion
+    languages: [swift]
+    severity: ERROR
+    message: >-
+      This assertion cannot fail.
+    paths:
+      include: ['/Tests/', '/App/UITests/']
+    pattern-either:
+      - pattern-regex: '#(expect|require)\(\s*true\s*\)'
+      - pattern: XCTAssertTrue(true)
+      - pattern: XCTAssert(true)

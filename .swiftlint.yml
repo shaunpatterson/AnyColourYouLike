@@ -1,0 +1,54 @@
+# Every rule is on; each exception below says why. Warnings fail the build (--strict).
+strict: true
+opt_in_rules: [all]
+analyzer_rules: [all]
+included: [Sources, Tests, App, Package.swift]
+excluded: [.build, .opengrep]
+
+disabled_rules:
+  - conditional_returns_on_newline # fights `guard ... else { throw }` one-liners formatted by swift-format
+  - explicit_acl # module-internal is the intended default
+  - explicit_enum_raw_value
+  - explicit_top_level_acl
+  - explicit_type_interface # type inference is idiomatic Swift
+  - no_extension_access_modifier
+  - no_grouping_extension
+  - opening_brace # swift-format owns layout
+  - closure_end_indentation # swift-format owns layout
+  - multiline_arguments_brackets # swift-format owns layout
+  - multiline_parameters_brackets # swift-format owns layout
+  - literal_expression_end_indentation # swift-format owns layout
+  - vertical_parameter_alignment_on_call # swift-format owns layout
+  - multiline_literal_brackets # swift-format owns layout
+  - contrasted_opening_brace # swift-format owns layout
+  - multiline_arguments # swift-format owns layout
+  - multiline_call_arguments # swift-format owns layout
+  - multiline_parameters # swift-format owns layout
+  - switch_case_on_newline # swift-format owns layout
+  - vertical_whitespace_between_cases # swift-format owns layout
+  - attributes # swift-format owns layout
+  - one_declaration_per_file # small value types live together
+  - prefixed_toplevel_constant
+  - pattern_matching_keywords # swift-format requires `let` on each bound value
+  - type_contents_order # members are grouped by meaning
+  - file_types_order
+  - function_default_parameter_at_end # initialisers follow field order
+  - trailing_comma # swift-format owns it, and disagrees on one-element literals
+  - prefer_nimble # tests use Swift Testing and XCTest
+  - required_deinit
+  - sorted_enum_cases # case order is meaningful in path and format enums
+  - superfluous_else
+  - missing_docs # public API docs are reviewed, not forced onto every member
+
+nesting:
+  type_level: 2
+identifier_name:
+  min_length: 1 # x, y, r, g, b, a are the domain's names
+line_length: 120
+file_length: 400
+type_body_length: 250
+function_body_length: 50
+cyclomatic_complexity: 10
+function_parameter_count:
+  warning: 6
+  ignores_default_parameters: true

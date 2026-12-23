@@ -1,0 +1,45 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  lint:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # gitleaks and habit-hooks compare against history
+      - run: brew install actionlint gitleaks swiftlint uv
+      - run: npm install -g jscpd@4
+      - run: scripts/opengrep.sh install
+      - run: swift format lint -r --strict Sources Tests Package.swift
+      - run: scripts/swiftlint.sh lint --strict
+      - run: scripts/opengrep.sh test
+      - run: scripts/opengrep.sh scan
+      - run: actionlint
+      - run: gitleaks git --redact --no-banner
+      - name: Habit Hooks (new smells only)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          uv tool install habit-hooks==1.5.0 --with habit-hooks-generic==1.5.0
+          "$(uv tool dir --bin)/habit-hooks" --branch "$(git merge-base "origin/$BASE_REF" HEAD)"
+  test:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/coverage.sh
+      - run: swift build -c release
+  ios-build:
+    # The only check of the UIKit branches, which a macOS build skips.
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild build -scheme AnyColour-Package -destination 'generic/platform=iOS Simulator' -quiet

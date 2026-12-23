@@ -1,0 +1,60 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-added-large-files
+        args: [--maxkb=1000]
+      - id: check-case-conflict
+      - id: check-merge-conflict
+      - id: check-json
+      - id: check-yaml
+      - id: end-of-file-fixer
+        exclude: ^market_research/
+      - id: trailing-whitespace
+        exclude: ^market_research/
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+  - repo: local
+    hooks:
+      - id: swift-format
+        name: swift format
+        entry: swift format lint --strict
+        language: system
+        files: \.swift$
+        exclude: ^\.opengrep/ # rule fixtures are deliberate violations
+      - id: swiftlint
+        name: SwiftLint
+        entry: scripts/swiftlint.sh lint --strict --quiet --force-exclude
+        language: system
+        files: \.swift$
+        exclude: ^\.opengrep/ # rule fixtures are deliberate violations
+      - id: opengrep
+        name: OpenGrep
+        entry: scripts/opengrep.sh scan
+        language: system
+        files: ^(Sources|Tests|App)/.*\.swift$
+        require_serial: true
+      - id: opengrep-rules
+        name: OpenGrep rule fixtures
+        entry: scripts/opengrep.sh test
+        language: system
+        files: ^\.opengrep/
+        pass_filenames: false
+      - id: actionlint
+        name: actionlint
+        entry: actionlint
+        language: system
+        files: ^\.github/workflows/
+      - id: habit-hooks
+        name: Habit Hooks (new smells only)
+        entry: habit-hooks
+        language: system
+        pass_filenames: false
+      - id: tests
+        name: tests and coverage
+        entry: scripts/coverage.sh
+        language: system
+        pass_filenames: false
+        stages: [pre-push]

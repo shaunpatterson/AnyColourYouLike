@@ -1,0 +1,10 @@
+# Size and duplication smells in changed files. Only new ones fail: accepted ones go in snooze.json.
+plugins = ["generic"]
+files = ["Sources/**/*.swift", "Tests/**/*.swift", "App/**/*.swift"]
+
+[scope]
+branchBase = "main"
+mainBranch = "main"
+
+[sensors.line-count]
+args = ["--max", "300"]

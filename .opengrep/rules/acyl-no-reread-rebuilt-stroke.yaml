@@ -1,0 +1,11 @@
+rules:
+  - id: acyl-no-reread-rebuilt-stroke
+    languages: [swift]
+    severity: ERROR
+    message: >-
+      Do not rebuild a Stroke from a PKStroke made from a Stroke: PencilKit quantizes points, and stroke height drifts on every trip. Edit transform or mask on the stored Stroke.
+    paths:
+      include: ['/Sources/']
+    pattern-either:
+      - pattern: Stroke($S.pkStroke)
+      - pattern: Stroke.init($S.pkStroke)
