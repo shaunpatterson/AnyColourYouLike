@@ -87,3 +87,24 @@ private func isWhite(_ rgb: [UInt8]) -> Bool { rgb.allSatisfy { $0 > 240 } }
         #expect(level(3, 3) > 215, "outside the ellipse shows the board, not the black half")
     }
 }
+
+@MainActor
+@Suite struct PaperTests {
+    @Test(arguments: Paper.allCases)
+    func eachPaperDrawsItsOwnPattern(paper: Paper) throws {
+        var board = Board(title: "p")
+        board.paper = paper
+        let size = CGSize(width: 100, height: 100)
+        let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        let context = try #require(
+            CGContext(
+                data: nil, width: 100, height: 100, bitsPerComponent: 8, bytesPerRow: 400, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        BoardRenderer().draw(board, visible: Rect(x: 0, y: 0, width: size.width, height: size.height), in: context)
+        let bytes = try #require(context.makeImage()?.dataProvider?.data) as Data
+        let marked = stride(from: 0, to: bytes.count, by: 4).count { bytes[$0] < 250 }
+        // Dots cover very little; ruled papers cover much more.
+        let expected: ClosedRange<Int> = paper == .dots ? 20...600 : 300...4_000
+        #expect(expected.contains(marked), "\(paper): \(marked)")
+    }
+}

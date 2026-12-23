@@ -76,6 +76,11 @@ struct InspectorView: View {
             Toggle(
                 "Dot Grid",
                 isOn: Binding(get: { editor.board.showsGrid }, set: { editor.setShowsGrid($0) }))
+            Menu("Paper") {
+                ForEach(Paper.allCases, id: \.self) { paper in
+                    Button(paper.rawValue.capitalized) { editor.setPaper(paper) }
+                }
+            }
             swatches("Canvas Color") { editor.setBackground($0) }
             Toggle("Snap to Grid", isOn: $controller.snapsToGrid)
             Toggle("Alignment Guides", isOn: $controller.snapsToItems)

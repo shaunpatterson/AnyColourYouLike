@@ -23,6 +23,9 @@ public struct Layer: Codable, Equatable, Sendable, Identifiable {
     }
 }
 
+/// The pattern drawn on the canvas when the grid is shown.
+public enum Paper: String, Codable, Sendable, CaseIterable { case dots, lines, grid, isometric }
+
 /// Optional extras any item may carry. Every field is optional so older boards still open.
 public struct ItemMeta: Codable, Equatable, Sendable {
     /// 0...1; `nil` is opaque.
@@ -49,6 +52,8 @@ public struct Board: Equatable, Sendable {
     public var showsGrid: Bool
     public var scenes: [BoardScene]
     public var layers: [Layer]
+    /// `nil` is the dot grid.
+    public var paper: Paper?
 
     public init(
         id: UUID = UUID(), title: String, items: [Item] = [], background: RGBA = .white,

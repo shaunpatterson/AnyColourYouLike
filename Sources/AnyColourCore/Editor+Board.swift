@@ -7,6 +7,14 @@ public extension Editor {
     func setBackground(_ color: RGBA) { change { $0.background = color } }
     func setShowsGrid(_ shows: Bool) { change { $0.showsGrid = shows } }
 
+    /// Chooses the canvas pattern and shows it.
+    func setPaper(_ paper: Paper) {
+        change { board in
+            board.paper = paper == .dots ? nil : paper
+            board.showsGrid = true
+        }
+    }
+
     func addScene(named name: String, rect: Rect) {
         change { $0.scenes.append(BoardScene(name: name, rect: rect)) }
     }

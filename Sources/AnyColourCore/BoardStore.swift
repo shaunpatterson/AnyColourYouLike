@@ -70,7 +70,7 @@ public actor BoardStore {
             Manifest(
                 version: Self.formatVersion, id: board.id, title: board.title, items: entries,
                 background: board.background, showsGrid: board.showsGrid, scenes: board.scenes,
-                layers: board.layers.isEmpty ? nil : board.layers))
+                layers: board.layers.isEmpty ? nil : board.layers, paper: board.paper))
         saved = next
     }
 
@@ -131,9 +131,11 @@ public actor BoardStore {
                 meta: entry.meta ?? ItemMeta())
         }
         saved = next
-        return Board(
+        var board = Board(
             id: manifest.id, title: manifest.title, items: items, background: manifest.background,
             showsGrid: manifest.showsGrid, scenes: manifest.scenes, layers: manifest.layers ?? [])
+        board.paper = manifest.paper
+        return board
     }
 
     /// Stores picture bytes and returns the name items refer to them by.
@@ -203,6 +205,7 @@ public actor BoardStore {
         var showsGrid: Bool
         var scenes: [BoardScene]
         var layers: [Layer]?
+        var paper: Paper?
     }
 }
 

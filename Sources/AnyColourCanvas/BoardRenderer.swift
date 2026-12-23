@@ -15,8 +15,6 @@ public extension RGBA {
 
 /// Draws a board into a context whose y axis points down. Used for the screen and for export.
 public struct BoardRenderer {
-    private static let gridSpacing = 20.0
-    private static let dotSize = 1.5
     static let arrowLength = 12.0
 
     public var images: [String: CGImage]
@@ -37,7 +35,7 @@ public struct BoardRenderer {
         let canvas = darkened ? Self.darkBackground : board.background
         context.setFillColor(canvas.cgColor)
         context.fill(visible.cgRect)
-        if board.showsGrid { drawGrid(visible, on: canvas, in: context) }
+        if board.showsGrid { drawPaper(board.paper ?? .dots, visible, on: canvas, in: context) }
         // Ink items next to each other are drawn as one, which is far cheaper than one at a time.
         var run: [Stroke] = []
         for stored in board.visibleItems {
@@ -73,24 +71,6 @@ public struct BoardRenderer {
         context.translateBy(x: centre.x, y: centre.y)
         context.rotate(by: item.rotation)
         context.translateBy(x: -centre.x, y: -centre.y)
-    }
-
-    private func drawGrid(_ visible: Rect, on background: RGBA, in context: CGContext) {
-        // Spacing doubles as the board shrinks, so the dots never merge into a fill.
-        var spacing = Self.gridSpacing
-        while spacing * scale < 12 { spacing *= 2 }
-        let dimBackground = background.r + background.g + background.b < 1.5
-        context.setFillColor(CGColor(gray: dimBackground ? 1 : 0, alpha: 0.18))
-        let size = Self.dotSize / min(1, scale)
-        var y = (visible.minY / spacing).rounded(.down) * spacing
-        while y <= visible.maxY {
-            var x = (visible.minX / spacing).rounded(.down) * spacing
-            while x <= visible.maxX {
-                context.fill(CGRect(x: x - size / 2, y: y - size / 2, width: size, height: size))
-                x += spacing
-            }
-            y += spacing
-        }
     }
 
     @MainActor
