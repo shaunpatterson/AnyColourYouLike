@@ -2,7 +2,7 @@
 
 Against the feature IDs in [`market_research/data/features.csv`](../market_research/data/features.csv).
 
-**Read this first:** the shared code is tested on macOS. The iPad app builds and its four UI tests (ink surviving a relaunch; shape, sticky note and undo; draw-and-hold; print) pass in an iPad (A16) simulator. Nothing has run on a physical iPad or with an Apple Pencil. "Unverified" below means no test exercises it.
+**Read this first:** the shared code is tested on macOS. The iPad app builds and its 13 UI tests pass in an iPad (A16) simulator. Nothing has run on a physical iPad or with an Apple Pencil. "Unverified" below means no test exercises it.
 
 - **Done:** works in the shared code.
 - **Partial:** works with the stated gap.
@@ -18,10 +18,10 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F006 | Dark Mode canvas | Done | White boards draw dark; exports stay light |
 | F010 | Pen set | Partial | iPad: seven PencilKit inks, erasing is the board's own tool; Mac has one pen |
 | F011 | Thickness, opacity, angle | Partial | Via the iPad tool picker (unverified); Mac has width only |
-| F012 | Fill tool | Partial | Shapes have a fill colour; no fill tool for drawn outlines |
+| F012 | Fill tool | Done | Shapes, and areas closed by drawn strokes |
 | F013 | Ruler | Partial | Comes with the iPad tool picker (unverified) |
 | F014 | Draw and hold to snap | Done | Line, arrow, rectangle, ellipse, triangle, diamond, star |
-| F015 | Drawing grouping and lasso | Partial | Break apart and join drawings; lasso selects items, not strokes |
+| F015 | Drawing grouping and lasso | Done | Break apart and join drawings; the lasso also takes strokes out of a drawing |
 | F016 | Scribble | Partial | System text fields only (unverified) |
 | F017 to F019, F021 | Handwriting recognition, refine, maths, scratch-out | Partial | Convert to text, solve sums, scratch to erase; the Handwriting Gym learns one person's words; no refine; synthetic ink only in tests |
 | F020 | Draw with finger toggle | Done | iPad, unverified. The Pencil also draws while Select or Pan is chosen, unless turned off |
@@ -38,7 +38,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F060 | Tables | Done | Double-click a cell to edit it; Return moves on |
 | F061 | Table styling | Partial | Header row, text style and line colour |
 | F062 | Items in cells | Missing | |
-| F070 | Media | Partial | Images, PDF pages, links, stickers, any file as a card; no inline video |
+| F070 | Media | Partial | Images, PDF pages, links, stickers, any file as a card, voice notes, video in a player; video does not play in place on the board |
 | F071, F075 | File attachments and preview | Done | Quick Look |
 | F072 | Masking | Done | Six mask shapes |
 | F074 | Scan and camera | Partial | iPad only; never run on a device |
@@ -64,7 +64,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F141 | PDF export | Done | |
 | F143 | PNG | Done | A real export |
 | F145 | Keyboard shortcuts | Done | Listed in the menu bar; not covered by tests |
-| F150 | VoiceOver | Partial | The canvas reports a summary; items are not individually reachable |
+| F150 | VoiceOver | Partial | Every item can be reached and acted on; not tried with VoiceOver on a device |
 | F151 | Analytics opt-out | Done | There is no analytics |
 | F160 | Apple platforms | Done | iPad and Mac |
 | F161 | visionOS | Missing | |
