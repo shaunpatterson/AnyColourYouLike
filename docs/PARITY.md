@@ -21,13 +21,13 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F012 | Fill tool | Partial | Shapes have a fill colour; no fill tool for drawn outlines |
 | F013 | Ruler | Partial | Comes with the iPad tool picker (unverified) |
 | F014 | Draw and hold to snap | Done | Line, rectangle, ellipse; tested on iPad with a finger, not a Pencil |
-| F015 | Drawing grouping and lasso | Partial | Nearby strokes form one item; no stroke-level lasso or break apart |
+| F015 | Drawing grouping and lasso | Partial | Nearby strokes form one item; lasso selects items, not strokes; no break apart |
 | F016 | Scribble | Partial | System text fields only (unverified) |
-| F017 to F019, F021 | Handwriting recognition, refine, maths, scratch-out | Missing | |
+| F017 to F019, F021 | Handwriting recognition, refine, maths, scratch-out | Partial | Convert to text and solve sums (on request, tested on synthetic ink only); no refine or scratch-out |
 | F020 | Draw with finger toggle | Done | iPad, unverified |
 | F030 to F033 | Text, sticky notes, text in shapes, styles and lists | Done | |
-| F040 | Shape library | Partial | 18 shapes, not hundreds |
-| F041 | Shape handles | Partial | Corner resize only |
+| F040 | Shape library | Done | 337 shapes in 10 categories, searchable |
+| F041 | Shape handles | Done | Corner and side handles; Shift keeps the aspect on Mac |
 | F042 | Combine shapes | Partial | Unite, intersect, subtract, exclude; no break apart |
 | F043 | Lines and arrows | Done | |
 | F044 | Smoothing strokes into shapes | Partial | Only when held at the end, as F014 |
@@ -38,15 +38,17 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F060 | Tables | Done | Cells are picked from a list while editing |
 | F061 | Table styling | Partial | Whole-table text style and line colour |
 | F062 | Items in cells | Missing | |
-| F070 | Media | Partial | Images, PDF pages, links; no video, stickers or other files |
-| F071, F072, F074 to F077 | Document links, scan, masking, preview, share sheet, stock images | Missing | |
-| F073 | Crop and image effects | Missing | The model stores a crop; there is no control for it |
+| F070 | Media | Partial | Images, PDF pages, links, stickers, any file as a card; no inline video |
+| F071, F075 | File attachments and preview | Done | Quick Look |
+| F072 | Masking | Done | Six mask shapes |
+| F074, F076, F077 | Scan, share sheet, stock images | Missing | |
+| F073 | Crop and image effects | Partial | Crop and flip; no colour adjustments |
 | F080 to F085 | AI features | Missing | |
-| F090 | Copy and paste style | Partial | No saved insert style |
+| F090 | Copy and paste style, default style | Done | |
 | F091 | Reusable text styles | Missing | |
-| F100 | Move, rotate, resize | Partial | No axis-constrained drag; a rotated item resizes along the board's axes |
+| F100 | Move, rotate, resize | Done | Shift constrains on Mac; turned items resize along their own axes |
 | F101 | Match size | Done | A button, not a gesture |
-| F102 | Multi-select | Partial | Marquee and Select All; Shift-click on Mac only; no lasso |
+| F102 | Multi-select | Done | Marquee, lasso, Select All; Shift-click on Mac |
 | F103 to F106 | Align, distribute, group, order, lock, snapping and guides | Done | |
 | F110 to F116 | Collaboration | Missing | v0.1 was scoped single-user |
 | F120 | Scenes | Done | |
@@ -54,8 +56,9 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F130 | Folders and subfolders | Done | |
 | F131 | Favourites, duplicate, sort, grid | Done | Grid with thumbnails when no board is open |
 | F132 | Recently Deleted, 30 days | Done | |
-| F133 | Search | Partial | Titles and typed text across boards; no handwriting, no find within a board |
-| F140, F144 | Send a copy, Shortcuts | Missing | |
+| F133 | Search | Partial | Titles and typed text across boards; find within a board; not handwriting |
+| F140 | Send a copy | Done | Saves a board package; importable |
+| F144 | Shortcuts | Missing | |
 | F142 | Print | Done | |
 | F141 | PDF export | Done | |
 | F143 | PNG | Done | A real export |
@@ -70,15 +73,21 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 
 | ID | Feature | State | Note |
 |---|---|---|---|
-| F200 to F204, F207, F208 | Mind map, layers, templates, comments, voting, nested boards, history | Missing | |
-| F205 | Web links and embeds | Partial | Link cards, no live embed |
+| F200 | Mind map | Done | Add child and sibling topics, tidy |
+| F201 | Layers | Done | Hide, lock, move to layer |
+| F202 | Templates | Done | 14 |
+| F203 | Comments | Done | Notes on items; single user |
+| F204 | Voting and timer | Done | Vote counts and a countdown |
+| F207 | Nested boards | Done | Cards that open another board |
+| F208 | Version history | Done | Automatic and named versions, restore |
+| F205 | Web links and embeds | Partial | Link cards and links on any item; no live embed |
 | F206 | PDF import and annotation | Partial | Pages become images you can draw over |
 | F209 | Offline | Done | Everything is local |
 | F210, F214 to F216 | Encryption, other platforms, API, self-hosting | Missing | |
-| F211 | Open formats | Partial | PNG, PDF, and a documented JSON package; no SVG |
-| F212 | Import other apps' formats | Missing | |
+| F211 | Open formats | Done | PNG, PDF, SVG, JSON Canvas, documented package |
+| F212 | Import other apps' formats | Partial | Excalidraw and JSON Canvas; Excalidraw images are skipped |
 | F213 | Native iPad app | Partial | Simulator only so far |
 | F300 | Performance on large boards | Partial | M0 benchmark only; nothing measured on an iPad |
-| F301 | Data safety | Partial | Atomic saves; no fsync, history or backup |
+| F301 | Data safety | Done | Flushed atomic saves and version history; power loss untested |
 | F302 | Sync and sharing reliability | Missing | No sync |
 | F303 | Pricing | Done | Free, Apache-2.0 |
