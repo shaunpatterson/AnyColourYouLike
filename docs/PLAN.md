@@ -81,5 +81,6 @@ Run first; they decide whether the document model stands. Memory thresholds are 
 
 ## Open items
 
-1. Which iPad is the test device, and which is the weakest supported.
-2. Device floor: support all iPadOS 26 devices or declare one.
+1. Device floor: support all iPadOS 26 devices (weakest is A12-class), or declare one such as "A15 and newer".
+
+Test device: iPad (A16). It is not the weakest supported device, so spike 1 passing on it does not prove the floor. Its RAM and Pencil features should be confirmed from Apple's spec page before setting the cache budget.
