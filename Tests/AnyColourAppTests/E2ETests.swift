@@ -7,79 +7,6 @@
 
     @testable import AnyColourUI
 
-    /// The whole app in a real window, driven with real mouse and key events.
-    @MainActor
-    private final class Harness {
-        let model: AppModel
-        let window: NSWindow
-
-        init(root: URL) throws {
-            _ = NSApplication.shared
-            model = try AppModel(root: root)
-            window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 1_200, height: 800), styleMask: [.titled],
-                backing: .buffered, defer: false)
-            window.isReleasedWhenClosed = false
-            window.contentView = NSHostingView(rootView: RootView(model: model))
-            window.makeKeyAndOrderFront(nil)
-        }
-
-        func canvas() async throws -> CanvasNSView {
-            func find(_ view: NSView) -> CanvasNSView? {
-                (view as? CanvasNSView) ?? view.subviews.lazy.compactMap(find).first
-            }
-            try await until("the canvas is on screen") {
-                window.contentView.flatMap(find).map { $0.bounds.width > 200 } ?? false
-            }
-            return try #require(window.contentView.flatMap(find))
-        }
-
-        func until(_ what: String, _ condition: () -> Bool) async throws {
-            let deadline = ContinuousClock.now + .seconds(5)
-            while !condition() {
-                try #require(ContinuousClock.now < deadline, "timed out waiting until \(what)")
-                // Not a fixed wait: SwiftUI has no "view appeared" callback, so poll, with a deadline.
-                // nosemgrep: acyl-test-no-sleep
-                try await Task.sleep(for: .milliseconds(5))
-            }
-        }
-
-        /// Presses at the first point, drags through the rest and releases. Canvas coordinates.
-        func drag(_ points: [(Double, Double)], clicks: Int = 1) async throws {
-            let view = try await canvas()
-            func send(_ type: NSEvent.EventType, _ p: (Double, Double)) throws {
-                let location = view.convert(NSPoint(x: p.0, y: p.1), to: nil)
-                let event = try #require(
-                    NSEvent.mouseEvent(
-                        with: type, location: location, modifierFlags: [],
-                        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
-                        context: nil, eventNumber: 0, clickCount: clicks, pressure: 1))
-                window.sendEvent(event)
-            }
-            try send(.leftMouseDown, points[0])
-            for p in points.dropFirst() { try send(.leftMouseDragged, p) }
-            try send(.leftMouseUp, points[points.count - 1])
-        }
-
-        /// Colour of the canvas as drawn on screen.
-        func pixel(_ x: Double, _ y: Double) async throws -> NSColor {
-            let view = try await canvas()
-            let bitmap = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
-            view.cacheDisplay(in: view.bounds, to: bitmap)
-            let scale = Double(bitmap.pixelsWide) / view.bounds.width
-            return try #require(bitmap.colorAt(x: Int(x * scale), y: Int(y * scale))?.usingColorSpace(.sRGB))
-        }
-
-        func close() async {
-            await model.close()
-            window.close()
-        }
-    }
-
-    private func temporaryRoot() -> URL {
-        FileManager.default.temporaryDirectory.appending(path: "e2e-\(UUID().uuidString)")
-    }
-
     @MainActor @Suite(.serialized)
     struct EndToEndTests {
         @Test func drawnInkIsStillThereAfterRelaunch() async throws {
@@ -93,7 +20,7 @@
             controller.editor.setShowsGrid(false)
             controller.tool = .pen
             controller.inkWidth = 12
-            try await first.drag((0...20).map { (100 + Double($0) * 10, 200) })
+            try await first.drag((0...20).map { (100 + Double($0) * 10, 200) }, clicks: 1)
             #expect(try await first.pixel(200, 200).brightnessComponent < 0.3, "ink is visible while open")
             await first.close()
 
@@ -124,13 +51,13 @@
             controller.snapsToItems = false
 
             controller.tool = .shape(.rectangle)
-            try await app.drag([(100, 100), (220, 180)])
+            try await app.drag([(100, 100), (220, 180)], clicks: 1)
             controller.tool = .sticky
-            try await app.drag([(400, 100), (560, 260)])
+            try await app.drag([(400, 100), (560, 260)], clicks: 1)
             editor.setText("Ship it", of: try #require(controller.editingItem))
             controller.editingItem = nil
             controller.tool = .connector(arrow: true)
-            try await app.drag([(160, 140), (480, 180)])
+            try await app.drag([(160, 140), (480, 180)], clicks: 1)
             #expect(editor.board.items.count == 3)
             #expect(try await app.canvas().accessibilityValue() as? String == "3 items: Ship it")
 
@@ -141,7 +68,7 @@
             #expect(before.start.item == editor.board.items[0].id && before.end.item == editor.board.items[1].id)
 
             editor.selection = []
-            try await app.drag([(130, 130), (130, 430)])
+            try await app.drag([(130, 130), (130, 430)], clicks: 1)
             guard case .connector(let after) = editor.board.items[2].content else { return }
             #expect(editor.board.items[0].frame == Rect(x: 100, y: 400, width: 120, height: 80))
             #expect(after.start.point.y > before.start.point.y + 200, "the arrow moved with its shape")
@@ -187,96 +114,52 @@
             await app.close()
         }
 
-        @Test func libraryOrganisesDeletesAndRestoresBoards() async throws {
+        @Test func keysScrollingAndOnScreenOverlays() async throws {
             let root = temporaryRoot()
             defer { try? FileManager.default.removeItem(at: root) }
-            let model = try AppModel(root: root)
+            let app = try Harness(root: root)
+            await app.model.newBoard()
+            let view = try await app.canvas()
+            let controller = try #require(app.model.controller)
+            let editor = controller.editor
+            editor.setShowsGrid(false)
+            editor.insert(.shape(Shape(kind: .rectangle, frame: Rect(x: 100, y: 100, width: 80, height: 80))))
+            editor.insert(
+                .shape(Shape(kind: .rectangle, frame: Rect(x: 300, y: 300, width: 80, height: 80))), select: false)
 
-            await model.newBoard()
-            let id = try #require(model.editor?.board.id)
-            await model.rename(id, to: "Roadmap")
-            model.editor?.insert(.sticky(Sticky(frame: Rect(x: 0, y: 0, width: 100, height: 100), text: "pelican")))
-            await model.flush()
+            // Handles are drawn at the corners of the selection.
+            #expect(try await app.pixel(100, 100).brightnessComponent > 0.9)
+            // Dragging in line with the other shape shows an orange guide across the canvas.
+            try await app.mouse(.leftMouseDown, 140, 140)
+            try await app.mouse(.leftMouseDragged, 340, 142)
+            let guide = try await app.pixel(300, 600)
+            #expect(guide.redComponent > 0.9 && guide.blueComponent < 0.75, "a one point line, blended with white")
+            try await app.mouse(.leftMouseUp, 340, 142)
+            // Dragging over empty canvas tints the marquee.
+            editor.selection = []
+            try await app.mouse(.leftMouseDown, 600, 500)
+            try await app.mouse(.leftMouseDragged, 700, 600)
+            #expect(try await app.pixel(650, 550).redComponent < 0.97)
+            try await app.mouse(.leftMouseUp, 700, 600)
 
-            await model.createFolder(named: "Work")
-            await model.move(id, to: try #require(model.folders.first).id)
-            await model.setFavorite(id, true)
-            await model.duplicate(id)
-            #expect(Set(model.boards.map(\.title)) == ["Roadmap", "Roadmap copy"])
+            editor.select(editor.board.items[0].id)
+            let start = editor.board.items[0].frame
+            try await app.press(.rightArrow, shift: true)
+            try await app.press(.leftArrow, shift: false)
+            try await app.press(.downArrow, shift: true)
+            try await app.press(.upArrow, shift: false)
+            #expect(editor.board.items[0].frame == start.offsetBy(Point(x: 9, y: 9)))
+            try await app.press(.delete, shift: false)
+            #expect(editor.board.items.count == 1)
 
-            model.query = "pelican"
-            await model.refresh()
-            #expect(model.boards.count == 2, "text on boards is searchable")
-            model.query = ""
-
-            await model.delete(id)
-            #expect(model.boards.map(\.title) == ["Roadmap copy"])
-            model.filter = .recentlyDeleted
-            await model.refresh()
-            #expect(model.boards.map(\.title) == ["Roadmap"])
-            await model.restore(id)
-            model.filter = .favorites
-            await model.refresh()
-            #expect(model.boards.map(\.title) == ["Roadmap"])
-            #expect(model.error == nil)
-        }
-
-        @Test func insertingFoldersAndErrorsBehave() async throws {
-            let root = temporaryRoot()
-            defer { try? FileManager.default.removeItem(at: root) }
-            let model = try AppModel(root: root)
-            #expect(model.exportPDF() == nil && model.visibleRect == nil)
-            await model.newBoard()
-            #expect(model.exportPNG() == nil)
-            #expect(model.error == "Nothing to export.")
-            model.error = nil
-
-            model.insertTable()
-            model.insertLink("example.com/page")
-            #expect(model.editor?.board.items.map(\.text) == ["", "example.com https://example.com/page"])
-            model.insertLink("http://")
-            #expect(model.error == "That is not a web address.")
-            model.error = nil
-            await model.insertFile(Data("not a picture".utf8))
-            #expect(model.error == "That file is not an image or PDF.")
-
-            let before = model.controller?.viewport.zoom ?? 0
-            model.zoom(by: 2)
-            #expect(model.controller?.viewport.zoom == before * 2)
-            model.zoomToFit()
-            let shown = try #require(model.visibleRect)
-            #expect(model.editor?.board.items.allSatisfy { shown.contains($0.frame.center) } == true)
-
-            // Pictures, settings and order survive closing and reopening.
-            await model.insertFile(try #require(model.exportPNG()))
-            let board = try #require(model.editor?.board)
-            await model.close()
-            model.sort = .title
-            await model.open(board.id)
-            #expect(model.editor?.board == board && model.images.count == 1)
-
-            await model.createFolder(named: "A")
-            let folder = try #require(model.folders.first)
-            await model.renameFolder(folder.id, to: "B")
-            model.filter = .folder(folder.id)
-            await model.createFolder(named: "inner")
-            await model.newBoard()
-            await model.refresh()
-            #expect(model.boards.count == 1 && model.folders.contains { $0.parent == folder.id && $0.name == "inner" })
-            await model.deleteFolder(folder.id)
-            #expect(model.filter == .all)
-
-            let id = try #require(model.editor?.board.id)
-            await model.delete(id)
-            #expect(model.editor == nil)
-            await model.deletePermanently(id)
-            model.filter = .recentlyDeleted
-            await model.refresh()
-            #expect(model.boards.isEmpty)
-            await model.rename(board.id, to: "Closed rename")
-            model.filter = .all
-            await model.refresh()
-            #expect(model.boards.map(\.title) == ["Closed rename"])
+            let scroll = try #require(
+                CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: 40, wheel2: 20, wheel3: 0))
+            view.scrollWheel(with: try #require(NSEvent(cgEvent: scroll)))
+            #expect(controller.viewport.origin != .zero)
+            scroll.flags = .maskCommand
+            view.scrollWheel(with: try #require(NSEvent(cgEvent: scroll)))
+            #expect(controller.viewport.zoom != 1)
+            await app.close()
         }
     }
 #endif

@@ -65,7 +65,23 @@ func reloadedInkDrawsTheSamePixels(name: String) throws {
     #expect(stored.transform == .init(a: t.a, b: t.b, c: t.c, d: t.d, tx: t.tx, ty: t.ty))
     #expect(stored.inkType == original.ink.inkType.rawValue && stored.randomSeed == original.randomSeed)
     #expect(stored.createdAt == original.path.creationDate.timeIntervalSince1970)
-    #expect(stored.mask?.evenOdd == false && (stored.mask?.elements.count ?? 0) >= 5)
+    // PencilKit may start a rectangle at any corner, so compare what is traced, not the order.
+    let traced = try #require(stored.mask)
+    var corners: Set<[Double]> = []
+    var edges = 0
+    var closes = 0
+    for element in traced.elements {
+        switch element {
+        case .move(let x, let y): corners.insert([x, y])
+        case .line(let x, let y):
+            corners.insert([x, y])
+            edges += 1
+        case .close: closes += 1
+        case .quad, .cubic: Issue.record("a rectangle has no curves")
+        }
+    }
+    #expect(corners == [[0, 0], [60, 0], [60, 80], [0, 80]])
+    #expect(edges == 3 && closes == 1 && !traced.evenOdd)
     #expect(try JSONDecoder().decode(Stroke.self, from: JSONEncoder().encode(stored)) == stored)
 }
 

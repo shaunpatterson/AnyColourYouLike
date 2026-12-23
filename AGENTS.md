@@ -24,7 +24,7 @@ OpenGrep enforces the first, second, atomic writes and the core imports (`.openg
 - Test behaviour a user could notice. No tests of wiring, defaults or source text.
 - A bug fix starts with a test that fails without it.
 - No sleeps. Wait for the event.
-- The 85% line floor covers Core, Canvas and `AppModel`. Views are covered end to end.
+- The 85% line floor covers Core, Canvas, `AppModel`, the Mac canvas view and its painter. SwiftUI views are covered end to end.
 - Pixel comparisons allow 4 levels per channel: PencilKit rounding, not lost data.
 
 ## Before committing

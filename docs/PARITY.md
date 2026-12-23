@@ -79,4 +79,5 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F213 | Native iPad app | Partial | Written, not yet compiled |
 | F300 | Performance on large boards | Partial | M0 benchmark only; nothing measured on an iPad |
 | F301 | Data safety | Partial | Atomic saves; no fsync, history or backup |
+| F302 | Sync and sharing reliability | Missing | No sync |
 | F303 | Pricing | Done | Free, Apache-2.0 |
