@@ -158,14 +158,17 @@ public final class Editor {
     /// Replaces the content of one item.
     public func update(_ id: UUID, _ body: (inout Item.Content) -> Void) {
         change { board in
-            guard let i = board.items.firstIndex(where: { $0.id == id }), !board.items[i].locked else { return }
+            guard let i = board.items.firstIndex(where: { $0.id == id }), board.isEditable(board.items[i]) else {
+                return
+            }
             body(&board.items[i].content)
         }
     }
 
     func updateSelected(_ body: (inout Item) -> Void) {
         change { board in
-            for i in board.items.indices where selection.contains(board.items[i].id) && !board.items[i].locked {
+            for i in board.items.indices where selection.contains(board.items[i].id) && board.isEditable(board.items[i])
+            {
                 body(&board.items[i])
             }
         }
