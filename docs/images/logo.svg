@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" role="img" aria-label="Any Colour You Like: a pen line enters a sketched prism and leaves as six strokes of ink">
+  <rect width="1200" height="520" rx="28" fill="#050507"/>
+  <defs>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.02"/>
+    </linearGradient>
+    <linearGradient id="beam" gradientUnits="userSpaceOnUse" x1="60" y1="0" x2="520" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="0.35" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#ffffff"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- the pen line going in, with a little loop as if just written -->
+    <path d="M60 282 C150 270 200 300 262 270 C312 244 290 204 262 222 C232 244 270 286 340 268 C400 253 450 246 523 232" stroke="url(#beam)" stroke-width="7"/>
+    <!-- light spreading inside the glass -->
+    <path d="M523 232 L667 205 L675 271 Z" fill="#ffffff" fill-opacity="0.14" stroke="none"/>
+    <!-- six strokes of ink coming out -->
+    <g stroke-width="13">
+      <path d="M668 207 C740 188 790 150 862 158 S 990 190 1056 140 S 1120 104 1140 108" stroke="#ff453a"/>
+      <path d="M670 220 C745 209 800 186 868 196 S 990 228 1060 190 S 1120 162 1142 166" stroke="#ff9f0a"/>
+      <path d="M671 233 C748 230 806 220 874 232 S 996 262 1062 236 S 1124 218 1144 222" stroke="#ffd60a"/>
+      <path d="M672 245 C748 250 806 254 872 268 S 994 294 1060 280 S 1122 274 1144 280" stroke="#30d158"/>
+      <path d="M673 257 C744 270 800 288 866 304 S 990 326 1056 324 S 1118 330 1142 340" stroke="#0a84ff"/>
+      <path d="M675 269 C740 290 792 322 858 340 S 982 358 1048 368 S 1112 388 1134 402" stroke="#bf5af2"/>
+    </g>
+    <!-- the prism, sketched: two slightly different passes of the pen -->
+    <path d="M600 84 L754 354 L446 354 Z" fill="url(#glass)" stroke="none"/>
+    <path d="M601 80 C652 172 706 262 757 355 C650 351 548 358 443 354 C494 264 547 171 601 80" stroke="#f5f5f7" stroke-width="6"/>
+    <path d="M596 91 C650 180 700 270 749 351 M453 357 C552 353 648 357 748 352 M450 350 C498 266 550 176 603 87" stroke="#f5f5f7" stroke-width="2" stroke-opacity="0.55"/>
+  </g>
+  <text x="600" y="462" text-anchor="middle" fill="#f5f5f7" font-family="-apple-system, BlinkMacSystemFont, 'Avenir Next', 'Helvetica Neue', Arial, sans-serif" font-size="40" font-weight="300" letter-spacing="14">ANY COLOUR YOU LIKE</text>
+</svg>

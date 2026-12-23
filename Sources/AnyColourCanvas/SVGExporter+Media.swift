@@ -58,7 +58,7 @@ extension SVGWriter {
         body += "\"/></svg></g></g>"
     }
 
-    private mutating func uri(for asset: String) -> String {
+    mutating func uri(for asset: String) -> String {
         if let known = uris[asset] { return known }
         let made = images[asset].flatMap(Self.dataURI) ?? ""
         uris[asset] = made

@@ -58,6 +58,12 @@ struct ToolStrip: View {
                 CameraButtons(panels: $panels)
             #endif
             Button("Image or PDF File", systemImage: "doc") { panels.importing = .media }
+            Button("Video File", systemImage: "film") { panels.importing = .video }
+            Button("Record Audio", systemImage: "mic") {
+                panels.playing = nil
+                Task { await model.startRecording() }
+            }
+            .disabled(model.recording != nil)
             Button("Attach File", systemImage: "paperclip") { panels.importing = .attachment }
             Button("Import Canvas or Excalidraw", systemImage: "square.and.arrow.down") { panels.importing = .drawing }
             Button("Table", systemImage: "tablecells") { model.insertTable() }

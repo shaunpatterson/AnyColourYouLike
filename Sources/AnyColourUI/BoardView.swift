@@ -22,15 +22,17 @@ struct BoardPanels {
     var addingLink = false
     var inspector = false
     var finding = false
+    var playing: MediaClip?
 }
 
 /// Which system file picker is open.
 enum FileImport {
-    case media, attachment, drawing
+    case media, video, attachment, drawing
 
     var types: [UTType] {
         switch self {
         case .media: [.image, .pdf]
+        case .video: [.movie]
         case .attachment: [.item]
         case .drawing: [.jsonCanvas, .excalidraw, .json]
         }
@@ -64,6 +66,7 @@ struct BoardView: View {
                 .overlay(alignment: .topTrailing) { TimerChip(model: model) }
                 .overlay(alignment: .bottom) { PresentationBar(model: model) }
                 .overlay(alignment: .bottomTrailing) { zoomMenu }
+                .modifier(MediaPresentation(model: model, controller: controller, clip: $panels.playing))
         }
         .navigationTitle(editor.board.title)
         #if os(iOS)
@@ -119,6 +122,7 @@ struct BoardView: View {
         Task {
             switch kind {
             case .media: await model.insertFile(data)
+            case .video: await model.insertVideo(data, named: url.lastPathComponent)
             case .attachment: await model.attachFile(data, named: url.lastPathComponent)
             case .drawing: model.importDrawing(data, fileExtension: url.pathExtension)
             }
@@ -130,7 +134,13 @@ struct BoardView: View {
         guard let id, let item = editor.item(id) else { return }
         controller.activatedItem = nil
         Task {
-            if case .file(let card) = item.content { preview = await model.previewURL(for: card) }
+            if case .file(let card) = item.content {
+                if let clip = await model.mediaClip(for: card, item: id) {
+                    panels.playing = clip
+                } else {
+                    preview = await model.previewURL(for: card)
+                }
+            }
             if case .board(let card) = item.content { await model.follow(card) }
         }
     }

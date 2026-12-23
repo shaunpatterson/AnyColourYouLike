@@ -58,22 +58,7 @@ struct ScenesView: View {
     var body: some View {
         NavigationStack {
             List {
-                ForEach(editor.board.scenes) { scene in
-                    HStack {
-                        TextField(
-                            "Name",
-                            text: Binding(get: { scene.name }, set: { editor.renameScene(scene.id, to: $0) }))
-                        Button("Show", systemImage: "eye") {
-                            model.show(scene.rect)
-                            dismiss()
-                        }
-                        Button("Move Up", systemImage: "arrow.up") { editor.moveScene(scene.id, by: -1) }
-                        Button("Move Down", systemImage: "arrow.down") { editor.moveScene(scene.id, by: 1) }
-                        Button("Delete", systemImage: "trash", role: .destructive) { editor.removeScene(scene.id) }
-                    }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.borderless)
-                }
+                ForEach(editor.board.scenes) { row($0) }
             }
             .navigationTitle("Scenes")
             .toolbar {
@@ -86,5 +71,20 @@ struct ScenesView: View {
             }
         }
         .frame(minWidth: 380, minHeight: 320)
+    }
+
+    private func row(_ scene: BoardScene) -> some View {
+        HStack {
+            TextField("Name", text: Binding(get: { scene.name }, set: { editor.renameScene(scene.id, to: $0) }))
+            Button("Show \(scene.name)", systemImage: "eye") {
+                model.show(scene.rect)
+                dismiss()
+            }
+            Button("Move \(scene.name) Up", systemImage: "arrow.up") { editor.moveScene(scene.id, by: -1) }
+            Button("Move \(scene.name) Down", systemImage: "arrow.down") { editor.moveScene(scene.id, by: 1) }
+            Button("Delete \(scene.name)", systemImage: "trash", role: .destructive) { editor.removeScene(scene.id) }
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.borderless)
     }
 }

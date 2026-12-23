@@ -158,6 +158,14 @@ extension CanvasController {
         editor.select(inside: loop)
     }
 
+    /// Abandons a loop the system took the touch from, say to zoom: nothing is split or left selected.
+    public func cancelLasso() {
+        guard case .lasso = drag else { return }
+        drag = nil
+        lassoPath = []
+        editor.selection = []
+    }
+
     // MARK: Creation
 
     /// A blank note of the same look to the right of `note`, past anything already there, ready for typing.

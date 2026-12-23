@@ -1,16 +1,25 @@
 import AnyColourCore
 import SwiftUI
 
-/// Search within the open board, stepping through matches.
+/// Search within the open board, typed or handwritten, stepping through matches.
 struct FindBar: View {
     let model: AppModel
     let editor: Editor
     let close: () -> Void
     @State private var query = ""
-    @State private var index = 0
+    /// The match last shown.
+    @State private var shown: UUID?
+    @State private var reading = false
     @FocusState private var focused: Bool
 
-    private var matches: [Item] { editor.find(query) }
+    private var matches: [Item] { model.find(query) }
+
+    private var count: String {
+        let found = matches
+        if query.isEmpty { return "" }
+        if found.isEmpty { return reading ? "Reading handwriting…" : "No matches" }
+        return "\((found.firstIndex { $0.id == shown } ?? 0) + 1) of \(found.count)"
+    }
 
     var body: some View {
         HStack {
@@ -19,9 +28,12 @@ struct FindBar: View {
                 .focused($focused)
                 .frame(maxWidth: 240)
                 .onSubmit { step(1) }
-                .onChange(of: query) { show(0) }
+                .onChange(of: query) {
+                    shown = nil
+                    step(0)
+                }
                 .accessibilityIdentifier("findField")
-            Text(query.isEmpty ? "" : matches.isEmpty ? "No matches" : "\(index + 1) of \(matches.count)")
+            Text(count)
                 .monospacedDigit()
                 .accessibilityIdentifier("findCount")
             Button("Previous Match", systemImage: "chevron.up") { step(-1) }
@@ -33,15 +45,24 @@ struct FindBar: View {
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
         .padding(8)
         .onAppear { focused = true }
+        .task(id: [ObjectIdentifier(editor).hashValue, editor.revision]) {
+            reading = true
+            await model.readHandwriting()
+            guard !Task.isCancelled else { return }
+            reading = false
+            // The first match may only be known now that the writing has been read.
+            if shown == nil { step(0) }
+        }
     }
 
-    private func step(_ offset: Int) { show(index + offset) }
-
-    private func show(_ next: Int) {
+    /// Shows the match `offset` places from the one shown, or else the first.
+    private func step(_ offset: Int) {
         let found = matches
         guard !found.isEmpty else { return }
-        index = (next % found.count + found.count) % found.count
-        model.reveal(found[index])
+        let next = found.firstIndex { $0.id == shown }.map { $0 + offset } ?? 0
+        let item = found[(next + found.count) % found.count]
+        shown = item.id
+        model.reveal(item)
     }
 }
 

@@ -39,6 +39,7 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Any Colour
         INFOPLIST_KEY_NSCameraUsageDescription: Scan documents and take photos to put on your boards.
         INFOPLIST_KEY_NSFaceIDUsageDescription: Unlock your locked boards.
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: Record voice notes to put on your boards.
         INFOPLIST_KEY_UILaunchScreen_Generation: true
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: true
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: >-

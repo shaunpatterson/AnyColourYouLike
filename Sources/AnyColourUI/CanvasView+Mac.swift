@@ -19,6 +19,7 @@
     final class CanvasNSView: NSView {
         private let model: AppModel
         var controller: CanvasController
+        let itemElements = CanvasElementCache<CanvasItemElement>()
 
         override var isFlipped: Bool { true }
         override var acceptsFirstResponder: Bool { true }
@@ -31,7 +32,7 @@
             super.init(frame: .zero)
             clipsToBounds = true
             setAccessibilityElement(true)
-            setAccessibilityRole(.image)
+            setAccessibilityRole(.layoutArea)
             setAccessibilityIdentifier("canvas")
             setAccessibilityLabel("Board canvas")
             registerForDraggedTypes(GeneralPasteboard.dragTypes)
@@ -59,6 +60,22 @@
 
         override func accessibilityValue() -> Any? { controller.editor.board.summary }
 
+        override func accessibilityChildren() -> [Any]? {
+            itemElements.nodes(controller, size: bounds.size) {
+                CanvasItemElement(canvas: self)
+            } update: { node, element in
+                node.show(element)
+            }
+        }
+
+        /// Lets VoiceOver follow the pointer onto an item; the one read last wins where two overlap.
+        override func accessibilityHitTest(_ point: NSPoint) -> Any? {
+            let hit = MainActor.assumeIsolated {
+                (accessibilityChildren() as? [CanvasItemElement])?.last { $0.accessibilityFrame().contains(point) }
+            }
+            return hit ?? self
+        }
+
         override func layout() {
             super.layout()
             if bounds.size != .zero { model.viewSize = bounds.size }
@@ -72,7 +89,11 @@
                     pixelScale: Double(window?.backingScaleFactor ?? 2),
                     dark: effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua, in: context)
             } onChange: { [weak self] in
-                Task { @MainActor in self?.needsDisplay = true }
+                Task { @MainActor in
+                    guard let self else { return }
+                    self.needsDisplay = true
+                    NSAccessibility.post(element: self, notification: .layoutChanged)
+                }
             }
         }
 

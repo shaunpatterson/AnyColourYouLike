@@ -32,8 +32,13 @@ public final class AppModel {
     public internal(set) var timerEnd: Date?
     /// The live session with other devices, if there is one.
     public internal(set) var collaboration: CollaborationSession?
+    /// The microphone. Replaced in tests.
+    var recorder: any VoiceRecorder = Microphone()
+    /// The voice note being recorded, if one is.
+    var recording: VoiceRecording?
     let library: Library
     let root: URL
+    let inkText = InkText()
     private var saving: Task<Void, Never>?
     private var savedRevision = 0
     /// Small renderings of boards, remembered until the board changes.
@@ -63,7 +68,7 @@ public final class AppModel {
             if query.isEmpty {
                 await library.boards(deleted: filter == .recentlyDeleted, sortedBy: sort)
             } else {
-                await library.search(query)
+                await searchBoards(query)
             }
         if query.isEmpty {
             switch filter {
@@ -92,7 +97,7 @@ public final class AppModel {
             for case .picture(let picture) in board.items.map(\.content) {
                 loaded[picture.asset] = Exporter.decode(try await store.asset(picture.asset))
             }
-            images = loaded
+            images = loaded.merging(await posters(for: board, in: store)) { picture, _ in picture }
             savedRevision = 0
             let opened = CanvasController(editor: Editor(board: board))
             if let area = Exporter.contentRect(board) {
@@ -106,6 +111,7 @@ public final class AppModel {
     }
 
     public func close() async {
+        await finishRecording()
         if let shared = collaboration?.editor, shared === editor { stopCollaboration() }
         await flush()
         controller = nil
@@ -219,6 +225,7 @@ public final class AppModel {
             for case .picture(let picture) in board.items.map(\.content) {
                 pictures[picture.asset] = (try? await store.asset(picture.asset)).flatMap(Exporter.decode)
             }
+            pictures.merge(await posters(for: board, in: store)) { picture, _ in picture }
             image = (try? Exporter.png(board, images: pictures, longestSide: 320)).flatMap(Exporter.decode)
         }
         thumbnails[info.id] = (info.modified, image)

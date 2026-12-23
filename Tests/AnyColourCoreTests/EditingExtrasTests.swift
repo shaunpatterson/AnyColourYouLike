@@ -229,3 +229,31 @@ private func drag(_ c: CanvasController, _ from: Point, _ to: Point) {
         #expect(c.editingCell == 4)
     }
 }
+
+@Suite struct AttachmentTests {
+    private func ends(_ route: Connector.Route, to target: Rect) -> (Point, Point)? {
+        let root = Item(content: .shape(Shape(kind: .ellipse, frame: Rect(x: 0, y: 100, width: 100, height: 60))))
+        let child = Item(content: .shape(Shape(kind: .rectangle, frame: target)))
+        let line = Connector(
+            start: .init(item: root.id, point: .zero), end: .init(item: child.id, point: .zero), route: route)
+        let e = Editor(board: Board(title: "a", items: [root, child]))
+        e.insert(.connector(line))
+        guard case .connector(let placed) = e.board.items[2].content else { return nil }
+        return (placed.start.point, placed.end.point)
+    }
+
+    @Test(arguments: [Connector.Route.curved, .elbow])
+    func bentLinesBetweenItemsSideBySideJoinAtTheSides(route: Connector.Route) throws {
+        let right = try #require(ends(route, to: Rect(x: 200, y: 0, width: 100, height: 40)))
+        #expect(right == (Point(x: 100, y: 130), Point(x: 200, y: 20)))
+        let left = try #require(ends(route, to: Rect(x: -300, y: 300, width: 100, height: 40)))
+        #expect(left == (Point(x: 0, y: 130), Point(x: -200, y: 320)))
+    }
+
+    @Test func stackedItemsAndStraightLinesStillJoinWhereTheCentresPoint() throws {
+        let below = try #require(ends(.curved, to: Rect(x: 0, y: 300, width: 100, height: 40)))
+        #expect(below == (Point(x: 50, y: 160), Point(x: 50, y: 300)))
+        let straight = try #require(ends(.straight, to: Rect(x: 200, y: 110, width: 100, height: 40)))
+        #expect(straight == (Point(x: 100, y: 130), Point(x: 200, y: 130)))
+    }
+}

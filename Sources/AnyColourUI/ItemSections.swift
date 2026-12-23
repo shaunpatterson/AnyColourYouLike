@@ -157,13 +157,14 @@ struct LayersSection: View {
                 HStack {
                     row(layer.id, layer.name)
                     Button(
-                        layer.hidden ? "Show Layer" : "Hide Layer", systemImage: layer.hidden ? "eye.slash" : "eye"
+                        "\(layer.hidden ? "Show" : "Hide") Layer \(layer.name)",
+                        systemImage: layer.hidden ? "eye.slash" : "eye"
                     ) { editor.setLayer(layer.id, hidden: !layer.hidden) }
                     Button(
-                        layer.locked ? "Unlock Layer" : "Lock Layer",
+                        "\(layer.locked ? "Unlock" : "Lock") Layer \(layer.name)",
                         systemImage: layer.locked ? "lock" : "lock.open"
                     ) { editor.setLayer(layer.id, locked: !layer.locked) }
-                    Button("Delete Layer", systemImage: "trash") { editor.removeLayer(layer.id) }
+                    Button("Delete Layer \(layer.name)", systemImage: "trash") { editor.removeLayer(layer.id) }
                 }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
@@ -215,6 +216,14 @@ struct SmartSection: View {
             Section("Smart") {
                 if hasInk {
                     Button("Convert to Text") { Task { await model.convertHandwriting() } }
+                }
+                if editor.canFill {
+                    Menu("Fill") {
+                        ForEach(InspectorView.palette, id: \.0) { name, color in
+                            Button(name) { editor.fill(color) }
+                        }
+                    }
+                    .accessibilityIdentifier("fillDrawing")
                 }
                 Button("Solve Sum") { Task { await model.solveSelection() } }
                 if let topic {

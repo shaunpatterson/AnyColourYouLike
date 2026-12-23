@@ -47,9 +47,14 @@ struct SelectionBar: View {
             Button("Duplicate Selection", systemImage: "plus.square.on.square") { editor.duplicate() }
                 .accessibilityIdentifier("quickDuplicate")
             Button("Bring Selection to Front", systemImage: "square.3.layers.3d.top.filled") { editor.bringToFront() }
-            Button("Lock Selection", systemImage: locked ? "lock.fill" : "lock.open") { editor.setLocked(!locked) }
+            Button(locked ? "Unlock Selection" : "Lock Selection", systemImage: locked ? "lock.fill" : "lock.open") {
+                editor.setLocked(!locked)
+            }
             if editor.selection.count > 1 {
-                Button("Group Selection", systemImage: grouped ? "rectangle.on.rectangle.slash" : "rectangle.3.group") {
+                Button(
+                    grouped ? "Ungroup Selection" : "Group Selection",
+                    systemImage: grouped ? "rectangle.on.rectangle.slash" : "rectangle.3.group"
+                ) {
                     if grouped { editor.ungroup() } else { editor.group() }
                 }
             }

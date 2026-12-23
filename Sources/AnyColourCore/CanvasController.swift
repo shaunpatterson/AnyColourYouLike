@@ -150,7 +150,8 @@ public final class CanvasController {
         case .draw(var points, let began):
             if points.count == 1 { points.append(point(p, at: time - began)) }
             commit(stroke(points, began: began), heldStill: time - lastMoveTime > Self.holdTime)
-        case .pan, .move, .resize, .marquee, .erase, .rotate, .end, .lasso, .laser, nil: break
+        case .lasso(let points): editor.finishLasso(points + [p])
+        case .pan, .move, .resize, .marquee, .erase, .rotate, .end, .laser, nil: break
         }
     }
 

@@ -14,6 +14,10 @@ extension BoardRenderer {
         case .text(let box):
             if showsText { drawText(box.text, box.style, in: box.frame, centred: false, context: context) }
         case .picture(let picture): draw(picture, in: context)
+        // A file card with a picture to show is a video.
+        case .file(let file) where images[file.asset] != nil:
+            draw(Picture(frame: file.frame, asset: file.asset), in: context)
+            drawPlayBadge(on: file.frame, in: context)
         case .connector(let connector): draw(connector, showsText: showsText, in: context)
         case .table(let table): draw(table, showsText: showsText, in: context)
         case .link, .file, .board: drawCard(for: item.content, in: context)

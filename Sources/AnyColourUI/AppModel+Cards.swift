@@ -11,6 +11,10 @@ public extension AppModel {
             return
         }
         await attempt {
+            if let video = try await videoCard(data, named: name, board: editor.board.id) {
+                editor.insert(video)
+                return
+            }
             let asset = try await library.store(for: editor.board.id).addAsset(data)
             editor.insert(.file(FileCard(frame: centred(width: 260, height: 56), asset: asset, name: name)))
         }

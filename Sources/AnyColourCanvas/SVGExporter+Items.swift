@@ -21,10 +21,30 @@ extension SVGWriter {
         switch content {
         case .link(let link):
             linked(to: link.url) { $0.card(link.frame, "\(link.title)\n\(link.url)", tint: .blue) }
-        case .file(let file): card(file.frame, "📄 \(file.name)", tint: .black)
+        case .file(let file): draw(file)
         case .board(let board): card(board.frame, "▦ \(board.title)", tint: .purple)
         default: break
         }
+    }
+
+    /// A video is shown by its poster, when one was supplied as the file's picture.
+    private mutating func draw(_ file: FileCard) {
+        guard !uri(for: file.asset).isEmpty else {
+            card(file.frame, "📄 \(file.name)", tint: .black)
+            return
+        }
+        draw(Picture(frame: file.frame, asset: file.asset))
+        playBadge(on: file.frame)
+    }
+
+    private mutating func playBadge(on frame: Rect) {
+        let r = min(28, min(frame.width, frame.height) / 4)
+        let (x, y) = (frame.midX, frame.midY)
+        body += "<circle cx=\"\(Self.number(x))\" cy=\"\(Self.number(y))\""
+        body += " r=\"\(Self.number(r))\" fill-opacity=\"0.55\"/>"
+        let left = Self.number(x - r * 0.3)
+        body += "<path d=\"M\(left) \(Self.number(y - r * 0.45))L\(Self.number(x + r * 0.5)) \(Self.number(y))"
+        body += "L\(left) \(Self.number(y + r * 0.45))Z\" fill=\"#ffffff\"/>"
     }
 
     /// Makes what `content` draws a link, when the address is safe to follow.

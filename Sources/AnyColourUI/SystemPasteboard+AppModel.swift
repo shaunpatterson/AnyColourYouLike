@@ -151,6 +151,7 @@ extension AppModel {
             made.append(.picture(Picture(frame: Rect(x: 0, y: 0, width: width, height: height), asset: asset)))
         }
         if !made.isEmpty { return made }
+        if let video = try await videoCard(data, named: name, board: board) { return [video] }
         let asset = try await store.addAsset(data)
         return [.file(FileCard(frame: Rect(x: 0, y: 0, width: 260, height: 56), asset: asset, name: name))]
     }

@@ -85,36 +85,6 @@ public final class Editor {
         }
     }
 
-    /// Keeps attached connector ends on the edge of what they point at.
-    static func reattach(_ board: inout Board) {
-        var frames: [UUID: Rect]?
-        for i in board.items.indices {
-            guard case .connector(var c) = board.items[i].content, c.start.item != nil || c.end.item != nil
-            else { continue }
-            let lookup =
-                frames ?? Dictionary(board.items.map { ($0.id, $0.bounds) }) { first, _ in first }
-            frames = lookup
-            let startFrame = c.start.item.flatMap { lookup[$0] }
-            let endFrame = c.end.item.flatMap { lookup[$0] }
-            if c.start.item != nil, startFrame == nil { c.start.item = nil }
-            if c.end.item != nil, endFrame == nil { c.end.item = nil }
-            let startTarget = endFrame?.center ?? c.end.point
-            let endTarget = startFrame?.center ?? c.start.point
-            if let startFrame { c.start.point = edge(of: startFrame, toward: startTarget) }
-            if let endFrame { c.end.point = edge(of: endFrame, toward: endTarget) }
-            board.items[i].content = .connector(c)
-        }
-    }
-
-    private static func edge(of rect: Rect, toward target: Point) -> Point {
-        let d = target - rect.center
-        guard d != .zero else { return rect.center }
-        let scale = min(
-            d.x == 0 ? .infinity : rect.width / 2 / abs(d.x),
-            d.y == 0 ? .infinity : rect.height / 2 / abs(d.y))
-        return Point(x: rect.midX + d.x * scale, y: rect.midY + d.y * scale)
-    }
-
     // MARK: Items
 
     @discardableResult
@@ -225,14 +195,6 @@ public final class Editor {
     public func select(in rect: Rect) {
         selection = []
         let inside = board.items.filter { board.isEditable($0) && rect.intersects($0.bounds) }
-        for item in inside where !selection.contains(item.id) { select(item.id, extending: true) }
-    }
-
-    /// Selects what a freehand loop surrounds: the items whose centre is inside it.
-    public func select(inside loop: [Point]) {
-        selection = []
-        guard loop.count > 2 else { return }
-        let inside = board.items.filter { board.isEditable($0) && $0.bounds.center.isInside(loop) }
         for item in inside where !selection.contains(item.id) { select(item.id, extending: true) }
     }
 

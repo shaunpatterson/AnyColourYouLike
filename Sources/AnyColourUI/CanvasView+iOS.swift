@@ -77,15 +77,15 @@
 
         private let hold = HoldWatcher()
 
+        let itemElements = CanvasElementCache<CanvasItemElement>()
+        lazy var backgroundElement = CanvasBackgroundElement(canvas: self)
+
         init(model: AppModel, controller: CanvasController) {
             (self.model, self.controller) = (model, controller)
             super.init(frame: .zero)
             isOpaque = true
             contentMode = .redraw
             clipsToBounds = true
-            isAccessibilityElement = true
-            accessibilityIdentifier = "canvas"
-            accessibilityLabel = "Board canvas"
 
             ink.backgroundColor = .clear
             ink.isOpaque = false
@@ -150,8 +150,17 @@
             setNeedsDisplay()
         }
 
-        override var accessibilityValue: String? {
-            get { controller.editor.board.summary }
+        /// The canvas first, then what is on it in reading order.
+        override var accessibilityElements: [Any]? {
+            get {
+                backgroundElement.accessibilityFrameInContainerSpace = bounds
+                let items = itemElements.nodes(controller, size: bounds.size) {
+                    CanvasItemElement(canvas: self)
+                } update: { node, element in
+                    node.show(element)
+                }
+                return [backgroundElement] + items
+            }
             set { _ = newValue }
         }
 
@@ -163,7 +172,12 @@
                     pixelScale: traitCollection.displayScale,
                     dark: isDarkCanvas, in: context)
             } onChange: { [weak self] in
-                Task { @MainActor in self?.setNeedsDisplay() }
+                Task { @MainActor in
+                    self?.setNeedsDisplay()
+                    if UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning {
+                        UIAccessibility.post(notification: .layoutChanged, argument: nil)
+                    }
+                }
             }
         }
 
@@ -208,6 +222,7 @@
         }
 
         override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+            controller.cancelLasso()
             touchesEnded(touches, with: event)
         }
 
