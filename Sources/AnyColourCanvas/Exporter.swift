@@ -15,14 +15,16 @@ public enum Exporter {
     /// The area covering every item, with a margin.
     public static func contentRect(_ board: Board) -> Rect? {
         guard let first = board.items.first else { return nil }
-        return board.items.dropFirst().reduce(first.frame) { $0.union($1.frame) }.insetBy(-margin)
+        return board.items.dropFirst().reduce(first.bounds) { $0.union($1.bounds) }.insetBy(-margin)
     }
 
-    public static func png(_ board: Board, rect: Rect? = nil, images: [String: CGImage] = [:]) throws -> Data {
+    public static func png(
+        _ board: Board, rect: Rect? = nil, images: [String: CGImage] = [:], longestSide: Double? = nil
+    ) throws -> Data {
         guard let area = rect ?? contentRect(board), area.width > 0, area.height > 0 else {
             throw Failure.nothingToExport
         }
-        let scale = min(2, pixelLimit / max(area.width, area.height))
+        let scale = min(2, (longestSide ?? pixelLimit) / max(area.width, area.height))
         let width = Int((area.width * scale).rounded(.up))
         let height = Int((area.height * scale).rounded(.up))
         guard let space = CGColorSpace(name: CGColorSpace.sRGB),

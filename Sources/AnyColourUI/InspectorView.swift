@@ -4,6 +4,13 @@ import SwiftUI
 
 extension RGBA {
     var color: Color { Color(cgColor: cgColor) }
+
+    /// Extended-range sRGB, like stored colours.
+    init(_ color: Color) {
+        let resolved = color.resolve(in: EnvironmentValues())
+        self.init(
+            r: Double(resolved.red), g: Double(resolved.green), b: Double(resolved.blue), a: Double(resolved.opacity))
+    }
 }
 
 struct InspectorView: View {
@@ -23,9 +30,9 @@ struct InspectorView: View {
                 drawingSection
             } else {
                 selectionSection
-                textSection
-                arrangeSection
                 specificSection
+                if editor.selectedItems.contains(where: Self.hasText) { textSection }
+                arrangeSection
             }
         }
         .formStyle(.grouped)
@@ -45,6 +52,10 @@ struct InspectorView: View {
                     .accessibilityLabel("\(label) \(name)")
                     .accessibilityIdentifier("\(label)-\(name)")
                 }
+                ColorPicker(
+                    "Custom \(label)", selection: Binding(get: { Color.accentColor }, set: { action(RGBA($0)) })
+                )
+                .labelsHidden()
             }
         }
     }
@@ -66,6 +77,13 @@ struct InspectorView: View {
             Slider(value: $controller.inkWidth, in: 1...40) { Text("Width") }
             Toggle("Draw and Hold for Shapes", isOn: $controller.snapsToShapes)
             Toggle("Draw with Finger", isOn: $fingerDraws)
+        }
+    }
+
+    private static func hasText(_ item: Item) -> Bool {
+        switch item.content {
+        case .shape, .sticky, .text, .table: true
+        case .ink, .picture, .connector, .link: false
         }
     }
 
@@ -119,6 +137,9 @@ struct InspectorView: View {
             Button("Distribute Horizontally") { editor.distribute(.horizontal) }
             Button("Distribute Vertically") { editor.distribute(.vertical) }
             Button("Match Size") { editor.matchSize() }
+            Button("Rotate Left") { editor.rotate(by: -.pi / 12) }.accessibilityIdentifier("rotateLeft")
+            Button("Rotate Right") { editor.rotate(by: .pi / 12) }.accessibilityIdentifier("rotateRight")
+            Button("Reset Rotation") { editor.resetRotation() }
         }
     }
 

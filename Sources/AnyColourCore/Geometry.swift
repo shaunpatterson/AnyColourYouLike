@@ -1,6 +1,24 @@
 import Foundation
 
+public extension Point {
+    func rotated(by angle: Double, around pivot: Self) -> Self {
+        let d = self - pivot
+        return Self(
+            x: pivot.x + d.x * cos(angle) - d.y * sin(angle), y: pivot.y + d.x * sin(angle) + d.y * cos(angle))
+    }
+}
+
 public extension Rect {
+    /// The upright box around this rectangle turned about its centre.
+    func rotated(by angle: Double) -> Self {
+        guard angle != 0 else { return self }
+        let corners = [Point(x: minX, y: minY), Point(x: maxX, y: minY), Point(x: maxX, y: maxY)]
+            .map { point in point.rotated(by: angle, around: center) }
+        let halfWidth = corners.map { point in abs(point.x - midX) }.max() ?? 0
+        let halfHeight = corners.map { point in abs(point.y - midY) }.max() ?? 0
+        return Self(x: midX - halfWidth, y: midY - halfHeight, width: 2 * halfWidth, height: 2 * halfHeight)
+    }
+
     var minX: Double { x }
     var minY: Double { y }
     var maxX: Double { x + width }
@@ -50,6 +68,15 @@ public extension Stroke {
         var box = Rect(first, first)
         for p in all.dropFirst() { box = box.union(Rect(p, p)) }
         return box.insetBy(-pad)
+    }
+
+    mutating func rotate(by angle: Double, around pivot: Point) {
+        let t = transform
+        let (cosine, sine) = (cos(angle), sin(angle))
+        let origin = Point(x: t.tx, y: t.ty).rotated(by: angle, around: pivot)
+        transform = Transform(
+            a: t.a * cosine - t.b * sine, b: t.a * sine + t.b * cosine, c: t.c * cosine - t.d * sine,
+            d: t.c * sine + t.d * cosine, tx: origin.x, ty: origin.y)
     }
 
     /// Moves and scales by editing the transform only, so stored points never change.
@@ -116,6 +143,9 @@ public extension Connector {
 }
 
 public extension Item {
+    /// The space the item covers on the board, allowing for rotation.
+    var bounds: Rect { frame.rotated(by: rotation) }
+
     var frame: Rect {
         get {
             switch content {
@@ -174,7 +204,7 @@ public extension Item {
             zip(c.polyline, c.polyline.dropFirst()).contains {
                 distance(from: p, toSegment: $0, $1) <= tolerance + c.lineWidth / 2
             }
-        default: frame.insetBy(-tolerance).contains(p)
+        default: frame.insetBy(-tolerance).contains(p.rotated(by: -rotation, around: frame.center))
         }
     }
 

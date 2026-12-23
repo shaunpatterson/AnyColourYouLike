@@ -9,7 +9,7 @@ enum CanvasPainter {
 
     static func paint(
         _ controller: CanvasController, images: [String: CGImage], size: CGSize, pixelScale: Double,
-        in context: CGContext
+        dark: Bool, in context: CGContext
     ) {
         let viewport = controller.viewport
         let editor = controller.editor
@@ -21,25 +21,16 @@ enum CanvasPainter {
         var board = editor.board
         if let stroke = controller.liveStroke { board.items.append(Item(content: .ink([stroke]))) }
         if let connector = controller.connectorPreview { board.items.append(Item(content: .connector(connector))) }
-        BoardRenderer(images: images, scale: viewport.zoom * pixelScale, editing: controller.editingItem)
-            .draw(board, visible: visible, in: context)
+        BoardRenderer(
+            images: images, scale: viewport.zoom * pixelScale, editing: controller.editingItem, dark: dark
+        )
+        .draw(board, visible: visible, in: context)
 
         let accent = RGBA.blue.cgColor
         let hairline = 1 / viewport.zoom
         context.setLineWidth(hairline)
         context.setStrokeColor(accent)
-        for item in editor.selectedItems { context.stroke(item.frame.cgRect) }
-        if let frame = editor.selectionFrame {
-            context.stroke(frame.cgRect)
-            context.setFillColor(CGColor(gray: 1, alpha: 1))
-            let side = handleSize / viewport.zoom
-            for handle in Handle.allCases {
-                let p = handle.point(in: frame)
-                let rect = CGRect(x: p.x - side / 2, y: p.y - side / 2, width: side, height: side)
-                context.fill(rect)
-                context.stroke(rect)
-            }
-        }
+        paintSelection(controller, in: context)
         if let marquee = controller.marquee {
             context.setFillColor(accent.copy(alpha: 0.12) ?? accent)
             context.fill(marquee.cgRect)
@@ -53,5 +44,36 @@ enum CanvasPainter {
             context.strokeLineSegments(between: [CGPoint(x: visible.minX, y: y), CGPoint(x: visible.maxX, y: y)])
         }
         context.restoreGState()
+    }
+
+    /// Outlines and drag handles, sized in view points whatever the zoom.
+    private static func paintSelection(_ controller: CanvasController, in context: CGContext) {
+        let editor = controller.editor
+        let side = handleSize / controller.viewport.zoom
+        func knob(_ p: Point, round: Bool) {
+            let rect = CGRect(x: p.x - side / 2, y: p.y - side / 2, width: side, height: side)
+            context.setFillColor(CGColor(gray: 1, alpha: 1))
+            if round {
+                context.fillEllipse(in: rect)
+                context.strokeEllipse(in: rect)
+            } else {
+                context.fill(rect)
+                context.stroke(rect)
+            }
+        }
+        if let (_, line) = controller.singleLine {
+            knob(line.start.point, round: true)
+            knob(line.end.point, round: true)
+            return
+        }
+        for item in editor.selectedItems { context.stroke(item.bounds.cgRect) }
+        guard let frame = editor.selectionFrame else { return }
+        context.stroke(frame.cgRect)
+        for handle in Handle.allCases { knob(handle.point(in: frame), round: false) }
+        if let handle = controller.rotationHandle {
+            let p = controller.viewport.toBoard(handle)
+            context.strokeLineSegments(between: [CGPoint(x: frame.midX, y: frame.minY), CGPoint(x: p.x, y: p.y)])
+            knob(p, round: true)
+        }
     }
 }

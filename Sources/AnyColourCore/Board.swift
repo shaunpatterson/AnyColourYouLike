@@ -45,9 +45,11 @@ public struct Item: Equatable, Sendable, Identifiable {
     public var content: Content
     public var locked: Bool
     public var group: UUID?
+    /// Radians clockwise about the centre of `frame`. Ink and lines rotate their points instead.
+    public var rotation: Double
 
-    public init(id: UUID = UUID(), content: Content, locked: Bool = false, group: UUID? = nil) {
-        (self.id, self.content, self.locked, self.group) = (id, content, locked, group)
+    public init(id: UUID = UUID(), content: Content, locked: Bool = false, group: UUID? = nil, rotation: Double = 0) {
+        (self.id, self.content, self.locked, self.group, self.rotation) = (id, content, locked, group, rotation)
     }
 }
 

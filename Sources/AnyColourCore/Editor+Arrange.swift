@@ -36,7 +36,8 @@ public extension Editor {
     func align(_ alignment: Alignment) {
         guard let box = selectionFrame, selection.count > 1 else { return }
         updateSelected { item in
-            var f = item.frame
+            let old = item.bounds
+            var f = old
             switch alignment {
             case .left: f.x = box.minX
             case .centerX: f.x = box.midX - f.width / 2
@@ -45,7 +46,7 @@ public extension Editor {
             case .centerY: f.y = box.midY - f.height / 2
             case .bottom: f.y = box.maxY - f.height
             }
-            item.frame = f
+            item.frame = item.frame.offsetBy(Point(x: f.x - old.x, y: f.y - old.y))
         }
     }
 
@@ -53,22 +54,22 @@ public extension Editor {
     func distribute(_ axis: Axis) {
         let horizontal = axis == .horizontal
         let items = selectedItems.sorted {
-            horizontal ? $0.frame.minX < $1.frame.minX : $0.frame.minY < $1.frame.minY
+            horizontal ? $0.bounds.minX < $1.bounds.minX : $0.bounds.minY < $1.bounds.minY
         }
         guard items.count > 2, let box = selectionFrame else { return }
-        let used = items.reduce(0) { $0 + (horizontal ? $1.frame.width : $1.frame.height) }
+        let used = items.reduce(0) { $0 + (horizontal ? $1.bounds.width : $1.bounds.height) }
         let gap = ((horizontal ? box.width : box.height) - used) / Double(items.count - 1)
         var cursor = horizontal ? box.minX : box.minY
         var origins: [UUID: Double] = [:]
         for item in items {
             origins[item.id] = cursor
-            cursor += (horizontal ? item.frame.width : item.frame.height) + gap
+            cursor += (horizontal ? item.bounds.width : item.bounds.height) + gap
         }
         updateSelected { item in
             guard let origin = origins[item.id] else { return }
-            var f = item.frame
-            if horizontal { f.x = origin } else { f.y = origin }
-            item.frame = f
+            let own = item.bounds
+            let delta = horizontal ? Point(x: origin - own.x, y: 0) : Point(x: 0, y: origin - own.y)
+            item.frame = item.frame.offsetBy(delta)
         }
     }
 
@@ -108,4 +109,29 @@ public extension Editor {
         change { board in board.items.removeAll { selection.contains($0.id) && !$0.locked } }
         selection.formIntersection(board.items.map(\.id))
     }
+
+    /// Turns the selection about its centre. Ink keeps its stored points; only transforms change.
+    func rotate(by angle: Double, around pivot: Point? = nil) {
+        guard angle != 0, let axis = pivot ?? selectionFrame?.center else { return }
+        let selected = selection
+        updateSelected { item in
+            switch item.content {
+            case .ink(var strokes):
+                for i in strokes.indices { strokes[i].rotate(by: angle, around: axis) }
+                item.content = .ink(strokes)
+            case .connector(var line):
+                if let id = line.start.item, !selected.contains(id) { line.start.item = nil }
+                if let id = line.end.item, !selected.contains(id) { line.end.item = nil }
+                line.start.point = line.start.point.rotated(by: angle, around: axis)
+                line.end.point = line.end.point.rotated(by: angle, around: axis)
+                item.content = .connector(line)
+            default:
+                let centre = item.frame.center
+                item.frame = item.frame.offsetBy(centre.rotated(by: angle, around: axis) - centre)
+                item.rotation = (item.rotation + angle).remainder(dividingBy: 2 * .pi)
+            }
+        }
+    }
+
+    func resetRotation() { updateSelected { $0.rotation = 0 } }
 }

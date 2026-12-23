@@ -43,7 +43,9 @@ public actor BoardStore {
         entries.reserveCapacity(board.items.count)
 
         for item in board.items {
-            var entry = Manifest.Entry(id: item.id, locked: item.locked, group: item.group)
+            var entry = Manifest.Entry(
+                id: item.id, locked: item.locked, group: item.group,
+                rotation: item.rotation == 0 ? nil : item.rotation)
             if case .ink(let strokes) = item.content {
                 if let old = saved[item.id], old.strokes == strokes,
                     files.fileExists(atPath: chunkURL(old.chunk).path)
@@ -94,7 +96,9 @@ public actor BoardStore {
         var next: [UUID: (strokes: [Stroke], chunk: String)] = [:]
         let items = try manifest.items.map { entry -> Item in
             if let content = entry.content {
-                return Item(id: entry.id, content: content, locked: entry.locked, group: entry.group)
+                return Item(
+                    id: entry.id, content: content, locked: entry.locked, group: entry.group,
+                    rotation: entry.rotation ?? 0)
             }
             let name = entry.ink ?? ""
             try Self.validate(name)
@@ -152,6 +156,7 @@ public actor BoardStore {
             var id: UUID
             var locked: Bool
             var group: UUID?
+            var rotation: Double?
             var ink: String?
             var content: Item.Content?
         }

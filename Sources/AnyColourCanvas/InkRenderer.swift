@@ -1,6 +1,12 @@
 import AnyColourCore
 import PencilKit
 
+#if canImport(UIKit)
+    import UIKit
+#else
+    import AppKit
+#endif
+
 /// Draws stored ink through PencilKit, so a committed item looks like it did while being written.
 public enum InkRenderer {
     public static func drawing(_ strokes: [Stroke]) -> PKDrawing {
@@ -9,11 +15,20 @@ public enum InkRenderer {
 
     /// Rasterises `rect` of the drawing at `scale` pixels per point.
     public static func image(_ drawing: PKDrawing, in rect: CGRect, scale: CGFloat) -> CGImage? {
-        let image = drawing.image(from: rect, scale: scale)
+        // PencilKit recolours ink to suit the current appearance. Always render the stored colours.
         #if canImport(UIKit)
-            return image.cgImage
+            var image: CGImage?
+            UITraitCollection(userInterfaceStyle: .light)
+                .performAsCurrent { image = drawing.image(from: rect, scale: scale).cgImage }
+            return image
         #else
-            return image.cgImage(forProposedRect: nil, context: nil, hints: nil)
+            var image: CGImage?
+            NSAppearance(named: .aqua)?
+                .performAsCurrentDrawingAppearance {
+                    image = drawing.image(from: rect, scale: scale)
+                        .cgImage(forProposedRect: nil, context: nil, hints: nil)
+                }
+            return image
         #endif
     }
 }

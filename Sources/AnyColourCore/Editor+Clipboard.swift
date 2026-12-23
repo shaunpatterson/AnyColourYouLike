@@ -32,7 +32,7 @@ extension Editor {
         let ids = Dictionary(items.map { ($0.id, UUID()) }) { first, _ in first }
         var groups: [UUID: UUID] = [:]
         return items.map { item in
-            var next = Item(id: ids[item.id] ?? UUID(), content: item.content)
+            var next = Item(id: ids[item.id] ?? UUID(), content: item.content, rotation: item.rotation)
             if let group = item.group {
                 let mapped = groups[group] ?? UUID()
                 groups[group] = mapped

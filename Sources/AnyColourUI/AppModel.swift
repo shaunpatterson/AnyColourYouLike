@@ -29,6 +29,8 @@ public final class AppModel {
     private let library: Library
     private var saving: Task<Void, Never>?
     private var savedRevision = 0
+    /// Small renderings of boards, remembered until the board changes.
+    private var thumbnails: [UUID: (modified: Date, image: CGImage?)] = [:]
 
     public var editor: Editor? { controller?.editor }
 
@@ -188,6 +190,22 @@ public final class AppModel {
     public func deleteFolder(_ id: UUID) async {
         if filter == .folder(id) { filter = .all }
         await attempt { try await library.deleteFolder(id) }
+    }
+
+    /// A picture of everything on the board, or `nil` when it is empty.
+    public func thumbnail(for info: BoardInfo) async -> CGImage? {
+        if let cached = thumbnails[info.id], cached.modified == info.modified { return cached.image }
+        var image: CGImage?
+        if let board = try? await library.open(info.id) {
+            let store = await library.store(for: info.id)
+            var pictures: [String: CGImage] = [:]
+            for case .picture(let picture) in board.items.map(\.content) {
+                pictures[picture.asset] = (try? await store.asset(picture.asset)).flatMap(Exporter.decode)
+            }
+            image = (try? Exporter.png(board, images: pictures, longestSide: 320)).flatMap(Exporter.decode)
+        }
+        thumbnails[info.id] = (info.modified, image)
+        return image
     }
 
     // MARK: Insert and export

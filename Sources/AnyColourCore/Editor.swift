@@ -34,7 +34,7 @@ public final class Editor {
     public var selectionFrame: Rect? {
         let items = selectedItems
         guard let first = items.first else { return nil }
-        return items.dropFirst().reduce(first.frame) { $0.union($1.frame) }
+        return items.dropFirst().reduce(first.bounds) { $0.union($1.bounds) }
     }
 
     public func item(_ id: UUID) -> Item? { board.items.first { $0.id == id } }
@@ -93,7 +93,7 @@ public final class Editor {
             guard case .connector(var c) = board.items[i].content, c.start.item != nil || c.end.item != nil
             else { continue }
             let lookup =
-                frames ?? Dictionary(board.items.map { ($0.id, $0.frame) }) { first, _ in first }
+                frames ?? Dictionary(board.items.map { ($0.id, $0.bounds) }) { first, _ in first }
             frames = lookup
             let startFrame = c.start.item.flatMap { lookup[$0] }
             let endFrame = c.end.item.flatMap { lookup[$0] }
@@ -212,9 +212,9 @@ public final class Editor {
 
     public func select(in rect: Rect) {
         selection = []
-        for item in board.items where !item.locked && rect.intersects(item.frame) { select(item.id, extending: true) }
+        for item in board.items where !item.locked && rect.intersects(item.bounds) { select(item.id, extending: true) }
         // Extending toggles; a group with several members inside must still end up selected.
-        for item in board.items where !item.locked && rect.intersects(item.frame) && !selection.contains(item.id) {
+        for item in board.items where !item.locked && rect.intersects(item.bounds) && !selection.contains(item.id) {
             select(item.id, extending: true)
         }
     }

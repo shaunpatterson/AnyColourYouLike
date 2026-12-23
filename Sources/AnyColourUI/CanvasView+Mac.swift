@@ -51,7 +51,8 @@
             withObservationTracking {
                 CanvasPainter.paint(
                     controller, images: model.images, size: bounds.size,
-                    pixelScale: Double(window?.backingScaleFactor ?? 2), in: context)
+                    pixelScale: Double(window?.backingScaleFactor ?? 2),
+                    dark: effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua, in: context)
             } onChange: { [weak self] in
                 Task { @MainActor in self?.needsDisplay = true }
             }

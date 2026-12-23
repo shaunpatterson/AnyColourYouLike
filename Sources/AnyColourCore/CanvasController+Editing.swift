@@ -1,16 +1,95 @@
 import Foundation
 
 extension CanvasController {
+    // MARK: Rotation and line ends
+
+    /// Distance in view points from the selection to its rotation handle.
+    private static let rotationReach = 28.0
+    /// Rotation settles on multiples of 15 degrees when this close.
+    private static let angleStep = Double.pi / 12
+    private static let angleSlop = Double.pi / 90
+
+    /// The selected line, when it is the only thing selected. Its ends are dragged directly.
+    public var singleLine: (id: UUID, line: Connector)? {
+        guard editor.selection.count == 1, let item = editor.selectedItems.first, !item.locked,
+            case .connector(let line) = item.content
+        else { return nil }
+        return (item.id, line)
+    }
+
+    /// Where the rotation handle sits, in view coordinates.
+    public var rotationHandle: Point? {
+        guard singleLine == nil, editor.selectedItems.contains(where: { !$0.locked }),
+            let frame = editor.selectionFrame
+        else { return nil }
+        let top = viewport.toView(Point(x: frame.midX, y: frame.minY))
+        return Point(x: top.x, y: top.y - Self.rotationReach)
+    }
+
+    private func beginAdjusting(at view: Point) -> Bool {
+        if let handle = rotationHandle, handle.distance(to: view) <= Self.handleSlop,
+            let pivot = editor.selectionFrame?.center
+        {
+            editor.beginTransaction()
+            drag = .rotate(pivot: pivot, last: angle(of: viewport.toBoard(view), around: pivot))
+            return true
+        }
+        guard let (id, line) = singleLine else { return false }
+        for (end, isStart) in [(line.start, true), (line.end, false)]
+        where viewport.toView(end.point).distance(to: view) <= Self.handleSlop {
+            editor.beginTransaction()
+            drag = .end(connector: id, isStart: isStart)
+            return true
+        }
+        return false
+    }
+
+    private func angle(of p: Point, around pivot: Point) -> Double { atan2(p.y - pivot.y, p.x - pivot.x) }
+
+    /// Continues a drag that reshapes something: rotation, a line end, or a new item.
+    func adjust(to p: Point) {
+        if case .rotate(let pivot, let last) = drag {
+            turn(to: p, around: pivot, from: last)
+        } else if case .end(let id, let isStart) = drag {
+            moveEnd(of: id, isStart: isStart, to: p)
+        } else if case .create(let start) = drag {
+            marquee = Rect(start, snapped(p))
+        }
+    }
+
+    func turn(to p: Point, around pivot: Point, from last: Double) {
+        var next = angle(of: p, around: pivot)
+        let nearest = (next / Self.angleStep).rounded() * Self.angleStep
+        if abs(next - nearest) < Self.angleSlop { next = nearest }
+        editor.rotate(by: next - last, around: pivot)
+        drag = .rotate(pivot: pivot, last: next)
+    }
+
+    /// Moves one end of a line, attaching it to whatever item it is dropped on.
+    func moveEnd(of id: UUID, isStart: Bool, to p: Point) {
+        let target = attachable(at: p)
+        editor.update(id) { content in
+            guard case .connector(var line) = content else { return }
+            let other = isStart ? line.end.item : line.start.item
+            var end = isStart ? line.start : line.end
+            end.point = p
+            end.item = target == other ? nil : target
+            if isStart { line.start = end } else { line.end = end }
+            content = .connector(line)
+        }
+    }
+
     // MARK: Selection
 
     public func handle(at view: Point) -> Handle? {
-        guard let frame = editor.selectionFrame else { return nil }
+        guard singleLine == nil, let frame = editor.selectionFrame else { return nil }
         return Handle.allCases.first {
             viewport.toView($0.point(in: frame)).distance(to: view) <= Self.handleSlop
         }
     }
 
     func beginSelection(at p: Point, extending: Bool) {
+        if beginAdjusting(at: viewport.toView(p)) { return }
         if let handle = handle(at: viewport.toView(p)), let frame = editor.selectionFrame,
             editor.selectedItems.contains(where: { !$0.locked })
         {
@@ -51,7 +130,7 @@ extension CanvasController {
         var best = (x: limit, y: limit)
         var shift = Point.zero
         for item in editor.board.items where !editor.selection.contains(item.id) {
-            let other = item.frame
+            let other = item.bounds
             for a in [other.minX, other.midX, other.maxX] {
                 for b in [target.minX, target.midX, target.maxX] where abs(a - b) < best.x {
                     best.x = abs(a - b)

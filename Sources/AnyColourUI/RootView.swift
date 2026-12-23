@@ -17,6 +17,8 @@ public struct RootView: View {
             if let controller = model.controller {
                 BoardView(model: model, controller: controller)
                     .id(controller.editor.board.id)
+            } else if !model.boards.isEmpty, model.filter != .recentlyDeleted {
+                BoardGrid(model: model)
             } else {
                 ContentUnavailableView {
                     Label("No Board Open", systemImage: "square.on.square.dashed")

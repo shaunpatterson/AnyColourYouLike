@@ -24,35 +24,48 @@ public struct BoardRenderer {
     public var scale: Double
     /// The item whose text is being edited, drawn without it.
     public var editing: UUID?
+    /// Draws a white board dark, for Dark Mode.
+    public var dark: Bool
 
-    public init(images: [String: CGImage] = [:], scale: Double = 1, editing: UUID? = nil) {
-        (self.images, self.scale, self.editing) = (images, scale, editing)
+    public init(images: [String: CGImage] = [:], scale: Double = 1, editing: UUID? = nil, dark: Bool = false) {
+        (self.images, self.scale, self.editing, self.dark) = (images, scale, editing, dark)
     }
 
     public func draw(_ board: Board, visible: Rect, in context: CGContext) {
-        context.setFillColor(board.background.cgColor)
+        let darkened = dark && board.background == .white
+        let canvas = darkened ? Self.darkBackground : board.background
+        context.setFillColor(canvas.cgColor)
         context.fill(visible.cgRect)
-        if board.showsGrid { drawGrid(visible, on: board.background, in: context) }
+        if board.showsGrid { drawGrid(visible, on: canvas, in: context) }
         // Ink items next to each other are drawn as one, which is far cheaper than one at a time.
         var run: [Stroke] = []
-        for item in board.items {
+        for stored in board.items {
+            let item = darkened ? Self.adapted(stored) : stored
             if case .ink(let strokes) = item.content {
                 run += strokes.filter { $0.bounds.intersects(visible) }
                 continue
             }
             drawInk(run, visible: visible, in: context)
             run = []
-            if item.frame.insetBy(-Self.arrowLength).intersects(visible) { draw(item, in: context) }
+            if item.bounds.insetBy(-Self.arrowLength).intersects(visible) { draw(item, in: context) }
         }
         drawInk(run, visible: visible, in: context)
+    }
+
+    private static func turn(_ context: CGContext, for item: Item) {
+        guard item.rotation != 0 else { return }
+        let centre = item.frame.center
+        context.translateBy(x: centre.x, y: centre.y)
+        context.rotate(by: item.rotation)
+        context.translateBy(x: -centre.x, y: -centre.y)
     }
 
     private func drawGrid(_ visible: Rect, on background: RGBA, in context: CGContext) {
         // Spacing doubles as the board shrinks, so the dots never merge into a fill.
         var spacing = Self.gridSpacing
         while spacing * scale < 12 { spacing *= 2 }
-        let dark = background.r + background.g + background.b < 1.5
-        context.setFillColor(CGColor(gray: dark ? 1 : 0, alpha: 0.18))
+        let dimBackground = background.r + background.g + background.b < 1.5
+        context.setFillColor(CGColor(gray: dimBackground ? 1 : 0, alpha: 0.18))
         let size = Self.dotSize / min(1, scale)
         var y = (visible.minY / spacing).rounded(.down) * spacing
         while y <= visible.maxY {
@@ -91,6 +104,7 @@ public struct BoardRenderer {
         let showsText = item.id != editing
         context.saveGState()
         defer { context.restoreGState() }
+        Self.turn(context, for: item)
         switch item.content {
         case .shape(let shape): draw(shape, showsText: showsText, in: context)
         case .sticky(let sticky):

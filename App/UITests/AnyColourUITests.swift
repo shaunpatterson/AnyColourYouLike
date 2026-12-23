@@ -59,7 +59,7 @@ final class AnyColourUITests: XCTestCase {
 
         app.terminate()
         app.launch()
-        tap("board-Untitled")
+        tap("card-Untitled")
         expectCanvas("1 item")
     }
 
@@ -79,5 +79,30 @@ final class AnyColourUITests: XCTestCase {
         tap("undo")
         tap("undo")
         expectCanvas("1 item")
+    }
+
+    /// Draw-and-hold goes through PencilKit, the same path a Pencil takes.
+    func testHoldingAtTheEndOfAStrokeMakesALine() {
+        tap("emptyNewBoard")
+        tap("tool-Draw")
+        point(0.25, 0.5).press(
+            forDuration: 0.05, thenDragTo: point(0.65, 0.5), withVelocity: .default, thenHoldForDuration: 1.2)
+        tap("tool-Select")
+        point(0.45, 0.5).tap()
+        tap("format")
+        // Only a line, not ink, offers arrow heads.
+        XCTAssertTrue(app.buttons["Toggle End Arrow"].waitForExistence(timeout: 10))
+    }
+
+    func testPrintOpensTheSystemSheet() {
+        tap("emptyNewBoard")
+        tap("tool-Rectangle")
+        drag(from: (0.3, 0.3), to: (0.5, 0.5))
+        tap("export")
+        app.buttons["Print"].firstMatch.tap()
+        let sheet = app.navigationBars.matching(
+            NSPredicate(format: "identifier CONTAINS[c] 'Print' OR identifier CONTAINS[c] 'Options'"))
+        XCTAssertTrue(
+            sheet.firstMatch.waitForExistence(timeout: 15) || app.buttons["Cancel"].waitForExistence(timeout: 5))
     }
 }

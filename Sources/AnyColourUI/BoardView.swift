@@ -185,7 +185,12 @@ struct BoardView: View {
             Menu("Export", systemImage: "square.and.arrow.up") {
                 Button("Export PDF") { export(.pdf, model.exportPDF()) }
                 Button("Export PNG") { export(.png, model.exportPNG()) }
+                Button("Print") {
+                    if let data = model.exportPDF() { Printing.present(data, named: editor.board.title) }
+                }
+                .keyboardShortcut("p")
             }
+            .accessibilityIdentifier("export")
         }
     }
 

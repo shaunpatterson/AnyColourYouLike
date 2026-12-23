@@ -13,6 +13,8 @@ public final class CanvasController {
         case connect(start: Point, item: UUID?, arrow: Bool)
         case draw([StrokePoint], began: Double)
         case erase
+        case rotate(pivot: Point, last: Double)
+        case end(connector: UUID, isStart: Bool)
     }
 
     /// Sizes in view points; divided by zoom to get board units.
@@ -20,6 +22,8 @@ public final class CanvasController {
     static let handleSlop = 14.0
     static let gridSpacing = 20.0
     static let tapSlop = 4.0
+    /// Seconds the pointer must rest at the end of a stroke to ask for a shape.
+    public static let holdTime = 0.5
 
     public let editor: Editor
     public var tool = Tool.select {
@@ -85,7 +89,7 @@ public final class CanvasController {
             editor.select(in: Rect(start, p))
         case .draw(let points, let began): extend(points, began: began, to: view, time: time)
         case .erase: editor.erase(at: p, radius: Self.hitSlop / viewport.zoom)
-        case .create(let start): marquee = Rect(start, snapped(p))
+        case .create, .rotate, .end: adjust(to: p)
         case .connect(let start, _, let arrow):
             liveStroke = nil
             marquee = nil
@@ -122,8 +126,8 @@ public final class CanvasController {
         case .connect(let start, let item, let arrow): connect(start, item: item, to: p, arrow: arrow)
         case .draw(var points, let began):
             if points.count == 1 { points.append(point(p, at: time - began)) }
-            finish(stroke(points, began: began), heldStill: time - lastMoveTime > 0.5)
-        case .pan, .move, .resize, .marquee, .erase, nil: break
+            commit(stroke(points, began: began), heldStill: time - lastMoveTime > Self.holdTime)
+        case .pan, .move, .resize, .marquee, .erase, .rotate, .end, nil: break
         }
     }
 
@@ -169,7 +173,8 @@ public final class CanvasController {
             points: points)
     }
 
-    private func finish(_ stroke: Stroke, heldStill: Bool) {
+    /// Adds a finished stroke, turning it into a shape if it was held and looks like one.
+    public func commit(_ stroke: Stroke, heldStill: Bool) {
         if snapsToShapes, heldStill, let content = ShapeRecognizer.recognize(stroke) {
             editor.insert(content, select: false)
         } else {

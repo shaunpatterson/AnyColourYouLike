@@ -24,6 +24,44 @@
         override var undoManager: UndoManager? { nil }
     }
 
+    /// Watches touches on the ink canvas, without taking them, to see whether a stroke ended at rest.
+    private final class HoldWatcher: UIGestureRecognizer {
+        private var rest = CGPoint.zero
+        private var restSince = 0.0
+        private var endedAt: Double?
+
+        /// Asked when the stroke arrives, which may be before this recognizer hears the touch end.
+        var held: Bool { (endedAt ?? CACurrentMediaTime()) - restSince > CanvasController.holdTime }
+
+        // PencilKit's drawing gesture must not silence this one.
+        override func canBePrevented(by _: UIGestureRecognizer) -> Bool { false }
+        override func canPrevent(_: UIGestureRecognizer) -> Bool { false }
+
+        override func touchesBegan(_ touches: Set<UITouch>, with _: UIEvent) {
+            endedAt = nil
+            note(touches)
+        }
+
+        override func touchesMoved(_ touches: Set<UITouch>, with _: UIEvent) {
+            guard let touch = touches.first else { return }
+            let p = touch.location(in: view)
+            // A resting tip still jitters by a few points.
+            if hypot(p.x - rest.x, p.y - rest.y) > 4 { note(touches) }
+        }
+
+        override func touchesEnded(_ touches: Set<UITouch>, with _: UIEvent) {
+            endedAt = touches.first?.timestamp
+            state = .failed
+        }
+
+        override func touchesCancelled(_: Set<UITouch>, with _: UIEvent) { state = .failed }
+
+        private func note(_ touches: Set<UITouch>) {
+            guard let touch = touches.first else { return }
+            (rest, restSince) = (touch.location(in: view), touch.timestamp)
+        }
+    }
+
     /// Board drawing underneath, a transparent PencilKit canvas on top while the pen is selected.
     final class CanvasUIView: UIView, PKCanvasViewDelegate {
         private let model: AppModel
@@ -36,6 +74,8 @@
             PKToolPickerInkingItem(type: .fountainPen), PKToolPickerInkingItem(type: .crayon),
             PKToolPickerInkingItem(type: .watercolor), PKToolPickerRulerItem(),
         ])
+
+        private let hold = HoldWatcher()
 
         init(model: AppModel, controller: CanvasController) {
             (self.model, self.controller) = (model, controller)
@@ -52,8 +92,11 @@
             ink.isScrollEnabled = false
             ink.delegate = self
             ink.isHidden = true
-            ink.overrideUserInterfaceStyle = .light
+            picker.colorUserInterfaceStyle = .light
             addSubview(ink)
+            hold.cancelsTouchesInView = false
+            hold.delaysTouchesEnded = false
+            ink.addGestureRecognizer(hold)
             picker.addObserver(ink)
 
             let pan = UIPanGestureRecognizer(target: self, action: #selector(pan(_:)))
@@ -76,7 +119,13 @@
             if bounds.size != .zero { model.viewSize = bounds.size }
         }
 
+        private var isDarkCanvas: Bool {
+            traitCollection.userInterfaceStyle == .dark && controller.editor.board.background == .white
+        }
+
         func update(tool: Tool, fingerDraws: Bool) {
+            // The live stroke must look as it will once it is on the board.
+            ink.overrideUserInterfaceStyle = isDarkCanvas ? .dark : .light
             let drawing = tool == .pen
             ink.isHidden = !drawing
             ink.drawingPolicy = fingerDraws ? .anyInput : .pencilOnly
@@ -95,7 +144,8 @@
             withObservationTracking {
                 CanvasPainter.paint(
                     controller, images: model.images, size: bounds.size,
-                    pixelScale: traitCollection.displayScale, in: context)
+                    pixelScale: traitCollection.displayScale,
+                    dark: isDarkCanvas, in: context)
             } onChange: { [weak self] in
                 Task { @MainActor in self?.setNeedsDisplay() }
             }
@@ -113,7 +163,7 @@
                 var stroke = Stroke(captured)
                 let t = captured.transform.concatenating(toBoard)
                 stroke.transform = .init(a: t.a, b: t.b, c: t.c, d: t.d, tx: t.tx, ty: t.ty)
-                controller.editor.addStroke(stroke)
+                controller.commit(stroke, heldStill: hold.held)
             }
             controller.editor.endTransaction()
             canvasView.drawing = PKDrawing()
