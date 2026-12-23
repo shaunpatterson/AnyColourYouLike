@@ -1,0 +1,89 @@
+import AnyColourCore
+import CoreGraphics
+import Foundation
+import Testing
+
+@testable import AnyColourCanvas
+
+private let area = Rect(x: 0, y: 0, width: 200, height: 200)
+
+/// Red, green and blue at a board point of `items` rendered at 2x.
+@MainActor
+private func sample(_ items: [Item], _ points: [(Double, Double)]) throws -> [[UInt8]] {
+    let png = try Exporter.png(Board(title: "t", items: items), rect: area)
+    let image = try #require(Exporter.decode(png))
+    let bytes = try #require(image.dataProvider?.data) as Data
+    return points.map { x, y in
+        let i = Int(y * 2) * image.bytesPerRow + Int(x * 2) * 4
+        return Array(bytes[i..<(i + 3)])
+    }
+}
+
+private func isWhite(_ rgb: [UInt8]) -> Bool { rgb.allSatisfy { $0 > 240 } }
+
+@MainActor
+@Suite struct DecorationTests {
+    @Test func dashedAndDottedLinesHaveGaps() throws {
+        for dash in [LineDash.dashed, .dotted] {
+            var line = Connector(
+                start: .init(point: Point(x: 10, y: 100)), end: .init(point: Point(x: 190, y: 100)), lineWidth: 4)
+            line.dash = dash
+            let row = try sample([Item(content: .connector(line))], (20..<180).map { (Double($0), 100) })
+            #expect(row.contains(where: isWhite) && row.contains { !isWhite($0) }, "\(dash)")
+        }
+    }
+
+    @Test func aLineLabelAndCardsAreDrawn() throws {
+        var line = Connector(start: .init(point: Point(x: 10, y: 20)), end: .init(point: Point(x: 190, y: 20)))
+        line.label = "because"
+        let frame = Rect(x: 10, y: 60, width: 180, height: 50)
+        let cards: [Item.Content] = [
+            .connector(line),
+            .link(LinkCard(frame: frame, url: "https://example.com", title: "Example")),
+            .file(FileCard(frame: frame.offsetBy(Point(x: 0, y: 60)), asset: "a", name: "report.pdf")),
+            .board(BoardCard(frame: frame.offsetBy(Point(x: 0, y: 120)), board: UUID(), title: "Child")),
+        ]
+        let seen = try sample(cards.map { Item(content: $0) }, [(185, 80), (185, 140), (185, 185)])
+        // The card fill is a light grey, just off the white board.
+        #expect(seen.allSatisfy { $0[0] < 250 }, "each card has a background")
+        // Glyphs reach above the line, where an unlabelled line leaves the board blank.
+        let above = (70..<130).flatMap { x in (14..<19).map { y in (Double(x), Double(y)) } }
+        #expect(try sample([Item(content: .connector(line))], above).contains { !isWhite($0) })
+        line.label = nil
+        #expect(try sample([Item(content: .connector(line))], above).allSatisfy(isWhite))
+    }
+
+    @Test func votesCommentsAndLinksShowAsBadges() throws {
+        let shape = Item.Content.shape(
+            Shape(kind: .rectangle, frame: Rect(x: 50, y: 50, width: 100, height: 100), fill: .white))
+        let meta = ItemMeta(link: "https://example.com", votes: 3, comment: "note")
+        let corners = [(143.0, 50.0), (43.0, 50.0), (143.0, 150.0)]
+        #expect(try sample([Item(content: shape)], corners).allSatisfy(isWhite))
+        #expect(try sample([Item(content: shape, meta: meta)], corners).allSatisfy { !isWhite($0) })
+    }
+
+    @Test func maskedAndFlippedPicturesKeepInsideTheMask() throws {
+        // A 2x1 picture: black on the left, white on the right.
+        let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        let context = try #require(
+            CGContext(
+                data: nil, width: 2, height: 1, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.setFillColor(CGColor(gray: 0, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: 1, height: 1))
+        context.setFillColor(CGColor(gray: 1, alpha: 1))
+        context.fill(CGRect(x: 1, y: 0, width: 1, height: 1))
+        let image = try #require(context.makeImage())
+        var picture = Picture(frame: Rect(x: 0, y: 0, width: 200, height: 200), asset: "a")
+        (picture.mask, picture.flipHorizontal) = (.ellipse, true)
+        let board = Board(title: "t", items: [Item(content: .picture(picture))])
+        let png = try Exporter.png(board, rect: area, images: ["a": image])
+        let out = try #require(Exporter.decode(png))
+        let bytes = try #require(out.dataProvider?.data) as Data
+        func level(_ x: Int, _ y: Int) -> UInt8 { bytes[y * 2 * out.bytesPerRow + x * 2 * 4] }
+        #expect(level(170, 100) < 40, "flipped: black is now on the right")
+        #expect(level(30, 100) > 215)
+        #expect(level(197, 3) > 215, "the corner beside the black half is clipped too")
+        #expect(level(3, 3) > 215, "outside the ellipse shows the board, not the black half")
+    }
+}

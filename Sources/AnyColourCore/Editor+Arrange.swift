@@ -26,6 +26,12 @@ public extension Editor {
         }
     }
 
+    /// Sets the unrotated frame of every selected item.
+    func setFrame(_ frame: Rect) {
+        guard frame.width > 0, frame.height > 0 else { return }
+        updateSelected { $0.frame = frame }
+    }
+
     func matchSize() {
         guard let reference = selectedItems.last?.frame else { return }
         updateSelected { item in

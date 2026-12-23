@@ -14,11 +14,15 @@ extension BoardRenderer {
         let setter = CTFramesetterCreateWithAttributedString(string)
         var box = frame.insetBy(Self.textInset).cgRect
         guard box.width > 0, box.height > 0 else { return }
+        let fitted = CTFramesetterSuggestFrameSizeWithConstraints(
+            setter, CFRange(), nil, CGSize(width: box.width, height: .greatestFiniteMagnitude), nil
+        ).height.rounded(.up)
+        // Core Text drops any line that does not fit, so a short box would show nothing at all: text
+        // that is too tall spills over instead, evenly when centred and downwards otherwise.
         if centred {
-            let fitted = CTFramesetterSuggestFrameSizeWithConstraints(
-                setter, CFRange(), nil, CGSize(width: box.width, height: .greatestFiniteMagnitude), nil)
-            let height = min(box.height, fitted.height.rounded(.up))
-            box = CGRect(x: box.minX, y: box.midY - height / 2, width: box.width, height: height)
+            box = CGRect(x: box.minX, y: box.midY - fitted / 2, width: box.width, height: fitted)
+        } else {
+            box.size.height = max(box.height, fitted)
         }
         context.saveGState()
         context.translateBy(x: box.minX, y: box.maxY)

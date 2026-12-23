@@ -18,6 +18,7 @@ public enum Exporter {
         return board.items.dropFirst().reduce(first.bounds) { $0.union($1.bounds) }.insetBy(-margin)
     }
 
+    @MainActor
     public static func png(
         _ board: Board, rect: Rect? = nil, images: [String: CGImage] = [:], longestSide: Double? = nil
     ) throws -> Data {
@@ -48,6 +49,7 @@ public enum Exporter {
     }
 
     /// One page per scene, or a single page of everything when there are no scenes.
+    @MainActor
     public static func pdf(_ board: Board, images: [String: CGImage] = [:]) throws -> Data {
         let pages = board.scenes.isEmpty ? [contentRect(board)].compactMap(\.self) : board.scenes.map(\.rect)
         guard !pages.isEmpty else { throw Failure.nothingToExport }

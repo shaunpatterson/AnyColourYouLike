@@ -18,7 +18,7 @@ public final class AppModel {
     public private(set) var folders: [Folder] = []
     public private(set) var controller: CanvasController?
     /// Decoded pictures of the open board, by asset name.
-    public private(set) var images: [String: CGImage] = [:]
+    public internal(set) var images: [String: CGImage] = [:]
     public var error: String?
     public var filter = LibraryFilter.all { didSet { Task { await refresh() } } }
     public var sort = BoardSort.modified { didSet { Task { await refresh() } } }
@@ -26,7 +26,12 @@ public final class AppModel {
     /// Size of the canvas on screen, reported by the platform view.
     public var viewSize = CGSize(width: 800, height: 600)
 
-    private let library: Library
+    /// The scene being presented, as an index into the board's scenes.
+    public internal(set) var presenting: Int?
+    /// When the facilitation timer runs out.
+    public internal(set) var timerEnd: Date?
+    let library: Library
+    let root: URL
     private var saving: Task<Void, Never>?
     private var savedRevision = 0
     /// Small renderings of boards, remembered until the board changes.
@@ -36,6 +41,7 @@ public final class AppModel {
 
     public init(root: URL) throws {
         library = try Library(root: root)
+        self.root = root
     }
 
     /// `ANYCOLOUR_LIBRARY` points tests at a throwaway directory.
@@ -64,7 +70,7 @@ public final class AppModel {
         boards = list
     }
 
-    private func attempt(_ action: () async throws -> Void) async {
+    func attempt(_ action: () async throws -> Void) async {
         do { try await action() } catch { self.error = String(describing: error) }
         await refresh()
     }
@@ -87,6 +93,7 @@ public final class AppModel {
                 opened.viewport.show(area, viewWidth: viewSize.width, viewHeight: viewSize.height)
                 opened.viewport.zoom = min(1, opened.viewport.zoom)
             }
+            opened.styles = savedStyles()
             controller = opened
             watch(opened.editor)
         }
@@ -96,6 +103,7 @@ public final class AppModel {
         await flush()
         controller = nil
         images = [:]
+        presenting = nil
     }
 
     /// Saves after every change. Changes made while a save runs are picked up by the next pass.
@@ -206,83 +214,5 @@ public final class AppModel {
         }
         thumbnails[info.id] = (info.modified, image)
         return image
-    }
-
-    // MARK: Insert and export
-
-    /// The board rectangle now visible.
-    public var visibleRect: Rect? {
-        guard let viewport = controller?.viewport else { return nil }
-        return Rect(
-            viewport.origin, viewport.toBoard(Point(x: viewSize.width, y: viewSize.height)))
-    }
-
-    private func centred(width: Double, height: Double) -> Rect {
-        let center = visibleRect?.center ?? .zero
-        return Rect(x: center.x - width / 2, y: center.y - height / 2, width: width, height: height)
-    }
-
-    /// Places an image, or each page of a PDF, in the middle of the view.
-    public func insertFile(_ data: Data) async {
-        guard let editor else { return }
-        let pages = PDFPages.render(data) ?? [data]
-        var offset = 0.0
-        await attempt {
-            for page in pages {
-                guard let image = Exporter.decode(page) else {
-                    error = "That file is not an image or PDF."
-                    return
-                }
-                let asset = try await library.store(for: editor.board.id).addAsset(page)
-                images[asset] = image
-                let width = min(480, Double(image.width))
-                let height = width * Double(image.height) / Double(image.width)
-                var frame = centred(width: width, height: height)
-                frame.x += offset
-                offset += width + 24
-                editor.insert(.picture(Picture(frame: frame, asset: asset)))
-            }
-        }
-        controller?.tool = .select
-    }
-
-    public func insertTable() {
-        controller?.tool = .select
-        editor?.insert(.table(Table(frame: centred(width: 360, height: 160), rows: 4, columns: 3)))
-    }
-
-    public func insertLink(_ address: String) {
-        guard let url = URL(string: address.contains("://") ? address : "https://\(address)"),
-            let host = url.host()
-        else {
-            error = "That is not a web address."
-            return
-        }
-        controller?.tool = .select
-        editor?.insert(.link(LinkCard(frame: centred(width: 280, height: 64), url: url.absoluteString, title: host)))
-    }
-
-    public func show(_ rect: Rect) {
-        controller?.viewport.show(rect, viewWidth: viewSize.width, viewHeight: viewSize.height)
-    }
-
-    public func zoomToFit() {
-        if let board = editor?.board, let area = Exporter.contentRect(board) { show(area) }
-    }
-
-    public func zoom(by factor: Double) {
-        controller?.viewport.zoom(by: factor, at: Point(x: viewSize.width / 2, y: viewSize.height / 2))
-    }
-
-    public func exportPDF() -> Data? { export { try Exporter.pdf($0, images: images) } }
-
-    public func exportPNG() -> Data? { export { try Exporter.png($0, images: images) } }
-
-    private func export(_ render: (Board) throws -> Data) -> Data? {
-        guard let board = editor?.board else { return nil }
-        do { return try render(board) } catch {
-            self.error = "Nothing to export."
-            return nil
-        }
     }
 }

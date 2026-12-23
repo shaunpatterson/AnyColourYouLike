@@ -23,6 +23,16 @@ public enum PathElement: Codable, Equatable, Sendable {
     // swiftlint:disable:next enum_case_associated_values_count
     case cubic(c1x: Double, c1y: Double, c2x: Double, c2y: Double, x: Double, y: Double)
     case close
+
+    /// Every number in the element, x and y alternating.
+    public var coordinates: [Double] {
+        switch self {
+        case .move(let x, let y), .line(let x, let y): [x, y]
+        case .quad(let cx, let cy, let x, let y): [cx, cy, x, y]
+        case .cubic(let c1x, let c1y, let c2x, let c2y, let x, let y): [c1x, c1y, c2x, c2y, x, y]
+        case .close: []
+        }
+    }
 }
 
 /// How a line is drawn.
@@ -70,6 +80,8 @@ public struct Shape: Codable, Equatable, Sendable {
     public var path: [PathElement]?
     public var dash: LineDash?
     public var shadow: Bool?
+    public var flipHorizontal: Bool?
+    public var flipVertical: Bool?
 
     public init(
         kind: Kind, frame: Rect, fill: RGBA? = .blue, stroke: RGBA? = nil, lineWidth: Double = 2,

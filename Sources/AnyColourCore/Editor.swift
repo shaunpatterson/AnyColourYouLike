@@ -12,6 +12,8 @@ public final class Editor {
 
     public private(set) var board: Board
     public var selection: Set<UUID> = []
+    /// The layer new items are put on; `nil` is the base layer.
+    public var activeLayer: UUID?
     private var undoStack: [Board] = []
     private var redoStack: [Board] = []
     /// Set while a drag is in progress so that the whole drag is one undo step.
@@ -120,7 +122,7 @@ public final class Editor {
 
     @discardableResult
     public func insert(_ content: Item.Content, select: Bool = true) -> UUID {
-        let item = Item(content: content)
+        let item = Item(content: content, meta: ItemMeta(layer: activeLayer))
         change { $0.items.append(item) }
         if select { selection = [item.id] }
         return item.id
@@ -129,13 +131,14 @@ public final class Editor {
     /// Adds a finished stroke. Consecutive strokes share one item, which keeps large boards fast.
     public func addStroke(_ stroke: Stroke, groupingLimit: Int = 32) {
         change { board in
-            if let last = board.items.last, !last.locked, last.group == nil, case .ink(var strokes) = last.content,
+            if let last = board.items.last, !last.locked, last.group == nil, last.meta == ItemMeta(layer: activeLayer),
+                case .ink(var strokes) = last.content,
                 strokes.count < groupingLimit, last.frame.insetBy(-80).intersects(stroke.bounds)
             {
                 strokes.append(stroke)
                 board.items[board.items.count - 1].content = .ink(strokes)
             } else {
-                board.items.append(Item(content: .ink([stroke])))
+                board.items.append(Item(content: .ink([stroke]), meta: ItemMeta(layer: activeLayer)))
             }
         }
     }
@@ -225,6 +228,14 @@ public final class Editor {
     public func select(in rect: Rect) {
         selection = []
         let inside = board.items.filter { board.isEditable($0) && rect.intersects($0.bounds) }
+        for item in inside where !selection.contains(item.id) { select(item.id, extending: true) }
+    }
+
+    /// Selects what a freehand loop surrounds: the items whose centre is inside it.
+    public func select(inside loop: [Point]) {
+        selection = []
+        guard loop.count > 2 else { return }
+        let inside = board.items.filter { board.isEditable($0) && $0.bounds.center.isInside(loop) }
         for item in inside where !selection.contains(item.id) { select(item.id, extending: true) }
     }
 

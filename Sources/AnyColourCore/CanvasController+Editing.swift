@@ -8,6 +8,7 @@ extension CanvasController {
     /// Rotation settles on multiples of 15 degrees when this close.
     private static let angleStep = Double.pi / 12
     private static let angleSlop = Double.pi / 90
+    private static let laserLength = 40
 
     /// The selected line, when it is the only thing selected. Its ends are dragged directly.
     public var singleLine: (id: UUID, line: Connector)? {
@@ -53,7 +54,11 @@ extension CanvasController {
         } else if case .end(let id, let isStart) = drag {
             moveEnd(of: id, isStart: isStart, to: p)
         } else if case .create(let start) = drag {
-            marquee = Rect(start, snapped(p))
+            marquee = Rect(start, constrained(snapped(p), from: start))
+        } else if case .lasso(let points) = drag {
+            extendLasso(points, to: p)
+        } else if case .laser = drag {
+            laserTrail = Array((laserTrail + [p]).suffix(Self.laserLength))
         }
     }
 
@@ -81,20 +86,13 @@ extension CanvasController {
 
     // MARK: Selection
 
-    public func handle(at view: Point) -> Handle? {
-        guard singleLine == nil, let frame = editor.selectionFrame else { return nil }
-        return Handle.allCases.first {
-            viewport.toView($0.point(in: frame)).distance(to: view) <= Self.handleSlop
-        }
-    }
-
     func beginSelection(at p: Point, extending: Bool) {
         if beginAdjusting(at: viewport.toView(p)) { return }
-        if let handle = handle(at: viewport.toView(p)), let frame = editor.selectionFrame,
+        if let handle = handle(at: viewport.toView(p)), let frame = handleFrame,
             editor.selectedItems.contains(where: { !$0.locked })
         {
             editor.beginTransaction()
-            drag = .resize(anchor: handle.opposite.point(in: frame), frame: frame)
+            drag = .resize(handle, frame: frame, angle: selectionRotation)
         } else if let item = editor.hit(p, tolerance: Self.hitSlop / viewport.zoom) {
             if extending {
                 editor.select(item.id, extending: true)
@@ -113,7 +111,7 @@ extension CanvasController {
 
     func move(from start: Point, to p: Point, original: Rect) {
         guard let current = editor.selectionFrame else { return }
-        var target = original.offsetBy(p - start)
+        var target = original.offsetBy(constrained(p - start))
         guides = (nil, nil)
         if snapsToGrid {
             target.x = snap(target.x)
@@ -153,6 +151,13 @@ extension CanvasController {
 
     func snapped(_ p: Point) -> Point { snapsToGrid ? Point(x: snap(p.x), y: snap(p.y)) : p }
 
+    func extendLasso(_ points: [Point], to p: Point) {
+        let loop = points + [p]
+        drag = .lasso(loop)
+        lassoPath = loop
+        editor.select(inside: loop)
+    }
+
     // MARK: Creation
 
     func textFrame(at p: Point) -> Rect { Rect(x: p.x, y: p.y, width: 220, height: 44) }
@@ -171,10 +176,11 @@ extension CanvasController {
                 : Rect(x: start.x - width / 2, y: start.y - height / 2, width: width, height: height)
         }
         switch tool {
-        case .shape(let kind): create(.shape(Shape(kind: kind, frame: frame(160, 120))), edit: false)
-        case .sticky: create(.sticky(Sticky(frame: frame(200, 200))), edit: true)
-        case .text: create(.text(TextBox(frame: dragged ? Rect(start, end) : textFrame(at: start))), edit: true)
-        case .select, .hand, .pen, .eraser, .connector: break
+        case .shape(let kind): create(.shape(styles.shape(kind, frame: frame(160, 120))), edit: false)
+        case .sticky: create(.sticky(styles.sticky(frame: frame(200, 200))), edit: true)
+        case .text:
+            create(.text(styles.text(frame: dragged ? Rect(start, end) : textFrame(at: start))), edit: true)
+        case .select, .hand, .pen, .eraser, .connector, .lasso, .laser: break
         }
     }
 
@@ -189,9 +195,9 @@ extension CanvasController {
     func connect(_ start: Point, item: UUID?, to end: Point, arrow: Bool) {
         guard start.distance(to: end) * viewport.zoom > Self.tapSlop else { return }
         let target = attachable(at: end)
-        let connector = Connector(
-            start: .init(item: item, point: start),
-            end: .init(item: target == item ? nil : target, point: end, arrow: arrow), color: inkColor)
+        let connector = styles.connector(
+            from: .init(item: item, point: start),
+            to: .init(item: target == item ? nil : target, point: end, arrow: arrow), color: inkColor)
         create(.connector(connector), edit: false)
     }
 }

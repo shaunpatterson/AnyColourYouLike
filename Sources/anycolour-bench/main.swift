@@ -49,6 +49,7 @@ private func footprintMB() -> Double {
     return result == KERN_SUCCESS ? Double(info.phys_footprint) / 1_048_576 : .nan
 }
 
+@MainActor
 private func seconds(_ body: () async throws -> Void) async rethrows -> Double {
     let clock = ContinuousClock()
     let start = clock.now
@@ -57,6 +58,7 @@ private func seconds(_ body: () async throws -> Void) async rethrows -> Double {
     return Double(parts.seconds) + Double(parts.attoseconds) / 1e18
 }
 
+@MainActor
 private func raster(_ drawing: PKDrawing, _ rect: CGRect, _ scale: CGFloat) -> CGImage {
     autoreleasepool {
         let image = InkRenderer.image(drawing, in: rect, scale: scale)!
@@ -70,6 +72,7 @@ private func megabytes(_ images: [CGImage]) -> Double {
 }
 
 /// Redraw cost after a zoom change, centred on the board.
+@MainActor
 private func reportZoom(_ zoom: CGFloat, drawings: [(drawing: PKDrawing, bounds: CGRect)], extent: CGRect) async {
     let size = CGSize(width: viewport.width / zoom, height: viewport.height / zoom)
     let visible = CGRect(

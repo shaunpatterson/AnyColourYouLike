@@ -1,0 +1,139 @@
+import AnyColourCore
+import CoreGraphics
+import Foundation
+
+/// Mirrors `BoardRenderer`, element for element.
+extension SVGWriter {
+    mutating func draw(_ content: Item.Content) {
+        switch content {
+        case .ink(let strokes): draw(strokes)
+        case .shape(let shape): draw(shape)
+        case .sticky(let sticky): draw(sticky)
+        case .text(let box): text(box.text, box.style, in: box.frame, centred: false)
+        case .picture(let picture): draw(picture)
+        case .connector(let connector): draw(connector)
+        case .table(let table): draw(table)
+        case .link, .file, .board: drawCard(for: content)
+        }
+    }
+
+    private mutating func drawCard(for content: Item.Content) {
+        switch content {
+        case .link(let link):
+            linked(to: link.url) { $0.card(link.frame, "\(link.title)\n\(link.url)", tint: .blue) }
+        case .file(let file): card(file.frame, "📄 \(file.name)", tint: .black)
+        case .board(let board): card(board.frame, "▦ \(board.title)", tint: .purple)
+        default: break
+        }
+    }
+
+    /// Makes what `content` draws a link, when the address is safe to follow.
+    private mutating func linked(to address: String, _ content: (inout Self) -> Void) {
+        let href = Self.webLink(address)
+        if let href { body += "<a href=\"\(Self.escape(href))\">" }
+        content(&self)
+        if href != nil { body += "</a>" }
+    }
+
+    private static func dash(_ dash: LineDash?, width: Double) -> String {
+        switch dash {
+        case .dashed: " stroke-dasharray=\"\(number(width * 4)) \(number(width * 3))\""
+        case .dotted: " stroke-dasharray=\"0.01 \(number(width * 2.5))\""
+        case .solid, nil: ""
+        }
+    }
+
+    private mutating func draw(_ shape: Shape) {
+        let outline = Self.data(shape.cgPath.elements)
+        var attributes = Self.paint("fill", shape.fill) + Self.paint("stroke", shape.stroke)
+        if shape.stroke != nil {
+            attributes += " stroke-width=\"\(Self.number(shape.lineWidth))\" stroke-linejoin=\"round\""
+            attributes += Self.dash(shape.dash, width: shape.lineWidth)
+            if shape.dash == .dotted { attributes += " stroke-linecap=\"round\"" }
+        }
+        if shape.shadow == true { attributes += " filter=\"url(#shadow)\"" }
+        body += "<path d=\"\(outline)\"\(attributes)/>"
+        text(shape.text, shape.textStyle, in: shape.frame, centred: true)
+    }
+
+    private mutating func draw(_ sticky: Sticky) {
+        body += "<rect\(Self.geometry(sticky.frame))\(Self.paint("fill", sticky.color)) filter=\"url(#shadow)\"/>"
+        text(sticky.text, sticky.textStyle, in: sticky.frame, centred: false)
+    }
+
+    private mutating func card(_ frame: Rect, _ words: String, tint: RGBA) {
+        body += "<rect\(Self.geometry(frame)) rx=\"10\" fill=\"#f2f2f2\"\(Self.paint("stroke", .gray))/>"
+        text(words, TextStyle(size: 14, color: tint), in: frame, centred: false)
+    }
+
+    private mutating func draw(_ connector: Connector) {
+        let points = connector.polyline
+        let width = connector.lineWidth
+        let line = points.map { "\(Self.number($0.x)),\(Self.number($0.y))" }.joined(separator: " ")
+        body += "<polyline points=\"\(line)\" fill=\"none\"\(Self.paint("stroke", connector.color))"
+        body += " stroke-width=\"\(Self.number(width))\" stroke-linecap=\"round\" stroke-linejoin=\"round\""
+        body += "\(Self.dash(connector.dash, width: width))/>"
+        let length = BoardRenderer.arrowLength + width
+        if connector.end.arrow {
+            arrowhead(at: points[points.count - 1], from: points[points.count - 2], length, connector.color)
+        }
+        if connector.start.arrow { arrowhead(at: points[0], from: points[1], length, connector.color) }
+        if let label = connector.label, !label.isEmpty { draw(label: label, along: points) }
+    }
+
+    private mutating func arrowhead(at tip: Point, from previous: Point, _ length: Double, _ color: RGBA) {
+        let angle = atan2(tip.y - previous.y, tip.x - previous.x)
+        let sides = [-1.0, 1.0].map { side in
+            let a = angle + .pi - side * .pi / 7
+            return "L\(Self.number(tip.x + length * cos(a))) \(Self.number(tip.y + length * sin(a)))"
+        }
+        body += "<path d=\"M\(Self.number(tip.x)) \(Self.number(tip.y))\(sides.joined())Z\""
+        body += "\(Self.paint("fill", color))/>"
+    }
+
+    private mutating func draw(label: String, along line: [Point]) {
+        let a = line[(line.count - 1) / 2]
+        let b = line[line.count / 2]
+        let width = Double(label.count) * 8 + 24
+        let box = Rect(x: (a.x + b.x) / 2 - width / 2, y: (a.y + b.y) / 2 - 16, width: width, height: 32)
+        body += "<rect\(Self.geometry(box)) rx=\"8\" fill=\"#ffffff\"/>"
+        text(label, TextStyle(size: 13, alignment: .center), in: box, centred: true)
+    }
+
+    private mutating func draw(_ table: Table) {
+        body += "<rect\(Self.geometry(table.frame)) fill=\"#ffffff\"\(Self.paint("stroke", table.lineColor))/>"
+        // A damaged board may claim more cells than it holds.
+        let (count, overflow) = table.rows.multipliedReportingOverflow(by: table.columns)
+        guard !overflow, table.rows > 0, table.columns > 0, count == table.cells.count else { return }
+        let width = table.frame.width / Double(table.columns)
+        let height = table.frame.height / Double(table.rows)
+        for row in 0..<table.rows {
+            for column in 0..<table.columns {
+                let cell = Rect(
+                    x: table.frame.x + Double(column) * width, y: table.frame.y + Double(row) * height,
+                    width: width, height: height)
+                body += "<rect\(Self.geometry(cell)) fill=\"none\"\(Self.paint("stroke", table.lineColor))/>"
+                text(table[row, column], table.textStyle, in: cell, centred: false)
+            }
+        }
+    }
+
+    /// Markers for votes, comments and links at the item's corners.
+    mutating func badges(_ item: Item) {
+        let votes = item.meta.votes.flatMap { $0 > 0 ? $0 : nil }
+        guard votes != nil || item.meta.comment != nil || item.meta.link != nil else { return }
+        let box = item.bounds
+        if let votes { badge("\(votes)", at: Point(x: box.maxX, y: box.minY), fill: .red) }
+        if item.meta.comment != nil { badge("💬", at: Point(x: box.minX, y: box.minY), fill: .orange) }
+        if let link = item.meta.link {
+            linked(to: link) { $0.badge("↗", at: Point(x: box.maxX, y: box.maxY), fill: .blue) }
+        }
+    }
+
+    private mutating func badge(_ words: String, at corner: Point, fill: RGBA) {
+        let (x, y) = (Self.number(corner.x), Self.number(corner.y))
+        body += "<circle cx=\"\(x)\" cy=\"\(y)\" r=\"12\"\(Self.paint("fill", fill))/>"
+        body += "<text x=\"\(x)\" y=\"\(y)\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"bold\""
+        body += " fill=\"#ffffff\" text-anchor=\"middle\" dominant-baseline=\"central\">\(words)</text>\n"
+    }
+}

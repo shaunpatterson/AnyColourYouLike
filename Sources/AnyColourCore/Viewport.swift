@@ -44,26 +44,45 @@ public enum Tool: Equatable, Sendable {
     case sticky
     case text
     case connector(arrow: Bool)
+    /// Selects what a freehand loop surrounds.
+    case lasso
+    /// A pointer whose trail is never saved.
+    case laser
 }
 
 public enum Handle: CaseIterable, Sendable {
     case topLeft, topRight, bottomLeft, bottomRight
+    case top, bottom, left, right
 
-    public func point(in r: Rect) -> Point {
+    /// Position on the box as fractions of its width and height.
+    private var unit: Point {
         switch self {
-        case .topLeft: Point(x: r.minX, y: r.minY)
-        case .topRight: Point(x: r.maxX, y: r.minY)
-        case .bottomLeft: Point(x: r.minX, y: r.maxY)
-        case .bottomRight: Point(x: r.maxX, y: r.maxY)
+        case .topLeft: Point(x: 0, y: 0)
+        case .topRight: Point(x: 1, y: 0)
+        case .bottomLeft: Point(x: 0, y: 1)
+        case .bottomRight: Point(x: 1, y: 1)
+        case .top: Point(x: 0.5, y: 0)
+        case .bottom: Point(x: 0.5, y: 1)
+        case .left: Point(x: 0, y: 0.5)
+        case .right: Point(x: 1, y: 0.5)
         }
     }
 
-    var opposite: Self {
+    public func point(in r: Rect) -> Point { Point(x: r.minX + unit.x * r.width, y: r.minY + unit.y * r.height) }
+
+    /// The box after this handle is dragged to `p`: the opposite side or corner stays put.
+    func resized(_ r: Rect, to p: Point, keepingAspect: Bool) -> Rect {
+        let anchor = Point(x: r.minX + (1 - unit.x) * r.width, y: r.minY + (1 - unit.y) * r.height)
         switch self {
-        case .topLeft: .bottomRight
-        case .topRight: .bottomLeft
-        case .bottomLeft: .topRight
-        case .bottomRight: .topLeft
+        case .top, .bottom: return Rect(Point(x: r.minX, y: p.y), Point(x: r.maxX, y: anchor.y))
+        case .left, .right: return Rect(Point(x: p.x, y: r.minY), Point(x: anchor.x, y: r.maxY))
+        default:
+            guard keepingAspect, r.width > 0, r.height > 0 else { return Rect(anchor, p) }
+            let scale = max(abs(p.x - anchor.x) / r.width, abs(p.y - anchor.y) / r.height)
+            let corner = Point(
+                x: anchor.x + (p.x < anchor.x ? -r.width : r.width) * scale,
+                y: anchor.y + (p.y < anchor.y ? -r.height : r.height) * scale)
+            return Rect(anchor, corner)
         }
     }
 }

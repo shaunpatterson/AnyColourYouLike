@@ -8,6 +8,7 @@ import Testing
 private let area = Rect(x: 0, y: 0, width: 100, height: 100)
 
 /// Grey level of one pixel of the board as drawn on screen.
+@MainActor
 private func level(_ items: [Item], at x: Int, _ y: Int, dark: Bool, rotation: Double = 0) throws -> Int {
     var board = Board(title: "t", items: items)
     board.showsGrid = false
@@ -23,6 +24,7 @@ private func level(_ items: [Item], at x: Int, _ y: Int, dark: Bool, rotation: D
     return Int(bytes[y * 400 + x * 4])
 }
 
+@MainActor
 private func inkLine() -> Item {
     let points = [10.0, 50, 90].map { x in
         StrokePoint(
@@ -33,6 +35,7 @@ private func inkLine() -> Item {
     return Item(content: .ink([stroke]))
 }
 
+@MainActor
 @Test func darkModeSwapsBlackInkAndCanvasButLeavesNotesAlone() throws {
     #expect(try level([inkLine()], at: 50, 50, dark: false) < 40)
     #expect(try level([inkLine()], at: 50, 10, dark: false) > 240)
@@ -42,6 +45,7 @@ private func inkLine() -> Item {
     #expect(try level([note], at: 50, 50, dark: true) > 240)
 }
 
+@MainActor
 @Test func rotatedShapesAreDrawnRotated() throws {
     let bar = Item(
         content: .shape(Shape(kind: .rectangle, frame: Rect(x: 10, y: 40, width: 80, height: 20), fill: .black)))
@@ -50,6 +54,7 @@ private func inkLine() -> Item {
     #expect(try level([bar], at: 20, 50, dark: false, rotation: .pi / 2) > 240)
 }
 
+@MainActor
 private func brightest(_ item: Item, dark: Bool) throws -> Int {
     try stride(from: 0, to: 100, by: 1).flatMap { x in
         try stride(from: 2, to: 100, by: 2).map { y in try level([item], at: x, y, dark: dark) }
@@ -57,6 +62,7 @@ private func brightest(_ item: Item, dark: Bool) throws -> Int {
     .max() ?? 0
 }
 
+@MainActor
 @Test(
     arguments: [
         Item.Content.connector(Connector(start: .init(point: .zero), end: .init(point: Point(x: 90, y: 90)))),

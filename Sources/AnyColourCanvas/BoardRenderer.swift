@@ -31,6 +31,7 @@ public struct BoardRenderer {
         (self.images, self.scale, self.editing, self.dark) = (images, scale, editing, dark)
     }
 
+    @MainActor
     public func draw(_ board: Board, visible: Rect, in context: CGContext) {
         let darkened = dark && board.background == .white
         let canvas = darkened ? Self.darkBackground : board.background
@@ -92,6 +93,7 @@ public struct BoardRenderer {
         }
     }
 
+    @MainActor
     private func drawInk(_ strokes: [Stroke], visible: Rect, in context: CGContext) {
         guard let first = strokes.first else { return }
         let bounds = strokes.dropFirst().reduce(first.bounds) { $0.union($1.bounds) }

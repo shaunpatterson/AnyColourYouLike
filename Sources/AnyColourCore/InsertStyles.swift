@@ -1,0 +1,48 @@
+import Foundation
+
+/// The looks remembered for new items ("set as default"). Geometry and text are never remembered.
+public struct InsertStyles: Codable, Equatable, Sendable {
+    public var shape: Shape?
+    public var sticky: Sticky?
+    public var text: TextStyle?
+    public var connector: Connector?
+
+    public init() {
+        // Every slot starts empty: items get their built-in looks.
+    }
+
+    /// Remembers the look of `content`. Returns `false` for kinds that have no default.
+    @discardableResult
+    public mutating func remember(_ content: Item.Content) -> Bool {
+        switch content {
+        case .shape(let v): shape = v
+        case .sticky(let v): sticky = v
+        case .text(let v): text = v.style
+        case .connector(let v): connector = v
+        case .ink, .picture, .table, .link, .file, .board: return false
+        }
+        return true
+    }
+
+    func shape(_ kind: Shape.Kind, frame: Rect) -> Shape {
+        guard var next = shape else { return Shape(kind: kind, frame: frame) }
+        (next.kind, next.frame, next.text, next.path) = (kind, frame, "", nil)
+        (next.flipHorizontal, next.flipVertical) = (nil, nil)
+        return next
+    }
+
+    func sticky(frame: Rect) -> Sticky {
+        guard var next = sticky else { return Sticky(frame: frame) }
+        (next.frame, next.text) = (frame, "")
+        return next
+    }
+
+    func text(frame: Rect) -> TextBox { TextBox(frame: frame, style: text ?? TextStyle()) }
+
+    /// Arrowheads follow the tool that was used; everything else follows the default.
+    func connector(from start: Connector.End, to end: Connector.End, color: RGBA) -> Connector {
+        guard var next = connector else { return Connector(start: start, end: end, color: color) }
+        (next.start, next.end, next.label) = (start, end, nil)
+        return next
+    }
+}

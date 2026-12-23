@@ -1,24 +1,38 @@
 import AnyColourCanvas
 import AnyColourCore
-#if os(iOS)
-    import PhotosUI
-#endif
+import QuickLook
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Bytes handed to the system save panel.
-struct ExportedFile: FileDocument {
-    static var readableContentTypes: [UTType] { [.pdf, .png] }
-    var data: Data
+/// Which panel is open over the board.
+enum BoardSheet: String, Identifiable {
+    case scenes, templates, shapes, history
+    var id: String { rawValue }
+}
 
-    init(data: Data) { self.data = data }
+/// What is open over or beside the board.
+struct BoardPanels {
+    var sheet: BoardSheet?
+    var importing: FileImport?
+    var exporting: ExportedFile?
+    var exportType = UTType.pdf
+    var sending: URL?
+    var pickingPhoto = false
+    var addingLink = false
+    var inspector = false
+    var finding = false
+}
 
-    init(configuration: ReadConfiguration) {
-        data = configuration.file.regularFileContents ?? Data()
-    }
+/// Which system file picker is open.
+enum FileImport {
+    case media, attachment, drawing
 
-    func fileWrapper(configuration _: WriteConfiguration) -> FileWrapper {
-        FileWrapper(regularFileWithContents: data)
+    var types: [UTType] {
+        switch self {
+        case .media: [.image, .pdf]
+        case .attachment: [.item]
+        case .drawing: [.jsonCanvas, .excalidraw, .json]
+        }
     }
 }
 
@@ -26,114 +40,93 @@ struct BoardView: View {
     let model: AppModel
     @Bindable var controller: CanvasController
     @AppStorage("fingerDraws") private var fingerDraws = true
-    #if os(iOS)
-        @State private var photo: PhotosPickerItem?
-    #endif
-    @State private var pickingPhoto = false
-    @State private var importingFile = false
-    @State private var exporting: ExportedFile?
-    @State private var exportType = UTType.pdf
-    @State private var addingLink = false
+    @State private var panels = BoardPanels()
     @State private var address = ""
-    @State private var showingScenes = false
-    @State private var showingInspector = false
+    @State private var preview: URL?
 
-    private var editor: Editor { controller.editor }
+    var editor: Editor { controller.editor }
 
     var body: some View {
         VStack(spacing: 0) {
-            toolStrip
-            Divider()
+            if model.presenting == nil {
+                ToolStrip(model: model, controller: controller, panels: $panels)
+                Divider()
+            }
             CanvasView(model: model, controller: controller, fingerDraws: fingerDraws)
                 .overlay(alignment: .topLeading) { textEditor }
+                .overlay(alignment: .top) {
+                    if panels.finding { FindBar(model: model, editor: editor) { panels.finding = false } }
+                }
+                .overlay(alignment: .topTrailing) { TimerChip(model: model) }
+                .overlay(alignment: .bottom) { PresentationBar(model: model) }
                 .overlay(alignment: .bottomTrailing) { zoomMenu }
         }
         .navigationTitle(editor.board.title)
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
         #endif
-        .toolbar { toolbar }
-        .inspector(isPresented: $showingInspector) {
-            InspectorView(controller: controller, fingerDraws: $fingerDraws)
+        .toolbar { BoardToolbar(model: model, editor: editor, panels: $panels) }
+        .inspector(isPresented: $panels.inspector) {
+            InspectorView(model: model, controller: controller, fingerDraws: $fingerDraws)
         }
-        .sheet(isPresented: $showingScenes) { ScenesView(model: model, editor: editor) }
+        .sheet(item: $panels.sheet) { sheet in
+            switch sheet {
+            case .scenes: ScenesView(model: model, editor: editor)
+            case .templates: TemplateGallery(model: model, editor: editor)
+            case .shapes: ShapeLibrarySheet(model: model, editor: editor)
+            case .history: HistoryView(model: model)
+            }
+        }
         .modifier(photoPicking)
-        .fileImporter(isPresented: $importingFile, allowedContentTypes: [.image, .pdf]) { result in
-            guard case .success(let url) = result else { return }
-            let scoped = url.startAccessingSecurityScopedResource()
-            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            guard let data = try? Data(contentsOf: url) else { return }
-            Task { await model.insertFile(data) }
+        .fileImporter(
+            isPresented: presence(\.importing), allowedContentTypes: (panels.importing ?? .media).types
+        ) { result in
+            if case .success(let url) = result { take(url) }
         }
         .fileExporter(
-            isPresented: Binding(get: { exporting != nil }, set: { if !$0 { exporting = nil } }),
-            document: exporting, contentType: exportType, defaultFilename: editor.board.title
-        ) { _ in exporting = nil }
-        .alert("Add Link", isPresented: $addingLink) {
+            isPresented: presence(\.exporting), document: panels.exporting, contentType: panels.exportType,
+            defaultFilename: editor.board.title
+        ) { _ in panels.exporting = nil }
+        .alert("Add Link", isPresented: $panels.addingLink) {
             TextField("Web address", text: $address)
-            Button("Add") { model.insertLink(address) }
+            Button("Add") {
+                model.insertLink(address)
+                address = ""
+            }
             Button("Cancel", role: .cancel) {}
         }
+        .quickLookPreview($preview)
+        .fileMover(isPresented: presence(\.sending), file: panels.sending) { _ in panels.sending = nil }
+        .onChange(of: controller.activatedItem) { open(controller.activatedItem) }
     }
 
-    private var photoPicking: some ViewModifier {
-        #if os(iOS)
-            PhotoPicking(model: model, isPresented: $pickingPhoto, photo: $photo)
-        #else
-            EmptyModifier()
-        #endif
+    /// Whether an optional panel is showing; dismissing it clears it.
+    private func presence<T>(_ panel: WritableKeyPath<BoardPanels, T?>) -> Binding<Bool> {
+        Binding(get: { panels[keyPath: panel] != nil }, set: { if !$0 { panels[keyPath: panel] = nil } })
     }
 
-    private var toolStrip: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                toolButton("Select", "cursorarrow", .select, key: "v")
-                toolButton("Pan", "hand.raised", .hand, key: "h")
-                toolButton("Draw", "pencil.tip", .pen, key: "p")
-                toolButton("Erase", "eraser", .eraser, key: "e")
-                Divider().frame(height: 20)
-                shapeMenu
-                toolButton("Rectangle", "rectangle", .shape(.rectangle), key: "r")
-                toolButton("Ellipse", "circle", .shape(.ellipse), key: "o")
-                toolButton("Sticky Note", "note.text", .sticky, key: "s")
-                toolButton("Text", "textformat", .text, key: "t")
-                toolButton("Line", "line.diagonal", .connector(arrow: false), key: "l")
-                toolButton("Arrow", "arrow.up.right", .connector(arrow: true), key: "a")
-                insertMenu
+    private func take(_ url: URL) {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let kind = panels.importing ?? .media
+        guard let data = try? Data(contentsOf: url) else { return }
+        Task {
+            switch kind {
+            case .media: await model.insertFile(data)
+            case .attachment: await model.attachFile(data, named: url.lastPathComponent)
+            case .drawing: model.importDrawing(data, fileExtension: url.pathExtension)
             }
-            .labelStyle(.iconOnly)
-            .padding(6)
         }
     }
 
-    private var shapeMenu: some View {
-        Menu {
-            ForEach(AnyColourCore.Shape.Kind.allCases.filter { $0 != .custom }, id: \.self) { kind in
-                Button(Self.name(kind)) { controller.tool = .shape(kind) }
-            }
-        } label: {
-            Label("Shapes", systemImage: "square.on.circle")
+    /// Opens what a double-clicked card points at.
+    private func open(_ id: UUID?) {
+        guard let id, let item = editor.item(id) else { return }
+        controller.activatedItem = nil
+        Task {
+            if case .file(let card) = item.content { preview = await model.previewURL(for: card) }
+            if case .board(let card) = item.content { await model.follow(card) }
         }
-        .fixedSize()
-        .accessibilityIdentifier("tool-shapes")
-    }
-
-    private var insertMenu: some View {
-        Menu {
-            #if os(iOS)
-                Button("Photo", systemImage: "photo") { pickingPhoto = true }
-            #endif
-            Button("Image or PDF File", systemImage: "doc") { importingFile = true }
-            Button("Table", systemImage: "tablecells") { model.insertTable() }
-            Button("Link", systemImage: "link") {
-                address = ""
-                addingLink = true
-            }
-        } label: {
-            Label("Insert", systemImage: "plus.circle")
-        }
-        .fixedSize()
-        .accessibilityIdentifier("insert")
     }
 
     static func name(_ kind: AnyColourCore.Shape.Kind) -> String {
@@ -143,60 +136,12 @@ struct BoardView: View {
         }
     }
 
-    private func toolButton(_ title: String, _ icon: String, _ tool: Tool, key: KeyEquivalent) -> some View {
-        Button {
-            controller.tool = tool
-        } label: {
-            Label(title, systemImage: icon)
-                .frame(width: 28, height: 28)
-                .background(controller.tool == tool ? Color.accentColor.opacity(0.25) : .clear)
-                .clipShape(RoundedRectangle(cornerRadius: 6))
-        }
-        .buttonStyle(.plain)
-        // Bare letters would swallow typing while text is being edited.
-        .keyboardShortcut(controller.editingItem == nil ? KeyboardShortcut(key, modifiers: []) : nil)
-        .help(title)
-        .accessibilityIdentifier("tool-\(title)")
-    }
-
-    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        ToolbarItemGroup {
-            Button("Undo", systemImage: "arrow.uturn.backward") { editor.undo() }
-                .keyboardShortcut("z")
-                .disabled(!editor.canUndo)
-                .accessibilityIdentifier("undo")
-            Button("Redo", systemImage: "arrow.uturn.forward") { editor.redo() }
-                .keyboardShortcut("z", modifiers: [.command, .shift])
-                .disabled(!editor.canRedo)
-                .accessibilityIdentifier("redo")
-            Menu("Edit", systemImage: "scissors") {
-                Button("Cut") { editor.cut() }.keyboardShortcut("x")
-                Button("Copy") { editor.copy() }.keyboardShortcut("c")
-                Button("Paste") { editor.paste() }.keyboardShortcut("v")
-                Button("Duplicate") { editor.duplicate() }.keyboardShortcut("d")
-                Button("Delete", role: .destructive) { editor.delete() }
-                Button("Select All") { editor.selectAll() }.keyboardShortcut("a")
-            }
-            .accessibilityIdentifier("edit")
-            Button("Format", systemImage: "paintbrush") { showingInspector.toggle() }
-                .accessibilityIdentifier("format")
-            Button("Scenes", systemImage: "rectangle.stack") { showingScenes = true }
-                .accessibilityIdentifier("scenes")
-            Menu("Export", systemImage: "square.and.arrow.up") {
-                Button("Export PDF") { export(.pdf, model.exportPDF()) }
-                Button("Export PNG") { export(.png, model.exportPNG()) }
-                Button("Print") {
-                    if let data = model.exportPDF() { Printing.present(data, named: editor.board.title) }
-                }
-                .keyboardShortcut("p")
-            }
-            .accessibilityIdentifier("export")
-        }
-    }
-
-    private func export(_ type: UTType, _ data: Data?) {
-        exportType = type
-        exporting = data.map(ExportedFile.init)
+    private var photoPicking: some ViewModifier {
+        #if os(iOS)
+            PhotoPicking(model: model, isPresented: $panels.pickingPhoto)
+        #else
+            EmptyModifier()
+        #endif
     }
 
     private var zoomMenu: some View {
@@ -217,70 +162,5 @@ struct BoardView: View {
             TextEditorOverlay(controller: controller, item: item)
                 .id(id)
         }
-    }
-}
-
-#if os(iOS)
-    private struct PhotoPicking: ViewModifier {
-        let model: AppModel
-        @Binding var isPresented: Bool
-        @Binding var photo: PhotosPickerItem?
-
-        func body(content: Content) -> some View {
-            content
-                .photosPicker(isPresented: $isPresented, selection: $photo, matching: .images)
-                .onChange(of: photo) { _, item in
-                    guard let item else { return }
-                    Task {
-                        if let data = try? await item.loadTransferable(type: Data.self) { await model.insertFile(data) }
-                        photo = nil
-                    }
-                }
-        }
-    }
-#endif
-
-private struct TextEditorOverlay: View {
-    let controller: CanvasController
-    let item: Item
-    @State private var text = ""
-    @State private var cell = 0
-    @FocusState private var focused: Bool
-
-    var body: some View {
-        let frame = item.frame
-        let origin = controller.viewport.toView(Point(x: frame.x, y: frame.y))
-        let zoom = controller.viewport.zoom
-        VStack(alignment: .leading, spacing: 4) {
-            if case .table(let table) = item.content {
-                Picker("Cell", selection: $cell) {
-                    ForEach(table.cells.indices, id: \.self) { i in
-                        Text("Row \(i / table.columns + 1), column \(i % table.columns + 1)").tag(i)
-                    }
-                }
-                .onChange(of: cell) { text = table.cells[cell] }
-            }
-            TextField("Text", text: $text, axis: .vertical)
-                .textFieldStyle(.roundedBorder)
-                .focused($focused)
-                .accessibilityIdentifier("textEditor")
-                .onChange(of: text) { controller.editor.setText(text, of: item.id, cell: cell) }
-            Button("Done") { controller.editingItem = nil }
-                .accessibilityIdentifier("textDone")
-        }
-        .frame(width: max(180, frame.width * zoom))
-        .offset(x: origin.x, y: origin.y)
-        .onAppear {
-            if case .table(let table) = item.content {
-                text = table.cells.first ?? ""
-            } else if case .link(let link) = item.content {
-                text = link.title
-            } else {
-                text = item.text
-            }
-            focused = true
-            controller.editor.beginTransaction()
-        }
-        .onDisappear { controller.editor.endTransaction() }
     }
 }

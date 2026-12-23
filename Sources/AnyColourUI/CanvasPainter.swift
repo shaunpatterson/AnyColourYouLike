@@ -43,6 +43,7 @@ enum CanvasPainter {
         if let y = controller.guides.y {
             context.strokeLineSegments(between: [CGPoint(x: visible.minX, y: y), CGPoint(x: visible.maxX, y: y)])
         }
+        paintTrails(controller, in: context)
         context.restoreGState()
     }
 
@@ -66,14 +67,51 @@ enum CanvasPainter {
             knob(line.end.point, round: true)
             return
         }
-        for item in editor.selectedItems { context.stroke(item.bounds.cgRect) }
-        guard let frame = editor.selectionFrame else { return }
-        context.stroke(frame.cgRect)
-        for handle in Handle.allCases { knob(handle.point(in: frame), round: false) }
+        if controller.selectionRotation == 0 {
+            for item in editor.selectedItems { context.stroke(item.bounds.cgRect) }
+        }
+        let corners = [Handle.topLeft, .topRight, .bottomRight, .bottomLeft]
+            .compactMap { controller.position(of: $0) }
+            .map { CGPoint(x: $0.x, y: $0.y) }
+        guard let frame = editor.selectionFrame, !corners.isEmpty else { return }
+        context.addLines(between: corners)
+        context.closePath()
+        context.strokePath()
+        for handle in Handle.allCases {
+            if let p = controller.position(of: handle) { knob(p, round: false) }
+        }
         if let handle = controller.rotationHandle {
             let p = controller.viewport.toBoard(handle)
             context.strokeLineSegments(between: [CGPoint(x: frame.midX, y: frame.minY), CGPoint(x: p.x, y: p.y)])
             knob(p, round: true)
         }
+    }
+
+    /// The lasso loop and the laser trail: shown while the pointer is down, never saved.
+    private static func paintTrails(_ controller: CanvasController, in context: CGContext) {
+        let zoom = controller.viewport.zoom
+        if controller.lassoPath.count > 1 {
+            context.saveGState()
+            context.setLineDash(phase: 0, lengths: [6 / zoom, 4 / zoom])
+            context.addLines(between: controller.lassoPath.map { CGPoint(x: $0.x, y: $0.y) })
+            context.closePath()
+            context.strokePath()
+            context.restoreGState()
+        }
+        let trail = controller.laserTrail
+        context.saveGState()
+        context.setLineCap(.round)
+        context.setLineWidth(5 / zoom)
+        for (i, pair) in zip(trail, trail.dropFirst()).enumerated() {
+            let fade = Double(i + 1) / Double(trail.count)
+            context.setStrokeColor(RGBA(r: 1, g: 0.1, b: 0.1, a: fade).cgColor)
+            context.strokeLineSegments(between: [CGPoint(x: pair.0.x, y: pair.0.y), CGPoint(x: pair.1.x, y: pair.1.y)])
+        }
+        if let tip = trail.last {
+            context.setFillColor(RGBA.red.cgColor)
+            context.fillEllipse(
+                in: CGRect(x: tip.x - 5 / zoom, y: tip.y - 5 / zoom, width: 10 / zoom, height: 10 / zoom))
+        }
+        context.restoreGState()
     }
 }

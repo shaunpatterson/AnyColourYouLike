@@ -8,6 +8,17 @@ public extension Point {
     }
 }
 
+public extension Point {
+    /// Even-odd test against a closed polygon.
+    func isInside(_ polygon: [Self]) -> Bool {
+        var inside = false
+        for (a, b) in zip(polygon, polygon.dropFirst() + polygon.prefix(1)) where (a.y > y) != (b.y > y) {
+            if x < a.x + (y - a.y) / (b.y - a.y) * (b.x - a.x) { inside.toggle() }
+        }
+        return inside
+    }
+}
+
 public extension Rect {
     /// The upright box around this rectangle turned about its centre.
     func rotated(by angle: Double) -> Self {

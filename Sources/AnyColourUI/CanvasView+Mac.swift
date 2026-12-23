@@ -65,6 +65,7 @@
 
         override func mouseDown(with event: NSEvent) {
             window?.makeFirstResponder(self)
+            controller.constrains = event.modifierFlags.contains(.shift)
             if event.clickCount == 2, controller.tool == .select {
                 controller.doubleClick(at: location(event))
             } else {
@@ -75,6 +76,7 @@
         }
 
         override func mouseDragged(with event: NSEvent) {
+            controller.constrains = event.modifierFlags.contains(.shift)
             controller.pointerMoved(to: location(event), time: event.timestamp)
         }
 

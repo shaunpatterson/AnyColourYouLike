@@ -6,6 +6,7 @@ import Testing
 @testable import AnyColourCanvas
 
 /// Integration: what the app will do with a finished stroke, through to pixels after a relaunch.
+@MainActor
 @Test func capturedInkLooksTheSameAfterSaveAndReload() async throws {
     let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).anycolour")
     defer { try? FileManager.default.removeItem(at: url) }

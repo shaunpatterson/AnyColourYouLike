@@ -41,3 +41,31 @@
         }
     }
 #endif
+
+#if canImport(AppKit)
+    @MainActor
+    struct OverlayTests {
+        @Test func lassoAndLaserShowOnScreenWhileDragging() async throws {
+            let root = temporaryRoot()
+            defer { try? FileManager.default.removeItem(at: root) }
+            let harness = try Harness(root: root)
+            await harness.model.newBoard()
+            harness.model.editor?.setShowsGrid(false)
+            harness.model.controller?.tool = .laser
+            _ = try await harness.canvas()
+            try await harness.mouse(.leftMouseDown, 100, 100)
+            try await harness.mouse(.leftMouseDragged, 300, 100)
+            try await harness.mouse(.leftMouseDragged, 400, 100)
+            let dot = try await harness.pixel(400, 100)
+            #expect(dot.redComponent > 0.8 && dot.greenComponent < 0.5, "laser tip")
+            try await harness.mouse(.leftMouseUp, 400, 100)
+            harness.model.controller?.tool = .lasso
+            try await harness.mouse(.leftMouseDown, 100, 200)
+            try await harness.mouse(.leftMouseDragged, 400, 200)
+            try await harness.mouse(.leftMouseDragged, 250, 400)
+            #expect(harness.model.controller?.lassoPath.count == 3)
+            try await harness.mouse(.leftMouseUp, 250, 400)
+            await harness.close()
+        }
+    }
+#endif

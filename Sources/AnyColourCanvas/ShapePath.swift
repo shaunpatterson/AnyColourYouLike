@@ -7,6 +7,15 @@ public enum ShapeOperation: CaseIterable, Sendable { case unite, intersect, subt
 public extension Shape {
     /// The outline in board coordinates.
     var cgPath: CGPath {
+        let upright = uprightPath
+        guard flipHorizontal == true || flipVertical == true else { return upright }
+        var mirror = CGAffineTransform(translationX: frame.midX, y: frame.midY)
+            .scaledBy(x: flipHorizontal == true ? -1 : 1, y: flipVertical == true ? -1 : 1)
+            .translatedBy(x: -frame.midX, y: -frame.midY)
+        return upright.copy(using: &mirror) ?? upright
+    }
+
+    private var uprightPath: CGPath {
         // Corners stay circular however the box is stretched, so this one is built at full size.
         if kind == .roundedRectangle {
             let radius = min(frame.width, frame.height) * 0.12

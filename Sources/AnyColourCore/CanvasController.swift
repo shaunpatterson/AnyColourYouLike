@@ -7,12 +7,14 @@ public final class CanvasController {
     enum Drag {
         case pan(last: Point)
         case move(start: Point, frame: Rect)
-        case resize(anchor: Point, frame: Rect)
+        case resize(Handle, frame: Rect, angle: Double)
         case marquee(start: Point)
         case create(start: Point)
         case connect(start: Point, item: UUID?, arrow: Bool)
         case draw([StrokePoint], began: Double)
         case erase
+        case lasso([Point])
+        case laser
         case rotate(pivot: Point, last: Double)
         case end(connector: UUID, isStart: Bool)
     }
@@ -39,6 +41,14 @@ public final class CanvasController {
     public var snapsToItems = true
     /// Recognise a roughly drawn line, rectangle or ellipse when the pointer is held still.
     public var snapsToShapes = true
+    /// Held while dragging (Shift): one axis, fixed aspect, 45 degree lines.
+    public var constrains = false
+    /// The looks given to newly created items.
+    public var styles = InsertStyles()
+    /// The loop being drawn with the lasso, in board coordinates.
+    public internal(set) var lassoPath: [Point] = []
+    /// Recent positions of the laser pointer, in board coordinates.
+    public internal(set) var laserTrail: [Point] = []
     /// Board rectangle of the selection box being dragged.
     public internal(set) var marquee: Rect?
     /// The stroke being drawn, before it is committed.
@@ -47,6 +57,8 @@ public final class CanvasController {
     public internal(set) var guides: (x: Double?, y: Double?) = (nil, nil)
     /// Set when a new or double-clicked item should open for text entry.
     public var editingItem: UUID?
+    /// Set when a file or board card is double-clicked, for the app to open.
+    public var activatedItem: UUID?
     var drag: Drag?
     var downPoint = Point.zero
     var lastMoveTime = 0.0
@@ -69,6 +81,12 @@ public final class CanvasController {
             drag = .draw([point(p, at: 0)], began: time)
         case .eraser: beginErasing(at: p)
         case .shape, .sticky, .text, .connector: beginCreating(at: p)
+        case .lasso:
+            editor.selection = []
+            drag = .lasso([p])
+        case .laser:
+            laserTrail = [p]
+            drag = .laser
         }
     }
 
@@ -81,19 +99,18 @@ public final class CanvasController {
             drag = .pan(last: view)
         case .move(let start, let frame):
             move(from: start, to: p, original: frame)
-        case .resize(let anchor, _):
-            let q = snapped(p)
-            editor.resize(to: Rect(anchor, q))
+        case .resize(let handle, let frame, let angle): resize(handle, from: frame, turned: angle, to: p)
         case .marquee(let start):
             marquee = Rect(start, p)
             editor.select(in: Rect(start, p))
         case .draw(let points, let began): extend(points, began: began, to: view, time: time)
         case .erase: editor.erase(at: p, radius: Self.hitSlop / viewport.zoom)
-        case .create, .rotate, .end: adjust(to: p)
+        case .create, .rotate, .end, .lasso, .laser: adjust(to: p)
         case .connect(let start, _, let arrow):
             liveStroke = nil
             marquee = nil
-            connectorPreview = Connector(start: .init(point: start), end: .init(point: p, arrow: arrow))
+            connectorPreview = Connector(
+                start: .init(point: start), end: .init(point: constrained(p, from: start), arrow: arrow))
         case nil: break
         }
     }
@@ -119,15 +136,17 @@ public final class CanvasController {
             liveStroke = nil
             connectorPreview = nil
             guides = (nil, nil)
+            (lassoPath, laserTrail) = ([], [])
             editor.endTransaction()
         }
         switch drag {
-        case .create(let start): create(from: start, to: snapped(p))
-        case .connect(let start, let item, let arrow): connect(start, item: item, to: p, arrow: arrow)
+        case .create(let start): create(from: start, to: constrained(snapped(p), from: start))
+        case .connect(let start, let item, let arrow):
+            connect(start, item: item, to: constrained(p, from: start), arrow: arrow)
         case .draw(var points, let began):
             if points.count == 1 { points.append(point(p, at: time - began)) }
             commit(stroke(points, began: began), heldStill: time - lastMoveTime > Self.holdTime)
-        case .pan, .move, .resize, .marquee, .erase, .rotate, .end, nil: break
+        case .pan, .move, .resize, .marquee, .erase, .rotate, .end, .lasso, .laser, nil: break
         }
     }
 
@@ -138,10 +157,13 @@ public final class CanvasController {
             return
         }
         switch item.content {
-        case .shape, .sticky, .text, .table, .link, .file, .board:
+        case .shape, .sticky, .text, .table, .link, .connector:
             editor.select(item.id)
             editingItem = item.id
-        case .ink, .picture, .connector: editor.select(item.id)
+        case .file, .board:
+            editor.select(item.id)
+            activatedItem = item.id
+        case .ink, .picture: editor.select(item.id)
         }
     }
 

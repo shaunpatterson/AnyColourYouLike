@@ -14,6 +14,10 @@ public enum InkRenderer {
     }
 
     /// Rasterises `rect` of the drawing at `scale` pixels per point.
+    ///
+    /// Main actor only: PencilKit's renderer waits on background work, and calling it from several
+    /// concurrency-pool threads at once starves that work and deadlocks.
+    @MainActor
     public static func image(_ drawing: PKDrawing, in rect: CGRect, scale: CGFloat) -> CGImage? {
         // PencilKit recolours ink to suit the current appearance. Always render the stored colours.
         #if canImport(UIKit)

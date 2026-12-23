@@ -27,11 +27,11 @@ public actor Library {
         var folders: [Folder] = []
     }
 
-    private let root: URL
+    let root: URL
     private let indexURL: URL
     private var index: Index
     private var stores: [UUID: BoardStore] = [:]
-    private let now: @Sendable () -> Date
+    let now: @Sendable () -> Date
 
     @preconcurrency
     public init(root: URL, now: @escaping @Sendable () -> Date = { Date() }) throws {
@@ -65,19 +65,33 @@ public actor Library {
 
     public func store(for id: UUID) -> BoardStore {
         if let store = stores[id] { return store }
-        let store = BoardStore(url: root.appending(path: "\(id.uuidString).anycolour"))
+        let store = BoardStore(url: packageURL(for: id))
         stores[id] = store
         return store
     }
 
-    public func open(_ id: UUID) async throws -> Board { try await store(for: id).load() }
+    /// The first opening of a board also deletes files that it and its versions no longer use.
+    public func open(_ id: UUID) async throws -> Board {
+        let store = store(for: id)
+        let board = try await store.load()
+        // Tidying is optional: the board opens whether or not it succeeds.
+        try? await store.collectGarbage()
+        return board
+    }
 
+    /// Saves, first keeping the board being replaced as a version if the newest is over five minutes old.
     public func save(_ board: Board) async throws {
-        try await store(for: board.id).save(board)
-        if let i = index.boards.firstIndex(where: { $0.id == board.id }) {
-            index.boards[i].title = board.title
-            index.boards[i].modified = now()
-            try writeIndex()
+        let store = store(for: board.id)
+        try await store.snapshotIfStale(at: now())
+        try await store.save(board)
+        try record(board)
+    }
+
+    /// Notes in the index that `board` has just changed.
+    func record(_ board: Board) throws {
+        try edit(board.id) {
+            $0.title = board.title
+            $0.modified = now()
         }
     }
 
@@ -101,12 +115,24 @@ public actor Library {
         var board = try await source.load()
         board.id = UUID()
         board.title += " copy"
-        let target = store(for: board.id)
-        for asset in board.assets {
-            _ = try await target.addAsset(try await source.asset(asset))
-        }
-        try await add(board, folder: index.boards.first { $0.id == id }?.folder)
+        try await add(board, copying: source, folder: index.boards.first { $0.id == id }?.folder)
         return board
+    }
+
+    /// Adds `board` as a new package, bringing its files from `source`. Leaves nothing behind on failure.
+    func add(_ board: Board, copying source: BoardStore, folder: UUID?) async throws {
+        do {
+            let target = store(for: board.id)
+            for asset in Set(board.assets) {
+                _ = try await target.addAsset(try await source.asset(asset))
+            }
+            try await add(board, folder: folder)
+        } catch {
+            index.boards.removeAll { $0.id == board.id }
+            stores[board.id] = nil
+            try? FileManager.default.removeItem(at: packageURL(for: board.id))
+            throw error
+        }
     }
 
     private func edit(_ id: UUID, _ body: (inout BoardInfo) -> Void) throws {
@@ -130,7 +156,7 @@ public actor Library {
         index.boards.removeAll { $0.id == id }
         stores[id] = nil
         try writeIndex()
-        try FileManager.default.removeItem(at: root.appending(path: "\(id.uuidString).anycolour"))
+        try FileManager.default.removeItem(at: packageURL(for: id))
     }
 
     @discardableResult
@@ -172,6 +198,6 @@ public actor Library {
     }
 
     private func writeIndex() throws {
-        try JSONEncoder().encode(index).write(to: indexURL, options: .atomic)
+        try DurableFile.replace(indexURL, with: JSONEncoder().encode(index), flush: F_BARRIERFSYNC)
     }
 }

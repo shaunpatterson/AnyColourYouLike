@@ -5,6 +5,7 @@ import Testing
 
 @testable import AnyColourCanvas
 
+@MainActor
 private struct Picture8 {
     let bytes: Data
     let perRow: Int
@@ -26,13 +27,17 @@ private struct Picture8 {
 
 private let area = Rect(x: 0, y: 0, width: 200, height: 200)
 
+@MainActor
 private func render(_ items: [Item.Content]) throws -> Picture8 {
     try Picture8(Exporter.png(Board(title: "t", items: items.map { Item(content: $0) }), rect: area))
 }
 
+@MainActor
 private func isDark(_ rgb: [UInt8]) -> Bool { rgb.allSatisfy { $0 < 100 } }
+@MainActor
 private func isWhite(_ rgb: [UInt8]) -> Bool { rgb.allSatisfy { $0 > 240 } }
 
+@MainActor
 @Test(arguments: Shape.Kind.allCases.filter { $0 != .custom })
 func everyShapeFillsSomeButNotAllOfItsBox(kind: Shape.Kind) throws {
     let frame = Rect(x: 20, y: 20, width: 160, height: 160)
@@ -46,6 +51,7 @@ func everyShapeFillsSomeButNotAllOfItsBox(kind: Shape.Kind) throws {
     #expect(isWhite(picture.at(5, 5, in: area)))
 }
 
+@MainActor
 @Test func textTablesLinesAndPicturesAreDrawnTheRightWayUp() throws {
     let source = try Exporter.png(
         Board(
@@ -79,6 +85,7 @@ func everyShapeFillsSomeButNotAllOfItsBox(kind: Shape.Kind) throws {
     #expect(isDark(picture.at(82, 153, in: area)), "arrow head")
 }
 
+@MainActor
 @Test func combiningShapesFollowsTheOperation() throws {
     let left = Shape(kind: .rectangle, frame: Rect(x: 20, y: 20, width: 100, height: 100), fill: .black)
     let right = Shape(kind: .rectangle, frame: Rect(x: 70, y: 20, width: 100, height: 100), fill: .black)
@@ -98,6 +105,7 @@ func everyShapeFillsSomeButNotAllOfItsBox(kind: Shape.Kind) throws {
     }
 }
 
+@MainActor
 @Test func inkIsDrawnBetweenTheItemsAroundIt() throws {
     let points = (0...10).map { i in
         StrokePoint(
@@ -116,6 +124,7 @@ func everyShapeFillsSomeButNotAllOfItsBox(kind: Shape.Kind) throws {
     #expect(!isDark(picture.at(140, 100, in: area)))
 }
 
+@MainActor
 private func darkness(_ item: Item.Content, background: RGBA = .white) throws -> Int {
     var board = Board(title: "t", items: [Item(content: item)])
     board.background = background
@@ -127,10 +136,12 @@ private func darkness(_ item: Item.Content, background: RGBA = .white) throws ->
     return count
 }
 
+@MainActor
 private func text(_ style: TextStyle) throws -> Int {
     try darkness(.text(TextBox(frame: area, text: "mmmm mmmm\nmmmm", style: style)))
 }
 
+@MainActor
 @Test func textStylesChangeWhatIsDrawn() throws {
     let plain = try text(TextStyle(size: 24))
     #expect(try text(TextStyle(size: 24, bold: true)) > plain)
@@ -140,6 +151,7 @@ private func text(_ style: TextStyle) throws -> Int {
     #expect(try text(TextStyle(size: 24, italic: true, alignment: .trailing)) > 0)
 }
 
+@MainActor
 @Test func stickyLinkAndEditingStatesDraw() throws {
     let link = LinkCard(frame: Rect(x: 0, y: 0, width: 200, height: 80), url: "https://example.com", title: "Example")
     let picture = try render([.link(link)])
@@ -158,6 +170,7 @@ private func text(_ style: TextStyle) throws -> Int {
     #expect(bytes.allSatisfy { $0 > 180 }, "text should be hidden")
 }
 
+@MainActor
 @Test func gridDotsContrastWithTheCanvas() throws {
     for background in [RGBA.white, .black] {
         var board = Board(title: "t")
@@ -172,6 +185,7 @@ private func text(_ style: TextStyle) throws -> Int {
     }
 }
 
+@MainActor
 @Test func exportingAnEmptyBoardFailsInsteadOfWritingNothing() {
     #expect(throws: Exporter.Failure.nothingToExport) { _ = try Exporter.png(Board(title: "t")) }
     #expect(throws: Exporter.Failure.nothingToExport) { _ = try Exporter.pdf(Board(title: "t")) }

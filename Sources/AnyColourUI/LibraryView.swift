@@ -1,5 +1,6 @@
 import AnyColourCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct LibraryView: View {
     @Bindable var model: AppModel
@@ -7,6 +8,7 @@ struct LibraryView: View {
     @State private var renamingFolder: Folder?
     @State private var addingFolder = false
     @State private var name = ""
+    @State private var importingBoard = false
 
     var body: some View {
         List {
@@ -32,11 +34,15 @@ struct LibraryView: View {
             }
         }
         .searchable(text: $model.query, prompt: "Search boards")
+        .fileImporter(isPresented: $importingBoard, allowedContentTypes: [.folder, .package]) { result in
+            if case .success(let url) = result { Task { await model.importBoard(from: url) } }
+        }
         .toolbar {
             Button("New Board", systemImage: "square.and.pencil") { Task { await model.newBoard() } }
                 .keyboardShortcut("n")
                 .accessibilityIdentifier("newBoard")
             Menu("Library Options", systemImage: "ellipsis.circle") {
+                Button("Import Board…") { importingBoard = true }
                 Button("New Folder") {
                     name = ""
                     addingFolder = true

@@ -14,11 +14,12 @@ extension RGBA {
 }
 
 struct InspectorView: View {
+    let model: AppModel
     @Bindable var controller: CanvasController
     @Binding var fingerDraws: Bool
 
     private var editor: Editor { controller.editor }
-    private static let palette: [(String, RGBA)] = [
+    static let palette: [(String, RGBA)] = [
         ("Black", .black), ("White", .white), ("Gray", .gray), ("Red", .red), ("Orange", .orange),
         ("Yellow", .yellow), ("Green", .green), ("Blue", .blue), ("Purple", .purple),
     ]
@@ -28,11 +29,21 @@ struct InspectorView: View {
             if editor.selection.isEmpty {
                 boardSection
                 drawingSection
+                LayersSection(editor: editor)
             } else {
                 selectionSection
                 specificSection
                 if editor.selectedItems.contains(where: Self.hasText) { textSection }
+                SmartSection(model: model, editor: editor)
+                AppearanceSection(model: model, editor: editor)
                 arrangeSection
+                if editor.selectedItems.count == 1, let item = editor.selectedItems.first {
+                    if case .picture(let picture) = item.content {
+                        PictureSection(editor: editor, id: item.id, picture: picture)
+                    }
+                    NotesSection(editor: editor, item: item)
+                }
+                LayersSection(editor: editor)
             }
         }
         .formStyle(.grouped)
@@ -68,6 +79,7 @@ struct InspectorView: View {
             swatches("Canvas Color") { editor.setBackground($0) }
             Toggle("Snap to Grid", isOn: $controller.snapsToGrid)
             Toggle("Alignment Guides", isOn: $controller.snapsToItems)
+            Button("Clear Votes") { editor.clearVotes() }
         }
     }
 
@@ -122,6 +134,10 @@ struct InspectorView: View {
         Section("Arrange") {
             Button("Bring to Front") { editor.bringToFront() }.accessibilityIdentifier("toFront")
             Button("Send to Back") { editor.sendToBack() }.accessibilityIdentifier("toBack")
+            Button("Bring Forward") { editor.bringForward() }.keyboardShortcut("]")
+            Button("Send Backward") { editor.sendBackward() }.keyboardShortcut("[")
+            Button("Flip Horizontal") { editor.flip(.horizontal) }.accessibilityIdentifier("flipHorizontal")
+            Button("Flip Vertical") { editor.flip(.vertical) }
             Button("Lock") { editor.setLocked(true) }.accessibilityIdentifier("lock")
             Button("Unlock") { editor.setLocked(false) }.accessibilityIdentifier("unlock")
             Button("Group") { editor.group() }.keyboardShortcut("g")

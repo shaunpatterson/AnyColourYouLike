@@ -5,36 +5,46 @@ public enum BoardStoreError: Error, Equatable {
     case unsupportedVersion(Int)
     case invalidChunkName(String)
     case corruptChunk(String)
+    /// An item whose own fields contradict each other.
+    case invalidItem(UUID)
+    /// A package to import holds a link, or something else that is not a plain file.
+    case unsafePackage(String)
 }
 
 /// Reads and writes a board package:
 ///
 ///     Name.anycolour/
-///       manifest.json        board, items back to front; ink items name a chunk
+///       manifest.json           board, items back to front; ink items name a chunk
 ///       objects/<sha256>.json   immutable stroke arrays, named by content hash
+///       versions/<uuid>.json    earlier manifests, see `BoardVersion`
 ///
-/// Pictures are `objects/<sha256>.bin`. Chunks are written before the manifest, and the
-/// manifest is replaced atomically, so a save that fails or is killed part-way leaves the
-/// previous board readable.
-/// Not yet covered: power loss (no fsync) and removal of unreferenced chunks.
+/// Pictures are `objects/<sha256>.bin`. Chunks are written before the manifest, and every file
+/// reaches the disk before it atomically takes its name, so a save that fails, is killed or loses
+/// power part-way leaves the previous board readable.
 public actor BoardStore {
     public static let formatVersion = 1
     /// Hex digits in a chunk name.
     private static let hashLength = SHA256.byteCount << 1
 
-    private let manifestURL: URL
-    private let objectsURL: URL
+    let manifestURL: URL
+    let objectsURL: URL
+    let versionsURL: URL
+    /// Date of the latest version, once it has been looked up.
+    var newestVersionDate: Date?
+    /// Unused files may only be deleted before this store writes anything; see `collectGarbage`.
+    var mayCollect = true
     /// Ink already on disk, so unchanged items are not re-encoded on every autosave.
     private var saved: [UUID: (strokes: [Stroke], chunk: String)] = [:]
 
     public init(url: URL) {
         manifestURL = url.appending(path: "manifest.json")
         objectsURL = url.appending(path: "objects", directoryHint: .isDirectory)
+        versionsURL = url.appending(path: "versions", directoryHint: .isDirectory)
     }
 
     public func save(_ board: Board) throws {
-        let files = FileManager.default
-        try files.createDirectory(at: objectsURL, withIntermediateDirectories: true)
+        mayCollect = false
+        try FileManager.default.createDirectory(at: objectsURL, withIntermediateDirectories: true)
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
 
@@ -47,30 +57,29 @@ public actor BoardStore {
                 id: item.id, locked: item.locked, group: item.group,
                 rotation: item.rotation == 0 ? nil : item.rotation, meta: item.meta == ItemMeta() ? nil : item.meta)
             if case .ink(let strokes) = item.content {
-                if let old = saved[item.id], old.strokes == strokes,
-                    files.fileExists(atPath: chunkURL(old.chunk).path)
-                {
-                    entry.ink = old.chunk
-                } else {
-                    let data = try encoder.encode(strokes)
-                    let name = Self.hash(data)
-                    let url = chunkURL(name)
-                    if !files.fileExists(atPath: url.path) { try data.write(to: url, options: .atomic) }
-                    entry.ink = name
-                }
-                next[item.id] = entry.ink.map { (strokes, $0) }
+                let chunk = try store(strokes, of: item.id, using: encoder)
+                entry.ink = chunk
+                next[item.id] = (strokes, chunk)
             } else {
                 entry.content = item.content
             }
             entries.append(entry)
         }
 
-        let manifest = Manifest(
-            version: Self.formatVersion, id: board.id, title: board.title, items: entries,
-            background: board.background, showsGrid: board.showsGrid, scenes: board.scenes,
-            layers: board.layers.isEmpty ? nil : board.layers)
-        try encoder.encode(manifest).write(to: manifestURL, options: .atomic)
+        try write(
+            Manifest(
+                version: Self.formatVersion, id: board.id, title: board.title, items: entries,
+                background: board.background, showsGrid: board.showsGrid, scenes: board.scenes,
+                layers: board.layers.isEmpty ? nil : board.layers))
         saved = next
+    }
+
+    /// Replaces the manifest. The full flush also makes every chunk written before it permanent.
+    func write(_ manifest: Manifest) throws {
+        mayCollect = false
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        try DurableFile.replace(manifestURL, with: encoder.encode(manifest), flush: F_FULLFSYNC)
     }
 
     /// Returns the chunk holding `strokes`, writing it unless it is already on disk.
@@ -82,21 +91,31 @@ public actor BoardStore {
         let data = try encoder.encode(strokes)
         let name = Self.hash(data)
         let url = chunkURL(name)
-        if !files.fileExists(atPath: url.path) { try data.write(to: url, options: .atomic) }
+        if !files.fileExists(atPath: url.path) { try DurableFile.replace(url, with: data, flush: F_BARRIERFSYNC) }
         return name
     }
 
-    public func load() throws -> Board {
+    public func load() throws -> Board { try board(from: readManifest()) }
+
+    func readManifest() throws -> Manifest {
         let decoder = JSONDecoder()
         let data = try Data(contentsOf: manifestURL)
         // Check the version first: a newer layout may not decode as `Manifest`.
-        let version = try decoder.decode(Version.self, from: data).version
-        guard version == Self.formatVersion else { throw BoardStoreError.unsupportedVersion(version) }
-        let manifest = try decoder.decode(Manifest.self, from: data)
+        try Self.requireSupported(decoder.decode(Version.self, from: data).version)
+        return try decoder.decode(Manifest.self, from: data)
+    }
 
+    static func requireSupported(_ version: Int) throws {
+        guard version == formatVersion else { throw BoardStoreError.unsupportedVersion(version) }
+    }
+
+    /// Reads the chunks `manifest` names, checking everything a stranger's file could get wrong.
+    func board(from manifest: Manifest) throws -> Board {
+        let decoder = JSONDecoder()
         var next: [UUID: (strokes: [Stroke], chunk: String)] = [:]
         let items = try manifest.items.map { entry -> Item in
             if let content = entry.content {
+                if case .table(let table) = content { try Self.validate(table, of: entry.id) }
                 return Item(
                     id: entry.id, content: content, locked: entry.locked, group: entry.group,
                     rotation: entry.rotation ?? 0, meta: entry.meta ?? ItemMeta())
@@ -119,9 +138,10 @@ public actor BoardStore {
 
     /// Stores picture bytes and returns the name items refer to them by.
     public func addAsset(_ data: Data) throws -> String {
+        mayCollect = false
         try FileManager.default.createDirectory(at: objectsURL, withIntermediateDirectories: true)
         let name = Self.hash(data)
-        try data.write(to: assetURL(name), options: .atomic)
+        try DurableFile.replace(assetURL(name), with: data, flush: F_FULLFSYNC)
         return name
     }
 
@@ -132,10 +152,20 @@ public actor BoardStore {
         return data
     }
 
+    static func isObjectName(_ name: some StringProtocol) -> Bool {
+        name.utf8.count == hashLength && name.allSatisfy(\.isHexDigit)
+    }
+
     /// Board files can come from anyone: never let a chunk name leave `objects/`.
     private static func validate(_ name: String) throws {
-        guard name.utf8.count == hashLength, name.allSatisfy(\.isHexDigit) else {
-            throw BoardStoreError.invalidChunkName(name)
+        guard isObjectName(name) else { throw BoardStoreError.invalidChunkName(name) }
+    }
+
+    /// Drawing indexes `cells` by row and column, so a table that lies about its size would crash.
+    private static func validate(_ table: Table, of id: UUID) throws {
+        let (count, overflow) = table.rows.multipliedReportingOverflow(by: table.columns)
+        guard table.rows > 0, table.columns > 0, !overflow, count == table.cells.count else {
+            throw BoardStoreError.invalidItem(id)
         }
     }
 
@@ -153,7 +183,7 @@ public actor BoardStore {
 
     private struct Version: Decodable { var version: Int }
 
-    private struct Manifest: Codable {
+    struct Manifest: Codable {
         /// Exactly one of `ink` and `content` is set.
         struct Entry: Codable {
             var id: UUID
@@ -173,5 +203,29 @@ public actor BoardStore {
         var showsGrid: Bool
         var scenes: [BoardScene]
         var layers: [Layer]?
+    }
+}
+
+/// Replaces a file so that a crash or power loss leaves either the old contents or the new.
+enum DurableFile {
+    /// `F_BARRIERFSYNC` puts the bytes on disk ahead of anything written later, the rename included.
+    /// `F_FULLFSYNC` also empties the drive's cache, making everything written so far permanent.
+    static func replace(_ url: URL, with data: Data, flush: Int32) throws {
+        let temporary = url.deletingLastPathComponent().appending(path: ".\(UUID().uuidString).tmp")
+        do {
+            // Atomic by the rename below, after a flush that `.atomic` would not do.
+            // nosemgrep: acyl-board-writes-are-atomic
+            try data.write(to: temporary)
+            let handle = try FileHandle(forWritingTo: temporary)
+            defer { try? handle.close() }
+            // Some volumes refuse the Apple-specific calls; plain fsync is the most they offer.
+            if fcntl(handle.fileDescriptor, flush) == -1 { try handle.synchronize() }
+            guard rename(temporary.path, url.path) == 0 else {
+                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+            }
+        } catch {
+            try? FileManager.default.removeItem(at: temporary)
+            throw error
+        }
     }
 }

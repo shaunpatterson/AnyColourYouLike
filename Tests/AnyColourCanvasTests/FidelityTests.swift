@@ -7,6 +7,7 @@ import Testing
 
 private let canvas = CGRect(x: 0, y: 0, width: 140, height: 80)
 
+@MainActor
 private func pkStroke(_ type: PKInk.InkType, mask: PlatformBezierPath? = nil) -> PKStroke {
     let points = (0..<24).map { i in
         let t = Double(i)
@@ -22,6 +23,7 @@ private func pkStroke(_ type: PKInk.InkType, mask: PlatformBezierPath? = nil) ->
         mask: mask, randomSeed: 12_345)
 }
 
+@MainActor
 private func pixels(_ stroke: PKStroke) throws -> Data {
     let image = try #require(InkRenderer.image(PKDrawing(strokes: [stroke]), in: canvas, scale: 2))
     return try #require(image.dataProvider?.data) as Data
@@ -29,16 +31,19 @@ private func pixels(_ stroke: PKStroke) throws -> Data {
 
 /// PencilKit quantises point values each time it builds a stroke, so a rebuilt stroke can differ
 /// from the original by a few colour levels. Anything lost (mask, colour, transform) differs far more.
+@MainActor
 private func looksTheSame(_ a: Data, _ b: Data) -> Bool {
     a.count == b.count && zip(a, b).allSatisfy { abs(Int($0) - Int($1)) <= 4 }
 }
 
 /// What a save and reload does to a captured stroke.
+@MainActor
 private func persisted(_ stroke: PKStroke) throws -> PKStroke {
     let data = try JSONEncoder().encode(Stroke(stroke))
     return try JSONDecoder().decode(Stroke.self, from: data).pkStroke
 }
 
+@MainActor
 @Test(arguments: ["pen", "pencil", "marker", "monoline", "fountainpen", "watercolor", "crayon", "reedcalligraphy"])
 func reloadedInkDrawsTheSamePixels(name: String) throws {
     let type = try #require(PKInk.InkType(rawValue: "com.apple.ink.\(name)"))
@@ -49,6 +54,7 @@ func reloadedInkDrawsTheSamePixels(name: String) throws {
 }
 
 /// Exact, with no rebuild and so no drift: every captured value is the one PencilKit reported.
+@MainActor
 @Test func capturedStrokeKeepsEveryValue() throws {
     let mask = PlatformBezierPath(cgPath: CGPath(rect: CGRect(x: 0, y: 0, width: 60, height: 80), transform: nil))
     let original = pkStroke(.pen, mask: mask)
@@ -86,11 +92,13 @@ func reloadedInkDrawsTheSamePixels(name: String) throws {
 }
 
 /// Persistence itself adds no pixel difference at all.
+@MainActor
 @Test func savingAddsNoDifferenceToARebuiltStroke() throws {
     let stored = Stroke(pkStroke(.pen))
     #expect(try pixels(stored.pkStroke) == pixels(persisted(pkStroke(.pen))))
 }
 
+@MainActor
 @Test func partialErasureSurvivesReload() throws {
     let mask = PlatformBezierPath(cgPath: CGPath(rect: CGRect(x: 0, y: 0, width: 60, height: 80), transform: nil))
     let erased = pkStroke(.pen, mask: mask)

@@ -1,0 +1,105 @@
+import Foundation
+
+/// Collects a template's items, laid out from a top left corner at zero.
+struct TemplateBuilder {
+    /// Colours light enough for black text.
+    enum Tint {
+        static let gray = RGBA(r: 0.95, g: 0.95, b: 0.96)
+        static let blue = RGBA(r: 0.84, g: 0.91, b: 1)
+        static let green = RGBA(r: 0.85, g: 0.95, b: 0.85)
+        static let yellow = RGBA(r: 1, g: 0.95, b: 0.75)
+        static let red = RGBA(r: 1, g: 0.87, b: 0.85)
+        static let purple = RGBA(r: 0.93, g: 0.87, b: 0.99)
+    }
+
+    static let weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+    private(set) var items: [Item] = []
+    private var sections: [BoardScene] = []
+
+    @discardableResult
+    private mutating func add(_ content: Item.Content) -> UUID {
+        let item = Item(content: content)
+        items.append(item)
+        return item.id
+    }
+
+    /// A filled shape with centred text.
+    @discardableResult
+    mutating func shape(_ kind: Shape.Kind, _ frame: Rect, _ text: String, fill: RGBA) -> UUID {
+        add(.shape(Shape(kind: kind, frame: frame, fill: fill, text: text, textStyle: TextStyle(alignment: .center))))
+    }
+
+    /// A white box with a grey edge.
+    mutating func outline(_ frame: Rect) {
+        add(.shape(Shape(kind: .rectangle, frame: frame, fill: .white, stroke: .gray)))
+    }
+
+    @discardableResult
+    mutating func sticky(_ frame: Rect, _ text: String, color: RGBA) -> UUID {
+        add(.sticky(Sticky(frame: frame, text: text, color: color)))
+    }
+
+    mutating func text(_ frame: Rect, _ text: String, style: TextStyle) {
+        add(.text(TextBox(frame: frame, text: text, style: style)))
+    }
+
+    /// A bold, centred line of text.
+    mutating func heading(_ frame: Rect, _ text: String, size: Double) {
+        self.text(frame, text, style: TextStyle(size: size, bold: true, alignment: .center))
+    }
+
+    /// A table filled row by row; the column count is that of the first row.
+    mutating func table(_ frame: Rect, _ rows: [[String]]) {
+        var table = Table(frame: frame, rows: rows.count, columns: rows.first?.count ?? 0)
+        table.cells = rows.flatMap(\.self)
+        add(.table(table))
+    }
+
+    /// A straight arrow from one item to another.
+    mutating func arrow(_ start: UUID, _ end: UUID, label: String?) {
+        connect(start, end, route: .straight, head: true, label: label)
+    }
+
+    /// A curved line without a head.
+    mutating func branch(_ start: UUID, _ end: UUID) {
+        connect(start, end, route: .curved, head: false, label: nil)
+    }
+
+    private mutating func connect(_ start: UUID, _ end: UUID, route: Connector.Route, head: Bool, label: String?) {
+        var connector = Connector(
+            start: Connector.End(item: start, point: .zero),
+            end: Connector.End(item: end, point: .zero, arrow: head), route: route)
+        connector.label = label
+        add(.connector(connector))
+    }
+
+    /// A dashed divider attached to nothing.
+    mutating func divider(from start: Point, to end: Point, label: String) {
+        var connector = Connector(
+            start: Connector.End(point: start), end: Connector.End(point: end), color: .gray)
+        (connector.dash, connector.label) = (.dashed, label)
+        add(.connector(connector))
+    }
+
+    /// Records a part of the template worth jumping to.
+    mutating func section(_ name: String, _ frame: Rect) {
+        sections.append(BoardScene(name: name, rect: frame))
+    }
+
+    /// Moves everything to `origin` and draws attached connectors up to the edges of their items.
+    mutating func place(at origin: Point) {
+        for i in items.indices { items[i].frame = items[i].frame.offsetBy(origin) }
+        for i in sections.indices { sections[i].rect = sections[i].rect.offsetBy(origin) }
+        // Any change to a board reattaches its connectors.
+        let editor = Editor(board: Board(title: "", items: items))
+        editor.change { _ in }
+        items = editor.board.items
+    }
+
+    func scenes(named name: String) -> [BoardScene] {
+        guard let first = items.first else { return sections }
+        let all = items.dropFirst().reduce(first.bounds) { $0.union($1.bounds) }
+        return [BoardScene(name: name, rect: all.insetBy(-40))] + sections
+    }
+}
