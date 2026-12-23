@@ -1,0 +1,85 @@
+# Inkwell: plan
+
+Open-source infinite-canvas board for iPad and Apple Pencil. Evidence and rationale: [`market_research/`](../market_research/README.md), especially [05](../market_research/05-recommended-features.md).
+
+## Positioning
+
+An infinite-canvas board that does not lose your work, keeps boards in an open file format you can take elsewhere, stays fast on large boards, and has no paywalled core.
+
+## Decisions
+
+| | Choice |
+|---|---|
+| Stack | Native Swift, iPad first |
+| OS floor | iPadOS 26 |
+| Device floor | **Open.** iPadOS 26 admits A12-class iPads (mini 5, iPad 8th gen, Air 3, Pro 1st gen). Either support all, designing for the weakest, or declare a floor such as "A15 and newer" in the README |
+| Ink | PencilKit for live capture and rendering; JSON stroke data is the only thing persisted |
+| Licence | Apache-2.0 |
+| v0.1 | Single-user, local-first. Sync and sharing in v1.0 |
+| Name | Inkwell |
+
+Pencil Pro features (squeeze, barrel roll) are optional, since older iPads lack them.
+
+## Ink design
+
+- **Capture:** one `PKCanvasView` over the board captures strokes while the Pencil is down.
+- **Commit:** on stroke end or a short idle, read each `PKStroke.path` (points, force, azimuth, altitude, time offset, size, ink type) into an **ink item** in Inkwell's own model, then clear the capture view.
+- **Store:** JSON only, never a PencilKit blob.
+- **Render:** rebuild a `PKDrawing` from an item's strokes and call `PKDrawing.image(from:scale:)`. PencilKit draws every ink, so looks match. Cache one bitmap per item (or per tile for large strokes) and re-render on zoom change.
+- **Z-order:** each ink item is its own layer, so it interleaves with shapes, stickies and images.
+- **Fallback:** a custom Metal renderer, only if bitmap memory or re-render cost fails the large-board test.
+
+## Architecture
+
+```
+InkwellApp (SwiftUI + UIKit canvas host)
+  -> InkwellCanvas (viewport, tiling, PencilKit bridge, bitmap cache)
+     -> InkwellCore (board model, file format, autosave, snapshots, export)
+        -> .inkwell document package on disk
+```
+
+- **InkwellCore** is pure Swift with no UIKit, so it builds and tests on macOS.
+- **File format:** a document-package directory: `manifest.json`, chunked objects and strokes, `assets/`, `snapshots/`. Atomic autosave and cheap snapshots answer the data-loss complaints.
+- **Sync in v0.1:** document-based app in iCloud Drive; conflicts surface through `NSFileVersion`. Conflict-safe sync (CRDT) is v1.0.
+- Start from JSON Canvas (MIT) as a reference; ink, shapes and stickies need extensions.
+
+## M0 spikes
+
+Run first; they decide whether the document model stands. Memory thresholds are set from the first run on the weakest device chosen.
+
+| # | Measure | Pass |
+|---|---|---|
+| 1 | Bitmap cache: memory and re-render time per zoom change at 10k then 50k strokes | Budget set from the first run; no memory kills on the weakest device |
+| 2 | Capture-to-commit: visible jump when a stroke moves from the capture view to its cached bitmap | None at 2x zoom |
+| 3 | Latency: Pencil down to ink on screen over a populated board | At or below native PencilKit |
+| 4 | Z-order: ink between two shapes and under a sticky note, surviving save and reload | Correct |
+| 5 | Vision handwriting search on committed ink items | Acceptable accuracy, or deferred past v1.0 |
+
+## Milestones
+
+| | Scope | Done when |
+|---|---|---|
+| **M0** | Scaffold, Apache-2.0, CI (macOS runner), SwiftPM core, spikes 1-5 with a go/no-go note | Spike thresholds met or plan revised |
+| **M1** | Core model and format, autosave, snapshots, PNG/SVG/PDF export | Round-trip and crash-recovery tests pass on macOS |
+| **M2** | Canvas: pan and zoom, PencilKit ink, undo, lasso, shapes, text, sticky notes | A real board is usable with a Pencil |
+| **M3** | Connectors, images and files, layout (align, group, lock), scenes | Parity baseline (05 section 1) minus tables and handwriting search |
+| **M4** | Folders, search, board library, version history UI, dark mode | **v0.1** |
+| **v1.0** | Sync and sharing (CRDT), tables, handwriting search, nested boards, PDF annotation | Per 05 section 4 |
+
+## Testing
+
+- **Core:** unit and property tests for the format, including killing writes mid-save and checking the board still opens.
+- **Performance:** XCTest metrics on a large-board fixture, with budgets from spike 1.
+- **UI:** a few XCUITests (create, draw, reopen, export). Pencil input needs manual device checks.
+
+## Risks
+
+- PencilKit bitmap memory at high zoom, on low-RAM iPads.
+- Pencil latency and heat cannot be judged without a device.
+- Effort estimates in 05 are untested; the spikes test them.
+- Xcode is required for the app, simulator and PencilKit spikes. This Mac currently has only the Command Line Tools; installation is in progress.
+
+## Open items
+
+1. Which iPad is the test device, and which is the weakest supported.
+2. Device floor: support all iPadOS 26 devices or declare one.
