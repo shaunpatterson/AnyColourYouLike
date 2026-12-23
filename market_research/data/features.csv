@@ -1,0 +1,103 @@
+id,area,feature,freeform_status,tier,since,source_ids
+F001,canvas,Boundless canvas that grows with content and has no page size,documented,free,unknown,S001 S002
+F002,canvas,Pinch zoom plus zoom percentage menu,documented,free,unknown,S002
+F003,canvas,Autosave and board rename,documented,free,unknown,S002
+F004,canvas,Dot grid background toggle,documented,free,unknown,S021
+F005,canvas,Preset and custom canvas colour,documented,free,iOS 27.3 (per iPad guide),S021 S028
+F006,canvas,Adaptive Dark Mode canvas,documented,free,iOS 27.3 (per iPad guide),S021 S026 S027
+F010,ink,Apple Pencil or finger drawing with a pen set (pen marker fill crayon fountain reed watercolor),documented,free,iOS 17,S003 S651
+F011,ink,Per-tool thickness opacity and angle settings,documented,free,unknown,S003
+F012,ink,Fill tool for closed shapes,documented,free,unknown,S003
+F013,ink,Ruler for straight lines,documented,free,iOS 17,S003 S651
+F014,ink,Hold-still smoothing and Snap to Shapes,documented,free,unknown,S003
+F015,ink,Strokes grouped as a drawing with lasso select and break apart or merge,documented,free,unknown,S003
+F016,ink,Scribble converts Pencil handwriting to typed text,documented,free,unknown,S003
+F017,ink,Handwriting recognised for search copy as text and translate,documented,free,iPadOS 18,S003 S650
+F018,ink,Refine and Straighten handwriting with spelling correction in the user's own handwriting,documented,free,unknown,S003
+F019,ink,Handwritten math solved inline,documented,free,iPadOS 18,S003 S021 S650
+F020,ink,Draw with finger toggle and Pencil select-and-scroll setting,documented,free,unknown,S003 S011
+F021,ink,Scratch-out to erase handwriting,documented,free,unknown,S003
+F030,text,Text boxes,documented,free,unknown,S004
+F031,text,Sticky notes with lists,documented,free,unknown,S004
+F032,text,Text inside shapes,documented,free,unknown,S004
+F033,text,Font size alignment and list formatting,documented,free,unknown,S004
+F040,shapes,Hundreds of categorised shapes via Content Hub,documented,free,unknown,S005
+F041,shapes,Shape handles for size proportion points and curve,documented,free,unknown,S005
+F042,shapes,Combine shapes (unite intersect subtract exclude) and break apart,documented,free,unknown,S005
+F043,shapes,Lines and arrows with arrowheads,documented,free,unknown,S005
+F044,shapes,Hand-drawn strokes smoothed into shapes,documented,free,unknown,S005
+F045,shapes,Generate editable shape from text description,documented,paid,iPadOS 27.3,S005 S028
+F050,diagram,Connector arrows that open a shape picker,documented,free,unknown,S006
+F051,diagram,Straight cornered or curved connection lines with re-attachable endpoints,documented,free,iPadOS 18,S006 S005 S650
+F052,diagram,Hold a connector to add equally spaced aligned shapes,documented,free,unknown,S006
+F060,table,Tables,documented,free,iPadOS 26.2,S007 S023
+F061,table,Cell column row styling and proportion lock,documented,free,iPadOS 26.2,S007
+F062,table,Attach items to cells with autogrow cells,documented,free,iPadOS 26.2,S007
+F070,media,Photos video stickers links and files on the board,documented,free,unknown,S008
+F071,media,Link cards to shared Keynote Pages Numbers files,documented,free,unknown,S008
+F072,media,Document scan to PDF card,documented,free,unknown,S008
+F073,media,Crop mask background removal shadow corners and replace,documented,free,unknown,S008
+F074,media,Mask image with shape,documented,free,unknown,S008
+F075,media,Double-tap media preview,documented,free,unknown,S008
+F076,media,Create a board from the share sheet of Notes Maps Safari Files Photos,documented,free,unknown,S002 S008
+F077,media,Content Hub premium images (watermarked unless subscribed),documented,mixed,iPadOS 26.4,S008 S019 S023
+F080,ai,Generate image from prompt,documented,paid,iPadOS 26.4,S009 S029
+F081,ai,Super Resolution upscaling,documented,paid,iPadOS 26.4,S009 S029
+F082,ai,Auto Crop suggestions,documented,paid,iPadOS 26.4,S009 S029
+F083,ai,Edit image in Pixelmator Pro,documented,paid,iPadOS 27.3,S009 S028
+F084,ai,Writing Tools on handwritten text (rewrite proofread summarise),documented,unknown,announced 2026-09,S027
+F085,ai,Monthly usage limits with purchasable usage packs,documented,paid,unknown,S005 S009
+F090,style,Copy and paste style and save as insert style,documented,free,unknown,S010
+F091,style,Text styles for one-step reuse across boards,documented,free,announced 2026-10,S028
+F100,layout,Move rotate resize with axis-constrained drag,documented,free,unknown,S011
+F101,layout,Match Size gesture,documented,free,unknown,S011
+F102,layout,Multi-select by hold-tap lasso or Select Objects,documented,free,unknown,S011
+F103,layout,Align distribute and group,documented,free,unknown,S011
+F104,layout,Send to back or bring to front only,documented,free,unknown,S011
+F105,layout,Lock items,documented,free,unknown,S011
+F106,layout,Snap to grid with centre edge and spacing guides,documented,free,iPadOS 18,S021 S650
+F110,collab,Real-time shared boards stored in the owner's iCloud,documented,free,iPadOS 16.2,S012
+F111,collab,Participant cursors jump-to and Follow Along,documented,free,unknown,S012
+F112,collab,Per-person permissions co-ownership link sharing and access requests,documented,free,unknown,S021 S027
+F113,collab,Shared folders,documented,free,announced 2026-09,S012 S027
+F114,collab,Per-user undo and redo on shared boards,documented,free,unknown,S012
+F115,collab,Sticky-note feedback,documented,free,unknown,S001 S004
+F116,collab,Participants need Apple Account iCloud Freeform and two-factor authentication,documented,free,iPadOS 16.2,S012
+F120,present,Scenes: saved views to navigate rename reorder and reframe,documented,free,iPadOS 18,S015 S650
+F121,present,Scene export and print,documented,free,iPadOS 18,S015 S650
+F130,organise,Folders and subfolders,documented,free,iOS/iPadOS 27 (announced 2026-06),S016 S026
+F131,organise,Favorites duplicate sort grid or list groups,documented,free,unknown,S002 S021
+F132,organise,Recently Deleted with 30-day recovery,documented,free,unknown,S018
+F133,organise,Search in one board or across all boards (handwriting text shapes filenames),documented,free,unknown,S017
+F140,share,Send a copy via iCloud link valid 30 days,documented,free,iPadOS 18,S013 S650
+F141,share,Export board or scenes as PDF,documented,free,unknown,S013
+F142,share,Print,documented,free,unknown,S014
+F143,share,PNG only by screenshot or paste,documented,free,unknown,S013
+F144,share,Shortcuts actions to add content,documented,free,announced 2026-09,S027
+F145,share,Hardware keyboard shortcuts,documented,free,unknown,S020
+F150,access,Accessibility descriptions for VoiceOver,documented,free,unknown,S012
+F151,privacy,Analytics opt-out and identifier reset,documented,free,unknown,S021
+F160,platform,Apple platforms only (Mac iPad iPhone Vision Pro),documented,free,unknown,S024
+F161,platform,visionOS pull multiple items into space,documented,free,visionOS 27,S027
+F162,platform,iCloud sync with device backup as the only non-iCloud copy,documented,free,unknown,S001 S021
+F200,comparison,Mind-map tool,not-documented,free,unknown,S001 S022
+F201,comparison,True layers (named stack with visibility and lock),partial,free,unknown,S011
+F202,comparison,Board templates,not-documented,free,unknown,S001 S022
+F203,comparison,Threaded comments on items,partial,free,unknown,S001 S004
+F204,comparison,Voting timer and facilitation tools,not-documented,free,unknown,S001 S022
+F205,comparison,Web links and live embeds,partial,free,unknown,S008
+F206,comparison,PDF import with annotation,partial,free,unknown,S008
+F207,comparison,Nested boards and backlinks,not-documented,free,unknown,S001 S022
+F208,comparison,Version history and restore,not-documented,free,unknown,S001 S022
+F209,comparison,Offline editing,unknown,unknown,unknown,S001 S022
+F210,comparison,End-to-end encryption,partial,unknown,unknown,S662
+F211,comparison,Export to PNG SVG or open file formats,partial,free,unknown,S013
+F212,comparison,Import of other apps' file formats,partial,free,unknown,S008
+F213,comparison,Native iPad app,documented,free,unknown,S024
+F214,comparison,Runs beyond Apple platforms (web Windows Android Linux),not-documented,free,unknown,S024
+F215,comparison,Public API or plugin system,partial,free,unknown,S027
+F216,comparison,Self-hosting,not-documented,free,unknown,S012 S021
+F300,quality,Performance and stability on large boards and with Pencil,see-04,free,unknown,S001 S022
+F301,quality,Data safety (no board loss and backup or recovery),see-04,free,unknown,S001 S022
+F302,quality,Sync and sharing reliability,see-04,free,unknown,S001 S022
+F303,quality,Pricing and subscription model,see-04,free,unknown,S001 S022

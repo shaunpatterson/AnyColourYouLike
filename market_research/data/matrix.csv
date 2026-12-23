@@ -1,0 +1,784 @@
+feature_id,product,support,source_ids
+F001,Apple Freeform,yes,S001 S002
+F001,Miro,yes,S036
+F001,FigJam,yes,S067
+F001,Mural,yes,S094
+F001,Lucidspark,yes,S115
+F001,Microsoft Whiteboard,yes,S148
+F001,Canva Whiteboards,yes,S168
+F001,Concepts,yes,S182
+F001,Goodnotes,yes,S196 S197
+F001,Notability,yes,S228
+F001,Milanote,yes,S248
+F001,Heptabase,yes,S275
+F001,Scrintal,yes,S291
+F001,Allume (Muse),partial,S303
+F001,Endless Paper,yes,S319
+F001,Kinopio,unknown,
+F001,MyScript Notes (Nebo),yes,S354
+F001,Excalidraw,yes,S376
+F001,tldraw,yes,S408
+F001,AFFiNE,yes,S453
+F001,Obsidian Canvas,yes,S483
+F001,Rnote,yes,S516
+F001,Xournal++,no,S540
+F001,Saber,no,S564
+F001,Lorien,yes,S588
+F001,OpenBoard,unknown,S607
+F001,Drawnix,yes,S632
+F010,Apple Freeform,yes,S003
+F010,Miro,yes,S037
+F010,FigJam,yes,S062
+F010,Mural,yes,S095
+F010,Lucidspark,yes,S116
+F010,Microsoft Whiteboard,yes,S149
+F010,Canva Whiteboards,yes,S167
+F010,Concepts,yes,S182
+F010,Goodnotes,yes,S198
+F010,Notability,yes,S229
+F010,Milanote,partial,S249
+F010,Heptabase,yes,S270
+F010,Scrintal,unknown,S289
+F010,Allume (Muse),partial,S303
+F010,Endless Paper,yes,S315
+F010,Kinopio,partial,S328
+F010,MyScript Notes (Nebo),yes,S355
+F010,Excalidraw,partial,S377 S378 S379
+F010,tldraw,yes,S416
+F010,AFFiNE,partial,S454 S455
+F010,Obsidian Canvas,no,S485
+F010,Rnote,yes,S516
+F010,Xournal++,yes,S539
+F010,Saber,yes,S565 S563
+F010,Lorien,yes,S588
+F010,OpenBoard,yes,S607
+F010,Drawnix,partial,S634
+F044,Apple Freeform,yes,S003 S005
+F044,Miro,yes,S038
+F044,FigJam,unknown,
+F044,Mural,unknown,
+F044,Lucidspark,yes,S117
+F044,Microsoft Whiteboard,yes,S149
+F044,Canva Whiteboards,yes,S167
+F044,Concepts,yes,S185
+F044,Goodnotes,yes,S199
+F044,Notability,yes,S230
+F044,Milanote,unknown,
+F044,Heptabase,unknown,
+F044,Scrintal,unknown,
+F044,Allume (Muse),unknown,
+F044,Endless Paper,unknown,S315
+F044,Kinopio,unknown,
+F044,MyScript Notes (Nebo),yes,S358
+F044,Excalidraw,no,S381
+F044,tldraw,no,S416 S417
+F044,AFFiNE,unknown,
+F044,Obsidian Canvas,unknown,
+F044,Rnote,no,S517
+F044,Xournal++,yes,S541
+F044,Saber,yes,S567
+F044,Lorien,unknown,
+F044,OpenBoard,unknown,
+F044,Drawnix,unknown,
+F017,Apple Freeform,yes,S003 S017
+F017,Miro,partial,S039
+F017,FigJam,unknown,S068
+F017,Mural,partial,S091
+F017,Lucidspark,unknown,
+F017,Microsoft Whiteboard,unknown,S150
+F017,Canva Whiteboards,unknown,
+F017,Concepts,unknown,
+F017,Goodnotes,yes,S201
+F017,Notability,yes,S231
+F017,Milanote,unknown,
+F017,Heptabase,unknown,
+F017,Scrintal,unknown,
+F017,Allume (Muse),unknown,
+F017,Endless Paper,unknown,
+F017,Kinopio,unknown,
+F017,MyScript Notes (Nebo),yes,S349
+F017,Excalidraw,unknown,
+F017,tldraw,unknown,
+F017,AFFiNE,unknown,
+F017,Obsidian Canvas,unknown,
+F017,Rnote,no,S518
+F017,Xournal++,no,S542
+F017,Saber,no,S568
+F017,Lorien,unknown,
+F017,OpenBoard,unknown,
+F017,Drawnix,unknown,
+F050,Apple Freeform,yes,S006
+F050,Miro,yes,S040
+F050,FigJam,yes,S069
+F050,Mural,yes,S096
+F050,Lucidspark,yes,S118
+F050,Microsoft Whiteboard,partial,S151
+F050,Canva Whiteboards,yes,S169
+F050,Concepts,unknown,
+F050,Goodnotes,yes,S199
+F050,Notability,yes,S222
+F050,Milanote,partial,S254
+F050,Heptabase,yes,S276
+F050,Scrintal,yes,S293
+F050,Allume (Muse),partial,S303
+F050,Endless Paper,unknown,
+F050,Kinopio,yes,S332
+F050,MyScript Notes (Nebo),yes,S349
+F050,Excalidraw,yes,S376
+F050,tldraw,yes,S418
+F050,AFFiNE,yes,S454
+F050,Obsidian Canvas,yes,S483
+F050,Rnote,unknown,
+F050,Xournal++,unknown,
+F050,Saber,unknown,
+F050,Lorien,unknown,
+F050,OpenBoard,unknown,
+F050,Drawnix,yes,S634
+F200,Apple Freeform,no,S001 S022
+F200,Miro,yes,S041
+F200,FigJam,yes,S070
+F200,Mural,yes,S097
+F200,Lucidspark,yes,S119
+F200,Microsoft Whiteboard,unknown,
+F200,Canva Whiteboards,yes,S170
+F200,Concepts,unknown,
+F200,Goodnotes,partial,S200
+F200,Notability,partial,S222
+F200,Milanote,partial,S255
+F200,Heptabase,yes,S275
+F200,Scrintal,unknown,
+F200,Allume (Muse),unknown,
+F200,Endless Paper,unknown,
+F200,Kinopio,yes,S332
+F200,MyScript Notes (Nebo),partial,S349
+F200,Excalidraw,no,S382
+F200,tldraw,partial,S419
+F200,AFFiNE,yes,S454
+F200,Obsidian Canvas,unknown,
+F200,Rnote,unknown,
+F200,Xournal++,unknown,
+F200,Saber,unknown,
+F200,Lorien,unknown,
+F200,OpenBoard,unknown,
+F200,Drawnix,yes,S632
+F031,Apple Freeform,yes,S004
+F031,Miro,yes,S042
+F031,FigJam,yes,S071
+F031,Mural,yes,S098
+F031,Lucidspark,yes,S120
+F031,Microsoft Whiteboard,yes,S152
+F031,Canva Whiteboards,yes,S171
+F031,Concepts,unknown,
+F031,Goodnotes,yes,S203
+F031,Notability,yes,S228
+F031,Milanote,unknown,
+F031,Heptabase,unknown,
+F031,Scrintal,unknown,
+F031,Allume (Muse),unknown,
+F031,Endless Paper,unknown,
+F031,Kinopio,unknown,
+F031,MyScript Notes (Nebo),unknown,
+F031,Excalidraw,yes,S383
+F031,tldraw,yes,S420
+F031,AFFiNE,yes,S453
+F031,Obsidian Canvas,partial,S483
+F031,Rnote,unknown,
+F031,Xournal++,unknown,
+F031,Saber,unknown,
+F031,Lorien,unknown,
+F031,OpenBoard,unknown,
+F031,Drawnix,unknown,
+F060,Apple Freeform,yes,S007
+F060,Miro,yes,S043
+F060,FigJam,yes,S071
+F060,Mural,yes,S098
+F060,Lucidspark,yes,S121
+F060,Microsoft Whiteboard,unknown,
+F060,Canva Whiteboards,yes,S168
+F060,Concepts,unknown,
+F060,Goodnotes,no,S204
+F060,Notability,no,S239
+F060,Milanote,yes,S243
+F060,Heptabase,yes,S276
+F060,Scrintal,unknown,
+F060,Allume (Muse),unknown,
+F060,Endless Paper,unknown,
+F060,Kinopio,unknown,
+F060,MyScript Notes (Nebo),unknown,
+F060,Excalidraw,no,S384
+F060,tldraw,no,S421
+F060,AFFiNE,yes,S453
+F060,Obsidian Canvas,partial,S483
+F060,Rnote,unknown,
+F060,Xournal++,unknown,
+F060,Saber,unknown,
+F060,Lorien,unknown,
+F060,OpenBoard,unknown,
+F060,Drawnix,unknown,
+F120,Apple Freeform,yes,S015
+F120,Miro,yes,S044
+F120,FigJam,yes,S072
+F120,Mural,yes,S099
+F120,Lucidspark,yes,S122
+F120,Microsoft Whiteboard,partial,S153
+F120,Canva Whiteboards,yes,S168
+F120,Concepts,partial,S182
+F120,Goodnotes,unknown,
+F120,Notability,unknown,
+F120,Milanote,yes,S256
+F120,Heptabase,partial,S275
+F120,Scrintal,unknown,
+F120,Allume (Muse),unknown,
+F120,Endless Paper,yes,S315
+F120,Kinopio,partial,S333
+F120,MyScript Notes (Nebo),unknown,
+F120,Excalidraw,yes,S376
+F120,tldraw,yes,S422 S423
+F120,AFFiNE,yes,S454
+F120,Obsidian Canvas,partial,S483
+F120,Rnote,unknown,
+F120,Xournal++,unknown,
+F120,Saber,unknown,
+F120,Lorien,unknown,
+F120,OpenBoard,partial,S610
+F120,Drawnix,unknown,
+F201,Apple Freeform,partial,S011
+F201,Miro,yes,S045
+F201,FigJam,unknown,
+F201,Mural,unknown,
+F201,Lucidspark,no,S114
+F201,Microsoft Whiteboard,unknown,
+F201,Canva Whiteboards,yes,S172
+F201,Concepts,yes,S182
+F201,Goodnotes,partial,S205
+F201,Notability,unknown,
+F201,Milanote,unknown,
+F201,Heptabase,unknown,
+F201,Scrintal,unknown,
+F201,Allume (Muse),unknown,
+F201,Endless Paper,yes,S315
+F201,Kinopio,unknown,
+F201,MyScript Notes (Nebo),unknown,
+F201,Excalidraw,no,S385
+F201,tldraw,no,S424 S425
+F201,AFFiNE,unknown,
+F201,Obsidian Canvas,unknown,
+F201,Rnote,no,S519
+F201,Xournal++,yes,S539
+F201,Saber,no,S569
+F201,Lorien,unknown,
+F201,OpenBoard,partial,S607
+F201,Drawnix,unknown,
+F202,Apple Freeform,no,S001 S022
+F202,Miro,yes,S033
+F202,FigJam,yes,S062
+F202,Mural,yes,S092
+F202,Lucidspark,yes,S123
+F202,Microsoft Whiteboard,yes,S142
+F202,Canva Whiteboards,yes,S165
+F202,Concepts,unknown,
+F202,Goodnotes,yes,S206
+F202,Notability,yes,S224
+F202,Milanote,yes,S257
+F202,Heptabase,yes,S276
+F202,Scrintal,yes,S294
+F202,Allume (Muse),unknown,
+F202,Endless Paper,unknown,
+F202,Kinopio,yes,S334
+F202,MyScript Notes (Nebo),unknown,
+F202,Excalidraw,partial,S376
+F202,tldraw,unknown,
+F202,AFFiNE,yes,S454
+F202,Obsidian Canvas,unknown,
+F202,Rnote,unknown,
+F202,Xournal++,yes,S539
+F202,Saber,unknown,
+F202,Lorien,unknown,
+F202,OpenBoard,unknown,
+F202,Drawnix,unknown,
+F110,Apple Freeform,yes,S012
+F110,Miro,yes,S046
+F110,FigJam,yes,S073
+F110,Mural,yes,S100
+F110,Lucidspark,yes,S124
+F110,Microsoft Whiteboard,yes,S148
+F110,Canva Whiteboards,yes,S173
+F110,Concepts,unknown,S183
+F110,Goodnotes,yes,S196
+F110,Notability,yes,S232
+F110,Milanote,yes,S258
+F110,Heptabase,yes,S277
+F110,Scrintal,yes,S286
+F110,Allume (Muse),yes,S303
+F110,Endless Paper,no,S314
+F110,Kinopio,yes,S331
+F110,MyScript Notes (Nebo),unknown,
+F110,Excalidraw,yes,S376
+F110,tldraw,yes,S408
+F110,AFFiNE,yes,S453
+F110,Obsidian Canvas,partial,S486
+F110,Rnote,no,S520
+F110,Xournal++,no,S543
+F110,Saber,unknown,
+F110,Lorien,unknown,
+F110,OpenBoard,no,S611
+F110,Drawnix,no,S635
+F203,Apple Freeform,partial,S001 S004
+F203,Miro,yes,S047
+F203,FigJam,yes,S074
+F203,Mural,yes,S091
+F203,Lucidspark,yes,S125
+F203,Microsoft Whiteboard,yes,S154
+F203,Canva Whiteboards,yes,S173
+F203,Concepts,unknown,
+F203,Goodnotes,yes,S203
+F203,Notability,yes,S233
+F203,Milanote,yes,S259
+F203,Heptabase,partial,S276
+F203,Scrintal,unknown,
+F203,Allume (Muse),yes,S303
+F203,Endless Paper,unknown,
+F203,Kinopio,yes,S335
+F203,MyScript Notes (Nebo),unknown,
+F203,Excalidraw,paid,S376
+F203,tldraw,paid,S426
+F203,AFFiNE,yes,S454
+F203,Obsidian Canvas,unknown,
+F203,Rnote,unknown,
+F203,Xournal++,unknown,
+F203,Saber,unknown,
+F203,Lorien,unknown,
+F203,OpenBoard,unknown,
+F203,Drawnix,unknown,
+F204,Apple Freeform,no,S001 S022
+F204,Miro,paid,S048
+F204,FigJam,partial,S075
+F204,Mural,yes,S101
+F204,Lucidspark,paid,S126
+F204,Microsoft Whiteboard,partial,S155
+F204,Canva Whiteboards,partial,S173
+F204,Concepts,unknown,
+F204,Goodnotes,unknown,
+F204,Notability,unknown,
+F204,Milanote,unknown,
+F204,Heptabase,unknown,
+F204,Scrintal,unknown,
+F204,Allume (Muse),unknown,
+F204,Endless Paper,unknown,
+F204,Kinopio,unknown,
+F204,MyScript Notes (Nebo),unknown,
+F204,Excalidraw,unknown,
+F204,tldraw,unknown,
+F204,AFFiNE,unknown,
+F204,Obsidian Canvas,unknown,
+F204,Rnote,unknown,
+F204,Xournal++,unknown,
+F204,Saber,unknown,
+F204,Lorien,unknown,
+F204,OpenBoard,partial,S612
+F204,Drawnix,unknown,
+F205,Apple Freeform,partial,S008
+F205,Miro,yes,S049
+F205,FigJam,yes,S076
+F205,Mural,yes,S102
+F205,Lucidspark,yes,S127
+F205,Microsoft Whiteboard,yes,S156
+F205,Canva Whiteboards,unknown,
+F205,Concepts,unknown,
+F205,Goodnotes,yes,S207
+F205,Notability,unknown,
+F205,Milanote,yes,S260
+F205,Heptabase,unknown,
+F205,Scrintal,yes,S289
+F205,Allume (Muse),partial,S300
+F205,Endless Paper,yes,S320
+F205,Kinopio,yes,S332
+F205,MyScript Notes (Nebo),unknown,
+F205,Excalidraw,yes,S377
+F205,tldraw,yes,S427
+F205,AFFiNE,yes,S453
+F205,Obsidian Canvas,yes,S483
+F205,Rnote,unknown,
+F205,Xournal++,partial,S539
+F205,Saber,unknown,
+F205,Lorien,unknown,
+F205,OpenBoard,yes,S607
+F205,Drawnix,partial,S634
+F206,Apple Freeform,partial,S008
+F206,Miro,yes,S037
+F206,FigJam,partial,S077
+F206,Mural,partial,S103
+F206,Lucidspark,partial,S128
+F206,Microsoft Whiteboard,partial,S157
+F206,Canva Whiteboards,yes,S174
+F206,Concepts,yes,S182
+F206,Goodnotes,yes,S208
+F206,Notability,yes,S224
+F206,Milanote,unknown,
+F206,Heptabase,yes,S276
+F206,Scrintal,unknown,
+F206,Allume (Muse),yes,S302
+F206,Endless Paper,yes,S315
+F206,Kinopio,partial,S336
+F206,MyScript Notes (Nebo),yes,S349
+F206,Excalidraw,no,S386 S387
+F206,tldraw,partial,S428
+F206,AFFiNE,unknown,
+F206,Obsidian Canvas,partial,S487
+F206,Rnote,yes,S516
+F206,Xournal++,yes,S539
+F206,Saber,yes,S563
+F206,Lorien,unknown,
+F206,OpenBoard,yes,S607
+F206,Drawnix,unknown,
+F073,Apple Freeform,yes,S008
+F073,Miro,yes,S050
+F073,FigJam,yes,S078
+F073,Mural,partial,S098
+F073,Lucidspark,partial,S129
+F073,Microsoft Whiteboard,unknown,
+F073,Canva Whiteboards,yes,S175
+F073,Concepts,yes,S185
+F073,Goodnotes,unknown,
+F073,Notability,unknown,
+F073,Milanote,yes,S243
+F073,Heptabase,unknown,
+F073,Scrintal,unknown,
+F073,Allume (Muse),unknown,
+F073,Endless Paper,yes,S315
+F073,Kinopio,unknown,
+F073,MyScript Notes (Nebo),partial,S359
+F073,Excalidraw,yes,S376
+F073,tldraw,yes,S430
+F073,AFFiNE,unknown,
+F073,Obsidian Canvas,unknown,
+F073,Rnote,unknown,
+F073,Xournal++,partial,S539
+F073,Saber,unknown,
+F073,Lorien,no,S589
+F073,OpenBoard,partial,S607
+F073,Drawnix,partial,S632
+F080,Apple Freeform,paid,S009
+F080,Miro,yes,S050
+F080,FigJam,paid,S078
+F080,Mural,paid,S104
+F080,Lucidspark,yes,S130
+F080,Microsoft Whiteboard,paid,S147
+F080,Canva Whiteboards,yes,S168
+F080,Concepts,partial,S185
+F080,Goodnotes,yes,S201
+F080,Notability,yes,S223
+F080,Milanote,no,S253
+F080,Heptabase,yes,S271
+F080,Scrintal,paid,S288
+F080,Allume (Muse),unknown,
+F080,Endless Paper,unknown,
+F080,Kinopio,no,S333
+F080,MyScript Notes (Nebo),partial,S360
+F080,Excalidraw,yes,S388
+F080,tldraw,partial,S408
+F080,AFFiNE,paid,S456
+F080,Obsidian Canvas,unknown,
+F080,Rnote,unknown,
+F080,Xournal++,unknown,
+F080,Saber,unknown,
+F080,Lorien,unknown,
+F080,OpenBoard,unknown,
+F080,Drawnix,unknown,
+F207,Apple Freeform,no,S001 S022
+F207,Miro,partial,S051
+F207,FigJam,partial,S079
+F207,Mural,partial,S099
+F207,Lucidspark,partial,S131
+F207,Microsoft Whiteboard,unknown,
+F207,Canva Whiteboards,unknown,
+F207,Concepts,unknown,
+F207,Goodnotes,partial,S207
+F207,Notability,no,S234
+F207,Milanote,yes,S250 S251 S252
+F207,Heptabase,yes,S275 S276
+F207,Scrintal,yes,S292 S293
+F207,Allume (Muse),yes,S303 S302 S304
+F207,Endless Paper,partial,S315
+F207,Kinopio,partial,S329 S330
+F207,MyScript Notes (Nebo),unknown,S361
+F207,Excalidraw,unknown,
+F207,tldraw,no,S431
+F207,AFFiNE,partial,S453
+F207,Obsidian Canvas,yes,S487 S483
+F207,Rnote,unknown,
+F207,Xournal++,unknown,
+F207,Saber,unknown,
+F207,Lorien,unknown,
+F207,OpenBoard,unknown,
+F207,Drawnix,unknown,
+F133,Apple Freeform,yes,S017
+F133,Miro,yes,S052
+F133,FigJam,yes,S080
+F133,Mural,yes,S105
+F133,Lucidspark,yes,S132
+F133,Microsoft Whiteboard,unknown,
+F133,Canva Whiteboards,unknown,
+F133,Concepts,partial,S182
+F133,Goodnotes,unknown,
+F133,Notability,unknown,
+F133,Milanote,yes,S261
+F133,Heptabase,yes,S278
+F133,Scrintal,unknown,
+F133,Allume (Muse),yes,S300
+F133,Endless Paper,unknown,
+F133,Kinopio,yes,S337
+F133,MyScript Notes (Nebo),unknown,
+F133,Excalidraw,yes,S376
+F133,tldraw,partial,S432
+F133,AFFiNE,unknown,
+F133,Obsidian Canvas,unknown,
+F133,Rnote,no,S522
+F133,Xournal++,partial,S544
+F133,Saber,unknown,
+F133,Lorien,unknown,
+F133,OpenBoard,unknown,
+F133,Drawnix,unknown,
+F208,Apple Freeform,no,S001 S022
+F208,Miro,paid,S053
+F208,FigJam,yes,S081
+F208,Mural,paid,S106
+F208,Lucidspark,paid,S133
+F208,Microsoft Whiteboard,partial,S158
+F208,Canva Whiteboards,paid,S166
+F208,Concepts,unknown,
+F208,Goodnotes,no,S209
+F208,Notability,partial,S235
+F208,Milanote,no,S253
+F208,Heptabase,yes,S279
+F208,Scrintal,unknown,
+F208,Allume (Muse),unknown,
+F208,Endless Paper,partial,S315
+F208,Kinopio,partial,S343
+F208,MyScript Notes (Nebo),unknown,
+F208,Excalidraw,unknown,
+F208,tldraw,no,S415
+F208,AFFiNE,paid,S454
+F208,Obsidian Canvas,paid,S484
+F208,Rnote,unknown,
+F208,Xournal++,no,S539
+F208,Saber,unknown,
+F208,Lorien,unknown,
+F208,OpenBoard,unknown,
+F208,Drawnix,unknown,
+F209,Apple Freeform,unknown,
+F209,Miro,no,S046
+F209,FigJam,partial,S082
+F209,Mural,no,S107
+F209,Lucidspark,partial,S124
+F209,Microsoft Whiteboard,unknown,
+F209,Canva Whiteboards,yes,S172
+F209,Concepts,unknown,
+F209,Goodnotes,yes,S210
+F209,Notability,yes,S236
+F209,Milanote,no,S262
+F209,Heptabase,yes,S278
+F209,Scrintal,yes,S289
+F209,Allume (Muse),yes,S302
+F209,Endless Paper,unknown,
+F209,Kinopio,partial,S338
+F209,MyScript Notes (Nebo),unknown,
+F209,Excalidraw,yes,S376
+F209,tldraw,yes,S414
+F209,AFFiNE,yes,S457
+F209,Obsidian Canvas,yes,S484
+F209,Rnote,yes,S516
+F209,Xournal++,unknown,
+F209,Saber,yes,S562
+F209,Lorien,unknown,
+F209,OpenBoard,unknown,
+F209,Drawnix,partial,S634
+F210,Apple Freeform,partial,S662
+F210,Miro,unknown,S054
+F210,FigJam,unknown,S083
+F210,Mural,unknown,S092
+F210,Lucidspark,unknown,
+F210,Microsoft Whiteboard,unknown,
+F210,Canva Whiteboards,unknown,
+F210,Concepts,unknown,
+F210,Goodnotes,unknown,S211
+F210,Notability,unknown,
+F210,Milanote,unknown,S263
+F210,Heptabase,no,S278
+F210,Scrintal,unknown,
+F210,Allume (Muse),unknown,
+F210,Endless Paper,unknown,
+F210,Kinopio,no,S339
+F210,MyScript Notes (Nebo),unknown,
+F210,Excalidraw,yes,S376 S388
+F210,tldraw,unknown,
+F210,AFFiNE,no,S458
+F210,Obsidian Canvas,paid,S484
+F210,Rnote,unknown,
+F210,Xournal++,unknown,
+F210,Saber,yes,S565
+F210,Lorien,unknown,
+F210,OpenBoard,unknown,
+F210,Drawnix,unknown,
+F211,Apple Freeform,partial,S013
+F211,Miro,yes,S035
+F211,FigJam,yes,S084
+F211,Mural,yes,S107
+F211,Lucidspark,yes,S134
+F211,Microsoft Whiteboard,partial,S159
+F211,Canva Whiteboards,yes,S170
+F211,Concepts,yes,S186
+F211,Goodnotes,unknown,
+F211,Notability,yes,S237
+F211,Milanote,yes,S264
+F211,Heptabase,yes,S280
+F211,Scrintal,yes,S290
+F211,Allume (Muse),yes,S303
+F211,Endless Paper,yes,S314
+F211,Kinopio,yes,S340
+F211,MyScript Notes (Nebo),yes,S362
+F211,Excalidraw,yes,S376
+F211,tldraw,yes,S433
+F211,AFFiNE,yes,S459 S460
+F211,Obsidian Canvas,partial,S483
+F211,Rnote,yes,S516
+F211,Xournal++,yes,S539
+F211,Saber,yes,S570
+F211,Lorien,partial,S588
+F211,OpenBoard,yes,S607
+F211,Drawnix,yes,S634
+F212,Apple Freeform,partial,S008
+F212,Miro,yes,S055
+F212,FigJam,yes,S077
+F212,Mural,unknown,
+F212,Lucidspark,yes,S128
+F212,Microsoft Whiteboard,yes,S157
+F212,Canva Whiteboards,partial,S172
+F212,Concepts,unknown,
+F212,Goodnotes,unknown,
+F212,Notability,yes,S238
+F212,Milanote,yes,S265
+F212,Heptabase,yes,S281
+F212,Scrintal,partial,S295
+F212,Allume (Muse),unknown,
+F212,Endless Paper,yes,S315
+F212,Kinopio,partial,S341
+F212,MyScript Notes (Nebo),unknown,
+F212,Excalidraw,yes,S376
+F212,tldraw,yes,S419
+F212,AFFiNE,yes,S461
+F212,Obsidian Canvas,unknown,
+F212,Rnote,unknown,
+F212,Xournal++,yes,S539
+F212,Saber,unknown,
+F212,Lorien,unknown,
+F212,OpenBoard,yes,S607
+F212,Drawnix,yes,S632
+F215,Apple Freeform,partial,S027
+F215,Miro,yes,S056
+F215,FigJam,yes,S071
+F215,Mural,yes,S108
+F215,Lucidspark,yes,S135
+F215,Microsoft Whiteboard,unknown,
+F215,Canva Whiteboards,yes,S176
+F215,Concepts,unknown,
+F215,Goodnotes,no,S214
+F215,Notability,partial,S233
+F215,Milanote,no,S253 S266
+F215,Heptabase,yes,S271
+F215,Scrintal,unknown,
+F215,Allume (Muse),unknown,
+F215,Endless Paper,unknown,
+F215,Kinopio,yes,S342
+F215,MyScript Notes (Nebo),unknown,
+F215,Excalidraw,yes,S376
+F215,tldraw,yes,S408
+F215,AFFiNE,no,S453
+F215,Obsidian Canvas,yes,S487
+F215,Rnote,partial,S516
+F215,Xournal++,yes,S539
+F215,Saber,unknown,
+F215,Lorien,unknown,
+F215,OpenBoard,partial,S612
+F215,Drawnix,yes,S632
+F216,Apple Freeform,no,S012 S021
+F216,Miro,unknown,
+F216,FigJam,unknown,
+F216,Mural,unknown,
+F216,Lucidspark,unknown,
+F216,Microsoft Whiteboard,unknown,
+F216,Canva Whiteboards,unknown,
+F216,Concepts,unknown,
+F216,Goodnotes,unknown,
+F216,Notability,unknown,
+F216,Milanote,unknown,
+F216,Heptabase,no,S280
+F216,Scrintal,unknown,
+F216,Allume (Muse),unknown,
+F216,Endless Paper,unknown,
+F216,Kinopio,unknown,
+F216,MyScript Notes (Nebo),unknown,
+F216,Excalidraw,partial,S389 S390
+F216,tldraw,partial,S435
+F216,AFFiNE,partial,S457
+F216,Obsidian Canvas,unknown,
+F216,Rnote,unknown,
+F216,Xournal++,unknown,
+F216,Saber,partial,S565
+F216,Lorien,unknown,
+F216,OpenBoard,unknown,
+F216,Drawnix,yes,S632
+F213,Apple Freeform,yes,S024
+F213,Miro,yes,S037 S032
+F213,FigJam,partial,S062
+F213,Mural,yes,S095 S032
+F213,Lucidspark,yes,S116
+F213,Microsoft Whiteboard,no,S140
+F213,Canva Whiteboards,yes,S174
+F213,Concepts,yes,S182
+F213,Goodnotes,yes,S191
+F213,Notability,yes,S222 S223
+F213,Milanote,yes,S244 S245
+F213,Heptabase,yes,S270
+F213,Scrintal,no,S289
+F213,Allume (Muse),yes,S302
+F213,Endless Paper,yes,S315
+F213,Kinopio,yes,S323
+F213,MyScript Notes (Nebo),yes,S350
+F213,Excalidraw,no,S376
+F213,tldraw,no,S434
+F213,AFFiNE,yes,S462
+F213,Obsidian Canvas,yes,S484 S483
+F213,Rnote,no,S516 S523
+F213,Xournal++,no,S539 S545
+F213,Saber,yes,S571 S565
+F213,Lorien,no,S588 S592
+F213,OpenBoard,no,S612
+F213,Drawnix,no,S632
+F214,Apple Freeform,no,S024 S652
+F214,Miro,yes,S037 S032
+F214,FigJam,yes,S062
+F214,Mural,yes,S095 S032
+F214,Lucidspark,yes,S116
+F214,Microsoft Whiteboard,partial,S140
+F214,Canva Whiteboards,yes,S174
+F214,Concepts,yes,S182
+F214,Goodnotes,yes,S191
+F214,Notability,yes,S222 S223
+F214,Milanote,yes,S244 S245
+F214,Heptabase,yes,S270
+F214,Scrintal,yes,S289
+F214,Allume (Muse),no,S302
+F214,Endless Paper,no,S315
+F214,Kinopio,yes,S323
+F214,MyScript Notes (Nebo),yes,S350
+F214,Excalidraw,yes,S376
+F214,tldraw,yes,S434
+F214,AFFiNE,yes,S462
+F214,Obsidian Canvas,yes,S484 S483
+F214,Rnote,yes,S516 S523
+F214,Xournal++,yes,S539 S545
+F214,Saber,yes,S571 S565
+F214,Lorien,yes,S588 S592
+F214,OpenBoard,yes,S612
+F214,Drawnix,yes,S632

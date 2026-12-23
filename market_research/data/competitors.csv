@@ -1,0 +1,29 @@
+product,category,platforms,free_tier,paid_price,licence,source_ids
+Apple Freeform,apple,"Mac, iPad, iPhone, Vision Pro",Free and bundled with devices; all core features,Creator Studio $12.99/mo or $129/yr (students and educators $2.99/mo or $29.99/yr) unlocks AI and premium content; USD launch prices Jan 2026,Proprietary,S024 S025 S019
+Miro,team-whiteboard,"Web, macOS, Windows, iPad, iPhone, Android",3 editable boards; unlimited members; no private boards; low-res export,Starter $8/member/mo billed yearly ($10 monthly); Business $20 yearly ($25 monthly); Enterprise quote,Proprietary; acquired by Bending Spoons 2026-10-26,S033 S034 S030
+FigJam,team-whiteboard,"Web; inside the Figma app on iPad, iOS, Android (standalone iPad app retired)",3 FigJam files plus unlimited drafts; 30-day history,No separate price: Collab seat $3/mo yearly ($5 monthly); Full seat $16 yearly ($20 monthly),Proprietary,S062 S064 S065
+Mural,team-whiteboard,"Web, iPad, iPhone, Android, Windows",3 editable murals; no private rooms; visitors view-only,Team+ $9.99/member/mo yearly ($12 monthly); Business $17.99 yearly; Enterprise quote,Proprietary,S091 S092 S093
+Lucidspark,team-whiteboard,"Web, iPhone, iPad, Android",3 editable boards; 25 MB storage,Individual $9/mo yearly; Team $10/user/mo yearly; monthly price not shown,Proprietary,S112 S113 S114
+Microsoft Whiteboard,team-whiteboard,Web and Teams only; standalone apps retired 2026-10-16,No consumer free tier after personal-account editing ended 2026-09-25 (Microsoft pages conflict),No separate price; included in applicable Microsoft 365 tenants; Copilot needs an extra licence,Proprietary,S140 S141 S145
+Canva Whiteboards,team-whiteboard,"Web, Windows, macOS, iPad, iPhone, Android",Unlimited boards marketed; no version history on Free,Canva Pro $18/mo or $144/yr; Business $25/mo or $250/yr per person,Proprietary,S164 S165 S166
+Concepts,pen-first,"iPad, iPhone, Windows, Android, ChromeOS",Infinite canvas; 5 layers; JPG export only; no stroke editing,$4.99/mo or $29.99/yr; Essentials $39.99 one-time; Teams $10/mo per teammate,Proprietary,S183 S184 S181
+Goodnotes,pen-first,"iPhone, iPad, Mac, Vision Pro, Android, Windows, Web","3 notebooks, 3 documents, 3 whiteboards; no sync or sharing",Essential $11.99/yr; Pro $35.99/yr; Teams $120/seat/yr; AI Pass $9.99/mo; real-time collaboration needs Pro,Proprietary,S193 S194 S195
+Notability,pen-first,"iPad, iPhone, Mac, Android, Windows, web",Starter: 5 notes; 7-day version history,Lite $11.99/yr under promotion (list $14.99); Plus $15.99 ($19.99); Pro $79.99 ($99.99); classic one-time $39.99 on web,Proprietary,S224 S225 S226
+Milanote,knowledge-canvas,Web; desktop and phone apps; iPad app,100 notes images or links; 10 uploads; unlimited shared boards,$9.99/mo billed yearly ($12.50 monthly); Team $49/mo flat for up to 10,Proprietary,S246 S243 S245
+Heptabase,knowledge-canvas,"Mac, Windows, Linux, iOS, Android",None self-serve (free seat only by invitation),Pro $11.99/mo or $107.88/yr; Premium $23.99/mo; read and export only after lapse,Proprietary,S272 S273 S270
+Scrintal,knowledge-canvas,Web app only; no iPad app (runs in tablet browser),None; 14-day trial by invitation,Pro $9/mo billed yearly,Proprietary,S286 S289 S290
+Allume (Muse),knowledge-canvas,"iPad, iPhone, Mac, Vision Pro",2 workspaces; 100 cards each; 1 collaborator,$9.99/mo or $99.99/yr,Proprietary; renamed from Muse 2026-06-11,S303 S300 S302
+Endless Paper,pen-first,iPad only,Viewing only per user reports (limits not published),US store: Premium $5.99/mo or $29.99/yr; Pro $99.99/yr,Proprietary,S316 S317 S315
+Kinopio,knowledge-canvas,"Web, Mac, Windows, Linux, iOS; Android via home screen",All features up to 100 cards,"$8/mo, $80/yr or $250 lifetime on web; iOS in-app $9/mo",Client source public under PolyForm Noncommercial (not open source),S327 S325 S323
+MyScript Notes (Nebo),pen-first,"iPad, iPhone, Android; Windows licence separate",5-page notebooks after trial; no sync; no AI,"Third-party figures: $1.99/mo, $7.99/yr, $24.99 once; US store lists conflicting $29.99",Proprietary; renamed from Nebo 2025-09,S351 S352 S353
+Excalidraw,open-source,Web and PWA; npm package,Free app with end-to-end encrypted collaboration; one scene,Excalidraw+ $6/user/mo yearly ($7 monthly),MIT,S366 S388
+tldraw,open-source,Browser; native only through WebView,tldraw.com whiteboard free; SDK needs a licence key,SDK price not published,"tldraw licence: source-available, not OSI-approved",S405 S406 S435
+AFFiNE,open-source,"Web, desktop, iOS, Android",10 GB cloud; 3 members per workspace,Pro $6.75/mo (annual); Team $10/seat/mo yearly ($12 monthly); AI $8.9/mo; Believer $499.99 once,MIT client and editor; back end under AFFiNE EE licence (not OSI); licence files conflict,S449 S457 S445 S446
+Obsidian Canvas,knowledge-canvas,"Mac, Windows, Linux, iOS, Android",App free including commercial use,Sync $4/mo yearly ($5 monthly); Publish $8/site/mo; optional commercial licence $50/user/yr,Proprietary app; JSON Canvas spec and plugin API typings are MIT,S476 S488 S475
+Rnote,open-source,"Linux, macOS (community build), Windows",Free software; donations only,None found,GPL-3.0-or-later,S513 S516
+Xournal++,open-source,"Linux, macOS, Windows",Free software,None found,GPL-2.0-or-later,S535 S536
+Saber,open-source,"iPhone, iPad, Mac, Android, Windows, Linux",App free; 5 GB server storage,Server storage from $5/mo (50 GB) and $7/mo (100 GB),GPL-3.0,S572 S559
+Lorien,open-source,"Windows, Linux, macOS",Free software,None found,MIT,S585
+OpenBoard,open-source,"Windows, macOS, Debian",Free software,None,GPL-3.0 only with OpenSSL exception,S604 S605 S610
+Drawnix,open-source,Web,Free software,None found,MIT,S626 S627
+JSON Canvas,open-format,Specification (not an app),Free,None,MIT,S498 S479
