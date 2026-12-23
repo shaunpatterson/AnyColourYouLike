@@ -1,0 +1,177 @@
+import Foundation
+
+public struct BoardInfo: Codable, Equatable, Sendable, Identifiable {
+    public var id: UUID
+    public var title: String
+    public var folder: UUID?
+    public var favorite: Bool
+    public var modified: Date
+    /// Set while the board is in Recently Deleted.
+    public var deleted: Date?
+}
+
+public struct Folder: Codable, Equatable, Sendable, Identifiable {
+    public var id: UUID
+    public var name: String
+    public var parent: UUID?
+}
+
+public enum BoardSort: String, CaseIterable, Sendable { case modified, title }
+
+/// The set of boards on this device: one package per board, plus `library.json`.
+public actor Library {
+    public static let retention: TimeInterval = 30 * 24 * 60 * 60
+
+    private struct Index: Codable {
+        var boards: [BoardInfo] = []
+        var folders: [Folder] = []
+    }
+
+    private let root: URL
+    private let indexURL: URL
+    private var index: Index
+    private var stores: [UUID: BoardStore] = [:]
+    private let now: @Sendable () -> Date
+
+    @preconcurrency
+    public init(root: URL, now: @escaping @Sendable () -> Date = { Date() }) throws {
+        (self.root, self.now) = (root, now)
+        indexURL = root.appending(path: "library.json")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        if FileManager.default.fileExists(atPath: indexURL.path) {
+            index = try JSONDecoder().decode(Index.self, from: Data(contentsOf: indexURL))
+        } else {
+            index = Index()
+        }
+        // Purge what has been in Recently Deleted past the retention period.
+        let cutoff = now().addingTimeInterval(-Self.retention)
+        for info in index.boards where info.deleted.map({ $0 < cutoff }) ?? false {
+            try? FileManager.default.removeItem(at: root.appending(path: "\(info.id.uuidString).anycolour"))
+        }
+        index.boards.removeAll { $0.deleted.map { $0 < cutoff } ?? false }
+    }
+
+    public var folders: [Folder] { index.folders }
+
+    /// Live boards, or those in Recently Deleted.
+    public func boards(deleted: Bool = false, sortedBy sort: BoardSort = .modified) -> [BoardInfo] {
+        index.boards.filter { ($0.deleted != nil) == deleted }.sorted {
+            switch sort {
+            case .modified: $0.modified > $1.modified
+            case .title: $0.title.localizedStandardCompare($1.title) == .orderedAscending
+            }
+        }
+    }
+
+    public func store(for id: UUID) -> BoardStore {
+        if let store = stores[id] { return store }
+        let store = BoardStore(url: root.appending(path: "\(id.uuidString).anycolour"))
+        stores[id] = store
+        return store
+    }
+
+    public func open(_ id: UUID) async throws -> Board { try await store(for: id).load() }
+
+    public func save(_ board: Board) async throws {
+        try await store(for: board.id).save(board)
+        if let i = index.boards.firstIndex(where: { $0.id == board.id }) {
+            index.boards[i].title = board.title
+            index.boards[i].modified = now()
+            try writeIndex()
+        }
+    }
+
+    @discardableResult
+    public func create(title: String, folder: UUID? = nil) async throws -> Board {
+        let board = Board(title: title)
+        try await add(board, folder: folder)
+        return board
+    }
+
+    private func add(_ board: Board, folder: UUID?) async throws {
+        try await store(for: board.id).save(board)
+        index.boards.append(
+            BoardInfo(id: board.id, title: board.title, folder: folder, favorite: false, modified: now()))
+        try writeIndex()
+    }
+
+    @discardableResult
+    public func duplicate(_ id: UUID) async throws -> Board {
+        let source = store(for: id)
+        var board = try await source.load()
+        board.id = UUID()
+        board.title += " copy"
+        let target = store(for: board.id)
+        for case .picture(let picture) in board.items.map(\.content) {
+            _ = try await target.addAsset(try await source.asset(picture.asset))
+        }
+        try await add(board, folder: index.boards.first { $0.id == id }?.folder)
+        return board
+    }
+
+    private func edit(_ id: UUID, _ body: (inout BoardInfo) -> Void) throws {
+        guard let i = index.boards.firstIndex(where: { $0.id == id }) else { return }
+        body(&index.boards[i])
+        try writeIndex()
+    }
+
+    public func rename(_ id: UUID, to title: String) async throws {
+        var board = try await open(id)
+        board.title = title
+        try await save(board)
+    }
+
+    public func setFavorite(_ id: UUID, _ favorite: Bool) throws { try edit(id) { $0.favorite = favorite } }
+    public func move(_ id: UUID, to folder: UUID?) throws { try edit(id) { $0.folder = folder } }
+    public func delete(_ id: UUID) throws { try edit(id) { $0.deleted = now() } }
+    public func restore(_ id: UUID) throws { try edit(id) { $0.deleted = nil } }
+
+    public func deletePermanently(_ id: UUID) throws {
+        index.boards.removeAll { $0.id == id }
+        stores[id] = nil
+        try writeIndex()
+        try FileManager.default.removeItem(at: root.appending(path: "\(id.uuidString).anycolour"))
+    }
+
+    @discardableResult
+    public func createFolder(name: String, parent: UUID? = nil) throws -> Folder {
+        let folder = Folder(id: UUID(), name: name, parent: parent)
+        index.folders.append(folder)
+        try writeIndex()
+        return folder
+    }
+
+    public func renameFolder(_ id: UUID, to name: String) throws {
+        guard let i = index.folders.firstIndex(where: { $0.id == id }) else { return }
+        index.folders[i].name = name
+        try writeIndex()
+    }
+
+    /// Boards and subfolders move up to the removed folder's parent.
+    public func deleteFolder(_ id: UUID) throws {
+        guard let folder = index.folders.first(where: { $0.id == id }) else { return }
+        index.folders.removeAll { $0.id == id }
+        for i in index.folders.indices where index.folders[i].parent == id { index.folders[i].parent = folder.parent }
+        for i in index.boards.indices where index.boards[i].folder == id { index.boards[i].folder = folder.parent }
+        try writeIndex()
+    }
+
+    /// Live boards whose title or any item text contains `query`.
+    public func search(_ query: String) async -> [BoardInfo] {
+        var found: [BoardInfo] = []
+        for info in boards() {
+            if info.title.localizedCaseInsensitiveContains(query) {
+                found.append(info)
+            } else if let board = try? await open(info.id),
+                board.items.contains(where: { $0.text.localizedCaseInsensitiveContains(query) })
+            {
+                found.append(info)
+            }
+        }
+        return found
+    }
+
+    private func writeIndex() throws {
+        try JSONEncoder().encode(index).write(to: indexURL, options: .atomic)
+    }
+}

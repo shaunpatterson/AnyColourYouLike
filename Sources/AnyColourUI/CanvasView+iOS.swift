@@ -1,0 +1,156 @@
+#if canImport(UIKit)
+    import AnyColourCanvas
+    import AnyColourCore
+    import PencilKit
+    import SwiftUI
+    import UIKit
+
+    struct CanvasView: UIViewRepresentable {
+        let model: AppModel
+        let controller: CanvasController
+        let fingerDraws: Bool
+
+        func makeUIView(context _: Context) -> CanvasUIView { CanvasUIView(model: model, controller: controller) }
+
+        func updateUIView(_ view: CanvasUIView, context _: Context) {
+            view.controller = controller
+            view.update(tool: controller.tool, fingerDraws: fingerDraws)
+        }
+    }
+
+    /// Board drawing underneath, a transparent PencilKit canvas on top while the pen is selected.
+    final class CanvasUIView: UIView, PKCanvasViewDelegate {
+        private let model: AppModel
+        var controller: CanvasController
+        private let ink = PKCanvasView()
+        private let picker = PKToolPicker()
+
+        init(model: AppModel, controller: CanvasController) {
+            (self.model, self.controller) = (model, controller)
+            super.init(frame: .zero)
+            isOpaque = true
+            contentMode = .redraw
+            clipsToBounds = true
+            isAccessibilityElement = true
+            accessibilityIdentifier = "canvas"
+            accessibilityLabel = "Board canvas"
+
+            ink.backgroundColor = .clear
+            ink.isOpaque = false
+            ink.isScrollEnabled = false
+            ink.delegate = self
+            ink.isHidden = true
+            ink.overrideUserInterfaceStyle = .light
+            addSubview(ink)
+            picker.addObserver(ink)
+
+            let pan = UIPanGestureRecognizer(target: self, action: #selector(pan(_:)))
+            pan.minimumNumberOfTouches = 2
+            pan.allowedScrollTypesMask = .all
+            addGestureRecognizer(pan)
+            addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(pinch(_:))))
+            let double = UITapGestureRecognizer(target: self, action: #selector(doubleTap(_:)))
+            double.numberOfTapsRequired = 2
+            double.cancelsTouchesInView = false
+            addGestureRecognizer(double)
+        }
+
+        @available(*, unavailable)
+        required init?(coder _: NSCoder) { nil }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            ink.frame = bounds
+            if bounds.size != .zero { model.viewSize = bounds.size }
+        }
+
+        func update(tool: Tool, fingerDraws: Bool) {
+            let drawing = tool == .pen
+            ink.isHidden = !drawing
+            ink.drawingPolicy = fingerDraws ? .anyInput : .pencilOnly
+            picker.setVisible(drawing, forFirstResponder: ink)
+            if drawing { ink.becomeFirstResponder() }
+            setNeedsDisplay()
+        }
+
+        override var accessibilityValue: String? {
+            get { controller.editor.board.summary }
+            set { _ = newValue }
+        }
+
+        override func draw(_: CGRect) {
+            guard let context = UIGraphicsGetCurrentContext() else { return }
+            withObservationTracking {
+                CanvasPainter.paint(
+                    controller, images: model.images, size: bounds.size,
+                    pixelScale: traitCollection.displayScale, in: context)
+            } onChange: { [weak self] in
+                Task { @MainActor in self?.setNeedsDisplay() }
+            }
+        }
+
+        /// Moves finished strokes out of PencilKit into the board, mapped from screen to board coordinates.
+        func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
+            let strokes = canvasView.drawing.strokes
+            guard !strokes.isEmpty else { return }
+            let viewport = controller.viewport
+            let toBoard = CGAffineTransform(scaleX: 1 / viewport.zoom, y: 1 / viewport.zoom)
+                .concatenating(CGAffineTransform(translationX: viewport.origin.x, y: viewport.origin.y))
+            controller.editor.beginTransaction()
+            for captured in strokes {
+                var stroke = Stroke(captured)
+                let t = captured.transform.concatenating(toBoard)
+                stroke.transform = .init(a: t.a, b: t.b, c: t.c, d: t.d, tx: t.tx, ty: t.ty)
+                controller.editor.addStroke(stroke)
+            }
+            controller.editor.endTransaction()
+            canvasView.drawing = PKDrawing()
+            setNeedsDisplay()
+        }
+
+        private func location(_ touch: UITouch) -> Point {
+            let p = touch.location(in: self)
+            return Point(x: p.x, y: p.y)
+        }
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+            guard let touch = touches.first, event?.allTouches?.count == 1 else { return }
+            controller.pointerDown(at: location(touch), time: touch.timestamp)
+        }
+
+        override func touchesMoved(_ touches: Set<UITouch>, with _: UIEvent?) {
+            guard let touch = touches.first else { return }
+            controller.pointerMoved(to: location(touch), time: touch.timestamp)
+        }
+
+        override func touchesEnded(_ touches: Set<UITouch>, with _: UIEvent?) {
+            guard let touch = touches.first else { return }
+            controller.pointerUp(at: location(touch), time: touch.timestamp)
+        }
+
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+            touchesEnded(touches, with: event)
+        }
+
+        @objc
+        private func pan(_ gesture: UIPanGestureRecognizer) {
+            let d = gesture.translation(in: self)
+            controller.viewport.pan(by: Point(x: d.x, y: d.y))
+            gesture.setTranslation(.zero, in: self)
+        }
+
+        @objc
+        private func pinch(_ gesture: UIPinchGestureRecognizer) {
+            let p = gesture.location(in: self)
+            controller.viewport.zoom(by: gesture.scale, at: Point(x: p.x, y: p.y))
+            gesture.scale = 1
+        }
+
+        @objc
+        private func doubleTap(_ gesture: UITapGestureRecognizer) {
+            guard controller.tool == .select else { return }
+            let p = gesture.location(in: self)
+            controller.doubleClick(at: Point(x: p.x, y: p.y))
+        }
+    }
+#endif

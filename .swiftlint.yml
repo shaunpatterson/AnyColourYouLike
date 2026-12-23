@@ -39,6 +39,15 @@ disabled_rules:
   - sorted_enum_cases # case order is meaningful in path and format enums
   - superfluous_else
   - missing_docs # public API docs are reviewed, not forced onto every member
+  - incompatible_concurrency_annotation # only matters to Swift 5 clients; this package is Swift 6 only
+  - no_magic_numbers # drawing and layout code is mostly coordinates; naming each one hides the shape
+  - anonymous_argument_in_multiline_closure # fights short sorts and filters that swift-format wraps
+  - multiline_function_chains # swift-format owns layout
+  - file_name # files are named for their subject (Items, Geometry), not one type
+  - no_empty_block # SwiftUI Cancel buttons have empty actions by design
+  - let_var_whitespace # conflicts with `#if` around properties
+  - discouraged_optional_collection # nil means "no custom path" or "not a PDF", distinct from empty
+  - raw_value_for_camel_cased_codable_enum # camelCase names are the file format
 
 nesting:
   type_level: 2

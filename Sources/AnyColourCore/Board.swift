@@ -1,31 +1,53 @@
 import Foundation
 
+/// A named saved view of part of the board.
+public struct BoardScene: Codable, Equatable, Sendable, Identifiable {
+    public var id: UUID
+    public var name: String
+    public var rect: Rect
+
+    public init(id: UUID = UUID(), name: String, rect: Rect) {
+        (self.id, self.name, self.rect) = (id, name, rect)
+    }
+}
+
 /// A board. `items` is ordered back to front: array order is z-order.
 public struct Board: Equatable, Sendable {
     public var id: UUID
     public var title: String
     public var items: [Item]
+    public var background: RGBA
+    public var showsGrid: Bool
+    public var scenes: [BoardScene]
 
-    public init(id: UUID = UUID(), title: String, items: [Item] = []) {
-        self.id = id
-        self.title = title
-        self.items = items
+    public init(
+        id: UUID = UUID(), title: String, items: [Item] = [], background: RGBA = .white,
+        showsGrid: Bool = true, scenes: [BoardScene] = []
+    ) {
+        (self.id, self.title, self.items) = (id, title, items)
+        (self.background, self.showsGrid, self.scenes) = (background, showsGrid, scenes)
     }
 }
 
 public struct Item: Equatable, Sendable, Identifiable {
-    public enum Content: Equatable, Sendable {
+    public enum Content: Codable, Equatable, Sendable {
         case ink([Stroke])
         case shape(Shape)
         case sticky(Sticky)
+        case text(TextBox)
+        case picture(Picture)
+        case connector(Connector)
+        case table(Table)
+        case link(LinkCard)
     }
 
     public var id: UUID
     public var content: Content
+    public var locked: Bool
+    public var group: UUID?
 
-    public init(id: UUID = UUID(), content: Content) {
-        self.id = id
-        self.content = content
+    public init(id: UUID = UUID(), content: Content, locked: Bool = false, group: UUID? = nil) {
+        (self.id, self.content, self.locked, self.group) = (id, content, locked, group)
     }
 }
 
@@ -36,6 +58,16 @@ public struct RGBA: Codable, Equatable, Sendable {
     public init(r: Double, g: Double, b: Double, a: Double = 1) {
         (self.r, self.g, self.b, self.a) = (r, g, b, a)
     }
+
+    public static let black = Self(r: 0, g: 0, b: 0)
+    public static let white = Self(r: 1, g: 1, b: 1)
+    public static let gray = Self(r: 0.6, g: 0.6, b: 0.62)
+    public static let red = Self(r: 0.93, g: 0.26, b: 0.21)
+    public static let orange = Self(r: 0.98, g: 0.6, b: 0.1)
+    public static let yellow = Self(r: 1, g: 0.88, b: 0.35)
+    public static let green = Self(r: 0.3, g: 0.73, b: 0.35)
+    public static let blue = Self(r: 0.25, g: 0.55, b: 0.96)
+    public static let purple = Self(r: 0.61, g: 0.35, b: 0.85)
 }
 
 public struct Rect: Codable, Equatable, Sendable {
@@ -43,28 +75,6 @@ public struct Rect: Codable, Equatable, Sendable {
 
     public init(x: Double, y: Double, width: Double, height: Double) {
         (self.x, self.y, self.width, self.height) = (x, y, width, height)
-    }
-}
-
-public struct Shape: Codable, Equatable, Sendable {
-    public enum Kind: String, Codable, Sendable { case rectangle, ellipse }
-
-    public var kind: Kind
-    public var frame: Rect
-    public var color: RGBA
-
-    public init(kind: Kind, frame: Rect, color: RGBA) {
-        (self.kind, self.frame, self.color) = (kind, frame, color)
-    }
-}
-
-public struct Sticky: Codable, Equatable, Sendable {
-    public var frame: Rect
-    public var text: String
-    public var color: RGBA
-
-    public init(frame: Rect, text: String, color: RGBA) {
-        (self.frame, self.text, self.color) = (frame, text, color)
     }
 }
 
@@ -82,20 +92,10 @@ public struct Stroke: Codable, Equatable, Sendable {
 
     /// The region left visible after partial erasing.
     public struct Mask: Codable, Equatable, Sendable {
-        public enum Element: Codable, Equatable, Sendable {
-            case move(x: Double, y: Double)
-            case line(x: Double, y: Double)
-            case quad(cx: Double, cy: Double, x: Double, y: Double)
-            // A cubic Bézier is three points.
-            // swiftlint:disable:next enum_case_associated_values_count
-            case cubic(c1x: Double, c1y: Double, c2x: Double, c2y: Double, x: Double, y: Double)
-            case close
-        }
-
         public var evenOdd: Bool
-        public var elements: [Element]
+        public var elements: [PathElement]
 
-        public init(evenOdd: Bool, elements: [Element]) {
+        public init(evenOdd: Bool, elements: [PathElement]) {
             (self.evenOdd, self.elements) = (evenOdd, elements)
         }
     }

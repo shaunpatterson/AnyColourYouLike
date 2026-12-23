@@ -1,0 +1,82 @@
+# Freeform parity
+
+Against the feature IDs in [`market_research/data/features.csv`](../market_research/data/features.csv).
+
+**Read this first:** the shared code is tested on macOS. The iPad layer (UIKit canvas, PencilKit capture, photo picker, XCUITests) has **not yet been compiled or run**. Treat every iPad-only behaviour as unverified.
+
+- **Done:** works in the shared code.
+- **Partial:** works with the stated gap.
+- **Missing:** not built.
+
+| ID | Feature | State | Gap or note |
+|---|---|---|---|
+| F001 | Boundless canvas | Done | |
+| F002 | Pinch zoom and zoom menu | Done | Pinch is unverified |
+| F003 | Autosave and rename | Done | |
+| F004 | Dot grid toggle | Done | |
+| F005 | Canvas colour | Partial | Nine presets, no custom colour |
+| F006 | Dark Mode canvas | Missing | |
+| F010 | Pen set | Partial | iPad uses the PencilKit tool picker (unverified); Mac has one pen |
+| F011 | Thickness, opacity, angle | Partial | Via the iPad tool picker (unverified); Mac has width only |
+| F012 | Fill tool | Partial | Shapes have a fill colour; no fill tool for drawn outlines |
+| F013 | Ruler | Partial | Comes with the iPad tool picker (unverified) |
+| F014 | Draw and hold to snap | Partial | Line, rectangle, ellipse; **Mac and finger-less paths only, not Pencil ink on iPad** |
+| F015 | Drawing grouping and lasso | Partial | Nearby strokes form one item; no stroke-level lasso or break apart |
+| F016 | Scribble | Partial | System text fields only (unverified) |
+| F017 to F019, F021 | Handwriting recognition, refine, maths, scratch-out | Missing | |
+| F020 | Draw with finger toggle | Done | iPad, unverified |
+| F030 to F033 | Text, sticky notes, text in shapes, styles and lists | Done | |
+| F040 | Shape library | Partial | 18 shapes, not hundreds |
+| F041 | Shape handles | Partial | Corner resize only |
+| F042 | Combine shapes | Partial | Unite, intersect, subtract, exclude; no break apart |
+| F043 | Lines and arrows | Done | |
+| F044 | Smoothing strokes into shapes | Partial | Same limit as F014 |
+| F045 | Shapes from text | Missing | |
+| F050 | Connector with shape picker | Partial | Connectors attach to items; no picker |
+| F051 | Connector routes and endpoints | Partial | Straight, elbow, curved; endpoints cannot be dragged to re-attach |
+| F052 | Hold connector to add shapes | Missing | |
+| F060 | Tables | Done | Cells are picked from a list while editing |
+| F061 | Table styling | Partial | Whole-table text style and line colour |
+| F062 | Items in cells | Missing | |
+| F070 | Media | Partial | Images, PDF pages, links; no video, stickers or other files |
+| F071, F072, F074 to F077 | Document links, scan, masking, preview, share sheet, stock images | Missing | |
+| F073 | Crop and image effects | Missing | The model stores a crop; there is no control for it |
+| F080 to F085 | AI features | Missing | |
+| F090 | Copy and paste style | Partial | No saved insert style |
+| F091 | Reusable text styles | Missing | |
+| F100 | Move, rotate, resize | Partial | No rotation or axis-constrained drag |
+| F101 | Match size | Done | A button, not a gesture |
+| F102 | Multi-select | Partial | Marquee and Select All; Shift-click on Mac only; no lasso |
+| F103 to F106 | Align, distribute, group, order, lock, snapping and guides | Done | |
+| F110 to F116 | Collaboration | Missing | v0.1 was scoped single-user |
+| F120 | Scenes | Done | |
+| F121 | Scene export and print | Partial | PDF export; no print |
+| F130 | Folders and subfolders | Done | |
+| F131 | Favourites, duplicate, sort, grid | Partial | List only, no thumbnails |
+| F132 | Recently Deleted, 30 days | Done | |
+| F133 | Search | Partial | Titles and typed text across boards; no handwriting, no find within a board |
+| F140, F142, F144 | Send a copy, print, Shortcuts | Missing | |
+| F141 | PDF export | Done | |
+| F143 | PNG | Done | A real export |
+| F145 | Keyboard shortcuts | Done | Not covered by tests |
+| F150 | VoiceOver | Partial | The canvas reports a summary; items are not individually reachable |
+| F151 | Analytics opt-out | Done | There is no analytics |
+| F160 | Apple platforms | Done | iPad and Mac |
+| F161 | visionOS | Missing | |
+| F162 | Sync | Missing | |
+
+## Competitor and quality rows
+
+| ID | Feature | State | Note |
+|---|---|---|---|
+| F200 to F204, F207, F208 | Mind map, layers, templates, comments, voting, nested boards, history | Missing | |
+| F205 | Web links and embeds | Partial | Link cards, no live embed |
+| F206 | PDF import and annotation | Partial | Pages become images you can draw over |
+| F209 | Offline | Done | Everything is local |
+| F210, F214 to F216 | Encryption, other platforms, API, self-hosting | Missing | |
+| F211 | Open formats | Partial | PNG, PDF, and a documented JSON package; no SVG |
+| F212 | Import other apps' formats | Missing | |
+| F213 | Native iPad app | Partial | Written, not yet compiled |
+| F300 | Performance on large boards | Partial | M0 benchmark only; nothing measured on an iPad |
+| F301 | Data safety | Partial | Atomic saves; no fsync, history or backup |
+| F303 | Pricing | Done | Free, Apache-2.0 |

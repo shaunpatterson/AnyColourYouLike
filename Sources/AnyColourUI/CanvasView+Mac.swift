@@ -1,0 +1,109 @@
+#if canImport(AppKit)
+    import AnyColourCore
+    import AppKit
+    import SwiftUI
+
+    struct CanvasView: NSViewRepresentable {
+        let model: AppModel
+        let controller: CanvasController
+        let fingerDraws: Bool
+
+        func makeNSView(context _: Context) -> CanvasNSView { CanvasNSView(model: model, controller: controller) }
+
+        func updateNSView(_ view: CanvasNSView, context _: Context) {
+            view.controller = controller
+            view.needsDisplay = true
+        }
+    }
+
+    final class CanvasNSView: NSView {
+        private let model: AppModel
+        var controller: CanvasController
+
+        override var isFlipped: Bool { true }
+        override var acceptsFirstResponder: Bool { true }
+
+        /// The click that brings the window forward also starts a stroke.
+        override func acceptsFirstMouse(for _: NSEvent?) -> Bool { true }
+
+        init(model: AppModel, controller: CanvasController) {
+            (self.model, self.controller) = (model, controller)
+            super.init(frame: .zero)
+            clipsToBounds = true
+            setAccessibilityElement(true)
+            setAccessibilityRole(.image)
+            setAccessibilityIdentifier("canvas")
+            setAccessibilityLabel("Board canvas")
+        }
+
+        @available(*, unavailable)
+        required init?(coder _: NSCoder) { nil }
+
+        override func accessibilityValue() -> Any? { controller.editor.board.summary }
+
+        override func layout() {
+            super.layout()
+            if bounds.size != .zero { model.viewSize = bounds.size }
+        }
+
+        override func draw(_: NSRect) {
+            guard let context = NSGraphicsContext.current?.cgContext else { return }
+            withObservationTracking {
+                CanvasPainter.paint(
+                    controller, images: model.images, size: bounds.size,
+                    pixelScale: Double(window?.backingScaleFactor ?? 2), in: context)
+            } onChange: { [weak self] in
+                Task { @MainActor in self?.needsDisplay = true }
+            }
+        }
+
+        private func location(_ event: NSEvent) -> Point {
+            let p = convert(event.locationInWindow, from: nil)
+            return Point(x: p.x, y: p.y)
+        }
+
+        override func mouseDown(with event: NSEvent) {
+            window?.makeFirstResponder(self)
+            if event.clickCount == 2, controller.tool == .select {
+                controller.doubleClick(at: location(event))
+            } else {
+                controller.pointerDown(
+                    at: location(event), time: event.timestamp,
+                    extending: event.modifierFlags.contains(.shift))
+            }
+        }
+
+        override func mouseDragged(with event: NSEvent) {
+            controller.pointerMoved(to: location(event), time: event.timestamp)
+        }
+
+        override func mouseUp(with event: NSEvent) {
+            controller.pointerUp(at: location(event), time: event.timestamp)
+        }
+
+        override func scrollWheel(with event: NSEvent) {
+            if event.modifierFlags.contains(.command) {
+                controller.viewport.zoom(by: 1 + event.scrollingDeltaY / 200, at: location(event))
+            } else {
+                controller.viewport.pan(by: Point(x: event.scrollingDeltaX, y: event.scrollingDeltaY))
+            }
+        }
+
+        override func magnify(with event: NSEvent) {
+            controller.viewport.zoom(by: 1 + event.magnification, at: location(event))
+        }
+
+        override func keyDown(with event: NSEvent) {
+            switch event.specialKey {
+            case .delete, .deleteForward: controller.editor.delete()
+            case .leftArrow: controller.editor.move(by: Point(x: -step(event), y: 0))
+            case .rightArrow: controller.editor.move(by: Point(x: step(event), y: 0))
+            case .upArrow: controller.editor.move(by: Point(x: 0, y: -step(event)))
+            case .downArrow: controller.editor.move(by: Point(x: 0, y: step(event)))
+            default: super.keyDown(with: event)
+            }
+        }
+
+        private func step(_ event: NSEvent) -> Double { event.modifierFlags.contains(.shift) ? 10 : 1 }
+    }
+#endif

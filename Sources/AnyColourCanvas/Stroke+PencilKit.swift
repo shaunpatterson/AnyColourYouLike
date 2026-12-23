@@ -76,7 +76,7 @@ public extension Stroke {
 
 extension Stroke.Mask {
     init(_ path: PlatformBezierPath) {
-        var elements: [Element] = []
+        var elements: [PathElement] = []
         path.cgPath.applyWithBlock { pointer in
             let e = pointer.pointee
             let p = e.points

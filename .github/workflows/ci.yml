@@ -18,7 +18,7 @@ jobs:
       - run: brew install actionlint gitleaks swiftlint uv
       - run: npm install -g jscpd@4
       - run: scripts/opengrep.sh install
-      - run: swift format lint -r --strict Sources Tests Package.swift
+      - run: swift format lint -r --strict Sources Tests App Package.swift
       - run: scripts/swiftlint.sh lint --strict
       - run: scripts/opengrep.sh test
       - run: scripts/opengrep.sh scan
@@ -37,9 +37,10 @@ jobs:
       - uses: actions/checkout@v4
       - run: scripts/coverage.sh
       - run: swift build -c release
-  ios-build:
-    # The only check of the UIKit branches, which a macOS build skips.
+  ipad-e2e:
+    # XCUITests of the iPad app. Also compiles the UIKit branches, which a macOS build skips.
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
-      - run: xcodebuild build -scheme AnyColour-Package -destination 'generic/platform=iOS Simulator' -quiet
+      - run: brew install xcodegen
+      - run: make e2e-ipad

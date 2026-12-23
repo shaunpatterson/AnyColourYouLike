@@ -7,6 +7,7 @@
 - **A failed or killed save leaves the previous board readable.** Chunks first, then the manifest, each written atomically.
 - **Board files are untrusted input.** Validate every name or path read from one.
 - **`AnyColourCore` has no UI or PencilKit imports.**
+- **Platform views only forward input.** Behaviour belongs in `CanvasController` or `Editor`, where tests reach it.
 - **No user content in logs, fixtures or bug reports.**
 
 OpenGrep enforces the first, second, atomic writes and the core imports (`.opengrep/rules/`).
@@ -17,11 +18,13 @@ OpenGrep enforces the first, second, atomic writes and the core imports (`.openg
 |---|---|---|---|
 | Unit | `Tests/AnyColourCoreTests` | Core and a temporary directory | every push, CI |
 | Integration | `Tests/AnyColourCanvasTests` | real PencilKit rendering and real files | every push, CI |
-| End to end | `App/UITests` (not yet written) | the app in an iPad simulator | CI |
+| End to end, Mac | `Tests/AnyColourAppTests` | the real views in a window, real mouse events | every push, CI |
+| End to end, iPad | `App/UITests` | the app in an iPad simulator | CI, `make e2e-ipad` |
 
 - Test behaviour a user could notice. No tests of wiring, defaults or source text.
 - A bug fix starts with a test that fails without it.
 - No sleeps. Wait for the event.
+- The 85% line floor covers Core, Canvas and `AppModel`. Views are covered end to end.
 - Pixel comparisons allow 4 levels per channel: PencilKit rounding, not lost data.
 
 ## Before committing

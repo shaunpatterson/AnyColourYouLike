@@ -1,0 +1,50 @@
+# `make app` turns this into App/AnyColour.xcodeproj, which is not committed.
+name: AnyColour
+options:
+  deploymentTarget:
+    iOS: "26.0"
+packages:
+  AnyColourPackage:
+    path: ..
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    TARGETED_DEVICE_FAMILY: "2" # iPad only
+    CODE_SIGN_STYLE: Automatic
+targets:
+  AnyColour:
+    type: application
+    platform: iOS
+    sources: [../Sources/AnyColour]
+    dependencies:
+      - package: AnyColourPackage
+        product: AnyColourUI
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.shaunpatterson.anycolour
+        GENERATE_INFOPLIST_FILE: true
+        CURRENT_PROJECT_VERSION: 1
+        MARKETING_VERSION: "0.1"
+        INFOPLIST_KEY_CFBundleDisplayName: Any Colour
+        INFOPLIST_KEY_UILaunchScreen_Generation: true
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: true
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: >-
+          UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown
+          UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+  AnyColourUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: AnyColour
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: true
+schemes:
+  AnyColour:
+    build:
+      targets:
+        AnyColour: all
+        AnyColourUITests: [test]
+    test:
+      targets: [AnyColourUITests]

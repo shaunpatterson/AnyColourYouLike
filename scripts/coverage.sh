@@ -7,6 +7,7 @@ scripts/swift-test.sh --enable-code-coverage
 report="$(swift test --show-codecov-path)"
 jq -r --argjson floor "$floor" '
   .data[0].files[]
-  | select(.filename | test("/Sources/AnyColour"))
+  # Views are declarative layout; the end-to-end tests exercise them, so no line floor applies.
+  | select(.filename | test("/Sources/AnyColour(Core|Canvas)/|/Sources/AnyColourUI/AppModel"))
   | "\(if .summary.lines.percent < $floor then "FAIL" else "ok  " end) \(.summary.lines.percent | floor)% \(.filename | split("/Sources/")[1])"
 ' "$report" | tee /dev/stderr | { ! grep -q '^FAIL'; }

@@ -17,7 +17,7 @@ private func stroke(x: Double) -> Stroke {
 
 /// Spike 4: ink between two shapes and under a sticky note.
 private func layeredBoard() -> Board {
-    let shape = Shape(kind: .ellipse, frame: Rect(x: 0, y: 0, width: 10, height: 10), color: RGBA(r: 0, g: 0, b: 1))
+    let shape = Shape(kind: .ellipse, frame: Rect(x: 0, y: 0, width: 10, height: 10), fill: .blue)
     return Board(
         title: "Layers",
         items: [
@@ -90,7 +90,8 @@ func chunkNameCannotLeaveTheBoard(name: String) async throws {
     try await withTemporaryBoard { url in
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         let manifest = """
-            {"version":1,"id":"\(UUID())","title":"x","items":[{"id":"\(UUID())","ink":"\(name)"}]}
+            {"version":1,"id":"\(UUID())","title":"x","background":{"r":1,"g":1,"b":1,"a":1},"showsGrid":true,
+            "scenes":[],"items":[{"id":"\(UUID())","locked":false,"ink":"\(name)"}]}
             """
         try Data(manifest.utf8).write(to: url.appending(path: "manifest.json"))
         await #expect(throws: BoardStoreError.invalidChunkName(name)) {

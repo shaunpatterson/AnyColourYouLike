@@ -1,7 +1,7 @@
 # Commands are the same locally, in git hooks and in CI.
-SWIFT_PATHS := Sources Tests Package.swift
+SWIFT_PATHS := Sources Tests App Package.swift
 
-.PHONY: setup format lint test coverage bench habits check
+.PHONY: setup format lint test coverage bench habits check run app e2e-ipad
 
 setup:
 	brew bundle
@@ -32,3 +32,15 @@ habits:
 	habit-hooks --branch origin/main
 
 check: lint habits coverage
+
+# The Mac build of the same app, for trying things without a simulator.
+run:
+	swift run -c release AnyColour
+
+app:
+	xcodegen generate --spec App/project.yml
+
+# Needs an accepted Xcode licence and an iOS simulator runtime.
+e2e-ipad: app
+	xcodebuild test -project App/AnyColour.xcodeproj -scheme AnyColour \
+		-destination 'platform=iOS Simulator,name=iPad (A16)' -quiet

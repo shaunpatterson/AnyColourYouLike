@@ -2,7 +2,7 @@
 
 An open-source infinite-canvas board for iPad and Apple Pencil, licensed under [Apache-2.0](LICENSE).
 
-**Status: M0.** There is a board file format and a PencilKit bridge, but no app yet. See the [plan](docs/PLAN.md) and the [research](market_research/README.md) behind it.
+**Status: early.** Boards, ink, shapes, sticky notes, text, connectors, tables, images, scenes, a board library and PDF/PNG export work and are tested **on macOS**. The iPad build has not been compiled or run yet. There is no sync or collaboration. [docs/PARITY.md](docs/PARITY.md) lists every Freeform feature and its state.
 
 ## Supported devices
 
@@ -14,6 +14,8 @@ iPadOS 26 also installs on A12 to A15 iPads. Those are not supported.
 ```bash
 make setup   # tools (Homebrew), OpenGrep, habit-hooks, git hooks
 make check   # everything CI's lint and test jobs run
+make run     # the Mac build of the app
+make e2e-ipad  # XCUITests in an iPad simulator (needs Xcode)
 ```
 
 Tests and formatting work with the Command Line Tools alone. SwiftLint needs Xcode installed, and the iOS build needs its licence accepted.
@@ -21,7 +23,9 @@ Tests and formatting work with the Command Line Tools alone. SwiftLint needs Xco
 | Layout | |
 |---|---|
 | `Sources/AnyColourCore` | Board model and `.anycolour` package format. No UI imports |
-| `Sources/AnyColourCanvas` | PencilKit capture and rendering |
+| `Sources/AnyColourCanvas` | Rendering, PencilKit bridge, export |
+| `Sources/AnyColourUI` | App model and views: SwiftUI, with UIKit and AppKit canvases |
+| `Sources/AnyColour`, `App/` | App entry point, iPad project and UI tests |
 | `Sources/anycolour-bench` | `make bench`: redraw and save cost on large boards |
 
 Rules for contributors and coding agents are in [AGENTS.md](AGENTS.md).

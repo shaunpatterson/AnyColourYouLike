@@ -48,6 +48,33 @@ func reloadedInkDrawsTheSamePixels(name: String) throws {
     #expect(try looksTheSame(pixels(persisted(original)), drawn))
 }
 
+/// Exact, with no rebuild and so no drift: every captured value is the one PencilKit reported.
+@Test func capturedStrokeKeepsEveryValue() throws {
+    let mask = PlatformBezierPath(cgPath: CGPath(rect: CGRect(x: 0, y: 0, width: 60, height: 80), transform: nil))
+    let original = pkStroke(.pen, mask: mask)
+    let stored = Stroke(original)
+    #expect(stored.points.count == original.path.count)
+    for (saved, p) in zip(stored.points, original.path) {
+        #expect([saved.x, saved.y] == [Double(p.location.x), Double(p.location.y)])
+        #expect([saved.width, saved.height] == [Double(p.size.width), Double(p.size.height)])
+        #expect(saved.timeOffset == p.timeOffset && saved.opacity == p.opacity && saved.force == p.force)
+        #expect(saved.azimuth == p.azimuth && saved.altitude == p.altitude)
+        #expect(saved.secondaryScale == p.secondaryScale && saved.threshold == p.threshold)
+    }
+    let t = original.transform
+    #expect(stored.transform == .init(a: t.a, b: t.b, c: t.c, d: t.d, tx: t.tx, ty: t.ty))
+    #expect(stored.inkType == original.ink.inkType.rawValue && stored.randomSeed == original.randomSeed)
+    #expect(stored.createdAt == original.path.creationDate.timeIntervalSince1970)
+    #expect(stored.mask?.evenOdd == false && (stored.mask?.elements.count ?? 0) >= 5)
+    #expect(try JSONDecoder().decode(Stroke.self, from: JSONEncoder().encode(stored)) == stored)
+}
+
+/// Persistence itself adds no pixel difference at all.
+@Test func savingAddsNoDifferenceToARebuiltStroke() throws {
+    let stored = Stroke(pkStroke(.pen))
+    #expect(try pixels(stored.pkStroke) == pixels(persisted(pkStroke(.pen))))
+}
+
 @Test func partialErasureSurvivesReload() throws {
     let mask = PlatformBezierPath(cgPath: CGPath(rect: CGRect(x: 0, y: 0, width: 60, height: 80), transform: nil))
     let erased = pkStroke(.pen, mask: mask)

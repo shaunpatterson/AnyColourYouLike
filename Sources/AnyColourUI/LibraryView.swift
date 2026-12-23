@@ -1,0 +1,126 @@
+import AnyColourCore
+import SwiftUI
+
+struct LibraryView: View {
+    @Bindable var model: AppModel
+    @State private var renaming: BoardInfo?
+    @State private var renamingFolder: Folder?
+    @State private var addingFolder = false
+    @State private var name = ""
+
+    var body: some View {
+        List {
+            Section("Library") {
+                filterRow("All Boards", "square.grid.2x2", .all)
+                filterRow("Favorites", "star", .favorites)
+                filterRow("Recently Deleted", "trash", .recentlyDeleted)
+                ForEach(model.folders) { folder in
+                    filterRow(path(folder), "folder", .folder(folder.id))
+                        .contextMenu {
+                            Button("Rename Folder") {
+                                name = folder.name
+                                renamingFolder = folder
+                            }
+                            Button("Delete Folder", role: .destructive) {
+                                Task { await model.deleteFolder(folder.id) }
+                            }
+                        }
+                }
+            }
+            Section("Boards") {
+                ForEach(model.boards) { info in boardRow(info) }
+            }
+        }
+        .searchable(text: $model.query, prompt: "Search boards")
+        .toolbar {
+            Button("New Board", systemImage: "square.and.pencil") { Task { await model.newBoard() } }
+                .keyboardShortcut("n")
+                .accessibilityIdentifier("newBoard")
+            Menu("Library Options", systemImage: "ellipsis.circle") {
+                Button("New Folder") {
+                    name = ""
+                    addingFolder = true
+                }
+                Picker("Sort By", selection: $model.sort) {
+                    Text("Last Modified").tag(BoardSort.modified)
+                    Text("Title").tag(BoardSort.title)
+                }
+            }
+        }
+        .alert("Rename Board", isPresented: presence($renaming), presenting: renaming) { info in
+            TextField("Name", text: $name)
+            Button("Rename") { Task { await model.rename(info.id, to: name) } }
+            Button("Cancel", role: .cancel) {}
+        }
+        .alert("Rename Folder", isPresented: presence($renamingFolder), presenting: renamingFolder) { folder in
+            TextField("Name", text: $name)
+            Button("Rename") { Task { await model.renameFolder(folder.id, to: name) } }
+            Button("Cancel", role: .cancel) {}
+        }
+        .alert("New Folder", isPresented: $addingFolder) {
+            TextField("Name", text: $name)
+            Button("Create") { Task { await model.createFolder(named: name) } }
+            Button("Cancel", role: .cancel) {}
+        }
+    }
+
+    private func presence<T>(_ value: Binding<T?>) -> Binding<Bool> {
+        Binding(get: { value.wrappedValue != nil }, set: { if !$0 { value.wrappedValue = nil } })
+    }
+
+    private func path(_ folder: Folder) -> String {
+        guard let parent = model.folders.first(where: { $0.id == folder.parent }) else { return folder.name }
+        return "\(path(parent)) / \(folder.name)"
+    }
+
+    private func filterRow(_ title: String, _ icon: String, _ filter: LibraryFilter) -> some View {
+        Button {
+            model.filter = filter
+        } label: {
+            Label(title, systemImage: icon).fontWeight(model.filter == filter ? .bold : .regular)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func boardRow(_ info: BoardInfo) -> some View {
+        Button {
+            if info.deleted == nil { Task { await model.open(info.id) } }
+        } label: {
+            HStack {
+                VStack(alignment: .leading) {
+                    Text(info.title).fontWeight(model.editor?.board.id == info.id ? .bold : .regular)
+                    Text(info.modified, style: .date).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                if info.favorite {
+                    Image(systemName: "star.fill").foregroundStyle(.yellow).accessibilityLabel("Favorite")
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("board-\(info.title)")
+        .contextMenu {
+            if info.deleted == nil {
+                Button("Rename") {
+                    name = info.title
+                    renaming = info
+                }
+                Button("Duplicate") { Task { await model.duplicate(info.id) } }
+                Button(info.favorite ? "Remove Favorite" : "Favorite") {
+                    Task { await model.setFavorite(info.id, !info.favorite) }
+                }
+                Menu("Move to") {
+                    Button("No Folder") { Task { await model.move(info.id, to: nil) } }
+                    ForEach(model.folders) { folder in
+                        Button(path(folder)) { Task { await model.move(info.id, to: folder.id) } }
+                    }
+                }
+                Button("Delete", role: .destructive) { Task { await model.delete(info.id) } }
+            } else {
+                Button("Restore") { Task { await model.restore(info.id) } }
+                Button("Delete Permanently", role: .destructive) { Task { await model.deletePermanently(info.id) } }
+            }
+        }
+    }
+}

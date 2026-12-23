@@ -13,8 +13,9 @@ public enum BoardStoreError: Error, Equatable {
 ///       manifest.json        board, items back to front; ink items name a chunk
 ///       objects/<sha256>.json   immutable stroke arrays, named by content hash
 ///
-/// Chunks are written before the manifest, and the manifest is replaced atomically, so a save
-/// that fails or is killed part-way leaves the previous board readable.
+/// Pictures are `objects/<sha256>.bin`. Chunks are written before the manifest, and the
+/// manifest is replaced atomically, so a save that fails or is killed part-way leaves the
+/// previous board readable.
 /// Not yet covered: power loss (no fsync) and removal of unreferenced chunks.
 public actor BoardStore {
     public static let formatVersion = 1
@@ -42,19 +43,29 @@ public actor BoardStore {
         entries.reserveCapacity(board.items.count)
 
         for item in board.items {
-            var entry = Manifest.Entry(id: item.id)
-            switch item.content {
-            case .shape(let shape): entry.shape = shape
-            case .sticky(let sticky): entry.sticky = sticky
-            case .ink(let strokes):
-                let chunk = try store(strokes, of: item.id, using: encoder)
-                entry.ink = chunk
-                next[item.id] = (strokes, chunk)
+            var entry = Manifest.Entry(id: item.id, locked: item.locked, group: item.group)
+            if case .ink(let strokes) = item.content {
+                if let old = saved[item.id], old.strokes == strokes,
+                    files.fileExists(atPath: chunkURL(old.chunk).path)
+                {
+                    entry.ink = old.chunk
+                } else {
+                    let data = try encoder.encode(strokes)
+                    let name = Self.hash(data)
+                    let url = chunkURL(name)
+                    if !files.fileExists(atPath: url.path) { try data.write(to: url, options: .atomic) }
+                    entry.ink = name
+                }
+                next[item.id] = entry.ink.map { (strokes, $0) }
+            } else {
+                entry.content = item.content
             }
             entries.append(entry)
         }
 
-        let manifest = Manifest(version: Self.formatVersion, id: board.id, title: board.title, items: entries)
+        let manifest = Manifest(
+            version: Self.formatVersion, id: board.id, title: board.title, items: entries,
+            background: board.background, showsGrid: board.showsGrid, scenes: board.scenes)
         try encoder.encode(manifest).write(to: manifestURL, options: .atomic)
         saved = next
     }
@@ -82,21 +93,47 @@ public actor BoardStore {
 
         var next: [UUID: (strokes: [Stroke], chunk: String)] = [:]
         let items = try manifest.items.map { entry -> Item in
-            if let shape = entry.shape { return Item(id: entry.id, content: .shape(shape)) }
-            if let sticky = entry.sticky { return Item(id: entry.id, content: .sticky(sticky)) }
-            let name = entry.ink ?? ""
-            // Board files can come from anyone: never let a chunk name leave `objects/`.
-            guard name.utf8.count == Self.hashLength, name.allSatisfy(\.isHexDigit) else {
-                throw BoardStoreError.invalidChunkName(name)
+            if let content = entry.content {
+                return Item(id: entry.id, content: content, locked: entry.locked, group: entry.group)
             }
+            let name = entry.ink ?? ""
+            try Self.validate(name)
             let chunk = try Data(contentsOf: chunkURL(name))
             guard Self.hash(chunk) == name else { throw BoardStoreError.corruptChunk(name) }
             let strokes = try decoder.decode([Stroke].self, from: chunk)
             next[entry.id] = (strokes, name)
-            return Item(id: entry.id, content: .ink(strokes))
+            return Item(id: entry.id, content: .ink(strokes), locked: entry.locked, group: entry.group)
         }
         saved = next
-        return Board(id: manifest.id, title: manifest.title, items: items)
+        return Board(
+            id: manifest.id, title: manifest.title, items: items, background: manifest.background,
+            showsGrid: manifest.showsGrid, scenes: manifest.scenes)
+    }
+
+    /// Stores picture bytes and returns the name items refer to them by.
+    public func addAsset(_ data: Data) throws -> String {
+        try FileManager.default.createDirectory(at: objectsURL, withIntermediateDirectories: true)
+        let name = Self.hash(data)
+        try data.write(to: assetURL(name), options: .atomic)
+        return name
+    }
+
+    public func asset(_ name: String) throws -> Data {
+        try Self.validate(name)
+        let data = try Data(contentsOf: assetURL(name))
+        guard Self.hash(data) == name else { throw BoardStoreError.corruptChunk(name) }
+        return data
+    }
+
+    /// Board files can come from anyone: never let a chunk name leave `objects/`.
+    private static func validate(_ name: String) throws {
+        guard name.utf8.count == hashLength, name.allSatisfy(\.isHexDigit) else {
+            throw BoardStoreError.invalidChunkName(name)
+        }
+    }
+
+    private func assetURL(_ name: String) -> URL {
+        objectsURL.appending(path: "\(name).bin")
     }
 
     private func chunkURL(_ name: String) -> URL {
@@ -110,17 +147,21 @@ public actor BoardStore {
     private struct Version: Decodable { var version: Int }
 
     private struct Manifest: Codable {
-        /// Exactly one of `ink`, `shape`, `sticky` is set.
+        /// Exactly one of `ink` and `content` is set.
         struct Entry: Codable {
             var id: UUID
+            var locked: Bool
+            var group: UUID?
             var ink: String?
-            var shape: Shape?
-            var sticky: Sticky?
+            var content: Item.Content?
         }
 
         var version: Int
         var id: UUID
         var title: String
         var items: [Entry]
+        var background: RGBA
+        var showsGrid: Bool
+        var scenes: [BoardScene]
     }
 }
