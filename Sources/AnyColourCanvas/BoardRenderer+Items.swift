@@ -60,7 +60,15 @@ extension BoardRenderer {
         drawText(text, TextStyle(size: 14, color: tint), in: frame, centred: false, context: context)
     }
 
-    private static func setDash(_ dash: LineDash?, width: Double, in context: CGContext) {
+    /// What the gaps in a line are measured by. Usually its width, but a line that no board needs, thousands of times
+    /// longer than any other, has longer ones: the time it takes grows with the square of their number.
+    static func dashUnit(width: Double, along line: CGRect) -> Double {
+        let length = line.width + line.height
+        return length.isFinite ? max(width, length / 20_000) : width
+    }
+
+    private static func setDash(_ dash: LineDash?, width lineWidth: Double, along line: CGRect, in context: CGContext) {
+        let width = dashUnit(width: lineWidth, along: line)
         switch dash {
         case .dashed: context.setLineDash(phase: 0, lengths: [width * 4, width * 3])
         case .dotted:
@@ -85,7 +93,7 @@ extension BoardRenderer {
             context.setStrokeColor(stroke.cgColor)
             context.setLineWidth(shape.lineWidth)
             context.setLineJoin(.round)
-            Self.setDash(shape.dash, width: shape.lineWidth, in: context)
+            Self.setDash(shape.dash, width: shape.lineWidth, along: shape.cgPath.boundingBox, in: context)
             context.strokePath()
         }
         context.restoreGState()
@@ -123,7 +131,8 @@ extension BoardRenderer {
         context.setLineCap(.round)
         context.setLineJoin(.round)
         context.saveGState()
-        Self.setDash(connector.dash, width: connector.lineWidth, in: context)
+        let line = Item(content: .connector(connector)).frame.cgRect
+        Self.setDash(connector.dash, width: connector.lineWidth, along: line, in: context)
         context.addLines(between: points)
         context.strokePath()
         context.restoreGState()

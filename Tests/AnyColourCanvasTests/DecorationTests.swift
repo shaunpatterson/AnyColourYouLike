@@ -35,6 +35,21 @@ private func isWhite(_ rgb: [UInt8]) -> Bool { rgb.allSatisfy { $0 > 240 } }
         }
     }
 
+    /// Core Graphics takes four times as long over twice the dots, and a file can ask for millions of them.
+    @Test func aLineOfAnyLengthHasACountableNumberOfDots() throws {
+        for (width, length) in [(0.0, 180.0), (0.5, 1e7)] {
+            var line = Connector(
+                start: .init(point: Point(x: 10, y: 100)), end: .init(point: Point(x: 10 + length, y: 100)),
+                lineWidth: width)
+            line.dash = .dotted
+            let svg = String(
+                bytes: try SVGExporter.svg(Board(title: "t", items: [Item(content: .connector(line))])),
+                encoding: .utf8)
+            let gap = try #require(svg?.firstMatch(of: /stroke-dasharray="0.01 ([0-9.]+)"/)).1
+            #expect(length / (try #require(Double(gap))) < 10_000)
+        }
+    }
+
     @Test func tableCellsAreDrawnAtTheirOwnSizesAndColours() throws {
         var table = Table(frame: Rect(x: 0, y: 0, width: 200, height: 100), rows: 2, columns: 2)
         table.setWidth(40, ofColumn: 0)
