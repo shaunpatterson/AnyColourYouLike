@@ -63,7 +63,10 @@ extension CollaborationSession {
     private func open() async {
         guard let destination else { return }
         do {
-            var board = document.board(keeping: Board(title: title))
+            let agreed = document.board(keeping: Board(title: title))
+            var board = agreed
+            Editor.followUp(&board, from: BoardIndex([]))
+            isAdjusted = board != agreed
             let opened = try await destination.open(board)
             guard phase == .joining else { return }
             board.id = opened.board.id

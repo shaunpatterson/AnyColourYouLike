@@ -70,7 +70,7 @@ public final class CollaborationSession {
     @ObservationIgnored var base: Board?
     /// Whether the board shown differs from what the replicas agree on, as when a line is still attached to something
     /// that was deleted. A change made here can end that, and the others would see so but this device would not.
-    @ObservationIgnored private var isAdjusted = false
+    @ObservationIgnored var isAdjusted = false
     @ObservationIgnored var store: BoardStore?
     @ObservationIgnored var title = ""
     @ObservationIgnored var peers: [Peer] = []

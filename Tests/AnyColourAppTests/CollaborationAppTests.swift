@@ -98,6 +98,23 @@ struct CollaborationAppTests {
         try await eventually("they agree again") { sameBoard(host, guest) && guest.editor?.item(note) != nil }
     }
 
+    /// Whoever drew the line had not heard yet that the note is elsewhere.
+    @Test func whoeverJoinsLaterSeesLinesWhereTheOthersDo() async throws {
+        let (host, session) = try await hosting("Plans")
+        let mine = try #require(host.editor)
+        let note = mine.insert(box(0))
+        let (guest, joined) = try await join(session)
+        mine.selection = [note]
+        mine.move(by: Point(x: 0, y: 900))
+        guest.editor?.insert(
+            .connector(Connector(start: .init(item: note, point: .zero), end: .init(point: Point(x: 300, y: 300)))))
+        joined.publish()
+        session.publish()
+        try await eventually("they agree") { sameBoard(host, guest) && mine.board.items.count == 2 }
+        let (late, _) = try await join(session)
+        #expect(sameBoard(host, late))
+    }
+
     @Test func theHostPassesOneGuestsChangesAndPicturesToTheOthers() async throws {
         let (host, session) = try await hosting("Plans")
         let (first, one) = try await join(session)
