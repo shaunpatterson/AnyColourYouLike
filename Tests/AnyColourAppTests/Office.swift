@@ -30,11 +30,7 @@
         /// Does something that asks for a password, and waits for the sheet.
         func asking(_ work: @escaping @MainActor () async -> Void) async throws -> Task<Void, Never> {
             let task = Task { await work() }
-            let deadline = ContinuousClock.now + .seconds(5)
-            while model.vault.request == nil {
-                try #require(ContinuousClock.now < deadline, "nothing asked for a password")
-                await Task.yield()
-            }
+            try await eventually("something asks for a password") { model.vault.request != nil }
             return task
         }
 

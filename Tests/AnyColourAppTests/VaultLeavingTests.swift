@@ -51,8 +51,9 @@
             await model.close()
             office.keys[id] = nil
             let opening = try await office.asking { await model.open(id) }
-            let submitting = Task { await model.vault.submit(vaultPassword) }
-            while !model.vault.isWorking { await Task.yield() }
+            // At once, up to where it waits for the encryption: it could be done before anybody looks.
+            let submitting = Task.immediate { await model.vault.submit(vaultPassword) }
+            #expect(model.vault.isWorking)
             await model.closeIfLocked()
             await submitting.value
             await opening.value
@@ -66,8 +67,9 @@
             let model = other.model
             await model.close()
             let importing = try await other.asking { await model.importBoard(from: sent) }
-            let submitting = Task { await model.vault.submit(vaultPassword) }
-            while !model.vault.isWorking { await Task.yield() }
+            // At once, up to where it waits for the encryption: it could be done before anybody looks.
+            let submitting = Task.immediate { await model.vault.submit(vaultPassword) }
+            #expect(model.vault.isWorking)
             await model.closeIfLocked()
             await submitting.value
             await importing.value
@@ -89,14 +91,9 @@
             let store = await model.library.store(for: office.id)
             let signal = DispatchSemaphore(value: 0)
             let busy = Task.detached { await store.wait(for: signal) }
-            var isStarted = false
-            let reading = Task {
-                isStarted = true
-                return await model.previewURL(for: card)
-            }
-            while !isStarted { await Task.yield() }
+            let reading = Task.immediate { await model.previewURL(for: card) }
             let closing = Task { await model.close() }
-            while model.editor != nil { await Task.yield() }
+            try await eventually("the board is closed") { model.editor == nil }
             signal.signal()
             await busy.value
             await closing.value

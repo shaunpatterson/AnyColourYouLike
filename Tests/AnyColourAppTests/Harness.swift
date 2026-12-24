@@ -11,6 +11,18 @@
     /// other builds; a healthy run never waits it out.
     let patience = Duration.seconds(30)
 
+    /// Waits for something that then stays so. What may be over before it is noticed cannot be waited for this way.
+    @MainActor
+    func eventually(_ what: String, _ condition: () -> Bool) async throws {
+        let deadline = ContinuousClock.now + patience
+        while !condition() {
+            try #require(ContinuousClock.now < deadline, "timed out waiting until \(what)")
+            // Not a fixed wait: SwiftUI has no "view appeared" callback, so poll, with a deadline.
+            // nosemgrep: acyl-test-no-sleep
+            try await Task.sleep(for: .milliseconds(5))
+        }
+    }
+
     /// The whole app in a real window, driven with real mouse and key events.
     @MainActor
     final class Harness {
@@ -40,15 +52,7 @@
             return try #require(window.contentView.flatMap(find))
         }
 
-        func until(_ what: String, _ condition: () -> Bool) async throws {
-            let deadline = ContinuousClock.now + patience
-            while !condition() {
-                try #require(ContinuousClock.now < deadline, "timed out waiting until \(what)")
-                // Not a fixed wait: SwiftUI has no "view appeared" callback, so poll, with a deadline.
-                // nosemgrep: acyl-test-no-sleep
-                try await Task.sleep(for: .milliseconds(5))
-            }
-        }
+        func until(_ what: String, _ condition: () -> Bool) async throws { try await eventually(what, condition) }
 
         /// Presses at the first point, drags through the rest and releases. Canvas coordinates.
         func drag(_ points: [(Double, Double)], clicks: Int) async throws {
