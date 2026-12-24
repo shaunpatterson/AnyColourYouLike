@@ -52,6 +52,7 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 - Tables with their own cell colors and sizes, and items inside cells
 - Connectors that stay attached, with labels and dashes, and a shape picker where you let go
 - Frames that hold what you put in them, and Tidy Up
+- Pages with their real size, and lined, grid or Cornell paper
 - 14 templates and keyboard-friendly mind maps
 - A Start Here board that ticks itself, and a short tool strip until you want every tool
 - Reading View that nothing can change, and an Audience View for a second screen
@@ -91,6 +92,7 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 
 ### 🎞 Bring things in
 - Photos, camera, document scans, and PDFs that stay sharp at any zoom
+- Select text in a PDF: copy it, highlight it, or make a note that leads back to its place on the page
 - Live web pages on the board
 - Voice notes and video that play on the board, and any file as a card
 - Crop, adjust, filter and remove backgrounds
@@ -102,7 +104,8 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 
 ### 📤 Take them out
 - PNG, PDF, SVG and JSON Canvas, and the outline as Markdown
-- Export just the selection, or print
+- Print one sheet for each page, or a poster over many, at its real size
+- Export just the selection
 - Send a whole board to someone else
 - Shortcuts actions and `anycolour://` links
 - A [documented package format](Sources/AnyColourCore/BoardStore.swift): JSON and your files

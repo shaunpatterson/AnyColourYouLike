@@ -90,6 +90,7 @@ extension BoardRenderer {
             context.setFillColor(fill.cgColor)
             context.fillPath()
         }
+        if let ruling = shape.ruling { draw(ruling, in: shape.frame, context) }
         if let stroke = shape.stroke {
             context.addPath(shape.cgPath)
             context.setStrokeColor(stroke.cgColor)
@@ -101,6 +102,16 @@ extension BoardRenderer {
         context.restoreGState()
         guard showsText else { return }
         drawText(shape.text, shape.textStyle, shape.formatting, in: shape.frame, centred: true, context: context)
+    }
+
+    private func draw(_ ruling: Ruling, in box: Rect, _ context: CGContext) {
+        context.setStrokeColor(Ruling.color.cgColor)
+        context.setLineWidth(max(Ruling.lineWidth, Ruling.lineWidth / scale))
+        for line in ruling.lines(in: box) {
+            context.strokeLineSegments(between: [
+                CGPoint(x: line.from.x, y: line.from.y), CGPoint(x: line.to.x, y: line.to.y),
+            ])
+        }
     }
 
     private func draw(_ picture: Picture, in context: CGContext) {

@@ -30,6 +30,11 @@
             board.setData(png, forType: .png)
         }
 
+        func write(text: String) {
+            board.clearContents()
+            board.setString(text, forType: .string)
+        }
+
         static func read(_ board: NSPasteboard) -> [Incoming] {
             (board.pasteboardItems ?? []).prefix(Incoming.itemLimit).compactMap(incoming)
         }

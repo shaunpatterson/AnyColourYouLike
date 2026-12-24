@@ -29,15 +29,27 @@ public extension CanvasController {
     @discardableResult
     func addFrame(in view: Rect?) -> UUID {
         putDownTool()
-        let size = Self.containerSize
+        let corner = clearCorner(for: Self.containerSize, in: view)
+        return editor.addFrame(Self.containerSize.offsetBy(corner))
+    }
+
+    /// Adds a page of paper where a new frame would go.
+    @discardableResult
+    func addPage(_ paper: PaperSize, sideways: Bool, ruling: Ruling?, in view: Rect?) -> UUID {
+        putDownTool()
+        let corner = clearCorner(for: paper.rect(sideways: sideways), in: view)
+        return editor.addPage(paper, sideways: sideways, ruling: ruling, at: corner)
+    }
+
+    /// Where something of `size` with a title has room.
+    private func clearCorner(for size: Rect, in view: Rect?) -> Point {
         let around = editor.outline.row(selected: editor.selection).flatMap { editor.outermost($0.id) }
         let box = around.flatMap { editor.unit(ofRow: $0)?.box } ?? editor.selectionFrame
         let start =
             box.map { Point(x: $0.maxX + 2 * TidyLayout.gap, y: $0.minY) } ?? (view?.center ?? .zero) - size.center
         let whole = Rect(x: start.x, y: start.y, width: size.width, height: size.height + FrameTitle.room)
         let corner = editor.clearCorner(for: whole, besides: nil)
-        return editor.addFrame(
-            Rect(x: corner.x, y: corner.y + FrameTitle.room, width: size.width, height: size.height))
+        return Point(x: corner.x, y: corner.y + FrameTitle.room)
     }
 
     // MARK: Lines

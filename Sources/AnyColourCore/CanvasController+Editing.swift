@@ -61,6 +61,8 @@ extension CanvasController {
             dragFromCheckBox(start, to: p)
         } else if case .cover(_, let start) = drag {
             dragFromCover(start, to: p)
+        } else if case .passage(let anchor, _) = drag {
+            pickWords(from: anchor, to: p)
         } else if case .laser = drag {
             laserTrail = Array((laserTrail + [p]).suffix(Self.laserLength))
         }
@@ -128,7 +130,11 @@ extension CanvasController {
         guard let current = editor.selectionFrame else { return }
         var target = original.offsetBy(constrained(p - start))
         guides = (nil, nil)
-        if snapsToGrid {
+        if snapsToGrid, editor.board.paper == .hexagons {
+            // A token belongs in the middle of its cell.
+            target = target.offsetBy(
+                HexGrid(spacing: editor.board.gridSpacing).center(nearest: target.center) - target.center)
+        } else if snapsToGrid {
             target.x = snap(target.x)
             target.y = snap(target.y)
         } else if snapsToItems {

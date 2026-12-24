@@ -92,6 +92,8 @@ public struct Shape: Codable, Equatable, Sendable {
     /// Marks a frame, as people know it: a titled region that holds items. Its title is `text`.
     /// The code says container, because every item has a `frame` of another sort.
     public var container: Bool?
+    /// The lines printed on a page.
+    public var ruling: Ruling?
 
     public init(
         kind: Kind, frame: Rect, fill: RGBA? = .blue, stroke: RGBA? = nil, lineWidth: Double = 2,

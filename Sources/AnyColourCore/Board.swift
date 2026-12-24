@@ -27,7 +27,14 @@ public struct Layer: Codable, Equatable, Sendable, Identifiable {
 public enum BoardAppearance: String, Codable, Sendable, CaseIterable { case light, dark }
 
 /// The pattern drawn on the canvas when the grid is shown.
-public enum Paper: String, Codable, Sendable, CaseIterable { case dots, lines, grid, isometric }
+public enum Paper: String, Codable, Sendable, CaseIterable {
+    case dots, lines, grid, isometric, hexagons
+
+    /// A pattern from a newer version is no reason not to open the board.
+    public init(from decoder: any Decoder) throws {
+        self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .dots
+    }
+}
 
 /// Optional extras any item may carry. Every field is optional so older boards still open.
 public struct ItemMeta: Codable, Equatable, Sendable {
@@ -44,6 +51,10 @@ public struct ItemMeta: Codable, Equatable, Sendable {
     public var cell: CellAnchor?
     /// The container the item sits in, which takes it along.
     public var container: UUID?
+    /// The words of a PDF page that it quotes or highlights. Like every field, also read in `init(from:)`.
+    public var source: PassageLink?
+
+    enum CodingKeys: String, CodingKey { case opacity, link, layer, votes, comment, cover, cell, container, source }
 
     public init(
         opacity: Double? = nil, link: String? = nil, layer: UUID? = nil, votes: Int? = nil, comment: String? = nil

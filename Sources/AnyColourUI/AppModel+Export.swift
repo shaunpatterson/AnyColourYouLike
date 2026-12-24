@@ -156,11 +156,6 @@ extension AppModel {
         }
     }
 
-    func printBoard() async {
-        guard let title = editor?.board.title, let made = await export(.pdf, of: .board) else { return }
-        Printing.present(made.url, named: title)
-    }
-
     // MARK: Any board
 
     /// The pictures of a board that can be read, by asset name, and a poster for each video. The others show as grey.

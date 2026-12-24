@@ -21,6 +21,8 @@ public final class CanvasController {
         case tick(CheckBox, start: Point)
         /// A press on a cover, which opens or closes it unless the pointer then moves.
         case cover(UUID, start: Point)
+        /// Picks words of a PDF page, from this one on. A tap picks one, unless it was to reach further.
+        case passage(anchor: Int, canTap: Bool)
     }
 
     /// Sizes in view points; divided by zoom to get board units.
@@ -39,7 +41,7 @@ public final class CanvasController {
             }
             finishNeatening()
             if tool != .select { editor.selection = [] }
-            (writing, lastTap) = (nil, nil)
+            (writing, lastTap, passages) = (nil, nil, nil)
             connectedItemOffer = nil
         }
     }
@@ -96,6 +98,10 @@ public final class CanvasController {
     public var activatedItem: UUID?
     /// Set when a line drawn from an item is let go over empty canvas.
     public internal(set) var connectedItemOffer: ConnectedItemOffer?
+    /// The PDF page that words are being picked on.
+    public internal(set) var passages: PassageSession?
+    /// Where a passage is, just after going to it, for the app to show and then clear.
+    public var spotlight: Spotlight?
     /// The table cell last tapped, as an index into its cells: the one typed into and formatted.
     public var editingCell = 0
     /// The cell the dragged item will go into when it is let go.
@@ -132,6 +138,7 @@ public final class CanvasController {
         lastMoveTime = time
         editingItem = nil
         connectedItemOffer = nil
+        if beginPassage(at: view, extending: extending) { return }
         switch tool {
         case .hand: drag = .pan(last: view)
         case .select: beginSelection(at: p, extending: extending)
@@ -168,7 +175,7 @@ public final class CanvasController {
             editor.select(in: Rect(start, p))
         case .draw(let stroke): extend(stroke, to: view, time: time)
         case .erase: editor.erase(at: p, radius: Self.hitSlop / viewport.zoom)
-        case .create, .rotate, .end, .lasso, .laser, .tick, .cover: adjust(to: p)
+        case .create, .rotate, .end, .lasso, .laser, .tick, .cover, .passage: adjust(to: p)
         case .connect(let start, _, let arrow):
             liveStroke = nil
             marquee = nil
@@ -210,7 +217,7 @@ public final class CanvasController {
         case .move:
             if let dropCell { editor.put(in: dropCell) }
             if view.distance(to: downPoint) <= Self.tapSlop { pickCell(at: p) }
-        case .tick, .cover, .pan, .laser: tap(at: view)
+        case .tick, .cover, .pan, .laser, .passage: tap(at: view)
         case .resize, .marquee, .erase, .rotate, .end, nil: break
         }
     }
@@ -227,6 +234,7 @@ public final class CanvasController {
     }
 
     public func doubleClick(at view: Point) {
+        if tapWord(at: view) { return }
         // The first click has ticked it, which is all that is wanted.
         if checkBox(at: viewport.toBoard(view)) != nil { return }
         guard let item = item(at: viewport.toBoard(view)), !item.locked else {

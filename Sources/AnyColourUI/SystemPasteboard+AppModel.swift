@@ -7,9 +7,6 @@ import Foundation
 enum EditCommand { case cut, copy, paste }
 
 extension AppModel {
-    /// Longer pasted text goes into a text box rather than onto a sticky note.
-    private static let stickyLimit = 280
-    private static let stickyLines = 8
     private static let gap = 24.0
 
     /// A menu button or its shortcut: the text being typed comes before the board.
@@ -23,7 +20,10 @@ extension AppModel {
     }
 
     func copy(to pasteboard: any SystemPasteboard) {
-        guard let editor, !editor.selection.isEmpty else { return }
+        guard let editor, !editor.selection.isEmpty else {
+            copyPassage(to: pasteboard)
+            return
+        }
         editor.copy()
         pasteboard.claimForBoardItems(
             text: editor.selectedItems.map(\.text).filter { !$0.isEmpty }.joined(separator: "\n"))
@@ -96,7 +96,7 @@ extension AppModel {
         for incoming: Incoming, board: UUID, styles: InsertStyles, at point: Point
     ) async throws -> [Item.Content] {
         switch incoming {
-        case .text(let text): [Self.writing(text, styles: styles)]
+        case .text(let text): [styles.writing(text)]
         case .link(let url):
             [
                 .link(
@@ -108,21 +108,6 @@ extension AppModel {
         case .pdf(let data): try await media(data, named: "document.pdf", board: board, at: point)
         case .file(let data, let name): try await media(data, named: name, board: board, at: point)
         }
-    }
-
-    private static func writing(_ text: String, styles: InsertStyles) -> Item.Content {
-        let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
-        if text.count <= stickyLimit, lines.count <= stickyLines {
-            let frame = Rect(x: 0, y: 0, width: 200, height: 200)
-            var sticky = styles.sticky ?? Sticky(frame: frame)
-            (sticky.frame, sticky.text) = (frame, text)
-            return .sticky(sticky)
-        }
-        let style = styles.text ?? TextStyle()
-        // About 45 characters of body text fit across the box.
-        let rows = lines.reduce(0) { $0 + max(1, ($1.count + 44) / 45) }
-        let frame = Rect(x: 0, y: 0, width: 420, height: Double(rows) * style.size * 1.3 + 16)
-        return .text(TextBox(frame: frame, text: text, style: style))
     }
 
     /// Pictures and PDF pages are shown; anything else is kept inside the board as a file card.

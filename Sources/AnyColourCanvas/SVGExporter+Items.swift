@@ -75,6 +75,12 @@ extension SVGWriter {
         }
         if shape.shadow == true { attributes += " filter=\"url(#shadow)\"" }
         body += "<path d=\"\(outline)\"\(attributes)/>"
+        if let lines = shape.ruling?.lines(in: shape.frame), !lines.isEmpty {
+            let path = lines.map { Self.data([.move(x: $0.from.x, y: $0.from.y), .line(x: $0.to.x, y: $0.to.y)]) }
+                .joined(separator: " ")
+            body += "<path d=\"\(path)\" fill=\"none\"\(Self.paint("stroke", Ruling.color))"
+            body += " stroke-width=\"\(Self.number(Ruling.lineWidth))\"/>"
+        }
         // A frame's title goes above it: see `titles`.
         if shape.container != true {
             text(shape.text, shape.textStyle, shape.formatting, in: shape.frame, centred: true)

@@ -176,14 +176,17 @@ public extension CanvasController {
             editor.toggleCheck(line: box.line, of: box.item)
             return
         }
-        guard view.distance(to: downPoint) <= Self.tapSlop, let item = item(at: viewport.toBoard(view)) else { return }
+        if case .passage(_, canTap: false) = drag { return }
+        guard view.distance(to: downPoint) <= Self.tapSlop, !tapWord(at: view),
+            let item = item(at: viewport.toBoard(view))
+        else { return }
         if item.isCover {
             toggleCover(item.id)
         } else if isReading {
             // One tap opens what takes two while editing.
             switch item.content {
             case .file, .board, .link: activatedItem = item.id
-            default: break
+            default: if item.quoted != nil { activatedItem = item.id }
             }
         }
     }

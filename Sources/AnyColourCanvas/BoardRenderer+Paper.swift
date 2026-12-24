@@ -29,6 +29,12 @@ extension BoardRenderer {
             rule(visible, spacing: spacing, slope: 0, in: context)
             rule(visible, spacing: spacing * 2, slope: tan(.pi / 3), in: context)
             rule(visible, spacing: spacing * 2, slope: -tan(.pi / 3), in: context)
+        case .hexagons:
+            HexGrid(spacing: spacing).centers(near: visible) { center, corners in
+                // The other three sides belong to the neighbours.
+                context.addLines(between: corners.map { CGPoint(x: center.x + $0.x, y: center.y + $0.y) })
+            }
+            context.strokePath()
         }
     }
 

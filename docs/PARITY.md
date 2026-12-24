@@ -2,7 +2,7 @@
 
 Against the feature IDs in [`market_research/data/features.csv`](../market_research/data/features.csv).
 
-**Read this first:** the shared code is tested on macOS. The iPad app builds and its 33 UI tests pass in an iPad (A16) simulator. Nothing has run on a physical iPad or with an Apple Pencil. "Unverified" below means no test exercises it.
+**Read this first:** the shared code is tested on macOS. The iPad app builds and its 35 UI tests pass in an iPad (A16) simulator. Nothing has run on a physical iPad or with an Apple Pencil. "Unverified" below means no test exercises it.
 
 - **Done:** works in the shared code.
 - **Partial:** works with the stated gap.
@@ -61,7 +61,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F133 | Search | Done | Titles, tags, typed text, handwriting and words in pictures, on one board or across the library |
 | F140 | Send a copy | Done | Saves a board package; importable |
 | F144 | Shortcuts | Done | Create board, add note, export PDF; not tried in the Shortcuts app |
-| F142 | Print | Done | From the same file as the PDF export. Printing not tried on a device |
+| F142 | Print | Done | One sheet, a sheet for each frame or scene, or a poster over many sheets, with a preview; see F318 |
 | F141 | PDF export | Done | Any size of board, with progress and Cancel; pages stay sharp and their text can be selected. 20,000 items take 4–6 seconds and about 560 MB on an M4 Max Mac |
 | F143 | PNG | Done | Any size of board, up to 8192 pixels a side, with progress and Cancel |
 | F145 | Keyboard shortcuts | Done | Listed in the menu bar; those of the outline are tested, the rest are not |
@@ -108,6 +108,9 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F314 | Outline | Done | The board as a searchable list of frames, groups, items and lines; add, rename, delete, re-order, move to a frame and connect without dragging; exports as Markdown. Re-ordering moves things on the board. No blind, switch or voice user has tried it, and the iPad keyboard is untried |
 | F315 | Keyboard on the canvas | Done | Arrows go to the nearest item, J follows a line and Shift-J goes back, Return edits; Option with an arrow nudges, Shift nudges further. Untried with an iPad keyboard |
 | F316 | Covers | Done | Hide an answer, touch to reveal it, one at a time or all in reading order. Exports leave covered answers out of the file unless you ask for them; JSON Canvas and Markdown drop what is even partly covered, and an annotated PDF refuses when a cover lies over a page. The board file itself still holds the answers |
+| F317 | Pages | Done | Frames the size of A4, A3, Letter or a 16:9 slide, either way up, with lined, grid or Cornell paper. They print and export at their real size |
+| F318 | Posters | Done | Any scale, over up to 500 sheets of A4, A3, Letter, Legal or Tabloid, with a shared strip, cut marks and a label on each. Lengths are checked in the PDF and in what the Mac hands its printer; nothing has been on real paper, and on iPad the paper is only suggested to the printer |
+| F319 | PDF passages that link back | Done | Select words on a PDF page by dragging, tapping or with the arrow keys; copy, highlight, or make a note whose Go to Source finds the words again after the page was moved, resized, turned or cropped, or in another copy of the page. Whole words only; scans have no text to select. A highlight is a shape grouped with its page. Not tried with a finger, a Pencil or VoiceOver on a device |
 
 ## Beyond the research list
 

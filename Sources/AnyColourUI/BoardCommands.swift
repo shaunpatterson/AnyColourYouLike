@@ -61,7 +61,9 @@ public struct BoardCommands: Commands {
             Menu("Library") { ArchiveItems(archive: model.archive) }
             Menu("Sync") { SyncItems(syncing: model.syncing) }
         }
-        CommandGroup(replacing: .printItem) { PrintButton(model: model).disabled(model.editor == nil) }
+        CommandGroup(replacing: .printItem) {
+            if let board { PrintButton(board: board) } else { Button("Print…") {}.disabled(true) }
+        }
     }
 
     @CommandsBuilder private var editCommands: some Commands {

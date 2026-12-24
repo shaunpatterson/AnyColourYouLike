@@ -48,6 +48,7 @@ struct FrameItems: MenuContent {
             MenuCommand("Rename Frame") { board.controller.editingItem = selected.first?.id }
                 .disabled(selected.count != 1)
             MenuSection { FrameActions(model: board.model, editor: editor) }.disabled(frames.isEmpty)
+            MenuSection { PageStyleItems(editor: editor) }.disabled(selected.isEmpty)
             MenuCommand("Remove Frame and Keep Items") { editor.removeFrames() }.disabled(selected.isEmpty)
         }
     }
@@ -76,6 +77,7 @@ struct FrameSection: View {
         Section("Frame") {
             // A field for each frame, so that what is typed for one never ends up on another.
             FrameTitleField(editor: editor, item: item).id(item.id)
+            PagePickers(editor: editor)
             FrameActions(model: model, editor: editor)
             Button("Remove Frame and Keep Items") { editor.removeFrames() }
                 .disabled(!editor.board.isEditable(item))

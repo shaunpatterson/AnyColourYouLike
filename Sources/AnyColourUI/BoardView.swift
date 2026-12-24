@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 
 /// Which panel is open over the board.
 enum BoardSheet: String, Identifiable {
-    case scenes, templates, shapes, history
+    case scenes, templates, shapes, history, print
     var id: String { rawValue }
 }
 
@@ -18,6 +18,8 @@ enum BoardSheet: String, Identifiable {
 @Observable
 final class BoardPanels {
     var sheet: BoardSheet?
+    /// What to print once the sheet that chose it is gone, because the system's panel cannot open while it closes.
+    var printing: PrintSession?
     var importing: FileImport?
     var exporting: ExportedFile?
     var exportType = UTType.pdf
@@ -109,12 +111,13 @@ struct BoardView: View {
                 InspectorView(model: model, controller: controller, fingerDraws: $fingerDraws)
             }
         }
-        .sheet(item: $panels.sheet) { sheet in
+        .sheet(item: $panels.sheet, onDismiss: printChosen) { sheet in
             switch sheet {
             case .scenes: ScenesView(model: model, editor: editor)
             case .templates: TemplateGallery(model: model, editor: editor)
             case .shapes: ShapeLibrarySheet(model: model, editor: editor)
             case .history: HistoryView(model: model)
+            case .print: PrintView(model: model, editor: editor) { panels.printing = $0 }
             }
         }
         .sheet(item: $controller.dueRequest) { DueDateSheet(controller: controller, request: $0) }
@@ -161,7 +164,7 @@ struct BoardView: View {
                 asked: panels.canvasFocus)
         )
         .overlay { WebPageLayer(model: model, controller: controller) }
-        .overlay { SelectionBar(controller: controller) }
+        .overlay { SelectionBar(model: model, controller: controller) }
         .overlay(alignment: .topLeading) { textEditor }
         .overlay { ConnectedItemPicker(controller: controller) }
         .overlay(alignment: .top) {
@@ -170,13 +173,24 @@ struct BoardView: View {
         .overlay(alignment: .top) { if panels.findingTool { ToolFinder(board: context, query: "") } }
         .modifier(EdgeControls(model: model, controller: controller))
         .background { StarterWatch(controller: controller) }
+        .background { SpotlightWatch(controller: controller) }
         .overlay(alignment: .top) { MeasurementChip(controller: controller) }
         .overlay(alignment: .bottom) { PresentationBar(model: model) }
         .overlay(alignment: .bottom) { NeatenBar(controller: controller) }
+        .overlay(alignment: .bottom) { PassageBar(model: model, controller: controller) }
         .overlay(alignment: .top) {
             UndoNoteView(model: model, controller: controller).padding(.top, panels.finding ? 64 : 0)
         }
         .modifier(MediaPresentation(model: model, controller: controller))
+    }
+
+    private func printChosen() {
+        guard let session = panels.printing else { return }
+        panels.printing = nil
+        Task {
+            guard let file = await model.printedFile(session) else { return }
+            Printing.present(file, named: editor.title, on: session.paper)
+        }
     }
 
     /// Whether an optional panel is showing; dismissing it clears it.
@@ -203,6 +217,7 @@ struct BoardView: View {
     private func open(_ id: UUID?) {
         guard let id, let item = editor.item(id) else { return }
         controller.activatedItem = nil
+        if item.quoted != nil { model.goToSource(of: id) }
         Task {
             if case .file(let card) = item.content, !(await model.play(card, item: id)) {
                 preview = await model.previewURL(for: card)

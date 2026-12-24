@@ -52,14 +52,18 @@
         /// The element of an item, which is brought into sight if it is not.
         private func element(showing id: UUID) -> CanvasItemElement? {
             model.bringIntoView(id)
+            return element(of: id)
+        }
+
+        private func element(of id: UUID) -> CanvasItemElement? {
             _ = accessibilityElements
             return itemElements.node(id)
         }
 
         func carryOut(_ action: CanvasElement.Action, on id: UUID) -> Bool {
-            guard controller.perform(action, on: id) else { return false }
-            if case .follow(let target, _) = action {
-                UIAccessibility.post(notification: .layoutChanged, argument: element(showing: target))
+            guard model.carryOut(action, on: id) else { return false }
+            if let target = action.destination {
+                UIAccessibility.post(notification: .layoutChanged, argument: element(of: target))
             }
             return true
         }

@@ -13,7 +13,7 @@ public extension Editor {
 
     /// Puts a frame on the board and selects it. What it surrounds joins it.
     @discardableResult
-    func addFrame(_ box: Rect) -> UUID { addFrame(box, around: []) }
+    func addFrame(_ box: Rect) -> UUID { addFrame(box, around: [], named: "Frame", fill: Self.fill, ruling: nil) }
 
     /// The selected items that a frame can be put around: not those in cells, which belong to their table.
     private var framable: [Item] {
@@ -32,18 +32,21 @@ public extension Editor {
         if items.contains(where: \.isContainer) {
             (box.y, box.height) = (box.y - FrameTitle.room, box.height + FrameTitle.room)
         }
-        addFrame(box, around: Set(items.map(\.id)))
+        addFrame(box, around: Set(items.map(\.id)), named: "Frame", fill: Self.fill, ruling: nil)
     }
 
     @discardableResult
-    private func addFrame(_ box: Rect, around members: Set<UUID>) -> UUID {
+    internal func addFrame(
+        _ box: Rect, around members: Set<UUID>, named name: String, fill: RGBA?, ruling: Ruling?
+    ) -> UUID {
         var shape = Shape(
             kind: .rectangle,
             frame: Rect(
                 x: box.x, y: box.y, width: max(Self.leastSide, box.width), height: max(Self.leastSide, box.height)),
-            fill: Self.fill, stroke: .gray, lineWidth: Self.lineWidth,
-            text: "Frame \(board.items.count(where: \.isContainer) + 1)")
+            fill: fill, stroke: .gray, lineWidth: Self.lineWidth,
+            text: "\(name) \(board.items.count(where: \.isContainer) + 1)")
         shape.container = true
+        shape.ruling = ruling
         var frame = Item(content: .shape(shape), meta: ItemMeta(layer: activeLayer))
         change { board in
             var finder = FrameFinder(board)
@@ -92,12 +95,15 @@ public extension Editor {
         return homes.isEmpty ? [] : board.items.filter { homes.contains($0.id) }
     }
 
+    static func inReadingOrder(_ frames: [Item]) -> [Item] {
+        TidyLayout.readingRows(frames.map(\.frame)).joined().map { frames[$0] }
+    }
+
     /// Adds a scene for each frame in hand, in reading order.
     func addScenesFromFrames() {
-        let chosen = framesInHand
-        let order = TidyLayout.readingRows(chosen.map(\.frame)).flatMap(\.self)
+        let chosen = Self.inReadingOrder(framesInHand)
         change { board in
-            board.scenes += order.map { BoardScene(name: FrameTitle.text(of: chosen[$0]), rect: chosen[$0].frame) }
+            board.scenes += chosen.map { BoardScene(name: FrameTitle.text(of: $0), rect: $0.frame) }
         }
     }
 

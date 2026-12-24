@@ -53,6 +53,26 @@ public struct InsertStyles: Codable, Equatable, Sendable {
 
     func text(frame: Rect) -> TextBox { TextBox(frame: frame, style: text ?? TextStyle()) }
 
+    /// Longer writing goes into a text box rather than onto a sticky note.
+    private static let stickyLimit = 280
+    private static let stickyLines = 8
+
+    /// A sticky note or text box with words from elsewhere, at the origin.
+    public func writing(_ text: String) -> Item.Content {
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+        if text.count <= Self.stickyLimit, lines.count <= Self.stickyLines {
+            var note = sticky(frame: Rect(x: 0, y: 0, width: 200, height: 200))
+            note.text = text
+            note.frame.height = max(200, Table.textHeight(text, note.textStyle, width: 200))
+            return .sticky(note)
+        }
+        // About 45 characters of body text fit across the box.
+        let rows = lines.reduce(0) { $0 + max(1, ($1.count + 44) / 45) }
+        let style = self.text ?? TextStyle()
+        let frame = Rect(x: 0, y: 0, width: 420, height: Double(rows) * style.size * 1.3 + 16)
+        return .text(TextBox(frame: frame, text: text, style: style))
+    }
+
     /// Arrowheads follow the tool that was used; everything else follows the default.
     func connector(from start: Connector.End, to end: Connector.End, color: RGBA) -> Connector {
         guard var next = connector else { return Connector(start: start, end: end, color: color) }

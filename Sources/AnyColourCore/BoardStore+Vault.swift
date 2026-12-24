@@ -125,7 +125,15 @@ extension BoardStore {
         do {
             try next.makeFolders()
             try extras(next)
-            for location in try contents() { try copy(at: location, into: next, watcher: watcher) }
+            let needed = try Set(Self.objects(usedBy: readManifest()).map(files.location))
+            for location in try contents() {
+                do {
+                    try copy(at: location, into: next, watcher: watcher)
+                } catch VaultError.damaged where !needed.contains(location) {
+                    // Part of an old version, which no key opens any more. The board itself is whole without it.
+                    continue
+                }
+            }
             // Last, with the flush that makes everything before it permanent too.
             try next.write(files.read(BoardFiles.manifest), to: BoardFiles.manifest, flush: F_FULLFSYNC)
             watcher(.wroteFile)
