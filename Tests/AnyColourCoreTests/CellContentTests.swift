@@ -16,6 +16,17 @@ import Testing
         #expect(f.frame(f.table) == tableBox(0, 0, 200, 120) && f.frame(f.shape).x == 500)
     }
 
+    @Test func aTableFromAFileWithNextToNoWidthGrowsOnlyOnce() {
+        let f = TableFixture()
+        f.editor.updateTable(f.table) { table in
+            (table.frame.width, table.columnWidths) = (5e-324, [79, 1_921])
+        }
+        f.put(f.shape, row: 1, column: 1)
+        let board = f.editor.board
+        f.editor.change { _ in }
+        #expect(f.editor.board == board)
+    }
+
     @Test func itemsStackBelowTheCellsText() {
         let f = TableFixture()
         let note = f.editor.insert(.sticky(Sticky(frame: tableBox(0, 900, 50, 50))))
