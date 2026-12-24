@@ -190,15 +190,16 @@ public struct CollaborationDocument: Sendable {
     /// The board all replicas agree on, under this device's identifier for it.
     public func board(keeping local: Board) -> Board {
         let items = state.items.ordered.compactMap { id, value -> Item? in
-            var content = value.content
-            if case .ink = content {
+            var item = Item(
+                id: id, content: value.content, locked: value.locked, group: value.group, rotation: value.rotation,
+                meta: value.meta)
+            if case .ink = value.content {
                 let strokes = state.strokes[id]?.ordered.map(\.value) ?? []
                 if strokes.isEmpty { return nil }
-                content = .ink(strokes)
+                // Ink is turned by its strokes. A board file has nowhere to keep any other turn it is said to have.
+                (item.content, item.rotation) = (.ink(strokes), 0)
             }
-            return Item(
-                id: id, content: content, locked: value.locked, group: value.group, rotation: value.rotation,
-                meta: value.meta)
+            return item
         }
         let fields = state.fields
         var board = Board(

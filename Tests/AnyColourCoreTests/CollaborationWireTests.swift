@@ -98,4 +98,15 @@ struct CollaborationWireTests {
         #expect(forwards.fields == backwards.fields)
         #expect(forwards.items.ordered.map(\.value) == backwards.items.ordered.map(\.value))
     }
+
+    /// The strokes hold how ink is turned, so a board file has nowhere to keep another turn.
+    @Test func inkSaidToBeTurnedIsTheSameAfterSaving() async throws {
+        let turned = Item(content: .ink([sharedStroke(0, seed: 1)]), rotation: 2)
+        let document = CollaborationDocument(sharing: Board(title: "t", items: [turned]))
+        let received = document.board(keeping: Board(title: ""))
+        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).anycolour")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try await BoardStore(url: url).save(received)
+        #expect(try await BoardStore(url: url).load() == received)
+    }
 }
