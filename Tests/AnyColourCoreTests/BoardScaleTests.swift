@@ -129,6 +129,10 @@ struct MeasuringTests {
         let before = editor.board
         for angle in [Double.nan, .infinity] { editor.setLine(id, length: nil, angle: angle) }
         #expect(editor.board == before)
+        editor.insert(.sticky(Sticky(frame: tableBox(0, 0, 1, 900))))
+        let narrow = editor.board
+        editor.setSelectionSize(width: 900_000, height: nil, keepingProportions: true)
+        #expect(editor.board == narrow, "it would be a thousand times as high as any board")
     }
 
     @Test func aLineSaysHowLongItIsAndFollowsWhenItChanges() {

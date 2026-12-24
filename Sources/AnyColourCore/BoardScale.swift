@@ -80,7 +80,7 @@ public struct BoardScale: Codable, Equatable, Sendable {
     }
 
     /// No board is anywhere near this long, and past it neither other devices nor board files take a number.
-    private static let longest = 1e7
+    static let longest = 1e6
 
     /// The length on the board of what somebody typed: "2.5", "250 cm" or "8 ft 2 in". `nil` if it is not a length,
     /// or not one that fits on a board.
@@ -158,7 +158,8 @@ public extension Editor {
             let factor = width.map { $0 / old.width } ?? height.map { $0 / old.height } ?? 1
             (next.width, next.height) = (old.width * factor, old.height * factor)
         }
-        guard next.width > 0, next.height > 0 else { return }
+        let sizes = 0.0.nextUp...BoardScale.longest
+        guard sizes.contains(next.width), sizes.contains(next.height) else { return }
         if selection.count == 1, selectedItems.first?.rotation != 0 {
             setFrame(next)
         } else {
