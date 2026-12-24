@@ -74,16 +74,66 @@ private let password = VaultFixture.password
         camera.take()
         await library.film(with: camera)
         await #expect(throws: VaultError.weakPassword) { try await library.changePassword(board.id, to: "short") }
-        try await library.changePassword(board.id, to: "battery staple")
-        #expect(try camera.pictures.count == 2)
+        _ = try await library.changePassword(board.id, to: "battery staple")
+        #expect(try camera.pictures.count > 6)
         for crash in try camera.pictures {
             #expect(try await recover(crash, board.id, passwords: [password, "battery staple"]).board == board)
         }
 
         let relaunched = try fixture.library()
         await #expect(throws: VaultError.wrongPassword) { try await relaunched.unlock(board.id, password: password) }
-        #expect(try await relaunched.unlock(board.id, password: "battery staple") == key, "a kept key still works")
+        await #expect(throws: VaultError.wrongKey) { try await relaunched.unlock(board.id, with: key) }
+        try await relaunched.unlock(board.id, password: "battery staple")
         #expect(try await relaunched.open(board.id) == board)
+        #expect(try await relaunched.versions(of: board.id).contains { $0.label == "version-label" })
+        #expect(try await relaunched.store(for: board.id).details().tags == ["tag-word"])
+    }
+
+    /// Somebody who was sent a copy knows the old password, and with it the key the board had then.
+    @Test func whoKnewTheOldPasswordCannotReadWhatIsWrittenLater() async throws {
+        let fixture = VaultFixture()
+        defer { fixture.remove() }
+        let library = try fixture.library()
+        let board = try await fixture.locked(in: library)
+        try await library.unlock(board.id, password: password)
+        let sent = fixture.root.appending(path: "sent.anycolour")
+        try await library.copy(board.id, to: sent)
+        _ = try await library.changePassword(board.id, to: "battery staple")
+        let package = library.packageURL(for: board.id)
+
+        let old = try BoardVault(contentsOf: sent.appending(path: BoardFiles.vault)).key(password: password)
+        let manifest = "manifest.json.sealed"
+        let sealed = try Data(contentsOf: package.appending(path: manifest))
+        #expect(throws: VaultError.damaged) { try BoardSeal(old, board: board.id).open(sealed, as: manifest) }
+        // Nor does putting the old key file back help.
+        try Data(contentsOf: sent.appending(path: BoardFiles.vault)).write(
+            to: package.appending(path: BoardFiles.vault))
+        let relaunched = try fixture.library()
+        try await relaunched.unlock(board.id, password: password)
+        await #expect(throws: VaultError.damaged) { _ = try await relaunched.open(board.id) }
+    }
+
+    @Test func aFullDiskAfterTheSwapDoesNotMakeALockLookFailed() async throws {
+        let fixture = VaultFixture()
+        let root = fixture.root
+        @Sendable
+        func allow(_ mode: Int) {
+            try? FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: root.path)
+        }
+        defer {
+            allow(0o755)
+            fixture.remove()
+        }
+        let library = try fixture.library()
+        let board = try await fixture.board(in: library)
+        await library.watch { if $0 == .swapped { allow(0o555) } }
+        let (key, isClean) = try await library.encrypt(board.id, password: password)
+        #expect(!isClean, "the list still holds the tags, and the readable files are still there")
+        #expect(await library.info(board.id)?.encrypted == true)
+        #expect(await library.key(of: board.id) == key)
+        allow(0o755)
+        #expect(try await fixture.library().info(board.id)?.encrypted == true)
+        #expect(try leaks(in: root, except: ["Zanzibar"]).isEmpty)
     }
 
     @Test func aLockThatFailsLeavesTheBoardAsItWas() async throws {

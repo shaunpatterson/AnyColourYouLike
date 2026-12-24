@@ -8,25 +8,18 @@ struct BoardDetails: Codable, Equatable {
 }
 
 /// Moments at which the app could be killed while a lock changes. Tests look at the disk at each.
-enum VaultStep: Sendable { case wroteFile, swapped, listed, deletedOld, changedPassword }
+enum VaultStep: Sendable { case wroteFile, swapped, listed, deletedOld }
 
 /// Encrypting a board that is there already, and back.
 ///
 /// A new package is made beside the old one, and the two change places in one step of the file system, so the
 /// board can be opened at every moment. Every `BoardStore` user keeps the same store, so nobody is left holding
 /// one that still writes readable files.
+///
+/// What this does not notice: whoever can write to the disk can put back an earlier `manifest.json.sealed` of the same
+/// board and key, whose pictures and ink are still there, or delete versions. They learn nothing by it, but the
+/// board opens as it once was. Telling would take a count kept where they cannot change it.
 extension BoardStore {
-    /// Ends the name of a package being made, or of one just replaced. `Library` deletes any it finds.
-    static let stagingSuffix = ".staging"
-
-    /// Deletes what the app was making, or had replaced, when it was last killed.
-    static func deleteStaging(in folder: URL) {
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-        for name in names where name.hasPrefix(".") && name.hasSuffix(stagingSuffix) {
-            try? FileManager.default.removeItem(at: folder.appending(path: name))
-        }
-    }
-
     typealias Watcher = @Sendable (VaultStep) -> Void
 
     var isLocked: Bool {
@@ -71,14 +64,6 @@ extension BoardStore {
         return vault
     }
 
-    /// Atomic, and the board's key stays the same, so either the old password or the new one works.
-    func changePassword(to password: String, watcher: Watcher) throws {
-        guard let key else { throw VaultError.locked }
-        let board = try BoardVault(contentsOf: files.vaultURL).board
-        try write(try BoardVault(key, password: password, board: board), in: files.package)
-        watcher(.changedPassword)
-    }
-
     func details() throws -> BoardDetails {
         guard try files.exists(BoardFiles.details) else { return BoardDetails() }
         return try JSONDecoder().decode(BoardDetails.self, from: files.read(BoardFiles.details))
@@ -87,12 +72,22 @@ extension BoardStore {
     /// Encrypts everything here. Returns where the readable package has gone, for the caller to delete.
     func encrypt(password: String, details: BoardDetails, watcher: Watcher) throws -> (key: BoardKey, old: URL) {
         guard case .plain = files.access else { throw VaultError.locked }
+        return try seal(password: password, details: details, watcher: watcher)
+    }
+
+    /// Encrypts everything again with a new key. Whoever knew the old password could have worked out the old key,
+    /// from this package or from a copy, and could otherwise read whatever is written from now on.
+    func changePassword(to password: String, watcher: Watcher) throws -> (key: BoardKey, old: URL) {
+        guard key != nil else { throw VaultError.locked }
+        return try seal(password: password, details: try details(), watcher: watcher)
+    }
+
+    private func seal(password: String, details: BoardDetails, watcher: Watcher) throws -> (key: BoardKey, old: URL) {
         let board = try readManifest().id
         let made = BoardKey()
         let vault = try BoardVault(made, password: password, board: board)
         let old = try rebuild(access: .sealed(BoardSeal(made, board: board)), watcher: watcher) { next in
             try write(vault, in: next.package)
-            for location in try contents() { try copy(at: location, into: next, watcher: watcher) { _ in location } }
             try next.write(try JSONEncoder().encode(details), to: BoardFiles.details, flush: nil)
         }
         return (made, old)
@@ -101,26 +96,21 @@ extension BoardStore {
     /// Makes the board readable again. Returns where the encrypted package has gone.
     func decrypt(watcher: Watcher) throws -> URL {
         guard key != nil else { throw VaultError.locked }
-        return try rebuild(access: .plain, watcher: watcher) { next in
-            for location in try contents() {
-                let path = String(location.dropLast(BoardSeal.suffix.count))
-                try copy(at: location, into: next, watcher: watcher) { data in
-                    guard path.hasPrefix(BoardFiles.objects), let dot = path.lastIndex(of: ".") else { return path }
-                    // Their real names are the hashes of what they hold.
-                    return "\(BoardFiles.objects)/\(Self.hash(data))\(path[dot...])"
-                }
-            }
-        }
+        return try rebuild(access: .plain, watcher: watcher) { _ in }
     }
 
-    /// Fills a package beside this one and puts it in this one's place.
-    private func rebuild(access: BoardFiles.Access, watcher: Watcher, fill: (BoardFiles) throws -> Void) throws -> URL {
+    /// Makes a package beside this one with the same contents, and puts it in this one's place. `extras` writes what
+    /// this one does not have. Nothing fails once they have changed places, so an error means nothing has changed.
+    private func rebuild(
+        access: BoardFiles.Access, watcher: Watcher, extras: (BoardFiles) throws -> Void
+    ) throws -> URL {
         let staging = files.package.deletingLastPathComponent()
-            .appending(path: ".\(UUID().uuidString)\(Self.stagingSuffix)", directoryHint: .isDirectory)
+            .appending(path: ".\(UUID().uuidString)\(DurableFile.stagingSuffix)", directoryHint: .isDirectory)
         let next = BoardFiles(staging, access: access)
         do {
             try next.makeFolders()
-            try fill(next)
+            try extras(next)
+            for location in try contents() { try copy(at: location, into: next, watcher: watcher) }
             // Last, with the flush that makes everything before it permanent too.
             try next.write(files.read(BoardFiles.manifest), to: BoardFiles.manifest, flush: F_FULLFSYNC)
             watcher(.wroteFile)
@@ -142,12 +132,19 @@ extension BoardStore {
             + files.list(BoardFiles.versions).filter(isVersion)
     }
 
-    private func copy(
-        at location: String, into next: BoardFiles, watcher: Watcher, naming: (Data) -> String
-    ) throws {
+    /// The path in a plain package of a file found here.
+    private func plainPath(of location: String, holding data: Data) -> String {
+        guard key != nil else { return location }
+        let path = String(location.dropLast(BoardSeal.suffix.count))
+        guard path.hasPrefix(BoardFiles.objects), let dot = path.lastIndex(of: ".") else { return path }
+        // Their real names are the hashes of what they hold.
+        return "\(BoardFiles.objects)/\(Self.hash(data))\(path[dot...])"
+    }
+
+    private func copy(at location: String, into next: BoardFiles, watcher: Watcher) throws {
         try autoreleasepool {
             let data = try files.read(at: location)
-            let path = naming(data)
+            let path = plainPath(of: location, holding: data)
             try next.write(data, to: path, flush: nil)
             // The original is about to go, so make sure this can take its place.
             guard try next.read(path) == data else { throw VaultError.damaged }

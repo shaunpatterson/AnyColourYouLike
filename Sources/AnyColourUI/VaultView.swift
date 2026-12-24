@@ -1,11 +1,10 @@
 import AnyColourCore
 import SwiftUI
 
-/// The password sheet, and on iPad a cover that keeps a locked board out of the app switcher, which saves a
-/// picture of the app to disk. On the window, because the library may be all there is to see.
+/// The password sheet, and on iPad the cover over a locked board. On the window, because the library may be all there
+/// is to see.
 struct VaultPresentation: ViewModifier {
     let model: AppModel
-    @Environment(\.scenePhase) private var phase
 
     private var request: Binding<VaultRequest?> {
         Binding(get: { model.vault.request }, set: { if $0 == nil { model.vault.cancel() } })
@@ -14,17 +13,7 @@ struct VaultPresentation: ViewModifier {
     func body(content: Content) -> some View {
         content
             #if os(iOS)
-                .overlay {
-                    if phase != .active, model.openInfo?.locked == true {
-                        Image(systemName: "lock.fill")
-                        .font(.largeTitle)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(.background)
-                        .ignoresSafeArea()
-                        .accessibilityLabel("Locked")
-                    }
-                }
+                .background { PrivacyCover(model: model) }
             #endif
             .sheet(item: request) { VaultSheet(vault: model.vault, request: $0) }
     }
@@ -138,7 +127,11 @@ struct VaultSheet: View {
         switch request.purpose {
         case .open: "Enter the password for “\(request.title)”."
         case .encrypt: "Choose a password for “\(request.title)”."
-        case .change: "Choose a new password for “\(request.title)”. Copies you sent earlier keep the old one."
+        case .change:
+            """
+            Choose a new password for “\(request.title)”. Everything on it is encrypted again. Copies and backups \
+            made earlier still open with the old password.
+            """
         case .offer:
             """
             “\(request.title)” asks who you are before it opens, but its files on this device can still be read. \

@@ -70,8 +70,15 @@ extension BoardStore {
     var exists: Bool { isLocked || (try? files.exists(BoardFiles.manifest)) == true }
 
     /// Changes whenever the board on disk does. Cheap, as every board is asked at every sync.
-    func revision() throws -> String {
-        let file = try FileManager.default.attributesOfItem(atPath: files.url(BoardFiles.manifest).path)
+    func revision() throws -> String { try Self.revision(of: files.url(BoardFiles.manifest)) }
+
+    /// The same for an encrypted board, whose key it does not need.
+    static func sealedRevision(of package: URL) throws -> String {
+        try revision(of: package.appending(path: BoardFiles.manifest + BoardSeal.suffix))
+    }
+
+    private static func revision(of url: URL) throws -> String {
+        let file = try FileManager.default.attributesOfItem(atPath: url.path)
         guard let date = file[.modificationDate] as? Date, let size = file[.size] as? Int else {
             throw CocoaError(.fileReadUnknown)
         }

@@ -29,9 +29,13 @@ final class VaultSession {
     /// Why the last password was not taken.
     private(set) var problem: String?
     /// Replaced in tests, which must not touch the real keychain.
-    @ObservationIgnored var keys: any BoardKeyKeeper = DeviceKeychain()
+    @ObservationIgnored var keys: any BoardKeyKeeper
+    /// The person left while the password was being checked.
+    @ObservationIgnored private var isAbandoned = false
     @ObservationIgnored private var action: Action?
     @ObservationIgnored private var answer: CheckedContinuation<Bool, Never>?
+
+    init(keys: any BoardKeyKeeper) { self.keys = keys }
 
     /// Shows the sheet until `action` takes a password without throwing, or the person gives up.
     func ask(_ purpose: VaultRequest.Purpose, title: String, _ action: @escaping Action) async -> Bool {
@@ -45,19 +49,22 @@ final class VaultSession {
 
     func submit(_ password: String) async {
         guard let action, !isWorking else { return }
-        (isWorking, problem) = (true, nil)
+        (isWorking, isAbandoned, problem) = (true, false, nil)
         do {
             try await action(password)
             isWorking = false
-            finish(true)
+            // What has been encrypted stays so, but a board is not opened for nobody.
+            finish(!isAbandoned || request?.purpose != .open)
         } catch {
             isWorking = false
             problem = AppModel.words(for: error)
+            if isAbandoned { finish(false) }
         }
     }
 
+    /// Takes the sheet away, once a password being checked has been dealt with.
     func cancel() {
-        if !isWorking { finish(false) }
+        if isWorking { isAbandoned = true } else { finish(false) }
     }
 
     private func finish(_ isDone: Bool) {

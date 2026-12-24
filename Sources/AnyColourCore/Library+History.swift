@@ -48,12 +48,18 @@ extension Library {
         root.appending(path: "\(id.uuidString).anycolour")
     }
 
+    /// The most an imported package may have in one file of ink or notes, and in one picture, video or sealed file.
+    private static let (noteLimit, objectLimit) = (256 << 20, 1 << 30)
+
     /// Rejects links, which could pull in files from outside the package, and anything else unusual.
     private static func requirePlainFiles(in package: URL) throws {
         let files = FileManager.default
         func require(_ type: FileAttributeType, at url: URL) throws {
             // Unlike `fileExists`, this describes a link itself rather than its target.
-            guard try files.attributesOfItem(atPath: url.path)[.type] as? FileAttributeType == type else {
+            let found = try files.attributesOfItem(atPath: url.path)
+            // Files are read whole, and one that does not fit in memory would end the app.
+            let limit = url.lastPathComponent.contains(".json") ? noteLimit : objectLimit
+            guard found[.type] as? FileAttributeType == type, (found[.size] as? Int ?? 0) <= limit else {
                 throw BoardStoreError.unsafePackage(url.lastPathComponent)
             }
         }

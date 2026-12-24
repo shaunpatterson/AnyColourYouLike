@@ -5,7 +5,7 @@ import Testing
 
 private let password = VaultFixture.password
 
-private extension SyncDevice {
+extension SyncDevice {
     /// As the app does it.
     func encrypt(_ id: UUID) async throws {
         _ = try await library.encrypt(id, password: password, replica: await engine.replica(of: id))
@@ -68,6 +68,23 @@ private extension SyncDevice {
             #expect(try await device.info(id).tags == ["blue"])
             #expect(try await device.conflicts(id).isEmpty)
         }
+    }
+
+    @Test func halfWrittenFilesOfAKilledAppGoAtTheNextStart() async throws {
+        let fixture = try SyncFixture()
+        let ipad = try fixture.device("ipad")
+        let id = try await ipad.newBoard("Diary", "a")
+        try await ipad.sync()
+        let sync = ipad.root.appending(path: "Sync")
+        for folder in [ipad.root, sync] {
+            try Data("salary-note".utf8).write(to: folder.appending(path: ".\(UUID().uuidString).tmp"))
+        }
+        // Somebody else's.
+        try Data("mine".utf8).write(to: ipad.root.appending(path: ".notes.tmp"))
+        try await ipad.encrypt(id)
+        let again = try ipad.relaunched()
+        #expect(try leaks(in: again.root).isEmpty)
+        #expect(FileManager.default.fileExists(atPath: again.root.appending(path: ".notes.tmp").path))
     }
 
     @Test func whatACrashLeftInTheMemoryOfSyncGoesAtTheNextStart() async throws {

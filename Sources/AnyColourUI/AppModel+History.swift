@@ -34,7 +34,7 @@ public extension AppModel {
         await flush()
         let name = board.title.components(separatedBy: CharacterSet(charactersIn: "/:")).joined(separator: "-")
         do {
-            let target = try scratch.makeFolder()
+            let target = try scratch.makeOutgoingFolder()
                 .appending(path: "\(name.isEmpty ? "Board" : name).anycolour", directoryHint: .isDirectory)
             try await library.copy(board.id, to: target)
             return target
@@ -48,8 +48,9 @@ public extension AppModel {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         var made: UUID?
+        var isWanted = true
         if Library.isEncrypted(url) {
-            _ = await vault.ask(.open, title: url.deletingPathExtension().lastPathComponent) { [self] password in
+            isWanted = await vault.ask(.open, title: url.deletingPathExtension().lastPathComponent) { [self] password in
                 let id = try await library.importPackage(at: url, folder: nil, password: password).id
                 vault.keep(await library.key(of: id), for: id)
                 made = id
@@ -57,6 +58,13 @@ public extension AppModel {
         } else {
             await attempt { made = try await library.importPackage(at: url, folder: nil).id }
         }
-        if let made { await openUnlocked(made) }
+        guard let made else { return }
+        if isWanted {
+            await openUnlocked(made)
+        } else {
+            // The app was left before it could be opened.
+            await library.release(made)
+            await refresh()
+        }
     }
 }

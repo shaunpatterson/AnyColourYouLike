@@ -4,6 +4,20 @@ import Foundation
 extension LibrarySync {
     nonisolated func isEncrypted(_ id: UUID) -> Bool { BoardFiles.isEncrypted(library.packageURL(for: id)) }
 
+    /// Counts a change to an encrypted board, so that a deletion made elsewhere without knowing of it does not hold.
+    /// What the change was stays here, and the board is not read.
+    func countEdits(of id: UUID) throws {
+        let revision = try BoardStore.sealedRevision(of: library.packageURL(for: id))
+        var record = state.boards[id] ?? Record(locked: state.catalog.boards[id]?.lock?.value ?? false)
+        guard record.sealedRevision != revision else { return }
+        state.catalog.noteEdit(of: id, by: state.device)
+        record.sealedRevision = revision
+        state.boards[id] = record
+    }
+
+    /// Whether this device has ever put the board in a shared folder, where it may still be.
+    public func hasShared(_ id: UUID) -> Bool { !state.published.isEmpty && state.boards[id] != nil }
+
     /// The replica of a board, to be kept inside its encrypted package.
     public func replica(of id: UUID) -> Data? { try? Data(contentsOf: replicaURL(id)) }
 

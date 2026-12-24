@@ -43,6 +43,11 @@ public actor Library {
     var held: [UUID: Int] = [:]
     var replacing: [UUID: Task<String?, any Error>] = [:]
     let now: @Sendable () -> Date
+    /// Encrypted boards deleted for good just now, whose keys nobody needs any more.
+    nonisolated public let purgedEncrypted: [UUID]
+    /// Titles of boards that were encrypted when this library was last used, and now are not: removing the lock was
+    /// interrupted, or somebody has replaced the files.
+    nonisolated public let foundReadable: [String]
     /// Told how far encrypting or decrypting a board has come. For tests.
     var watcher: BoardStore.Watcher = { _ in }
 
@@ -58,13 +63,17 @@ public actor Library {
         }
         // Purge what has been in Recently Deleted past the retention period.
         let cutoff = now().addingTimeInterval(-Self.retention)
+        var purged: [UUID] = []
         for info in saved.boards where info.deleted.map({ $0 < cutoff }) ?? false {
+            if info.encrypted == true { purged.append(info.id) }
             try? FileManager.default.removeItem(at: root.appending(path: "\(info.id.uuidString).anycolour"))
         }
+        purgedEncrypted = purged
         saved.boards.removeAll { $0.deleted.map { $0 < cutoff } ?? false }
-        BoardStore.deleteStaging(in: root)
-        let changed = saved.matchLocks { root.appending(path: "\($0.uuidString).anycolour") }
-        if changed { try? Self.write(saved, to: list) }
+        DurableFile.deleteLeftovers(in: root)
+        let before = saved
+        foundReadable = saved.matchLocks { root.appending(path: "\($0.uuidString).anycolour") }
+        if saved != before { try? Self.write(saved, to: list) }
         index = saved
     }
 

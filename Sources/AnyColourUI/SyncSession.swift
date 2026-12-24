@@ -20,6 +20,8 @@ public final class SyncSession {
     private(set) var problem: String?
     /// What the last sync left out.
     private(set) var notes: [String] = []
+    /// Locked boards that other devices may still have in the folder, for anybody there to read.
+    private(set) var exposed: Set<UUID> = []
     var isShowingSettings = false
 
     /// The app whose library this is.
@@ -125,6 +127,7 @@ public final class SyncSession {
             current.lastSync = report.date
             try remember(current)
             (problem, notes, waiting) = (nil, report.problems, report.waiting)
+            exposed = report.exposed
             lookAgain()
         } catch {
             if choice != nil { problem = error.localizedDescription }

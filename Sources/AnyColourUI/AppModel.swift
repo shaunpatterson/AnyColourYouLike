@@ -45,7 +45,9 @@ public final class AppModel {
     /// Keeps the library the same on the person's other devices.
     public let syncing: SyncSession
     /// Passwords and keys of encrypted boards.
-    let vault = VaultSession()
+    let vault: VaultSession
+    /// How often the app has left the screen.
+    var departures = 0
     /// The library's entry for the open board, whatever the library is showing.
     private(set) var openInfo: BoardInfo?
     let scratch: Scratch
@@ -70,8 +72,11 @@ public final class AppModel {
     /// Confirms the device owner before a locked board is shown. Replaced in tests.
     public var authenticate: (String) async -> Bool = OwnerCheck.device
 
-    public init(root: URL) throws {
+    public convenience init(root: URL) throws { try self.init(root: root, keys: DeviceKeychain()) }
+
+    init(root: URL, keys: any BoardKeyKeeper) throws {
         library = try Library(root: root)
+        vault = VaultSession(keys: keys)
         self.root = root
         scratch = Scratch(for: root)
         textStyles = Self.textStyles(in: root)
@@ -81,6 +86,8 @@ public final class AppModel {
         inkText.recognize = { [writing] in try await writing.text($0) }
         writing.onLearning = { [inkText] in inkText.forget() }
         syncing.model = self
+        library.purgedEncrypted.forEach(keys.remove)
+        warnOfReadable(library.foundReadable)
     }
 
     /// `ANYCOLOUR_LIBRARY` points tests at a throwaway directory.
@@ -119,12 +126,16 @@ public final class AppModel {
     // MARK: Open board
 
     public func open(_ id: UUID) async {
+        // Held, so that the key is forgotten if it does not get as far as being shown.
+        await library.hold(id)
+        let departure = departures
         // Going back to an earlier version opens the board on screen again.
-        if editor?.board.id != id {
-            guard await mayOpen(id, reason: "Open this board") else { return }
-        }
-        await openUnlocked(id)
-        await offerEncryption(of: id)
+        var isAllowed = editor?.board.id == id
+        if !isAllowed { isAllowed = await mayOpen(id, reason: "Open this board") }
+        if isAllowed { await openUnlocked(id) }
+        // Left while it was being opened.
+        if departure != departures { await closeIfLocked() } else { await offerEncryption(of: id) }
+        await library.release(id)
     }
 
     /// Opens a board whose owner has just confirmed.
@@ -136,6 +147,7 @@ public final class AppModel {
         await attempt {
             let board = try await library.open(id)
             let store = await library.store(for: id)
+            let info = await library.info(id)
             var loaded: [String: CGImage] = [:]
             for case .picture(let picture) in board.items.map(\.content) {
                 loaded[picture.asset] = Exporter.decode(try await store.asset(picture.asset))
@@ -149,7 +161,7 @@ public final class AppModel {
             }
             opened.checkBoxFinder = BoardRenderer.checkBox(in:at:reach:)
             (opened.styles, opened.pens) = (savedStyles(), savedPens())
-            (controller, openID) = (opened, board.id)
+            (controller, openID, openInfo) = (opened, board.id, info)
             watch(opened.editor)
             rememberPens(of: opened)
         }
@@ -166,7 +178,7 @@ public final class AppModel {
         (controller, openID) = (nil, nil)
         images = [:]
         presenting = nil
-        scratch.removePreviews()
+        scratch.removeCopies()
         let released = held
         held = []
         for id in released {

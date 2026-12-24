@@ -127,5 +127,7 @@ final class CrashCamera: Sendable {
 }
 
 extension Library {
+    func watch(_ step: @escaping BoardStore.Watcher) { watcher = step }
+
     func film(with camera: CrashCamera) { watcher = { _ in camera.take() } }
 }

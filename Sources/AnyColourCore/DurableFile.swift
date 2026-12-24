@@ -2,11 +2,26 @@ import Foundation
 
 /// Replaces a file so that a crash or power loss leaves either the old contents or the new.
 enum DurableFile {
+    /// Ends the name of a package being made, or of one just replaced.
+    static let stagingSuffix = ".staging"
+    private static let temporarySuffix = ".tmp"
+
+    /// Deletes what the app was writing, or had replaced, when it was last killed. Only names it makes itself.
+    static func deleteLeftovers(in folder: URL) {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        for name in names where name.hasPrefix(".") {
+            let isOurs = [stagingSuffix, temporarySuffix].contains { suffix in
+                name.hasSuffix(suffix) && UUID(uuidString: String(name.dropFirst().dropLast(suffix.count))) != nil
+            }
+            if isOurs { try? FileManager.default.removeItem(at: folder.appending(path: name)) }
+        }
+    }
+
     /// `F_BARRIERFSYNC` puts the bytes on disk ahead of anything written later, the rename included.
     /// `F_FULLFSYNC` also empties the drive's cache, making everything written so far permanent.
     /// `nil` leaves both to a later write that asks for `F_FULLFSYNC`.
     static func replace(_ url: URL, with data: Data, flush: Int32?) throws {
-        let temporary = url.deletingLastPathComponent().appending(path: ".\(UUID().uuidString).tmp")
+        let temporary = url.deletingLastPathComponent().appending(path: ".\(UUID().uuidString)\(temporarySuffix)")
         do {
             // Atomic by the rename below, after a flush that `.atomic` would not do.
             // nosemgrep: acyl-board-writes-are-atomic

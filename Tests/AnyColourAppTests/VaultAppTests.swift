@@ -103,8 +103,13 @@
             await model.close()
             let changing = try await office.asking { await model.changePassword(id) }
             #expect(model.vault.request?.purpose == .change)
+            let old = office.keys[id]
             await model.vault.submit("battery staple")
             await changing.value
+            #expect(office.keys[id] != old)
+            await model.open(id)
+            #expect(model.editor?.board.items.count == 2, "with the key kept on the device")
+            await model.close()
             office.keys[id] = nil
             let opening = try await office.asking { await model.open(id) }
             await model.vault.submit(vaultPassword)

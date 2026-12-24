@@ -172,6 +172,27 @@ private let password = VaultFixture.password
         #expect(try await library.open(board.id) == board)
     }
 
+    /// Reading one of them whole could end the app.
+    @Test(arguments: ["vault.json", "manifest.json.sealed", "objects/\(String(repeating: "a", count: 64)).bin.sealed"])
+    func anEnormousFileIsNotImported(_ name: String) async throws {
+        let fixture = VaultFixture()
+        defer { fixture.remove() }
+        let library = try fixture.library()
+        let board = try await fixture.locked(in: library)
+        try await library.unlock(board.id, password: password)
+        let package = fixture.root.appending(path: "sent.anycolour")
+        try await library.copy(board.id, to: package)
+        let url = package.appending(path: name)
+        if !FileManager.default.fileExists(atPath: url.path) { try Data().write(to: url) }
+        let handle = try FileHandle(forWritingTo: url)
+        // Takes no room on the disk.
+        try handle.truncate(atOffset: 1 << 31)
+        try handle.close()
+        await #expect(throws: BoardStoreError.unsafePackage(url.lastPathComponent)) {
+            try await library.importPackage(at: package, folder: nil, password: password)
+        }
+    }
+
     @Test func aPackageWithALinkForItsKeyFileIsNotImported() async throws {
         let fixture = VaultFixture()
         defer { fixture.remove() }

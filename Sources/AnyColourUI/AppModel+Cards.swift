@@ -32,6 +32,8 @@ public extension AppModel {
         let name = URL(filePath: card.name).lastPathComponent
         do {
             let data = try await library.store(for: board).asset(card.asset)
+            // Closing the board has already deleted the previews.
+            guard editor?.board.id == board else { return nil }
             let url = try scratch.makePreviewFolder(for: card.asset)
                 .appending(path: name.isEmpty || name == "/" || name == ".." ? "attachment" : name)
             try data.write(to: url, options: .atomic)

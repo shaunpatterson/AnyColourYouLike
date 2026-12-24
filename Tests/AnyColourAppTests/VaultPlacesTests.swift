@@ -58,7 +58,10 @@
             await model.vault.submit(vaultPassword)
             await locking.value
             try allow(0o755)
-            #expect(model.error == VaultError.leftover.errorDescription && model.vault.request == nil)
+            let words = try #require(model.error)
+            #expect(words.hasPrefix(try #require(VaultError.leftover.errorDescription)))
+            #expect(words.contains("Sync is off"), "one warning does not hide the other")
+            #expect(model.vault.request == nil)
             #expect(model.openInfo?.encrypted == true)
             await model.close()
             _ = try AppModel(root: office.root)
@@ -172,6 +175,21 @@
             #expect(other.keys[copy.id] != nil)
             await model.emptyRecentlyDeleted()
             #expect(other.keys[copy.id] == nil)
+        }
+
+        @Test func theKeyOfABoardThatExpiresGoesToo() async throws {
+            let office = try await Office()
+            try await office.model.encryptForTest(office.id)
+            await office.model.close()
+            _ = try AppModel(root: office.root, keys: office.keys)
+            #expect(office.keys[office.id] != nil)
+            let list = office.root.appending(path: "library.json")
+            let text = try String(contentsOf: list, encoding: .utf8)
+            try Data(text.replacing("\"encrypted\":true", with: "\"encrypted\":true,\"deleted\":0").utf8).write(
+                to: list)
+            let next = try AppModel(root: office.root, keys: office.keys)
+            #expect(await next.library.info(office.id) == nil)
+            #expect(office.keys[office.id] == nil)
         }
 
         @Test func lockingTakesTheBoardOutOfTheSyncFolderAtOnce() async throws {

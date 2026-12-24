@@ -7,6 +7,8 @@ public struct SyncReport: Equatable, Sendable {
     public var waiting = 0
     /// What was left out, and why. Nothing here has been lost.
     public var problems: [String] = []
+    /// Locked boards that this device no longer puts in the folder, but others may still have there.
+    public var exposed: Set<UUID> = []
 }
 
 /// The board on screen has an editor, which has to take in changes itself.
@@ -72,6 +74,8 @@ public actor LibrarySync {
         /// The last file taken in from each other device.
         @KeyedByID var merged: [UUID: String] = [:]
         var locked = false
+        /// The encrypted board file whose changes have been counted.
+        var sealedRevision: String?
     }
 
     let library: Library
@@ -85,6 +89,7 @@ public actor LibrarySync {
         (self.library, self.directory) = (library, directory)
         // Without it, everything is compared afresh, as on a device that has never synced.
         let saved = try? Data(contentsOf: Self.stateURL(directory))
+        DurableFile.deleteLeftovers(in: directory)
         var memory = saved.flatMap { try? JSONDecoder().decode(State.self, from: $0) } ?? State()
         // The app may have been killed between encrypting a board and forgetting what was on it.
         let hidden = memory.catalog.boards.keys.filter { BoardFiles.isEncrypted(library.packageURL(for: $0)) }
@@ -156,7 +161,7 @@ public actor LibrarySync {
         // A library whose list was lost still has its boards. Only one that is really gone was deleted.
         let gone = Set(locks.keys.filter { !FileManager.default.fileExists(atPath: library.packageURL(for: $0).path) })
         let hidden = Set(state.catalog.boards.keys.filter(isEncrypted))
-        let (old, device) = (state.catalog, state.device)
+        let (old, device, date) = (state.catalog, state.device, library.now())
         let (catalog, purged) = try await library.updateIndex { index, held in
             var catalog = old
             let listed = Set(index.boards.map(\.id))
@@ -165,6 +170,7 @@ public actor LibrarySync {
             for other in others { catalog.join(other.index.catalog) }
             // Other devices may not know yet that these are locked.
             catalog = catalog.hidingDetails(of: hidden)
+            catalog.spare(hidden, by: device, at: date)
             return (catalog, catalog.apply(to: &index, after: mine, held: held))
         }
         state.catalog = catalog

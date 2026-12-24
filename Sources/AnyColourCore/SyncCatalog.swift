@@ -49,6 +49,19 @@ struct SyncCatalog: Codable, Equatable, Sendable {
     /// Notes that `device` has changed what is on a board.
     mutating func noteEdit(of board: UUID, by device: UUID) { boards[board, default: Entry()].edits.bump(device) }
 
+    /// Puts boards that were deleted for good elsewhere in Recently Deleted instead. For those encrypted here, because
+    /// whoever deleted a copy cannot have seen what has been written since.
+    mutating func spare(_ encrypted: Set<UUID>, by device: UUID, at date: Date) {
+        for id in encrypted {
+            guard var entry = boards[id], entry.isPurged else { continue }
+            entry.edits.bump(device)
+            entry.deletions.join(entry.edits)
+            // The time it is kept starts now.
+            entry.deleted = date
+            boards[id] = entry
+        }
+    }
+
     /// Without what a lock hides on the device itself.
     func hidingDetails(of locked: Set<UUID>) -> Self {
         var result = self

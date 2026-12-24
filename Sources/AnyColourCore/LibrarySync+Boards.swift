@@ -23,8 +23,12 @@ extension LibrarySync {
 
     /// Writes down what has changed on this device since the last sync.
     func captureAll() async {
-        for info in await library.index.boards where !isEncrypted(info.id) {
+        for info in await library.index.boards {
             do {
+                if isEncrypted(info.id) {
+                    try countEdits(of: info.id)
+                    continue
+                }
                 let revision = try await library.store(for: info.id).revision()
                 if state.boards[info.id]?.revision != revision { _ = try await capture(info.id) }
             } catch {

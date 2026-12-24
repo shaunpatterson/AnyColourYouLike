@@ -38,8 +38,8 @@ public struct RootView: View {
         #endif
         .onChange(of: phase) { _, next in
             Task {
-                await model.flush()
                 if next == .background { await model.closeIfLocked() }
+                await model.flush()
             }
         }
         .alert(
