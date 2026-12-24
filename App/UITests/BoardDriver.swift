@@ -13,14 +13,16 @@ private enum Session {
 extension BoardDriver {
     var app: XCUIApplication { Session.app }
 
-    /// Starts the app in landscape with an empty library of its own.
-    func launch() {
+    /// Starts the app in landscape with an empty library of its own, and every tool on the strip.
+    func launch() { launch(allTools: true) }
+
+    func launch(allTools: Bool) {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .landscapeLeft
         Session.app = XCUIApplication()
         app.launchEnvironment["ANYCOLOUR_LIBRARY"] = "/tmp/anycolour-ui-\(UUID().uuidString)"
         // Otherwise it follows the simulator's own Apple Pencil settings.
-        app.launchArguments = ["-fingerDraws", "<true/>"]
+        app.launchArguments = ["-fingerDraws", "<true/>", "-showsAllTools", allTools ? "<true/>" : "<false/>"]
         app.launch()
     }
 

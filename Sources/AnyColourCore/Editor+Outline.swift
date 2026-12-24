@@ -45,7 +45,7 @@ public extension Editor {
 
     /// Whether the row has a neighbour to trade places with, and both may be moved.
     func canMove(_ id: UUID, _ step: ReadingStep) -> Bool {
-        guard let pair = neighbours(of: id, step) else { return false }
+        guard !isReadOnly, let pair = neighbours(of: id, step) else { return false }
         return pair.order[pair.first...(pair.first + 1)].allSatisfy { unit(ofRow: $0)?.isMovable == true }
     }
 

@@ -107,14 +107,14 @@ public final class OutlineSession {
 
     /// The words of a row that can be typed over. `nil` for those with none, or several, such as tables and groups.
     public func words(of id: UUID) -> String? {
-        guard let item = editor.item(id), editor.board.isEditable(item) else { return nil }
+        guard !controller.isReading, let item = editor.item(id), editor.board.isEditable(item) else { return nil }
         return item.ownWords
     }
 
     /// Whether the row has such words. Told from the outline, so that whoever asks is not told of every change to the
     /// board.
     public func canRename(_ id: UUID) -> Bool {
-        outline.item(id).map { $0.ownWords != nil && outline.board.isEditable($0) } ?? false
+        !controller.isReading && outline.item(id).map { $0.ownWords != nil && outline.board.isEditable($0) } ?? false
     }
 
     public func beginRenaming(_ id: UUID) {
@@ -145,7 +145,7 @@ public final class OutlineSession {
 
     /// Deletes the row in hand and takes the next one.
     public func delete() {
-        guard let chosen, let place = rows.firstIndex(where: { $0.id == chosen }) else { return }
+        guard !controller.isReading, let chosen, let place = rows.firstIndex(where: { $0.id == chosen }) else { return }
         let going = Set(outline.rows[outline.branch(of: chosen)].map(\.id))
         let next = rows[place...].first { !going.contains($0.id) } ?? rows[..<place].last
         editor.selection = outline.members(of: chosen)

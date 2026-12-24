@@ -62,10 +62,10 @@ extension CanvasElement {
             let box = Rect(
                 x: origin.x, y: origin.y, width: bounds.width * viewport.zoom, height: bounds.height * viewport.zoom)
             guard box.maxX > 0, box.maxY > 0, box.minX < size.width, box.minY < size.height else { return nil }
-            let ways = ways(from: item, in: outline)
+            let edits = controller.isReading ? [] : actions(for: item, on: editor.board)
             return Self(
                 id: item.id, label: label(of: item, on: editor.board, outline), frame: frame(box, within: size),
-                selected: editor.selection.contains(item.id), actions: actions(for: item, on: editor.board) + ways)
+                selected: editor.selection.contains(item.id), actions: edits + ways(from: item, in: outline))
         }
     }
 
@@ -121,7 +121,11 @@ extension CanvasController {
     /// Selects the item, as a tap on it would. False when it is no longer on the board.
     @discardableResult
     func activate(_ id: UUID) -> Bool {
-        guard editor.item(id) != nil else { return false }
+        guard let item = editor.item(id) else { return false }
+        if isReading {
+            if item.isMedia { activatedItem = id }
+            return true
+        }
         // Text being typed elsewhere is its own undo step.
         editingItem = nil
         editor.endTransaction()

@@ -39,6 +39,8 @@ enum ToolStripLayout: CaseIterable {
 
     /// Widest first: a landscape iPad, a portrait iPad, half a screen, and the narrowest window.
     case full, regular, narrow, tight
+    /// What everyone needs, for somebody new.
+    case simple
 
     var entries: [Entry] {
         switch self {
@@ -54,6 +56,10 @@ enum ToolStripLayout: CaseIterable {
                 .tool(.sticky), .tool(.text), .lines, .tool(.frame), .insert, .stickers, .divider, .tool(.laser),
             ]
         case .narrow: [.tool(.select), .tool(.draw), .tool(.erase), .shapes, .tool(.sticky), .insert, .more]
+        case .simple:
+            [
+                .tool(.select), .tool(.draw), .tool(.erase), .tool(.sticky), .tool(.text), .insert, .divider, .more,
+            ]
         case .tight: [.tool(.select), .tool(.draw), .tool(.erase), .insert, .more]
         }
     }

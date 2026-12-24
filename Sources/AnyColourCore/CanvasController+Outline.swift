@@ -44,7 +44,7 @@ public extension CanvasController {
 
     /// Whether a line can be drawn from the row; a line that is there can be led somewhere else.
     func canConnect(_ id: UUID) -> Bool {
-        guard let item = editor.item(id) else { return false }
+        guard !isReading, let item = editor.item(id) else { return false }
         return item.isConnector ? editor.board.isEditable(item) : item.takesLines
     }
 

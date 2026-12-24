@@ -28,7 +28,7 @@ struct OutlineHeader: View {
                 }
                 .accessibilityIdentifier("outlineSearch")
             HStack(spacing: HitTarget.spacing) {
-                adding
+                Group { adding }.disabled(!actions.canAdd)
                 changing
             }
         }

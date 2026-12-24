@@ -29,6 +29,9 @@ public final class Editor {
     @ObservationIgnored var storedOutline: (revision: Int, outline: BoardOutline)?
     var clipboard: [Item] = []
     var styleClipboard: Item.Content?
+    /// While set nothing done here changes the board, from whichever menu or key it comes. What others do still
+    /// arrives.
+    public internal(set) var isReadOnly = false
     /// Bumped on every change; observers use it to schedule saves.
     public internal(set) var revision = 0
 
@@ -37,8 +40,8 @@ public final class Editor {
         storedIndex = BoardIndex(board.items)
     }
 
-    public var canUndo: Bool { !undoStack.isEmpty }
-    public var canRedo: Bool { !redoStack.isEmpty }
+    public var canUndo: Bool { !isReadOnly && !undoStack.isEmpty }
+    public var canRedo: Bool { !isReadOnly && !redoStack.isEmpty }
     public var canPaste: Bool { !clipboard.isEmpty }
 
     public var selectedItems: [Item] { selectedPositions.map { board.items[$0] } }
@@ -57,6 +60,7 @@ public final class Editor {
     // MARK: Undo
 
     public func change(_ body: (inout Board) -> Void) {
+        if isReadOnly { return }
         let before = board
         let next = outcome(of: body)
         if adopt(next), transaction == nil { push(from: before, to: next) }
@@ -116,6 +120,7 @@ public final class Editor {
     }
 
     public func undo() {
+        if isReadOnly { return }
         endTransaction()
         // A step that others have since overwritten changes nothing, so carry on to the one before.
         while let step = undoStack.popLast() {
@@ -125,6 +130,7 @@ public final class Editor {
     }
 
     public func redo() {
+        if isReadOnly { return }
         while let step = redoStack.popLast() {
             undoStack.append(step)
             if move(from: step.before.board, to: step.after.board) { break }
@@ -137,7 +143,7 @@ public final class Editor {
     public func insert(_ content: Item.Content, select: Bool = true) -> UUID {
         let item = Item(content: content, meta: ItemMeta(layer: activeLayer))
         change { $0.items.append(item) }
-        if select { selection = [item.id] }
+        if select, !isReadOnly { selection = [item.id] }
         return item.id
     }
 

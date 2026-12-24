@@ -41,6 +41,8 @@ private struct OutlineRowLook: Equatable {
     let isOpen: Bool
     let canOpen: Bool
     let canRename: Bool
+    /// Not while the board is only looked at.
+    let canChange: Bool
     /// How deep it is and whether it is open, which only the eye can see otherwise.
     let state: String
 
@@ -53,7 +55,7 @@ private struct OutlineRowLook: Equatable {
         icon = Self.icon(row, outline)
         isFrame = row.kind == .frame
         (isOpen, canOpen) = (session.isOpen(row), row.hasRowsInside && !isSearching)
-        canRename = session.canRename(row.id)
+        (canRename, canChange) = (session.canRename(row.id), !session.controller.isReading)
         let level = isSearching ? "" : "level \(row.depth + 1)"
         state = canOpen ? "\(isOpen ? "expanded" : "collapsed"), \(level)" : level
     }
@@ -133,11 +135,11 @@ private struct OutlineRowWords: View, @MainActor Equatable {
             .accessibilityAddTraits(look.isFrame ? .isHeader : [])
             .accessibilityActions {
                 if look.canOpen { Button(look.isOpen ? "Collapse" : "Expand", action: toggle) }
-                menu
+                if look.canChange { menu }
             }
             .accessibilityIdentifier("outlineRow")
         }
-        .contextMenu { menu }
+        .contextMenu { if look.canChange { menu } }
     }
 
     private func toggle() { session.setOpen(id, !look.isOpen) }

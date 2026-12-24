@@ -32,6 +32,10 @@ public final class CanvasController {
     public let editor: Editor
     public var tool = Tool.select {
         didSet {
+            if isReading, tool != .hand, tool != .laser {
+                tool = .hand
+                return
+            }
             finishNeatening()
             if tool != .select { editor.selection = [] }
             (writing, lastTap) = (nil, nil)
@@ -49,6 +53,18 @@ public final class CanvasController {
     public var scratchesToErase = true
     /// Held while dragging (Shift): one axis, fixed aspect, 45 degree lines.
     public var constrains = false
+    /// The board is only looked at: fingers and the Pencil scroll, and a tap opens a card.
+    public var isReading = false {
+        didSet {
+            guard isReading != oldValue else { return }
+            // What was being typed is kept.
+            editingItem = nil
+            editor.endTransaction()
+            editor.selection = []
+            tool = isReading ? .hand : .select
+            editor.isReadOnly = isReading
+        }
+    }
     /// The looks given to newly created items.
     public var styles = InsertStyles()
     /// The loop being drawn with the lasso, in board coordinates.
@@ -187,8 +203,20 @@ public final class CanvasController {
         case .move:
             if let dropCell { editor.put(in: dropCell) }
             if view.distance(to: downPoint) <= Self.tapSlop { pickCell(at: p) }
-        case .tick(let box, _): editor.toggleCheck(line: box.line, of: box.item)
-        case .pan, .resize, .marquee, .erase, .rotate, .end, .laser, nil: break
+        case .tick, .pan: tap(at: view)
+        case .resize, .marquee, .erase, .rotate, .end, .laser, nil: break
+        }
+    }
+
+    /// The pointer has lifted from something that a tap switches. While reading, one tap opens what takes two while
+    /// editing.
+    private func tap(at view: Point) {
+        if case .tick(let box, _) = drag { editor.toggleCheck(line: box.line, of: box.item) }
+        guard isReading, view.distance(to: downPoint) <= Self.tapSlop, let item = item(at: viewport.toBoard(view))
+        else { return }
+        switch item.content {
+        case .file, .board, .link: activatedItem = item.id
+        default: break
         }
     }
 
@@ -218,7 +246,7 @@ public final class CanvasController {
     /// Opens an item for typing, or a card that stands for something else.
     func open(_ item: Item) {
         switch item.content {
-        case .shape, .sticky, .text, .link, .connector, .table: editingItem = item.id
+        case .shape, .sticky, .text, .link, .connector, .table: if !isReading { editingItem = item.id }
         case .file, .board: activatedItem = item.id
         case .ink, .picture: break
         }

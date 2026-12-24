@@ -28,6 +28,8 @@ public final class AppModel {
 
     /// The scene being presented, as an index into the board's scenes.
     public internal(set) var presenting: Int?
+    /// The second screen.
+    let audience = AudienceScreen()
     /// When the facilitation timer runs out.
     public internal(set) var timerEnd: Date?
     /// The live session with other devices, if there is one.

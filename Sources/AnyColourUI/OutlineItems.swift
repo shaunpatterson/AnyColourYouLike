@@ -14,13 +14,14 @@ struct OutlineActions {
     /// Whether what is selected can have `action` done to it. Working out the outline takes longer than one frame of a
     /// drag on a very large board, so with the outline closed anything selected will do.
     func can(_ action: (UUID) -> Bool) -> Bool {
-        guard !editor.selection.isEmpty, !board.controller.isDragging, board.controller.editingItem == nil else {
-            return false
-        }
+        guard canAdd, !editor.selection.isEmpty, !board.controller.isDragging, board.controller.editingItem == nil
+        else { return false }
         guard let session else { return true }
         return session.outline.row(selected: editor.selection).map { action($0.id) } ?? false
     }
 
+    /// Nothing is changed while the board is only looked at.
+    var canAdd: Bool { !board.controller.isReading }
     func canMove(_ step: ReadingStep) -> Bool { can { editor.canMove($0, step) } }
     var canConnect: Bool { can(board.controller.canConnect) }
     var canChangeFrame: Bool { can { editor.canTakeOut($0) || !editor.frames(for: $0).isEmpty } }
@@ -39,6 +40,7 @@ struct OutlineActions {
     }
 
     func addNote() {
+        guard canAdd else { return }
         if let session {
             session.addNote(in: model.visibleRect)
         } else {
@@ -48,6 +50,7 @@ struct OutlineActions {
     }
 
     func addFrame() {
+        guard canAdd else { return }
         if let session {
             session.addFrame(in: model.visibleRect)
         } else {
@@ -129,6 +132,7 @@ struct OutlineItems: MenuContent {
                 MenuCommand("Add Frame") { actions.addFrame() }
                     .keyboardShortcut("f", modifiers: [.command, .option])
             }
+            .disabled(!actions.canAdd)
             OutlineRowItems(board: board)
             MenuSection {
                 MenuCommand("Follow Line") { board.model.press(.follow(back: false)) }

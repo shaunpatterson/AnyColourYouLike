@@ -8,6 +8,28 @@ struct BoardToolbar: ToolbarContent {
     private var editor: Editor { board.editor }
 
     var body: some ToolbarContent {
+        if board.controller.isReading { reading } else { editing }
+    }
+
+    /// Nothing that would change the board.
+    @ToolbarContentBuilder private var reading: some ToolbarContent {
+        ToolbarItemGroup {
+            Button("Find", systemImage: "magnifyingglass") { board.panels.finding.toggle() }
+                .keyboardShortcut("f")
+                .accessibilityIdentifier("find")
+            outlineButton
+            Button("Edit") { board.controller.isReading = false }.accessibilityIdentifier("stopReading")
+        }
+    }
+
+    private var outlineButton: some View {
+        Button("Outline", systemImage: "list.bullet.indent") { OutlineActions(board: board).toggle() }
+            .keyboardShortcut("o", modifiers: [.command, .option])
+            .accessibilityAddTraits(board.panels.outline == nil ? [] : .isSelected)
+            .accessibilityIdentifier("toolbarOutline")
+    }
+
+    @ToolbarContentBuilder private var editing: some ToolbarContent {
         ToolbarItemGroup {
             Button("Undo", systemImage: "arrow.uturn.backward") { editor.undo() }
                 .keyboardShortcut("z")
@@ -33,10 +55,7 @@ struct BoardToolbar: ToolbarContent {
             Button("Find", systemImage: "magnifyingglass") { board.panels.finding.toggle() }
                 .keyboardShortcut("f")
                 .accessibilityIdentifier("find")
-            Button("Outline", systemImage: "list.bullet.indent") { OutlineActions(board: board).toggle() }
-                .keyboardShortcut("o", modifiers: [.command, .option])
-                .accessibilityAddTraits(board.panels.outline == nil ? [] : .isSelected)
-                .accessibilityIdentifier("toolbarOutline")
+            outlineButton
             Button("Format", systemImage: "paintbrush") { board.panels.inspector.toggle() }
                 .accessibilityAddTraits(board.panels.inspector ? .isSelected : [])
                 .accessibilityIdentifier("format")
@@ -46,6 +65,7 @@ struct BoardToolbar: ToolbarContent {
                 EditItems(model: board.model)
                 OutlineItems(board: board)
                 PresentItems(board: board)
+                ReadingItem(controller: board.controller, panels: board.panels)
                 BoardSettingsItem(board: board)
             }
             .accessibilityIdentifier("more")

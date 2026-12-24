@@ -15,7 +15,9 @@ public struct BoardCommands: Commands {
         editCommands
         CommandGroup(after: .toolbar) {
             InspectorItem(panels: board?.panels)
+            AllToolsItem()
             Divider()
+            ReadingItem(controller: model.controller, panels: board?.panels)
             ZoomItems(model: model).disabled(model.editor == nil)
             Divider()
         }
@@ -42,6 +44,7 @@ public struct BoardCommands: Commands {
             Menu("Share Live") { menu(.share) }
         }
         CommandGroup(before: .help) {
+            StartHereItem(model: model)
             ToolFinderItem(panels: board?.panels, isLinking: board?.controller.typing?.canLink == true)
         }
     }

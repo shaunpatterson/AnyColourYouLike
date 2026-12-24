@@ -11,7 +11,7 @@ public extension Editor {
     /// The frames that the row could be moved to, in reading order.
     func frames(for id: UUID) -> [UUID] {
         let list = outline
-        guard let row = list.row(whole(id)), row.kind != .line, unit(ofRow: row.id)?.isMovable == true
+        guard !isReadOnly, let row = list.row(whole(id)), row.kind != .line, unit(ofRow: row.id)?.isMovable == true
         else { return [] }
         let own = Set(list.rows[list.branch(of: row.id)].map(\.id))
         return list.rows.filter { frame in
@@ -23,7 +23,8 @@ public extension Editor {
 
     /// Whether the row is in a frame, or a table, that it could be taken out of.
     func canTakeOut(_ id: UUID) -> Bool {
-        guard let row = outline.row(whole(id)), row.parent != nil, row.kind != .line else { return false }
+        guard !isReadOnly, let row = outline.row(whole(id)), row.parent != nil, row.kind != .line
+        else { return false }
         return unit(ofRow: row.id)?.isMovable == true
     }
 
@@ -59,7 +60,7 @@ public extension Editor {
             }
             board.items.append(item)
         }
-        selection = [item.id]
+        if !isReadOnly { selection = [item.id] }
         return item.id
     }
 

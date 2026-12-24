@@ -111,6 +111,23 @@ import Testing
         #expect(session.renaming.flatMap(session.outline.row)?.kind == .frame)
     }
 
+    /// The outline is a way round a board that is only looked at.
+    @Test func readingGoesToRowsAndChangesNothing() {
+        let session = OutlineSession(controller: controller)
+        controller.isReading = true
+        let before = editor.board
+        session.choose(notes[0])
+        #expect(session.chosen == notes[0] && editor.selection == [notes[0]])
+        #expect(!session.canRename(notes[0]) && !controller.canConnect(notes[0]) && !editor.canTakeOut(notes[0]))
+        #expect(!editor.canMove(notes[0], .later) && !editor.move(notes[0], .later))
+        session.beginRenaming(notes[0])
+        session.delete()
+        for key: CanvasKey in [.enter, .delete, .arrow(.up, shift: true, option: false)] {
+            #expect(!controller.press(key, in: nil))
+        }
+        #expect(session.renaming == nil && controller.editingItem == nil && editor.board == before)
+    }
+
     @Test func aDragDoesNotDisturbTheListUntilItEnds() {
         let session = OutlineSession(controller: controller)
         let due = session.due

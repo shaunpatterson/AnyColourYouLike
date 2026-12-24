@@ -58,6 +58,7 @@ struct LibraryView: View {
                 }
                 Divider()
                 Button("Sync…") { model.syncing.isShowingSettings = true }.accessibilityIdentifier("sync")
+                StartHereItem(model: model)
                 Button("Handwriting Gym…") { training = true }.accessibilityIdentifier("gym")
                 Button("About Any Colour You Like") { showingAbout = true }.accessibilityIdentifier("about")
             }

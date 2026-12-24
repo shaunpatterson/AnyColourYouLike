@@ -25,6 +25,10 @@ public struct RootView: View {
                 } actions: {
                     Button("New Board") { Task { await model.newBoard() } }
                         .accessibilityIdentifier("emptyNewBoard")
+                    if model.filter == .all, model.query.isEmpty {
+                        Button("Start Here") { Task { await model.startHere() } }
+                            .accessibilityIdentifier("emptyStartHere")
+                    }
                 }
             }
         }

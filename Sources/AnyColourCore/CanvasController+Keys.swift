@@ -34,7 +34,7 @@ public extension CanvasController {
             return shift || option ? nudge(direction, by: shift ? 10 : 1) : step(direction, in: view)
         case .enter: return edit()
         case .delete:
-            guard !editor.selection.isEmpty else { return false }
+            guard !editor.selection.isEmpty, !isReading else { return false }
             editor.delete()
             return true
         case .follow(let back): return follow(back: back)
@@ -42,7 +42,7 @@ public extension CanvasController {
     }
 
     private func nudge(_ direction: CanvasKey.Direction, by distance: Double) -> Bool {
-        guard !editor.selection.isEmpty else { return false }
+        guard !editor.selection.isEmpty, !isReading else { return false }
         let way = direction.way
         editor.move(by: Point(x: way.x * distance, y: way.y * distance))
         return true
