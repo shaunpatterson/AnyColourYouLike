@@ -26,7 +26,6 @@ public final class CanvasController {
     /// Sizes in view points; divided by zoom to get board units.
     static let hitSlop = 6.0
     static let handleSlop = 14.0
-    static let gridSpacing = 20.0
     static let tapSlop = 4.0
     /// Seconds the pointer must rest at the end of a stroke to ask for a shape.
     public static let holdTime = 0.5
@@ -87,6 +86,10 @@ public final class CanvasController {
     public var editingItem: UUID? { didSet { if editingItem != oldValue { changeTyping(from: oldValue) } } }
     /// The words being typed, while `editingItem` is something they can be formatted in.
     public internal(set) var typing: TextSession?
+    /// Set when somebody wants to choose when checklist lines are due, for the app to ask.
+    public var dueRequest: DueRequest?
+    /// Words for the plain field being typed in, which only that field knows where to put.
+    public var wordsForField: String?
     /// Finds the checklist line whose box is within reach of a point of the board. Only drawing knows where they are.
     @ObservationIgnored public var checkBoxFinder: (Item, Point, _ reach: Double) -> Int? = { _, _, _ in nil }
     /// Set when a file or board card is double-clicked, for the app to open.

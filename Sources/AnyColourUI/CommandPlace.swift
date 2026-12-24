@@ -21,7 +21,7 @@ enum CommandPlace: CaseIterable {
             case .edit: "Edit menu"
             case .format: "Format menu"
             case .arrange: "Arrange menu"
-            case .zoom: "View menu"
+            case .zoom, .library: "View menu"
             case .export: "File menu"
             case .board: "Board menu"
             case .playback: "Board menu, Playback"
@@ -29,7 +29,6 @@ enum CommandPlace: CaseIterable {
             case .assistant: "Board menu, Assistant"
             case .share: "Board menu, Share Live"
             case .sync: "File menu, Sync"
-            case .library: "File menu, Library"
             }
         #else
             switch self {
@@ -47,7 +46,7 @@ enum CommandPlace: CaseIterable {
             case .assistant: "Assistant button"
             case .share: "Share Live button"
             case .sync: "Your boards, Sync"
-            case .library: "Your boards, Library Options"
+            case .library: "Your boards"
             }
         #endif
     }
@@ -93,7 +92,9 @@ enum CommandPlace: CaseIterable {
                 isReady: board.assistant.model.unavailableReason == nil)
         case .share: CollaborationItems(model: model, panels: board.panels)
         case .sync: SyncItems(syncing: model.syncing)
-        case .library: ArchiveItems(archive: model.archive)
+        case .library:
+            ToDoItem(model: model)
+            ArchiveItems(archive: model.archive)
         }
     }
 }

@@ -18,7 +18,7 @@ public extension BoardExport {
             for (index, item) in items.enumerated() {
                 try Task.checkCancellation()
                 try autoreleasepool {
-                    writer.add(item)
+                    writer.add(board.captioned(item))
                     try writer.flush(to: sink)
                 }
                 progress(Double(index + 1) / Double(items.count))

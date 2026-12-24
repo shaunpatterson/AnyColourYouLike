@@ -35,7 +35,7 @@ extension Library {
         let date = now()
         let work = Task { try await store.replace(board, ifStill: revision, date: date) }
         replacing[board.id] = work
-        defer { replacing[board.id] = nil }
+        defer { finished(work, on: board.id) }
         guard let written = try await work.value else { return nil }
         try setTitle(of: board)
         return written

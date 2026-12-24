@@ -48,6 +48,8 @@ struct TextExtentTests {
                 rich.setList(list, lines: 0...0)
                 rich.indent(by: 1, lines: 0...0)
                 expectRoom(for: rich)
+                rich.setDue(DueDate(year: 2_001, month: 12, day: 24, minute: 1_320), line: 0)
+                expectRoom(for: rich)
             }
         }
     }
@@ -72,6 +74,12 @@ struct TextExtentTests {
                     CTLineGetTypographicBounds(line.line, &ascent, &descent, nil)
                     let isInside = line.origin.y - ascent >= area.minY && line.origin.y + descent <= area.maxY
                     #expect(isInside, "\(rich) in \(width)")
+                }
+                for (mark, start) in layout.dues {
+                    let pill = mark.box(at: start)
+                    #expect(
+                        area.minY <= pill.minY && area.maxY >= pill.maxY && area.maxX >= pill.maxX,
+                        "\(rich) in \(width)")
                 }
                 for (marker, start) in layout.markers where marker.isBox {
                     #expect(area.contains(Point(x: start.x, y: marker.box(at: start).maxY)))

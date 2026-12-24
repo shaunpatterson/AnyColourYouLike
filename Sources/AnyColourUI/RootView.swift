@@ -13,10 +13,14 @@ public struct RootView: View {
     public var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
             LibraryView(model: model)
+                // Room for the words of the To Do list.
+                .navigationSplitViewColumnWidth(min: 220, ideal: 260)
         } detail: {
             if let controller = model.controller {
                 BoardView(model: model, controller: controller)
                     .id(model.openID)
+            } else if model.showsToDos {
+                ToDoPage(model: model)
             } else if !model.boards.isEmpty, model.filter != .recentlyDeleted {
                 BoardGrid(model: model)
             } else {
@@ -38,11 +42,15 @@ public struct RootView: View {
         .modifier(ArchivePresentation(archive: model.archive))
         .modifier(LongTaskPresentation(tasks: [model.work, model.archive.work]))
         .modifier(UnsupportedDeviceNotice())
+        .modifier(ToDoClockwork(model: model))
+        .onChange(of: model.toDos.sight) { _, sight in show(sight) }
         #if os(iOS)
             // An open board gets the whole screen; the library is one tap away.
             .onChange(of: model.openID) { _, open in columns = open == nil ? .automatic : .detailOnly }
         #endif
         .onChange(of: phase) { _, next in
+            // The day may have changed since, or what the system's settings allow.
+            if next == .active { model.toDos.follow() }
             Task {
                 if next == .background { await model.closeIfLocked() }
                 await model.flush()
@@ -55,6 +63,18 @@ public struct RootView: View {
             Button("OK") {}
         } message: {
             Text(model.error ?? "")
+        }
+    }
+
+    private func show(_ sight: ToDoSession.Sight?) {
+        guard let sight else { return }
+        if sight.isList {
+            // Beside an open board the list is in the library, which may be hidden.
+            columns = model.openID == nil ? .automatic : .all
+        } else {
+            #if os(iOS)
+                columns = .detailOnly
+            #endif
         }
     }
 }

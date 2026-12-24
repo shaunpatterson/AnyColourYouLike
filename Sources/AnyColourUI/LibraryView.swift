@@ -19,6 +19,7 @@ struct LibraryView: View {
             Section("Library") {
                 filterRow("All Boards", "square.grid.2x2", .all)
                 filterRow("Favorites", "star", .favorites)
+                filterRow("To Do", "checklist", .toDo).accessibilityIdentifier("toDo")
                 filterRow("Recently Deleted", "trash", .recentlyDeleted)
                 ForEach(model.folders) { folder in
                     filterRow(path(folder), "folder", .folder(folder.id))
@@ -33,8 +34,13 @@ struct LibraryView: View {
                         }
                 }
             }
-            Section("Boards") {
-                ForEach(model.boards) { info in boardRow(info) }
+            if !model.showsToDos {
+                Section("Boards") {
+                    ForEach(model.boards) { info in boardRow(info) }
+                }
+            } else if model.openID != nil {
+                // With no board open it has the whole of the window beside this.
+                ToDoSections(model: model)
             }
         }
         .searchable(text: $model.query, prompt: "Search boards")

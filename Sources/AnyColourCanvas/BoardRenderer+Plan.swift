@@ -56,7 +56,10 @@ extension BoardRenderer {
             let extent = scene.extent(i)
             guard case .ink = stored.content else {
                 last = nil
-                if extent.intersects(visible) { plan.steps.append(.item(darkened ? Self.adapted(stored) : stored)) }
+                if extent.intersects(visible) {
+                    let shown = board.captioned(stored)
+                    plan.steps.append(.item(darkened ? Self.adapted(shown) : shown))
+                }
                 continue
             }
             let item = darkened ? Self.adapted(stored) : stored
@@ -77,7 +80,7 @@ extension BoardRenderer {
     func draw(_ plan: Plan, over area: Rect, in context: CGContext) {
         context.setFillColor(plan.canvas.cgColor)
         context.fill(area.cgRect)
-        if plan.board.showsGrid { drawPaper(plan.board.paper ?? .dots, area, on: plan.canvas, in: context) }
+        if plan.board.showsGrid { drawPaper(plan.board, area, on: plan.canvas, in: context) }
         for step in plan.steps { draw(step, plan.grid, in: context) }
     }
 

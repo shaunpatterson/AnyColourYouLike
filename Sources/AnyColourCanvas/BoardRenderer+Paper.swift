@@ -2,19 +2,18 @@ import AnyColourCore
 import CoreGraphics
 
 extension BoardRenderer {
-    private static let gridSpacing = 20.0
     private static let dotSize = 1.5
 
-    func drawPaper(_ paper: Paper, _ visible: Rect, on background: RGBA, in context: CGContext) {
+    func drawPaper(_ board: Board, _ visible: Rect, on background: RGBA, in context: CGContext) {
         // Spacing doubles as the board shrinks, so the pattern never merges into a fill.
-        var spacing = Self.gridSpacing
+        var spacing = board.gridSpacing
         while spacing * scale < 12 { spacing *= 2 }
         let dimBackground = background.r + background.g + background.b < 1.5
         let ink = dimBackground ? 1.0 : 0.0
         context.setFillColor(CGColor(gray: ink, alpha: 0.18))
         context.setStrokeColor(CGColor(gray: ink, alpha: 0.1))
         context.setLineWidth(1 / min(1, scale))
-        switch paper {
+        switch board.paper ?? .dots {
         case .dots: drawDots(visible, spacing: spacing, in: context)
         case .lines: rule(visible, spacing: spacing, slope: 0, in: context)
         case .grid:

@@ -10,6 +10,8 @@ struct CanvasElement: Equatable, Identifiable {
         case tick(line: Int, name: String)
         /// Shows what is under a cover, or hides it again.
         case toggleCover(isOpen: Bool)
+        /// Asks when one line of a checklist is due.
+        case date(line: Int, name: String)
 
         /// What can be done to any item.
         static let common: [Self] = [.editText, .delete, .duplicate, .moveUp, .moveDown, .moveLeft, .moveRight]
@@ -23,7 +25,7 @@ struct CanvasElement: Equatable, Identifiable {
             case .moveDown: "Move down"
             case .moveLeft: "Move left"
             case .moveRight: "Move right"
-            case .tick(_, let name): name
+            case .tick(_, let name), .date(_, let name): name
             case .toggleCover(let isOpen): isOpen ? "Cover" : "Reveal"
             }
         }
@@ -145,11 +147,12 @@ extension CanvasController {
         return true
     }
 
-    /// What works on locked items too, and selects nothing.
+    /// What works on locked items too, and leaves the selection alone.
     private func flip(_ action: CanvasElement.Action, on id: UUID) -> Bool {
         switch action {
         case .toggleCover: toggleCover(id)
         case .tick(let line, _): editor.toggleCheck(line: line, of: id)
+        case .date(let line, _): askForDue(of: [CheckBox(item: id, line: line)])
         default: return false
         }
         return true
@@ -172,7 +175,7 @@ extension CanvasController {
         case .moveDown: editor.move(by: Point(x: 0, y: step))
         case .moveLeft: editor.move(by: Point(x: -step, y: 0))
         case .moveRight: editor.move(by: Point(x: step, y: 0))
-        case .tick, .toggleCover: break
+        case .tick, .date, .toggleCover: break
         }
         return true
     }

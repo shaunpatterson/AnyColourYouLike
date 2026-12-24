@@ -96,4 +96,17 @@ struct RichTextSVGTests {
             #expect(line["x"].flatMap(Double.init).map { abs($0 - x) < 1 } == true)
         }
     }
+
+    @Test func theDateOfALineIsWrittenBesideIt() async throws {
+        var rich = RichText("tea & milk\neggs")
+        rich.setList(.checklist, lines: 0...1)
+        let due = try #require(DueDate(year: 2_001, month: 9, day: 23))
+        rich.setDue(due, line: 0)
+        let elements = try await Elements(rich)
+        let (date, words) = (elements.around(due.words), try #require(elements.all.last { $0.name == "text" }))
+        let (x, y) = (try #require(Double(date["x"] ?? "")), try #require(Double(date["y"] ?? "")))
+        let next = try #require(Double(words.attributes["y"] ?? ""))
+        #expect(x > 100 && y < next && next - y < 25)
+        #expect(due.words.contains("2001") && elements.all.count { $0.words == due.words } == 1)
+    }
 }

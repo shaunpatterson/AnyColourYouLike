@@ -6,7 +6,7 @@ import Observation
 
 /// What the library sidebar is showing.
 public enum LibraryFilter: Hashable, Sendable {
-    case all, favorites, recentlyDeleted
+    case all, favorites, toDo, recentlyDeleted
     case folder(UUID)
 }
 
@@ -20,7 +20,12 @@ public final class AppModel {
     /// Decoded pictures of the open board, by asset name.
     public internal(set) var images: Artwork = [:]
     public var error: String?
-    public var filter = LibraryFilter.all { didSet { Task { await refresh() } } }
+    public var filter = LibraryFilter.all {
+        didSet {
+            if filter == .toDo, oldValue != .toDo { toDos.begin() }
+            Task { await refresh() }
+        }
+    }
     public var sort = BoardSort.modified { didSet { Task { await refresh() } } }
     public var query = "" { didSet { Task { await refresh() } } }
     /// Size of the canvas on screen, reported by the platform view.
@@ -56,6 +61,8 @@ public final class AppModel {
     let work = LongTask()
     /// Backups, and exports of the whole library.
     let archive: ArchiveSession
+    /// What is still to be done on all the boards.
+    let toDos: ToDoSession
     /// Passwords and keys of encrypted boards.
     let vault: VaultSession
     /// How often the app has left the screen.
@@ -98,8 +105,12 @@ public final class AppModel {
         inkText.recognize = { [writing] in try await writing.text($0) }
         writing.onLearning = { [inkText] in inkText.forget() }
         archive = ArchiveSession(library: library, directory: root.appending(path: "Backup"))
+        toDos = ToDoSession(
+            library: library,
+            reminders: ReminderSession(settings: root.appending(path: "reminders.json"), center: SystemReminders()))
         syncing.model = self
         archive.model = self
+        toDos.model = self
         library.purgedEncrypted.forEach(keys.remove)
         warnOfReadable(library.foundReadable)
     }
@@ -125,10 +136,11 @@ public final class AppModel {
             switch filter {
             case .favorites: list = list.filter(\.favorite)
             case .folder(let id): list = list.filter { $0.folder == id }
-            case .all, .recentlyDeleted: break
+            case .all, .toDo, .recentlyDeleted: break
             }
         }
         boards = list
+        toDos.follow()
     }
 
     func attempt(_ action: () async throws -> Void) async {
@@ -241,55 +253,5 @@ public final class AppModel {
     public func flush() async {
         startSaving()
         await saving?.value
-    }
-
-    // MARK: Library
-
-    public func newBoard() async {
-        await attempt {
-            var folder: UUID?
-            if case .folder(let id) = filter { folder = id }
-            let board = try await library.create(title: "Untitled", folder: folder)
-            query = ""
-            if filter == .recentlyDeleted || filter == .favorites { filter = .all }
-            await open(board.id)
-        }
-    }
-
-    public func duplicate(_ id: UUID) async {
-        await flush()
-        await withOwner(of: id, reason: "Duplicate this board") {
-            let copy = try await library.duplicate(id)
-            vault.keep(await library.key(of: copy.id), for: copy.id)
-            await library.release(copy.id)
-        }
-    }
-
-    public func rename(_ id: UUID, to title: String) async {
-        if editor?.board.id == id {
-            editor?.rename(title)
-            await flush()
-        } else {
-            await withOwner(of: id, reason: "Rename this board") { try await library.rename(id, to: title) }
-        }
-    }
-
-    public func setFavorite(_ id: UUID, _ favorite: Bool) async {
-        await attempt { try await library.setFavorite(id, favorite) }
-    }
-
-    public func move(_ id: UUID, to folder: UUID?) async { await attempt { try await library.move(id, to: folder) } }
-
-    public func delete(_ id: UUID) async {
-        if editor?.board.id == id { await close() }
-        await attempt { try await library.delete(id) }
-    }
-
-    public func restore(_ id: UUID) async { await attempt { try await library.restore(id) } }
-
-    public func deletePermanently(_ id: UUID) async {
-        let isEncrypted = await library.info(id)?.encrypted == true
-        await attempt { try await library.deletePermanently(id) }
-        if isEncrypted { vault.keys.remove(id) }
     }
 }

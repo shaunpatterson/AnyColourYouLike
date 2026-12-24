@@ -12,7 +12,13 @@ enum Growth {
     private static let limit = 4.0
     /// For steps that have to visit every item. Today the worst takes 13 times as long.
     private static let limitForEverything = 20.0
-    private static let visitsEverything = ["zoom all", "no drawing", "read from disk"]
+    private static let visitsEverything = [
+        "zoom all", "no drawing", "read from disk",
+        // The list of all items is one file. Written away from the main thread, so nobody waits for it.
+        "autosave after one change",
+        // Once at the end of a drag, when every item may have joined or left the frame.
+        "let go of the frame",
+    ]
     /// Quicker than this nobody can tell, in milliseconds.
     private static let unnoticeable = 0.5
     /// A busy machine can make a step slow once. A step that has really become slow is slow every time.

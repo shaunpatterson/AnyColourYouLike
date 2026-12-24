@@ -63,6 +63,11 @@
             ("password", "Lock Board…"),
             ("organize", "Tidy Up"),
             ("website", "Show Web Page on Board"),
+            ("to do", "To Do"),
+            ("tasks", "To Do"),
+            ("deadline", "List: Due Today"),
+            ("today's date", "Insert Date"),
+            ("clock", "Insert Time"),
         ]
 
         @Test func peopleFindWhatTheyMean() async throws {

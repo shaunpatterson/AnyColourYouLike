@@ -56,9 +56,11 @@ struct CollaborationFields: Codable, Equatable, Sendable {
     var showsGrid: CollaborationRegister<Bool>?
     var paper: CollaborationRegister<Paper?>?
     var appearance: CollaborationRegister<BoardAppearance?>?
+    var scale: CollaborationRegister<BoardScale?>?
 
     var stamps: [CollaborationStamp] {
-        [title?.stamp, background?.stamp, showsGrid?.stamp, paper?.stamp, appearance?.stamp].compactMap(\.self)
+        [title?.stamp, background?.stamp, showsGrid?.stamp, paper?.stamp, appearance?.stamp, scale?.stamp].compactMap(
+            \.self)
     }
 
     mutating func join(_ other: Self) {
@@ -67,6 +69,7 @@ struct CollaborationFields: Codable, Equatable, Sendable {
         CollaborationRegister.join(&showsGrid, other.showsGrid)
         CollaborationRegister.join(&paper, other.paper)
         CollaborationRegister.join(&appearance, other.appearance)
+        CollaborationRegister.join(&scale, other.scale)
     }
 }
 
@@ -127,7 +130,8 @@ public struct CollaborationDocument: Sendable {
             background: .init(stamp: stamp, value: board.background),
             showsGrid: .init(stamp: stamp, value: board.showsGrid),
             paper: .init(stamp: stamp, value: board.paper),
-            appearance: .init(stamp: stamp, value: board.appearance))
+            appearance: .init(stamp: stamp, value: board.appearance),
+            scale: .init(stamp: stamp, value: board.scale))
     }
 
     /// Takes in changes made elsewhere.
@@ -155,6 +159,7 @@ public struct CollaborationDocument: Sendable {
         if old.appearance != new.appearance {
             changes.fields.appearance = .init(stamp: stamp, value: new.appearance)
         }
+        if old.scale != new.scale { changes.fields.scale = .init(stamp: stamp, value: new.scale) }
         state.fields.join(changes.fields)
         return changes.isEmpty ? nil : changes
     }
@@ -209,6 +214,7 @@ public struct CollaborationDocument: Sendable {
             scenes: state.scenes.ordered.map(\.value), layers: state.layers.ordered.map(\.value))
         board.paper = if let paper = fields.paper { paper.value } else { local.paper }
         board.appearance = if let next = fields.appearance { next.value } else { local.appearance }
+        board.scale = if let next = fields.scale { next.value } else { local.scale }
         return board
     }
 }

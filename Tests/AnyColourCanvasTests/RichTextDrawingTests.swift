@@ -142,6 +142,59 @@ struct RichTextDrawingTests {
         #expect(BoardRenderer.checkBox(in: checked[index], at: area.center, reach: 500) == nil)
     }
 
+    /// A checklist whose line `line` is due.
+    private func dated(_ content: Item, line: Int) -> Item {
+        var list = content
+        list.content.richText?.setList(.checklist, lines: 0...2)
+        list.content.richText?.setDue(DueDate(year: 2_001, month: 9, day: 23), line: line)
+        return list
+    }
+
+    @Test func aDateIsDrawnBesideItsLineAndMovesNothing() throws {
+        let list = item(text("one\ntwo\nthree")) { $0.setList(.checklist, lines: 0...2) }
+        let plain = try Pixels(list)
+        for line in 0...2 {
+            let places = try Pixels(dated(list, line: line)).differences(from: plain)
+            #expect(places.count > 100)
+            // Lines are about 20 high, and the words end before 80.
+            let top = 8 + 20 * Double(line)
+            #expect(places.allSatisfy { $0.x > 45 && $0.y > top - 3 && $0.y < top + 24 }, "line \(line)")
+        }
+    }
+
+    @Test(arguments: checked.indices)
+    func aDateWithoutRoomBesideTheWordsGoesUnderThem(_ index: Int) throws {
+        // The words fill the line.
+        var long = checked[index]
+        long.content.richText?.setText("one\ntwo with more\nthree")
+        long.content.richText?.restyleAll { $0.size = 24 }
+        let list = dated(long, line: 1)
+        var undated = list
+        undated.content.richText?.setDue(nil, line: 1)
+        func box(_ line: Int, _ item: Item) throws -> Point {
+            try #require(BoardRenderer.place(ofCheckBox: line, in: item)).rotated(
+                by: -item.rotation, around: item.frame.center)
+        }
+        let gap = try box(2, list).y - box(1, list).y
+        let before = try box(2, undated).y - box(1, undated).y
+        #expect(gap > before + 20, "the next line makes room")
+        #expect(try abs(box(1, list).x - box(1, undated).x) < 0.01)
+        // The place of a box is where a tap on it counts.
+        for line in 0...2 {
+            let place = try #require(BoardRenderer.place(ofCheckBox: line, in: list))
+            #expect(BoardRenderer.checkBox(in: list, at: place, reach: 1) == line)
+        }
+        #expect(BoardRenderer.place(ofCheckBox: 3, in: list) == nil)
+    }
+
+    @Test func aLineWithNothingOnItYetCanHaveADate() throws {
+        let empty = item(text("\n\n")) { $0.setList(.checklist, lines: 0...2) }
+        for line in 0...2 {
+            let places = try Pixels(dated(empty, line: line)).differences(from: Pixels(empty))
+            #expect(places.count > 100 && places.allSatisfy { $0.x > 28 }, "the date is not on the box")
+        }
+    }
+
     @Test func darkModeTurnsWordsLightExceptOnAHighlight() throws {
         let content = item(text("MMMM\nMMMM")) { $0.restyle(0..<4) { $0.highlight = .yellow } }
         let dark = try Pixels(content, dark: true)

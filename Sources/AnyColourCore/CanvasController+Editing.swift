@@ -172,7 +172,7 @@ extension CanvasController {
         target = target.offsetBy(shift)
     }
 
-    func snap(_ v: Double) -> Double { (v / Self.gridSpacing).rounded() * Self.gridSpacing }
+    func snap(_ v: Double) -> Double { (v / editor.board.gridSpacing).rounded() * editor.board.gridSpacing }
 
     func snapped(_ p: Point) -> Point { snapsToGrid ? Point(x: snap(p.x), y: snap(p.y)) : p }
 
@@ -206,7 +206,7 @@ extension CanvasController {
         var next = note
         next.text = ""
         repeat {
-            next.frame.x += note.frame.width + Self.gridSpacing
+            next.frame.x += note.frame.width + Board.gridSpacing
         } while editor.board.visibleItems.contains { item in
             // A frame has room for more notes.
             !item.isContainer && item.bounds.intersects(next.frame.insetBy(1))

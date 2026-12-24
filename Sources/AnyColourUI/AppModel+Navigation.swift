@@ -17,15 +17,6 @@ public extension AppModel {
 
     // MARK: Library housekeeping
 
-    /// Replaces a board's tags with the words in `text`.
-    func setTags(_ id: UUID, from text: String) async {
-        await attempt { try await library.setTags(id, [text]) }
-    }
-
-    func emptyRecentlyDeleted() async {
-        for info in await library.boards(deleted: true) { await deletePermanently(info.id) }
-    }
-
     /// Fits the selection to the view.
     func zoomToSelection() {
         if let area = editor?.selectionFrame { show(area.insetBy(-40)) }

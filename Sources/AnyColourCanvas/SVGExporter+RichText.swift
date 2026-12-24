@@ -7,6 +7,7 @@ extension SVGWriter {
     mutating func formatted(_ rich: RichText, in frame: Rect, centred: Bool) {
         guard let layout = TextLayout(rich, in: frame, centred: centred) else { return }
         for (marker, start) in layout.markers { draw(marker, at: start) }
+        for (mark, start) in layout.dues { draw(mark, at: start) }
         for line in layout.lines where !line.pieces.isEmpty {
             for piece in line.pieces {
                 guard let color = piece.style.highlight else { continue }
@@ -34,6 +35,14 @@ extension SVGWriter {
             }
         }
         body += "</text>"
+    }
+
+    private mutating func draw(_ mark: DueMark, at start: CGPoint) {
+        let (box, place) = (mark.box(at: start), mark.letters(at: start))
+        body += "<rect\(Self.geometry(Rect(box))) rx=\"\(Self.number(box.height / 2))\""
+        body += "\(Self.paint("fill", mark.background))/>"
+        body += "<text x=\"\(Self.number(place.x))\" y=\"\(Self.number(place.y))\""
+        body += "\(Self.attributes(mark.style)) xml:space=\"preserve\">\(Self.escape(mark.words))</text>"
     }
 
     private mutating func draw(_ marker: TextMarker, at start: CGPoint) {
