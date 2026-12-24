@@ -57,7 +57,12 @@ struct OutlineActions {
     }
 
     func move(_ step: ReadingStep) {
-        guard let row, editor.move(row.id, step) else { return }
+        guard let row, editor.canMove(row.id, step) else { return }
+        // Things piled up on each other may have no order to speak of.
+        guard editor.move(row.id, step) else {
+            model.error = "These could not trade places. Choose Tidy Up first, then try again."
+            return
+        }
         model.revealSelection()
         let outline = editor.outline
         let order = outline.siblings(in: row.parent)
