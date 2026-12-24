@@ -144,6 +144,7 @@ make check     # lint, rules, tests and the coverage floor
 make e2e-ipad  # XCUITests in an iPad simulator
 make bench     # time scrolling, zooming, dragging, drawing, undo, saving and opening on large boards
 make bench-check # fail if a step has become slow on large boards
+make mutate FILE=… # break a file in small ways and list the breaks no test notices
 ```
 
 | Path | What is there |
