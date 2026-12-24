@@ -152,6 +152,10 @@ schemes:
       targets:
         AnyColour: all
         AnyColourUITests: [test]
+    # What people put on their iPad with Run is the app to use, not one to step through: unoptimized it is far slower.
+    # Choose Debug under Edit Scheme to set breakpoints.
+    run:
+      config: Release
     test:
       targets: [AnyColourUITests]
       # Recording keeps the video encoder busy for the whole run, and once brought the Mac down.

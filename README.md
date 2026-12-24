@@ -145,7 +145,7 @@ You need a Mac with Xcode 26.
 1. In Xcode, add your Apple ID under **Settings → Accounts**.
 2. `brew install xcodegen`, then `make app`, then open `App/AnyColour.xcodeproj`.
 3. Under **Signing & Capabilities**, choose your team. `make app` regenerates the project, so choose it again if you rerun it.
-4. Plug in the iPad, turn on **Developer Mode**, select it and press Run.
+4. Plug in the iPad, turn on **Developer Mode**, select it and press Run. This installs the fast build. Once it is there, open it from the Home Screen: started from Xcode, it is slowed down by the debugger.
 
 A free Apple ID works; the app then stops opening after 7 days until you run it again.
 
