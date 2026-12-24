@@ -1,0 +1,125 @@
+import Foundation
+
+/// Frames: titled regions that hold items and take them along.
+public extension Editor {
+    private static let padding = 24.0
+    /// See-through, so that it suits a light and a dark canvas and the paper pattern shows.
+    private static let fill = RGBA(r: 0.5, g: 0.5, b: 0.55, a: 0.1)
+    private static let lineWidth = 1.5
+    /// A frame has to stay big enough to take hold of.
+    private static let leastSide = 40.0
+
+    // MARK: Making and removing
+
+    /// Puts a frame on the board and selects it. What it surrounds joins it.
+    @discardableResult
+    func addFrame(_ box: Rect) -> UUID { addFrame(box, around: []) }
+
+    /// The selected items that a frame can be put around: not those in cells, which belong to their table.
+    private var framable: [Item] {
+        let held = board.contents(of: Set(selectedItems.filter(\.isContainer).map(\.id)))
+        return selectedItems.filter { board.isEditable($0) && $0.meta.cell == nil && !held.contains($0.id) }
+    }
+
+    var canFrameSelection: Bool { !framable.isEmpty }
+
+    /// Puts a frame around the selection, which joins it.
+    func frameSelection() {
+        let items = framable
+        guard let first = items.first else { return }
+        var box = items.dropFirst().reduce(first.bounds) { $0.union($1.bounds) }.insetBy(-Self.padding)
+        // The titles of frames inside must not run into the edge.
+        if items.contains(where: \.isContainer) {
+            (box.y, box.height) = (box.y - FrameTitle.room, box.height + FrameTitle.room)
+        }
+        addFrame(box, around: Set(items.map(\.id)))
+    }
+
+    @discardableResult
+    private func addFrame(_ box: Rect, around members: Set<UUID>) -> UUID {
+        var shape = Shape(
+            kind: .rectangle,
+            frame: Rect(
+                x: box.x, y: box.y, width: max(Self.leastSide, box.width), height: max(Self.leastSide, box.height)),
+            fill: Self.fill, stroke: .gray, lineWidth: Self.lineWidth,
+            text: "Frame \(board.items.count(where: \.isContainer) + 1)")
+        shape.container = true
+        var frame = Item(content: .shape(shape), meta: ItemMeta(layer: activeLayer))
+        change { board in
+            var finder = FrameFinder(board)
+            frame.meta.container = finder.home(of: frame)
+            board.items.append(frame)
+            ContainerLayout.gather(into: frame.id, on: &board)
+            for i in board.items.indices where members.contains(board.items[i].id) {
+                board.items[i].meta.container = frame.id
+            }
+            // Just behind what it holds, so that nothing else changes places.
+            if let lowest = board.items.firstIndex(where: { $0.meta.container == frame.id }) {
+                board.items.insert(board.items.removeLast(), at: lowest)
+            }
+        }
+        selection = [frame.id]
+        return frame.id
+    }
+
+    /// Takes the selected frames away and leaves what was in them where it is.
+    func removeFrames() {
+        let going = selectedItems.filter { $0.isContainer && board.isEditable($0) }
+        let outer = Dictionary(going.map { ($0.id, $0.meta.container) }) { first, _ in first }
+        guard !going.isEmpty else { return }
+        change { board in
+            // A stranger's file may have frames that hold each other.
+            ContainerLayout.settle(&board)
+            for i in board.items.indices {
+                // Frames being removed may be inside each other.
+                while let id = board.items[i].meta.container, let next = outer[id] {
+                    board.items[i].meta.container = next
+                }
+            }
+            board.items.removeAll { outer[$0.id] != nil }
+        }
+        selection.subtract(outer.keys)
+    }
+
+    // MARK: The frames being worked with
+
+    /// The selected frames, or else the frames that the selected items are in. Back to front.
+    var framesInHand: [Item] {
+        let items = selectedItems
+        let selected = items.filter(\.isContainer)
+        guard selected.isEmpty else { return selected }
+        let homes = Set(items.compactMap(\.meta.container))
+        return homes.isEmpty ? [] : board.items.filter { homes.contains($0.id) }
+    }
+
+    /// Adds a scene for each frame in hand, in reading order.
+    func addScenesFromFrames() {
+        let frames = framesInHand
+        let order = TidyLayout.readingRows(frames.map(\.frame)).flatMap(\.self)
+        change { board in
+            board.scenes += order.map { BoardScene(name: FrameTitle.text(of: frames[$0]), rect: frames[$0].frame) }
+        }
+    }
+
+    /// The frames the selection would be in if it were let go now.
+    internal var homesOfSelection: Set<UUID> {
+        var finder = FrameFinder(board)
+        let moving = selectionWithContents
+        return Set(
+            selectedItems.filter { board.isEditable($0) && $0.meta.cell == nil }.compactMap { finder.home(of: $0) }
+        ).subtracting(moving)
+    }
+
+    /// What a plain mark in `box` carries, so that marks next to each other in one frame can share an item.
+    internal func home(for box: Rect) -> ItemMeta {
+        var finder = FrameFinder(board)
+        let mark = Item(content: .text(TextBox(frame: box)))
+        return ItemMeta(layer: activeLayer, container: finder.home(of: mark))
+    }
+
+    /// A selected frame stands for what is in it: resizing it, or giving it a colour, leaves the contents alone.
+    internal func deselectContents() {
+        let frames = Set(selectedItems.filter(\.isContainer).map(\.id))
+        if !frames.isEmpty { selection.subtract(board.contents(of: frames)) }
+    }
+}

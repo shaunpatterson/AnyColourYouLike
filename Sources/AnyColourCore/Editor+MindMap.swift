@@ -160,9 +160,3 @@ private struct MindMap {
         return (order, children)
     }
 }
-
-private extension Rect {
-    func encloses(_ other: Self) -> Bool {
-        minX <= other.minX && minY <= other.minY && maxX >= other.maxX && maxY >= other.maxY
-    }
-}

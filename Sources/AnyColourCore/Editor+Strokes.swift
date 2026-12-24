@@ -10,12 +10,14 @@ public extension Editor {
         guard loop.count > 2, let reach = loop.box else { return }
         let inside = board.items.filter { item in
             guard board.isEditable(item), item.bounds.intersects(reach) else { return false }
+            if item.isContainer { return item.frame.corners.allSatisfy { $0.isInside(loop) } }
             if item.group == nil, case .ink(let strokes) = item.content {
                 return strokes.allSatisfy { $0.isSurrounded(by: loop) }
             }
             return item.bounds.center.isInside(loop)
         }
         for item in inside where !selection.contains(item.id) { select(item.id, extending: true) }
+        deselectContents()
     }
 
     /// Selects what a finished loop surrounds. Where it surrounds only some strokes of a drawing, those become a

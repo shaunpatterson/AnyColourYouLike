@@ -13,7 +13,7 @@ struct SelectionBar: View {
     var body: some View {
         if controller.tool == .select, controller.editingItem == nil, !controller.isDragging,
             controller.neatening == nil,
-            let frame = editor.selectionFrame
+            let frame = controller.selectionWithTitles
         {
             GeometryReader { canvas in
                 let centre = place(in: canvas.size, over: frame)
@@ -58,6 +58,7 @@ struct SelectionBar: View {
             }
             Button("Duplicate Selection", systemImage: "plus.square.on.square") { editor.duplicate() }
                 .accessibilityIdentifier("quickDuplicate")
+            if editor.canTidy { tidyButton }
             Button("Bring Selection to Front", systemImage: "square.3.layers.3d.top.filled") { editor.bringToFront() }
             Button(locked ? "Unlock Selection" : "Lock Selection", systemImage: locked ? "lock.fill" : "lock.open") {
                 editor.setLocked(!locked)
@@ -81,13 +82,19 @@ struct SelectionBar: View {
             .accessibilityIdentifier("quickPlay")
     }
 
+    private var tidyButton: some View {
+        Button("Tidy Up", systemImage: "square.grid.2x2") { editor.tidyUp() }
+            .accessibilityIdentifier("quickTidy")
+    }
+
     private var single: Item? {
         editor.selection.count == 1 ? editor.selectedItems.first.flatMap { $0.locked ? nil : $0 } : nil
     }
 
     private static func canConnect(_ content: Item.Content) -> Bool {
         switch content {
-        case .shape, .sticky, .text: true
+        case .shape(let shape): shape.container != true
+        case .sticky, .text: true
         default: false
         }
     }

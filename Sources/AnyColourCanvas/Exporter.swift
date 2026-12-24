@@ -38,7 +38,9 @@ public enum Exporter {
         context.translateBy(x: -area.x, y: -area.y)
         var plain = board
         plain.showsGrid = false
-        BoardRenderer(images: images, scale: scale).draw(plain, visible: area, in: context)
+        let renderer = BoardRenderer(images: images, scale: scale)
+        renderer.draw(plain, visible: area, in: context)
+        renderer.drawTitles(plain, in: context)
         let data = NSMutableData()
         guard let image = context.makeImage(),
             let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil)
@@ -66,7 +68,9 @@ public enum Exporter {
             context.scaleBy(x: 1, y: -1)
             context.translateBy(x: -page.x, y: -page.y)
             context.clip(to: page.cgRect)
-            BoardRenderer(images: images, scale: 2).draw(plain, visible: page, in: context)
+            let renderer = BoardRenderer(images: images, scale: 2)
+            renderer.draw(plain, visible: page, in: context)
+            renderer.drawTitles(plain, in: context)
             context.endPDFPage()
         }
         context.closePDF()

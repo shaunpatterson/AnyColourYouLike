@@ -43,7 +43,7 @@ public struct BoardRenderer {
         for stored in board.visibleItems {
             let item = darkened ? Self.adapted(stored) : stored
             let opacity = item.meta.opacity ?? 1
-            if case .ink(let strokes) = item.content, opacity >= 1, item.meta == ItemMeta() {
+            if case .ink(let strokes) = item.content, opacity >= 1, item.meta.isPlain {
                 run += strokes.filter { $0.inkBounds.intersects(visible) }
                 continue
             }

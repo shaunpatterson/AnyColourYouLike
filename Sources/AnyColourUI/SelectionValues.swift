@@ -37,7 +37,8 @@ struct SelectionValues {
     init(_ items: [Item]) {
         textStyles = items.compactMap { item in
             switch item.content {
-            case .shape(let v): v.textStyle
+            // A frame's title has one look.
+            case .shape(let v): v.container == true ? nil : v.textStyle
             case .sticky(let v): v.textStyle
             case .text(let v): v.style
             case .table(let v): v.textStyle

@@ -1,9 +1,10 @@
 import Foundation
 
 extension Editor {
-    /// Keeps items in their table cells, and attached connector ends on the edge of what they point at.
+    /// Keeps items in their table cells and frames, and attached connector ends on the edge of what they point at.
     static func reattach(_ board: inout Board) {
         CellLayout.arrange(&board)
+        ContainerLayout.settle(&board)
         var frames: [UUID: Rect]?
         for i in board.items.indices {
             guard case .connector(var c) = board.items[i].content, c.start.item != nil || c.end.item != nil

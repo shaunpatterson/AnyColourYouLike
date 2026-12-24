@@ -9,7 +9,8 @@ extension BoardRenderer {
         defer { context.restoreGState() }
         Self.turn(context, for: item)
         switch item.content {
-        case .shape(let shape): draw(shape, showsText: showsText, in: context)
+        // A frame's title goes above it: see `drawTitles`.
+        case .shape(let shape): draw(shape, showsText: showsText && shape.container != true, in: context)
         case .sticky(let sticky): draw(sticky, showsText: showsText, in: context)
         case .text(let box):
             if showsText { drawText(box.text, box.style, in: box.frame, centred: false, context: context) }

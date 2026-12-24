@@ -71,6 +71,8 @@ public final class CanvasController {
     public var editingCell = 0
     /// The cell the dragged item will go into when it is let go.
     public internal(set) var dropCell: CellAnchor?
+    /// The frames the dragged items will be in when they are let go.
+    public internal(set) var dropFrames: Set<UUID> = []
     var drag: Drag?
     var downPoint = Point.zero
     var lastMoveTime = 0.0
@@ -99,7 +101,7 @@ public final class CanvasController {
             stroke.points = [pens.point(p, at: 0)]
             drag = .draw(stroke)
         case .eraser: beginErasing(at: p)
-        case .shape, .sticky, .text, .connector: beginCreating(at: p)
+        case .shape, .sticky, .text, .connector, .frame: beginCreating(at: p)
         case .lasso:
             editor.selection = []
             drag = .lasso([p])
@@ -118,7 +120,9 @@ public final class CanvasController {
             drag = .pan(last: view)
         case .move(let start, let frame):
             move(from: start, to: p, original: frame)
-            dropCell = view.distance(to: downPoint) > Self.tapSlop ? editor.cell(for: p) : nil
+            let isDragged = view.distance(to: downPoint) > Self.tapSlop
+            dropCell = isDragged ? editor.cell(for: p) : nil
+            dropFrames = isDragged && dropCell == nil ? editor.homesOfSelection : []
         case .resize(let handle, let frame, let angle): resize(handle, from: frame, turned: angle, to: p)
         case .marquee(let start):
             marquee = Rect(start, p)
@@ -159,7 +163,7 @@ public final class CanvasController {
             connectorPreview = nil
             guides = (nil, nil)
             (lassoPath, laserTrail) = ([], [])
-            dropCell = nil
+            (dropCell, dropFrames) = (nil, [])
             editor.endTransaction()
         }
         switch drag {
@@ -178,8 +182,7 @@ public final class CanvasController {
     }
 
     public func doubleClick(at view: Point) {
-        guard let item = editor.hit(viewport.toBoard(view), tolerance: Self.hitSlop / viewport.zoom), !item.locked
-        else {
+        guard let item = item(at: viewport.toBoard(view)), !item.locked else {
             create(.text(TextBox(frame: textFrame(at: viewport.toBoard(view)))), edit: true)
             return
         }

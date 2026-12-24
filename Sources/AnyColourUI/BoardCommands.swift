@@ -41,7 +41,10 @@ public struct BoardCommands: Commands {
             }
         }
         CommandMenu("Arrange") {
-            BoardMenu(board: board) { ArrangeItems(editor: $0.editor) }
+            BoardMenu(board: board) { board in
+                ArrangeItems(editor: board.editor)
+                FrameItems(board: board)
+            }
         }
         CommandMenu("Board") {
             BoardMenu(board: board) { board in

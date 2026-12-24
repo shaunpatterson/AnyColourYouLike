@@ -54,6 +54,7 @@ struct ExportItems: View {
             Button("Export Selection as PNG…") { board.export(.png, model.selectionPNG()) }
         }
         .disabled(board.editor.selection.isEmpty)
+        FrameExportItems(board: board)
         Button("Send a Copy…") { Task { board.panels.sending = await model.copyForSharing() } }
     }
 }

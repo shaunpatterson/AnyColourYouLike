@@ -19,6 +19,7 @@ enum CanvasPainter {
             images: images, scale: viewport.zoom * pixelScale, editing: controller.editingItem, dark: dark)
         renderer.editingCell = controller.editingCell
         renderer.draw(boardBeingDrawn(controller), visible: visible, in: context)
+        paintFrames(controller, dark: dark, in: context)
         paintMarks(controller, visible: visible, in: context)
         context.restoreGState()
     }

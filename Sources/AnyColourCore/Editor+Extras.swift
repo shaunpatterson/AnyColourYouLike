@@ -76,9 +76,10 @@ public extension Editor {
 
     /// Moves the selection one step towards the front.
     func bringForward() {
+        let moving = selectionWithContents
         change { board in
             for i in board.items.indices.reversed().dropFirst()
-            where selection.contains(board.items[i].id) && !selection.contains(board.items[i + 1].id) {
+            where moving.contains(board.items[i].id) && !moving.contains(board.items[i + 1].id) {
                 board.items.swapAt(i, i + 1)
             }
         }
@@ -86,9 +87,10 @@ public extension Editor {
 
     /// Moves the selection one step towards the back.
     func sendBackward() {
+        let moving = selectionWithContents
         change { board in
             for i in board.items.indices.dropFirst()
-            where selection.contains(board.items[i].id) && !selection.contains(board.items[i - 1].id) {
+            where moving.contains(board.items[i].id) && !moving.contains(board.items[i - 1].id) {
                 board.items.swapAt(i, i - 1)
             }
         }

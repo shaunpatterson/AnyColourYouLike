@@ -20,7 +20,7 @@ extension CanvasController {
 
     /// Where the rotation handle sits, in view coordinates.
     public var rotationHandle: Point? {
-        guard singleLine == nil, editor.selectedItems.contains(where: { !$0.locked }),
+        guard singleLine == nil, editor.selectedItems.contains(where: { !$0.locked && !$0.isContainer }),
             let frame = editor.selectionFrame
         else { return nil }
         let top = viewport.toView(Point(x: frame.midX, y: frame.minY))
@@ -93,7 +93,7 @@ extension CanvasController {
         {
             editor.beginTransaction()
             drag = .resize(handle, frame: frame, angle: selectionRotation)
-        } else if let item = editor.hit(p, tolerance: Self.hitSlop / viewport.zoom) {
+        } else if let item = item(at: p) {
             if extending {
                 editor.select(item.id, extending: true)
             } else if !editor.selection.contains(item.id) {
@@ -127,7 +127,8 @@ extension CanvasController {
         let limit = Self.hitSlop / viewport.zoom
         var best = (x: limit, y: limit)
         var shift = Point.zero
-        for item in editor.board.items where !editor.selection.contains(item.id) {
+        let moving = editor.selectionWithContents
+        for item in editor.board.items where !moving.contains(item.id) {
             let other = item.bounds
             for a in [other.minX, other.midX, other.maxX] {
                 for b in [target.minX, target.midX, target.maxX] where abs(a - b) < best.x {
@@ -181,7 +182,10 @@ extension CanvasController {
         next.text = ""
         repeat {
             next.frame.x += note.frame.width + Self.gridSpacing
-        } while editor.board.visibleItems.contains { $0.bounds.intersects(next.frame.insetBy(1)) }
+        } while editor.board.visibleItems.contains { item in
+            // A frame has room for more notes.
+            !item.isContainer && item.bounds.intersects(next.frame.insetBy(1))
+        }
         create(.sticky(next), edit: true)
     }
 
@@ -208,12 +212,15 @@ extension CanvasController {
         case .sticky: create(.sticky(styles.sticky(frame: frame(Self.stickySize))), edit: true)
         case .text:
             create(.text(styles.text(frame: dragged ? Rect(start, end) : textFrame(at: start))), edit: true)
+        case .frame:
+            tool = .select
+            editor.addFrame(frame(Self.containerSize))
         case .select, .hand, .pen, .eraser, .connector, .lasso, .laser: break
         }
     }
 
     func attachable(at p: Point) -> UUID? {
-        let item = editor.hit(p, tolerance: Self.hitSlop / viewport.zoom)
+        let item = item(at: p)
         switch item?.content {
         case .shape, .sticky, .text, .picture, .table, .link, .file, .board: return item?.id
         case .ink, .connector, nil: return nil
@@ -222,7 +229,7 @@ extension CanvasController {
 
     func connect(_ start: Point, item: UUID?, to end: Point, arrow: Bool) {
         guard start.distance(to: end) * viewport.zoom > Self.tapSlop else { return }
-        let under = editor.hit(end, tolerance: Self.hitSlop / viewport.zoom)
+        let under = self.item(at: end)
         let target = attachable(at: end)
         let connector = styles.connector(
             from: .init(item: item, point: start),

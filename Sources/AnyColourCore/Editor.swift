@@ -46,7 +46,9 @@ public final class Editor {
     public func change(_ body: (inout Board) -> Void) {
         var next = board
         body(&next)
+        ContainerLayout.carry(&next, since: board)
         Self.reattach(&next)
+        if transaction == nil { ContainerLayout.join(&next, since: board) }
         guard next != board else { return }
         if transaction == nil { push(EditStep(before: board, after: next)) }
         board = next
@@ -59,6 +61,8 @@ public final class Editor {
 
     public func endTransaction() {
         guard let before = transaction else { return }
+        // What a drag moved joins or leaves a frame only when it is let go.
+        if before != board { change { ContainerLayout.join(&$0, since: before) } }
         transaction = nil
         if before != board { push(EditStep(before: before, after: board)) }
     }
@@ -114,7 +118,7 @@ public final class Editor {
     /// Adds a finished stroke. Consecutive strokes share one item, which keeps large boards fast.
     public func addStroke(_ stroke: Stroke, groupingLimit: Int = 32) {
         change { board in
-            if let last = board.items.last, !last.locked, last.group == nil, last.meta == ItemMeta(layer: activeLayer),
+            if let last = board.items.last, !last.locked, last.group == nil, last.meta == home(for: stroke.bounds),
                 case .ink(var strokes) = last.content,
                 strokes.count < groupingLimit, last.frame.insetBy(-80).intersects(stroke.bounds)
             {
@@ -164,7 +168,7 @@ public final class Editor {
         update(id) { content in
             switch content {
             case .shape(var v):
-                v.text = text
+                v.text = v.container == true ? FrameTitle.tidied(text) : text
                 content = .shape(v)
             case .sticky(var v):
                 v.text = text
@@ -211,8 +215,11 @@ public final class Editor {
 
     public func select(in rect: Rect) {
         selection = []
-        let inside = board.items.filter { board.isEditable($0) && rect.intersects($0.bounds) }
+        let inside = board.items.filter { item in
+            board.isEditable(item) && (item.isContainer ? rect.encloses(item.frame) : rect.intersects(item.bounds))
+        }
         for item in inside where !selection.contains(item.id) { select(item.id, extending: true) }
+        deselectContents()
     }
 
     public func selectAll() { selection = Set(board.items.filter { board.isEditable($0) }.map(\.id)) }

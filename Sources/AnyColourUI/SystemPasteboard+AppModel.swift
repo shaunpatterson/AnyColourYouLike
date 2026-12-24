@@ -62,7 +62,7 @@ extension AppModel {
             return nil
         }
         var board = editor.board
-        (board.items, board.scenes) = (editor.selectedItems, [])
+        (board.items, board.scenes) = (editor.selectedWithContents, [])
         do { return try render(board) } catch {
             self.error = "Nothing to export."
             return nil

@@ -29,7 +29,7 @@ public struct TouchRouting: Equatable, Sendable {
         guard pencil, pencilDraws, !editingText, !onHandle else { return .tool }
         switch tool {
         case .select, .hand: return .ink
-        case .pen, .eraser, .shape, .sticky, .text, .connector, .lasso, .laser: return .tool
+        case .pen, .eraser, .shape, .sticky, .text, .connector, .frame, .lasso, .laser: return .tool
         }
     }
 }
@@ -99,7 +99,7 @@ public extension CanvasController {
             return
         }
         writing = nil
-        if let item = editor.hit(first, tolerance: Self.hitSlop / viewport.zoom) {
+        if let item = item(at: first) {
             tool = .select
             // The second tap of a pair must not disturb the text it has just opened.
             if !editor.selection.contains(item.id) { editor.select(item.id) }
@@ -124,7 +124,7 @@ public extension CanvasController {
     func pencilDoubleTap(at view: Point, time: Double) {
         let place = viewport.toBoard(view)
         guard writing?.continues(at: place, time: time, zoom: viewport.zoom) != true,
-            editor.hit(place, tolerance: Self.hitSlop / viewport.zoom) != nil
+            item(at: place) != nil
         else { return }
         doubleClick(at: view)
     }
