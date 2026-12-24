@@ -89,7 +89,9 @@
                 painter.paint(
                     controller, images: model.images, size: bounds.size,
                     pixelScale: Double(window?.backingScaleFactor ?? 2),
-                    dark: effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua, in: context)
+                    dark: controller.editor.board.isDark(
+                        inDarkMode: effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua),
+                    in: context)
             } onChange: { [weak self] in
                 Task { @MainActor in
                     guard let self else { return }

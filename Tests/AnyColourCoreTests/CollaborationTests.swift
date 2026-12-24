@@ -35,6 +35,7 @@ struct CollaborationTests {
         #expect(a.shared.layers.map(\.name) == ["notes"])
         #expect(a.shared.scenes.map(\.name) == ["all"])
         #expect(a.shared.paper == .lines)
+        #expect(a.shared.appearance == .light)
     }
 
     /// Three people change the same things before any of them hears from another.
@@ -62,6 +63,7 @@ struct CollaborationTests {
             e.addLayer(named: "notes")
             e.addScene(named: "all", rect: Rect(x: 0, y: 0, width: 10, height: 10))
             e.setPaper(.lines)
+            e.setAppearance(.light)
         }
         return [first, second, third]
     }

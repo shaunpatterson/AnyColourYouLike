@@ -15,7 +15,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F003 | Autosave and rename | Done | |
 | F004 | Dot grid toggle | Done | |
 | F005 | Canvas colour | Done | Presets and the system colour picker |
-| F006 | Dark Mode canvas | Done | White boards draw dark; exports stay light |
+| F006 | Dark Mode canvas | Done | White boards draw dark, unless a board is set to Always Light or Always Dark; exports stay light |
 | F010 | Pen set | Done | Pen, monoline, pencil, marker, fountain pen, crayon and watercolor on iPad and Mac; erasing is the board's own tool |
 | F011 | Thickness, opacity, angle | Partial | Mac: width and opacity for each pen, remembered; nib angle is fixed. iPad: via the system tool picker (unverified) |
 | F012 | Fill tool | Done | Shapes, and areas closed by drawn strokes |

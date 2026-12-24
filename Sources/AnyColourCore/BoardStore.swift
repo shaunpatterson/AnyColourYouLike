@@ -76,7 +76,7 @@ public actor BoardStore {
         let manifest = Manifest(
             version: Self.formatVersion, id: board.id, title: board.title, items: entries,
             background: board.background, showsGrid: board.showsGrid, scenes: board.scenes,
-            layers: board.layers.isEmpty ? nil : board.layers, paper: board.paper)
+            layers: board.layers.isEmpty ? nil : board.layers, paper: board.paper, appearance: board.appearance)
         return (manifest, next)
     }
 
@@ -138,6 +138,7 @@ public actor BoardStore {
             id: manifest.id, title: manifest.title, items: items, background: manifest.background,
             showsGrid: manifest.showsGrid, scenes: manifest.scenes, layers: manifest.layers ?? [])
         board.paper = manifest.paper
+        board.appearance = manifest.appearance
         return board
     }
 
@@ -209,6 +210,7 @@ public actor BoardStore {
         var scenes: [BoardScene]
         var layers: [Layer]?
         var paper: Paper?
+        var appearance: BoardAppearance?
     }
 }
 
