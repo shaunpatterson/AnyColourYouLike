@@ -722,3 +722,40 @@ S720,Manicule: README,https://github.com/Kombuchameister/Manicule,GitHub,github,
 S721,"Encounter+ reviews, newest first (US feed)",https://itunes.apple.com/us/rss/customerreviews/page=1/id=1170693487/sortby=mostrecent/json,Apple,app-store,2026-12-24
 S722,"Apple Developer Forums: PencilKit posts, newest first",https://developer.apple.com/forums/tags/pencilkit/?sortBy=newest,Apple,forum,2026-12-24
 S723,Freeform: version and rating lookup,https://itunes.apple.com/lookup?id=6443742539&country=us,Apple,app-store,2026-12-24
+S724,Apple broke an essential presentation feature of iPads,https://teddysvoronos.com/2026-10-19-apple-broke-an-essential-presentation-feature-of-ipads/,Teddy Svoronos,blog,2026-12-24
+S725,Hacker News: Apple broke an essential presentation feature of iPads,https://news.ycombinator.com/item?id=50165208,Hacker News,forum,2026-12-24
+S726,BoardEject: README,https://github.com/royalpinto007/boardeject,GitHub,github,2026-12-24
+S727,BoardEject: fidelity and evidence,https://github.com/royalpinto007/boardeject/blob/main/docs/fidelity.md,GitHub,github,2026-12-24
+S728,libfreeform: README and pasteboard format,https://github.com/can1357/libfreeform/blob/main/docs/FORMAT.md,GitHub,github,2026-12-24
+S729,gnnote: README,https://github.com/jakubfabrici/notability-goodnotes,GitHub,github,2026-12-24
+S730,Move My Ink,https://movemyink.com,Move My Ink,vendor-site,2026-12-24
+S731,goodparse: README,https://github.com/franzthiemann/goodparse,GitHub,github,2026-12-24
+S732,How to export your board,https://help.miro.com/hc/en-us/articles/360017572754-How-to-export-your-board,Miro,vendor-docs,2026-12-24
+S733,Reddit r/miro: How to back up and restore your Miro board,https://www.reddit.com/r/miro/comments/1t7jhre/,Reddit,forum,2026-12-24
+S734,PKAppleDrawingTypeIdentifier,https://developer.apple.com/documentation/pencilkit/pkappledrawingtypeidentifier,Apple,vendor-docs,2026-12-24
+S735,Shared iPad overview,https://support.apple.com/guide/deployment/shared-ipad-overview-dep9a34c2ba2/web,Apple,vendor-docs,2026-12-24
+S736,Shared iPad security in iPadOS,https://support.apple.com/guide/security/shared-ipad-security-in-ipados-secd99f373ef/web,Apple,vendor-docs,2026-12-24
+S737,OwlLuna: benchmarks,https://owaisazmal.github.io/OwlLuna/benchmarks/,OwlLuna,vendor-site,2026-12-24
+S738,OwlLuna issue 62: Write Together,https://github.com/owaisazmal/OwlLuna/issues/62,GitHub,github,2026-12-24
+S739,OpenNotes: README,https://github.com/mathnotes-app/OpenNotes,GitHub,github,2026-12-24
+S740,Reddit r/SideProject: the maker of OpenNotes on its downloads,https://www.reddit.com/r/SideProject/comments/1yj407t/,Reddit,forum,2026-12-24
+S741,"Reddit r/NoteTaking: Graphite, an app for Obsidian vaults with Pencil ink",https://www.reddit.com/r/NoteTaking/comments/1yauykt/,Reddit,forum,2026-12-24
+S742,Reddit r/iosapps: visualOS 1.8,https://www.reddit.com/r/iosapps/comments/1yq9pkx/,Reddit,forum,2026-12-24
+S743,Reddit r/IndieAppNews: Lumary Canvas,https://www.reddit.com/r/IndieAppNews/comments/1ybeasn/,Reddit,forum,2026-12-24
+S744,Export a diagram to HTML,https://www.drawio.com/doc/faq/export-to-html,draw.io,vendor-docs,2026-12-24
+S745,AppleVis: Freeform accessibility with VoiceOver,https://applevis.com/forum/macos-mac-apps/can-we-guys-agree-freeform-accessibility-actually-kinda-insane-voiceover,AppleVis,forum,2026-12-24
+S746,AppleVis: So Freeform is a failure,https://www.applevis.com/forum/ios-ipados/so-freeform-failure-quick-draft-could-be-alternative,AppleVis,forum,2026-12-24
+S747,AppleVis: Tactile graphics on macOS,https://www.applevis.com/forum/macos-mac-apps/tactile-graphics-maco-braille-embosser,AppleVis,forum,2026-12-24
+S748,AppleVis: study recruitment for accessible whiteboarding,https://applevis.com/forum/macos-mac-apps/study-recruitment-macos-ios-users-digital-accessible-whiteboarding,AppleVis,forum,2026-12-24
+S749,Excalidraw: open issues by reactions,https://api.github.com/search/issues?q=repo:excalidraw/excalidraw+is:issue+state:open&sort=reactions&order=desc&per_page=40,GitHub,github,2026-12-24
+S750,tldraw: open issues by reactions,https://api.github.com/search/issues?q=repo:tldraw/tldraw+is:issue+state:open&sort=reactions&order=desc&per_page=40,GitHub,github,2026-12-24
+S751,AFFiNE: open issues by reactions,https://api.github.com/search/issues?q=repo:toeverything/AFFiNE+is:issue+state:open&sort=reactions&order=desc&per_page=40,GitHub,github,2026-12-24
+S752,Xournal++: open issues by reactions,https://api.github.com/search/issues?q=repo:xournalpp/xournalpp+is:issue+state:open&sort=reactions&order=desc&per_page=40,GitHub,github,2026-12-24
+S753,Rnote: open issues by reactions,https://api.github.com/search/issues?q=repo:flxzt/rnote+is:issue+state:open&sort=reactions&order=desc&per_page=40,GitHub,github,2026-12-24
+S754,Saber: open issues by reactions,https://api.github.com/search/issues?q=repo:saber-notes/saber+is:issue+state:open&sort=reactions&order=desc&per_page=40,GitHub,github,2026-12-24
+S755,OwlLuna: all issues,https://api.github.com/repos/owaisazmal/OwlLuna/issues?state=all&per_page=100,GitHub,github,2026-12-24
+S756,Hacker News comment: prices after Bending Spoons bought Harvest,https://news.ycombinator.com/item?id=49644937,Hacker News,forum,2026-12-24
+S757,"Hacker News: ExcalidrawZ, Excalidraw as a native app",https://news.ycombinator.com/item?id=50468944,Hacker News,forum,2026-12-24
+S758,Reddit r/notabilityapp: Classic is back,https://www.reddit.com/r/notabilityapp/comments/1uwfhrn/,Reddit,forum,2026-12-24
+S759,Mastodon: public posts tagged freeform,https://mastodon.social/api/v1/timelines/tag/freeform?limit=40,Mastodon,forum,2026-12-24
+S760,Swift Apple Freeform: README,https://github.com/arraypress/swift-apple-freeform,GitHub,github,2026-12-24
