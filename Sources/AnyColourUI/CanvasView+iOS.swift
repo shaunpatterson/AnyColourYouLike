@@ -91,6 +91,11 @@
         // The menu bar and hardware keyboard send editing commands to the first responder.
         override var canBecomeFirstResponder: Bool { true }
 
+        /// Nothing is typed here. Without a view of its own that says so, iPadOS brings its keyboard up whenever a menu
+        /// opens while the canvas has the keys.
+        override var inputView: UIView? { noKeyboard }
+        private let noKeyboard = UIView(frame: .zero)
+
         override var keyCommands: [UIKeyCommand]? {
             controller.editingItem == nil && !keysAreElsewhere ? boardKeys : nil
         }
