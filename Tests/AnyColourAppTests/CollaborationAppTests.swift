@@ -46,16 +46,6 @@ final class InMemoryLink: CollaborationLink {
     }
 }
 
-/// Lets queued work run until `condition` holds.
-@MainActor
-func eventually(_ what: String, _ condition: () -> Bool) async throws {
-    let deadline = ContinuousClock.now + patience
-    while !condition() {
-        try #require(ContinuousClock.now < deadline, "timed out waiting until \(what)")
-        await Task.yield()
-    }
-}
-
 /// The open boards look the same, whatever each library calls them.
 @MainActor
 func sameBoard(_ a: AppModel, _ b: AppModel) -> Bool {
