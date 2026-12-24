@@ -17,6 +17,8 @@ public struct RootView: View {
             if let controller = model.controller {
                 BoardView(model: model, controller: controller)
                     .id(model.openID)
+            } else if model.showsToDos {
+                ToDoPage(model: model)
             } else if !model.boards.isEmpty, model.filter != .recentlyDeleted {
                 BoardGrid(model: model)
             } else {
@@ -32,6 +34,8 @@ public struct RootView: View {
         .modifier(SyncPresentation(syncing: model.syncing))
         .modifier(VaultPresentation(model: model))
         .modifier(UnsupportedDeviceNotice())
+        .modifier(ToDoClockwork(model: model))
+        .onChange(of: model.toDos.sight) { _, sight in show(sight) }
         #if os(iOS)
             // An open board gets the whole screen; the library is one tap away.
             .onChange(of: model.openID) { _, open in columns = open == nil ? .automatic : .detailOnly }
@@ -49,6 +53,18 @@ public struct RootView: View {
             Button("OK") {}
         } message: {
             Text(model.error ?? "")
+        }
+    }
+
+    private func show(_ sight: ToDoSession.Sight?) {
+        guard let sight else { return }
+        if sight.isList {
+            // Beside an open board the list is in the library, which may be hidden.
+            columns = model.openID == nil ? .automatic : .all
+        } else {
+            #if os(iOS)
+                columns = .detailOnly
+            #endif
         }
     }
 }

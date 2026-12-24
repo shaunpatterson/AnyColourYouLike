@@ -134,6 +134,7 @@ public extension AppModel {
     internal func forgetContents(of id: UUID) {
         inkText.forgetReadings(of: id)
         thumbnails[id] = nil
+        toDos.forget(board: id)
     }
 
     func removeLock(_ id: UUID) async {

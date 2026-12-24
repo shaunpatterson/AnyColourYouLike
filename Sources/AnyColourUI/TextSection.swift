@@ -1,3 +1,4 @@
+import AnyColourCanvas
 import AnyColourCore
 import SwiftUI
 
@@ -31,6 +32,7 @@ struct TextSection: View {
                 controller.setList($0)
             }
             .accessibilityIdentifier("textList")
+            dueDate
         }
     }
 
@@ -46,6 +48,23 @@ struct TextSection: View {
         .accessibilityIdentifier("textSize")
         TextStyleToggles(controller: controller, values: values)
         ColorSwatches("Text Color", values.text(\.color)) { color in controller.setTextStyle { $0.color = color } }
+    }
+
+    /// Only for checklists, of which a date is a part.
+    @ViewBuilder private var dueDate: some View {
+        let boxes = controller.boxesInHand
+        if !boxes.isEmpty {
+            LabeledContent("Due Date") {
+                Menu(name(of: Shared(controller.dues(of: boxes)))) { DueItems(controller: controller, boxes: boxes) }
+                    .fixedSize()
+                    .accessibilityLabel("Due Date")
+                    .accessibilityIdentifier("textDue")
+            }
+        }
+    }
+
+    private func name(of due: Shared<DueDate?>) -> String {
+        due.value.map { $0?.words ?? "None" } ?? "Mixed"
     }
 
     private var highlight: some View {

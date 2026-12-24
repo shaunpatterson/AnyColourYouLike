@@ -11,12 +11,30 @@ public struct TextLead {
     /// Where the text starts, past the marker.
     public let indent: Double
     public let marker: TextMarker?
+    /// When the line is due.
+    public internal(set) var due: DueMark?
 
     /// How far each level is moved in, as a share of the text size.
     private static let step = 1.5
 
-    /// One for each line; none at all when every line is an ordinary one.
-    public static func leads(of rich: RichText) -> [Self] {
+    /// One for each line; none at all when every line is an ordinary one. `width` is the room across for the text.
+    public static func leads(of rich: RichText, width: Double) -> [Self] {
+        var leads = undated(rich)
+        let dated = leads.indices.compactMap { line in rich.line(line).due.map { (line, $0) } }
+        guard !dated.isEmpty else { return leads }
+        let (text, starts) = (TextLayout.typeset(rich, leads), rich.lineStarts)
+        for (index, date) in dated {
+            guard let look = leads[index].marker?.style else { continue }
+            // Without the line break, unless there is nothing else.
+            let end = index + 1 < starts.count ? max(starts[index] + 1, starts[index + 1] - 1) : text.length
+            let words = text.attributedSubstring(from: NSRange(starts[index]..<end))
+            leads[index].due = DueMark(
+                date, style: look, beside: words, indent: leads[index].indent, across: width)
+        }
+        return leads
+    }
+
+    private static func undated(_ rich: RichText) -> [Self] {
         guard rich.formatting != nil || rich.style.list != .plain else { return [] }
         var spans = rich.spans[...]
         let numbers = rich.numbers

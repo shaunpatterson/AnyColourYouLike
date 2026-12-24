@@ -74,13 +74,15 @@ struct RichTextOverlay: View {
         let magnified = look.scale > controller.viewport.zoom
         let centred = item.content.centresText
         let height = max(0, box.height - 2 * inset)
+        let width = max(Self.minimumWidth, box.width - 2 * inset)
         return RichTextView(
-            session: session, shown: shown, typing: typing, scale: look.scale, minimumHeight: centred ? 0 : height
+            session: session, shown: shown, typing: typing, scale: look.scale, across: width / look.scale,
+            minimumHeight: centred ? 0 : height
         ) {
             controller.editingItem = nil
         }
         .fixedSize(horizontal: false, vertical: true)
-        .frame(width: max(Self.minimumWidth, box.width - 2 * inset))
+        .frame(width: width)
         .frame(height: height, alignment: centred ? .center : .top)
         .padding(inset)
         // Words bigger than the item they belong to would be lost against the rest of the board.

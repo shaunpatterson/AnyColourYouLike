@@ -147,6 +147,7 @@ struct ListItems: MenuContent {
         }
         MenuCommand("Increase Indent") { controller.indentText(by: 1) }
         MenuCommand("Decrease Indent") { controller.indentText(by: -1) }
+        DueItems(controller: controller, boxes: controller.boxesInHand)
     }
 }
 

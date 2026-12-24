@@ -98,9 +98,20 @@ public struct TextLine: Codable, Equatable, Sendable {
     /// How far in the line starts.
     public var indent: Int?
     public var checked: Bool?
+    /// When a checklist line has to be done by. Older copies of the app pass over it.
+    public var due: DueDate?
 
-    public init(list: List? = nil, indent: Int? = nil, checked: Bool? = nil) {
-        (self.list, self.indent, self.checked) = (list, indent, checked)
+    public init(list: List? = nil, indent: Int? = nil, checked: Bool? = nil, due: DueDate? = nil) {
+        (self.list, self.indent, self.checked, self.due) = (list, indent, checked, due)
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        list = try values.decodeIfPresent(List.self, forKey: .list)
+        indent = try values.decodeIfPresent(Int.self, forKey: .indent)
+        checked = try values.decodeIfPresent(Bool.self, forKey: .checked)
+        // A date that makes no sense is no reason to lose the box.
+        due = try? values.decodeIfPresent(DueDate.self, forKey: .due)
     }
 
     public var level: Int { min(max(indent ?? 0, 0), Self.deepest) }

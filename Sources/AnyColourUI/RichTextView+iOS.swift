@@ -10,12 +10,16 @@
         let shown: RichText
         let typing: TextStyle
         let scale: Double
+        /// Room across for the text, in board units.
+        let across: Double
         let minimumHeight: Double
         let finish: () -> Void
 
         func makeUIView(context _: Context) -> RichTextUIView { RichTextUIView(session: session, finish: finish) }
 
-        func updateUIView(_ view: RichTextUIView, context _: Context) { view.show(shown, typing: typing, scale: scale) }
+        func updateUIView(_ view: RichTextUIView, context _: Context) {
+            view.show(shown, typing: typing, across: across, scale: scale)
+        }
 
         func sizeThatFits(_ proposal: ProposedViewSize, uiView: RichTextUIView, context _: Context) -> CGSize? {
             let width = proposal.width ?? uiView.frame.width
@@ -78,13 +82,13 @@
 
         func height(forWidth width: Double) -> Double { typesetting.height(forWidth: width) }
 
-        func show(_ rich: RichText, typing: TextStyle, scale: Double) {
+        func show(_ rich: RichText, typing: TextStyle, across: Double, scale: Double) {
             // Letters still being composed belong to the input method.
             guard markedTextRange == nil else { return }
             isShowing = true
             defer { isShowing = false }
             let caret = session.selection
-            if typesetting.show(rich, next: typing, caret: caret.lowerBound, scale: scale)
+            if typesetting.show(rich, next: typing, caret: caret.lowerBound, width: across, scale: scale)
                 || selectedRange != NSRange(caret)
             {
                 selectedRange = NSRange(caret.clamped(to: 0..<rich.length))

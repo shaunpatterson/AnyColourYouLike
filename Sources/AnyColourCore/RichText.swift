@@ -142,6 +142,7 @@ public struct RichText: Equatable, Sendable {
             if line.list == TextLine.List(style.list) { line.list = nil }
             line.indent = line.level == 0 ? nil : line.level
             line.checked = line.list == .checklist && line.checked == true ? true : nil
+            if line.list != .checklist { line.due = nil }
             return line
         }
         while lines.last == TextLine() { lines.removeLast() }

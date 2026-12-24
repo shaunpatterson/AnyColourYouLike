@@ -18,6 +18,8 @@ public struct BoardCommands: Commands {
             Divider()
             ZoomItems(model: model).disabled(model.editor == nil)
             Divider()
+            ToDoItem(model: model)
+            Divider()
         }
         CommandMenu("Insert") {
             menu(.insert)

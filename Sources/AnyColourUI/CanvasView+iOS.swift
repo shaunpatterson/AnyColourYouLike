@@ -77,6 +77,7 @@
                 addGestureRecognizer(gesture)
             }
             addInteraction(UIDropInteraction(delegate: self))
+            addInteraction(UIContextMenuInteraction(delegate: self))
             addInteraction(UIPencilInteraction(delegate: self))
         }
 

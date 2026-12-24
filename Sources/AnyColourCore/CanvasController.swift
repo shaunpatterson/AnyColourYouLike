@@ -67,6 +67,10 @@ public final class CanvasController {
     public var editingItem: UUID? { didSet { if editingItem != oldValue { changeTyping(from: oldValue) } } }
     /// The words being typed, while `editingItem` is something they can be formatted in.
     public internal(set) var typing: TextSession?
+    /// Set when somebody wants to choose when checklist lines are due, for the app to ask.
+    public var dueRequest: DueRequest?
+    /// Words for the plain field being typed in, which only that field knows where to put.
+    public var wordsForField: String?
     /// Finds the checklist line whose box is within reach of a point of the board. Only drawing knows where they are.
     @ObservationIgnored public var checkBoxFinder: (Item, Point, _ reach: Double) -> Int? = { _, _, _ in nil }
     /// Set when a file or board card is double-clicked, for the app to open.
