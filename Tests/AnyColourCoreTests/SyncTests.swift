@@ -47,6 +47,23 @@ import Testing
         #expect(conflicts.isEmpty)
     }
 
+    @Test func aLineJoinsWhatItJoinedAfterBothItsEndsWereMoved() async throws {
+        let fixture = try SyncFixture()
+        let ((ipad, mac), id) = try await fixture.pair()
+        try await ipad.edit(id) { board in
+            let ends = board.items.map { Connector.End(item: $0.id, point: .zero) }
+            board.items.append(Item(content: .connector(Connector(start: ends[0], end: ends[1]))))
+        }
+        try await fixture.settle(ipad, mac)
+        try await ipad.edit(id) { $0.items[0].frame.y = 400 }
+        try await mac.edit(id) { $0.items[1].frame = Rect(x: 600, y: 400, width: 50, height: 50) }
+        try await fixture.settle(ipad, mac)
+        for device in [ipad, mac] {
+            guard case .connector(let line) = try await device.board(id).items[2].content else { return }
+            #expect(line.start.point == Point(x: 50, y: 425) && line.end.point == Point(x: 600, y: 425))
+        }
+    }
+
     @Test func strokesAddedToTheSameInkAreAllKept() async throws {
         let fixture = try SyncFixture()
         let (ipad, mac) = (try fixture.device("ipad"), try fixture.device("mac"))

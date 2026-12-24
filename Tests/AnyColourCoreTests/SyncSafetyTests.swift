@@ -150,6 +150,35 @@ import Testing
         #expect(try await late.names(id) == ["a", "b"])
     }
 
+    @Test func aBoardIsFreeOnlyWhenEverybodyHasFinishedWithIt() async throws {
+        let fixture = try SyncFixture()
+        let ((ipad, mac), id) = try await fixture.pair()
+        try await ipad.edit(id) { $0.reword("a", "x") }
+        try await ipad.sync()
+        // Open on screen, and being changed by a shortcut as well.
+        for _ in 0..<2 { await mac.library.hold(id) }
+        await mac.library.release(id)
+        #expect(try await mac.sync().waiting == 1)
+        #expect(try await mac.names(id) == ["a", "b"])
+        await mac.library.release(id)
+        #expect(try await mac.sync().waiting == 0)
+        #expect(try await mac.names(id) == ["b", "x"])
+    }
+
+    @Test func whatSyncChangesIsInHistoryAndStillThereAfterARelaunch() async throws {
+        let fixture = try SyncFixture()
+        let ((ipad, mac), id) = try await fixture.pair()
+        try await ipad.edit(id) {
+            $0.title = "Better plans"
+            $0.items = []
+        }
+        try await ipad.sync()
+        try await mac.sync()
+        #expect(try await mac.relaunched().titles() == ["Better plans"])
+        let version = try #require(try await mac.library.versions(of: id).first)
+        #expect(sharedTexts(try await mac.library.restore(version: version.id, of: id)) == ["a", "b"])
+    }
+
     @Test func renamingABoardFromTheListReachesTheOthersAndLeavesItFreeToSync() async throws {
         let fixture = try SyncFixture()
         let ((ipad, mac), id) = try await fixture.pair()
