@@ -51,7 +51,7 @@ public struct RootView: View {
         .onChange(of: phase) { _, next in
             // The day may have changed since, or what the system's settings allow.
             if next == .active { model.toDos.follow() }
-            Task {
+            BackgroundTime.finish {
                 if next == .background { await model.closeIfLocked() }
                 await model.flush()
             }

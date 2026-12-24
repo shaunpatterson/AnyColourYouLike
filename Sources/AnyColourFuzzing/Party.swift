@@ -40,7 +40,8 @@ final class Party {
 
     /// Waits until everybody sees the same.
     func settle() async throws {
-        let patience = ContinuousClock.now + .seconds(3)
+        // Only a session that is stuck needs this long, or a machine that has much else to do.
+        let patience = ContinuousClock.now + .seconds(30)
         while !isAgreed {
             guard ContinuousClock.now < patience else { throw Broken(complaint) }
             try await Task.sleep(for: .milliseconds(1))

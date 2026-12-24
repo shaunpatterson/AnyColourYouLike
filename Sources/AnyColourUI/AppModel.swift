@@ -83,8 +83,15 @@ public final class AppModel {
     let inkText = InkText()
     /// What has been learnt of the owner's handwriting.
     let writing: WritingCoach
-    private var saving: Task<Void, Never>?
-    private var savedRevision = 0
+    @ObservationIgnored var saving: Task<Void, Never>?
+    @ObservationIgnored var savedRevision = 0
+    /// How saves are spaced out. Shorter in tests.
+    @ObservationIgnored var pace = SavePace()
+    /// `nil` until the open board has been saved once.
+    @ObservationIgnored var lastSave: ContinuousClock.Instant?
+    /// The wait for a pause, which ends early when somebody needs the save.
+    @ObservationIgnored var resting: Task<Void, Never>?
+    @ObservationIgnored var isSavingNow = false
     /// Small renderings of boards, remembered until the board changes.
     var thumbnails: [UUID: (modified: Date, image: CGImage?)] = [:]
     /// Small renderings of the person's own shapes, by the file they are in.
@@ -183,7 +190,7 @@ public final class AppModel {
             let store = await library.store(for: id)
             let info = await library.info(id)
             images = await pictures(for: board, in: store)
-            savedRevision = 0
+            (savedRevision, lastSave) = (0, nil)
             let opened = CanvasController(editor: Editor(board: board))
             enter(board, in: opened)
             opened.checkBoxFinder = BoardRenderer.checkBox(in:at:reach:)
@@ -221,44 +228,5 @@ public final class AppModel {
             await library.release(id)
         }
         if !released.isEmpty { archive.boardClosed() }
-    }
-
-    /// Saves after every change. Changes made while a save runs are picked up by the next pass.
-    private func watch(_ editor: Editor) {
-        withObservationTracking {
-            _ = editor.revision
-        } onChange: { [weak self, id = ObjectIdentifier(editor)] in
-            Task { @MainActor in
-                guard let self, let editor = self.editor, ObjectIdentifier(editor) == id else { return }
-                self.startSaving()
-                self.watch(editor)
-            }
-        }
-    }
-
-    private func startSaving() {
-        guard saving == nil else { return }
-        saving = Task {
-            while let editor, editor.revision != savedRevision {
-                let revision = editor.revision
-                do {
-                    try await library.save(editor.board)
-                } catch {
-                    self.error = "Could not save: \(Self.words(for: error))"
-                    break
-                }
-                savedRevision = revision
-                syncing.schedule()
-            }
-            saving = nil
-            await refresh()
-        }
-    }
-
-    /// Returns once everything changed so far is on disk.
-    public func flush() async {
-        rememberPlace()
-        startSaving()
-        await saving?.value
     }
 }
