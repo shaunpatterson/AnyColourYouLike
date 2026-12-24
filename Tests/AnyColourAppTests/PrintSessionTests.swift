@@ -82,6 +82,51 @@ struct PrintSessionTests {
         #expect(page.paper == .slide && page.ruling == nil)
     }
 
+    @Test func theSheetsAreWrittenAndLookLikeThePreview() async throws {
+        let root = temporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let model = try AppModel(root: root)
+        await model.newBoard()
+        let editor = try #require(model.editor)
+        let empty = PrintSession(editor, paper: .a4)
+        #expect(await model.printedFile(empty) == nil && model.error == "There is nothing to print.")
+        model.error = nil
+
+        editor.insert(bar(0, 0, 900, 400))
+        editor.selection = []
+        let session = PrintSession(editor, paper: .a4)
+        session.way = .poster
+        let file = try #require(await model.printedFile(session))
+        #expect(CGPDFDocument(file as CFURL)?.numberOfPages == session.sheets?.count && model.error == nil)
+        let (board, areas) = session.content
+        let preview = try #require(await model.printPreview(of: board, areas[0]))
+        #expect(preview.width == 1_200 && preview.height > 400)
+        #expect(await model.printPreview(of: board, Rect(x: 0, y: 0, width: 0, height: 0)) == nil)
+
+        // Prints all the same, and says what is missing.
+        editor.insert(.picture(Picture(frame: Rect(x: 0, y: 500, width: 50, height: 50), asset: "gone")))
+        #expect(await model.printedFile(session) != nil && model.error?.contains("missing") == true)
+        // Nobody can read this, but nothing may be printed as if it were all there was.
+        editor.insert(bar(4e9, 0))
+        session.way = .sheet
+        #expect(await model.printedFile(session) == nil && model.error?.contains("too far apart") == true)
+    }
+
+    @Test func aBoardWithCoversAsksBeforeItIsPrinted() async throws {
+        let root = temporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let model = try AppModel(root: root)
+        await model.newBoard()
+        let editor = try #require(model.editor)
+        editor.insert(bar(0, 0))
+        editor.coverSelection()
+        let session = PrintSession(editor, paper: .a4)
+        let printing = Task { await model.printedFile(session) }
+        try await eventually("the question") { model.coverQuestion.isAsking }
+        model.coverQuestion.reply(nil)
+        #expect(await printing.value == nil && model.error == nil)
+    }
+
     #if canImport(AppKit)
         /// Through the Mac's own printing, onto paper that is a file.
         @Test func whatThePrinterGetsHasTheRightSize() async throws {

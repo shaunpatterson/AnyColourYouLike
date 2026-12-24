@@ -6,17 +6,17 @@ import Foundation
 extension AppModel {
     private static let previewSide = 1_200.0
 
-    /// Makes the sheets, and hands them to the system's print panel.
-    func print(_ session: PrintSession) async {
-        let (board, layout) = (session.content.board, session.layout)
+    /// Writes the sheets to a PDF for the system's print panel. `nil` when that failed or was cancelled.
+    func printedFile(_ session: PrintSession) async -> URL? {
+        let board = session.content.board
         guard let sheets = session.sheets, !sheets.isEmpty else {
             error = session.summary
-            return
+            return nil
         }
         do {
             var covers = CoverChoice.covered
             if board.hasCovers {
-                guard let choice = await coverQuestion.ask() else { return }
+                guard let choice = await coverQuestion.ask() else { return nil }
                 covers = choice
             }
             let url = try scratch.makeExportFolder().appending(path: ExportFormat.pdf.fileName(board.title))
@@ -26,11 +26,12 @@ extension AppModel {
             }
             // The system's print panel covers the window, so this is seen after it.
             if !notes.isEmpty { error = notes.map(\.words).joined(separator: "\n") }
-            Printing.present(url, named: board.title, on: layout.paper)
+            return url
         } catch is CancellationError {
-            // The person chose to stop.
+            return nil
         } catch {
             self.error = Self.words(for: error)
+            return nil
         }
     }
 
