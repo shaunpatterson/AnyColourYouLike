@@ -89,7 +89,9 @@ extension BoardDriver {
     func reveal(_ identifier: String) {
         XCTAssertTrue(app.collectionViews.firstMatch.waitForExistence(timeout: 10))
         for _ in 0..<8 where !element(identifier).isHittable {
-            app.collectionViews.allElementsBoundByIndex.last(where: \.isHittable)?.swipeUp(velocity: .slow)
+            // The one in front comes last, unless that is the library behind a sheet.
+            let lists = app.collectionViews.allElementsBoundByIndex
+            (lists.last(where: \.isHittable) ?? lists.last)?.swipeUp(velocity: .slow)
         }
         XCTAssertTrue(element(identifier).isHittable, "\(identifier) is out of reach")
     }

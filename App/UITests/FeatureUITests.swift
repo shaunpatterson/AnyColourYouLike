@@ -15,7 +15,7 @@ final class FeatureUITests: XCTestCase, BoardDriver {
         tap("insert")
         button("Template…")
         keep("templates")
-        button("Flowchart")
+        tap("start-flowchart")
         expectCanvas(NSPredicate(format: "value CONTAINS 'items'"))
         keep("flowchart")
         tap("find")
