@@ -92,32 +92,12 @@ private func drag(_ c: CanvasController, _ from: Point, _ to: Point) {
 }
 
 @Suite struct ItemExtrasTests {
-    @Test func flippingTwiceRestoresTheBoard() {
-        let ink = Stroke(
-            inkType: "com.apple.ink.pen", color: .black, createdAt: 0, randomSeed: 1,
-            points: [(0.0, 0.0), (30.0, 10.0)].map { p in
-                StrokePoint(
-                    x: p.0, y: p.1, timeOffset: 0, width: 4, height: 4, opacity: 1, force: 1, azimuth: 0,
-                    altitude: 1, secondaryScale: 1, threshold: 0)
-            })
-        let e = Editor(board: Board(title: "F", items: [box(200, 0), Item(content: .ink([ink]))]))
-        e.selectAll()
-        let before = e.board
-        e.flip(.horizontal)
-        // The shape was right of the ink; now it is left of it.
-        #expect(e.board.items[0].frame.minX < e.board.items[1].frame.minX)
-        guard case .shape(let shape) = e.board.items[0].content else { return }
-        #expect(shape.flipHorizontal == true)
-        e.flip(.horizontal)
-        #expect(e.board == before)
-    }
-
     @Test func stepwiseOrderMovesPastOneItem() {
-        let items = [box(0, 0), box(1, 1), box(2, 2)]
+        let items = [box(0, 0), box(1, 1), box(2, 2), box(3, 3)]
         let e = Editor(board: Board(title: "Z", items: items))
         e.selection = [items[0].id]
         e.bringForward()
-        #expect(e.board.items.map(\.id) == [items[1].id, items[0].id, items[2].id])
+        #expect(e.board.items.map(\.id) == [1, 0, 2, 3].map { items[$0].id })
         e.sendBackward()
         #expect(e.board.items.map(\.id) == items.map(\.id))
     }

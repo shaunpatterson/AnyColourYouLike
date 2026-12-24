@@ -83,6 +83,7 @@ struct PresentItems: MenuContent {
             MenuCommand("Scenes…") { board.panels.sheet = .scenes }.accessibilityIdentifier("scenes")
             MenuCommand("Present Scenes") { board.model.present(0) }
                 .keyboardShortcut(.return, modifiers: [.command, .shift])
+            AudienceItem(model: board.model)
             SubMenu("Timer") {
                 for minutes in [1, 3, 5, 10, 15, 30] {
                     MenuCommand("\(minutes) min") { board.model.startTimer(minutes: Double(minutes)) }

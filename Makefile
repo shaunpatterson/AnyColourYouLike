@@ -1,7 +1,7 @@
 # Commands are the same locally, in git hooks and in CI.
 SWIFT_PATHS := Sources Tests App Package.swift
 
-.PHONY: setup format lint test coverage bench bench-check fuzz habits check run app e2e-ipad
+.PHONY: setup format lint test coverage mutate bench bench-check fuzz habits check run app e2e-ipad
 
 setup:
 	brew bundle
@@ -24,6 +24,11 @@ test:
 
 coverage:
 	scripts/coverage.sh
+
+# Breaks FILE (one or more sources) in small ways and lists the breaks no test notices. SAMPLE limits how many,
+# TESTS names the suites to use, and AGAIN=1 tries only what survived last time.
+mutate:
+	scripts/mutate.py $(FILE) --sample $(or $(SAMPLE),0) $(if $(TESTS),--tests '$(TESTS)') $(if $(AGAIN),--again)
 
 bench:
 	swift run -c release anycolour-bench

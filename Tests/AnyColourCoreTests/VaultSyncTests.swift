@@ -39,6 +39,8 @@ extension SyncDevice {
         #expect(await ipad.engine.replica(of: id) == nil)
         #expect(try leaks(in: ipad.root).isEmpty, "not even tags that another device still had in the folder")
         #expect(try fixture.files(ending: ".board").isEmpty && fixture.files(ending: ".bin").isEmpty)
+        let memory = try String(contentsOf: ipad.root.appending(path: "Sync/state.json"), encoding: .utf8)
+        #expect(!memory.contains(asset), "whoever has the same picture would recognise its name")
         let there = try await mac.info(id)
         #expect(there.locked == true && there.encrypted == nil)
         #expect(try await mac.names(id) == ["f", "salary-note"])

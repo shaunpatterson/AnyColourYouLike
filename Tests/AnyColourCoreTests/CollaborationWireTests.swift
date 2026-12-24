@@ -56,7 +56,7 @@ struct CollaborationWireTests {
     @Test func boardsThatCouldCrashTheReceiverAreRefused() throws {
         var lying = Table(frame: Rect(x: 0, y: 0, width: 10, height: 10), rows: 2, columns: 2)
         lying.rows = 1_000
-        let hostile: [Item.Content] = [
+        var hostile: [Item.Content] = [
             .table(lying),
             .picture(Picture(frame: Rect(x: 0, y: 0, width: 10, height: 10), asset: "../../library.json")),
             .file(FileCard(frame: Rect(x: 0, y: 0, width: 10, height: 10), asset: "abc", name: "x")),
@@ -72,6 +72,15 @@ struct CollaborationWireTests {
         flung.transform.a = 1e9
         var empty = flung
         empty.points = []
+        var none = Table(frame: Rect(x: 0, y: 0, width: 10, height: 10), rows: 1, columns: 1)
+        (none.rows, none.columns) = (-1, -1)
+        var flat = Table(frame: Rect(x: 0, y: 0, width: 10, height: 0), rows: 1, columns: 1)
+        hostile.append(contentsOf: [.table(none), .table(flat)])
+        (flat.frame.width, flat.frame.height) = (0, 10)
+        hostile.append(contentsOf: [
+            .table(flat), .sticky(Sticky(frame: Rect(x: 0, y: -1e9, width: 10, height: 10))),
+            .sticky(Sticky(frame: Rect(x: 0, y: 0, width: 10, height: 1e9))),
+        ])
         for content in hostile + [.ink([flung]), .ink([empty])] {
             let state = CollaborationDocument(sharing: Board(title: "t", items: [Item(content: content)])).state
             #expect(CollaborationMessage(try CollaborationMessage.changes(state).encoded()) == nil)
@@ -108,5 +117,75 @@ struct CollaborationWireTests {
         defer { try? FileManager.default.removeItem(at: url) }
         try await BoardStore(url: url).save(received)
         #expect(try await BoardStore(url: url).load() == received)
+    }
+
+    /// Huge numbers crash decoders and drawing. In words they are harmless, and small fractions are common.
+    @Test(arguments: [
+        ("[1234567890,-1234567890,1e9,12E8]", true), ("[0.12345678901234,1.5e-300,2e-7,3]", true),
+        (#"{"a":"12345678901","b":"e99\" 12345678901"}"#, true), ("[12345678901]", false), ("[-1e10]", false),
+        ("[1E99]", false), ("[1e+99]", false), ("[123456e5]", false), ("[1.5e-3,12345678901]", false),
+        (#"["a\\",12345678901]"#, false), (#"["1","",1e77]"#, false), ("[1e12345678901234567890]", false),
+    ])
+    func onlyNumbersOfASensibleSizeAreRead(json: String, isFine: Bool) {
+        #expect(CollaborationCheck.numbersAreBounded(Data(json.utf8)) == isFine)
+    }
+
+    @Test func forgedHistoriesAreRefused() throws {
+        let honest = CollaborationDocument(sharing: sample).state
+        let cell = try #require(honest.items.cells.values.first)
+        typealias Cell = CollaborationCell<UUID, CollaborationItem>
+        let forgeries: [(inout Cell) -> Void] = [
+            { $0.life = 0 }, { $0.life = 2 }, { $0.value = nil }, { $0.stamp.clock = -1 }, { $0.moved.clock = -1 },
+            { $0.position = Array(repeating: 1, count: 65) },
+        ]
+        #expect(CollaborationCheck.isSafe(honest))
+        for forge in forgeries {
+            var forged = cell
+            forge(&forged)
+            var state = CollaborationState()
+            state.items = CollaborationList([forged])
+            #expect(!CollaborationCheck.isSafe(state))
+        }
+    }
+
+    @Test func everythingABoardCanHoldArrivesInPiecesThatAreNotTooLarge() throws {
+        let frame = Rect(x: -5, y: -5, width: 90, height: 40)
+        let hash = String(repeating: "a", count: 64)
+        var board = Board(title: "all", layers: [Layer(name: "l")])
+        board.scenes = [BoardScene(name: "s", rect: frame)]
+        var path = Shape(kind: .custom, frame: frame)
+        path.path = (0..<400).map { .line(x: Double($0) / 7, y: Double($0) / 3) }
+        board.items = [
+            .shape(path), .sticky(Sticky(frame: frame)), .text(TextBox(frame: frame, text: "words")),
+            .picture(Picture(frame: frame, asset: hash)), .table(Table(frame: frame, rows: 1, columns: 1)),
+            .link(LinkCard(frame: frame, url: "u", title: "t")), .file(FileCard(frame: frame, asset: hash, name: "n")),
+            .board(BoardCard(frame: frame, board: UUID(), title: "t")),
+            .connector(Connector(start: .init(point: .zero), end: .init(point: Point(x: 9, y: 0)))),
+        ].map { Item(content: $0) }
+        let line = (0..<100).map { Point(x: Double($0) / 7, y: Double($0) / 3) }
+        for n in 0..<60 {
+            var stroke = pen(line)
+            stroke.randomSeed = UInt32(n)
+            board.items.append(Item(content: .ink([stroke])))
+        }
+        for _ in 0..<30 {
+            board.items.append(Item(content: .shape(path)))
+            board.items.append(
+                Item(content: .text(TextBox(frame: frame, text: String(repeating: "word ", count: 2_000)))))
+        }
+        var host = Replica(sharing: board)
+        host.edit { e in
+            e.selection = [e.board.items[1].id, e.board.items[20].id]
+            e.delete()
+        }
+        let size = 20_000
+        // What a session leaves between the size it asks for and the most it can send.
+        let limit = size * CollaborationMessage.sizeLimit / (8 * 1_024 * 1_024)
+        var guest = CollaborationState()
+        for part in host.document.state.parts(of: size) {
+            #expect(try CollaborationMessage.changes(part).encoded().count < limit)
+            guest.join(try overTheWire(part))
+        }
+        #expect(guest == host.document.state)
     }
 }

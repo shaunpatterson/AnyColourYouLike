@@ -46,6 +46,36 @@ package final class CanvasPainter {
         context.restoreGState()
     }
 
+    /// A second screen, and the part of the board it shows, as large as fits.
+    struct Audience {
+        let area: Rect
+        /// In points.
+        let size: CGSize
+        let pixelScale: Double
+        let dark: Bool
+    }
+
+    /// Draws what an audience sees: the board and what is being drawn, but none of the marks that help with editing.
+    func paint(_ controller: CanvasController, images: Artwork, for audience: Audience, in context: CGContext) {
+        let (area, size) = (audience.area, audience.size)
+        guard area.width > 0, area.height > 0 else { return }
+        let zoom = min(size.width / area.width, size.height / area.height)
+        let middle = area.center
+        var frame = CanvasCache.Frame(
+            editor: controller.editor,
+            viewport: Viewport(
+                origin: Point(x: middle.x - size.width / 2 / zoom, y: middle.y - size.height / 2 / zoom), zoom: zoom),
+            size: size, pixelScale: audience.pixelScale)
+        (frame.images, frame.dark, frame.extras) = (images, audience.dark, Self.beingDrawn(controller))
+        let viewport = cache.draw(frame, in: context)
+        context.saveGState()
+        Self.enterBoard(viewport, in: context)
+        BoardRenderer(dark: audience.dark).drawTitles(
+            of: controller.frames, on: controller.editor.board.background, unit: 1 / zoom, in: context)
+        Self.paintLaser(controller.laserTrail, zoom: zoom, in: context)
+        context.restoreGState()
+    }
+
     /// Switches from view points to board coordinates.
     static func enterBoard(_ viewport: Viewport, in context: CGContext) {
         context.scaleBy(x: viewport.zoom, y: viewport.zoom)
@@ -172,7 +202,10 @@ package final class CanvasPainter {
             context.strokePath()
             context.restoreGState()
         }
-        let trail = controller.laserTrail
+        paintLaser(controller.laserTrail, zoom: zoom, in: context)
+    }
+
+    private static func paintLaser(_ trail: [Point], zoom: Double, in context: CGContext) {
         context.saveGState()
         context.setLineCap(.round)
         context.setLineWidth(5 / zoom)

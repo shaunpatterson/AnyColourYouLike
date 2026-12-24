@@ -11,9 +11,10 @@ import Testing
         let id = try await ipad.newBoard("Plans", "a")
         try await fixture.settle(ipad, mac)
         try await ipad.library.delete(id)
+        let date = try await ipad.info(id).deleted
         try await fixture.settle(ipad, mac)
         #expect(await mac.deletedTitles() == ["Plans"])
-        #expect(try await mac.info(id).deleted == ipad.info(id).deleted)
+        for device in [ipad, mac] { #expect(try await device.info(id).deleted == date, "the thirty days start once") }
 
         try await mac.library.restore(id)
         try await fixture.settle(ipad, mac)
@@ -24,7 +25,11 @@ import Testing
         try await fixture.settle(ipad, mac)
         let left = await ipad.titles() + ipad.deletedTitles()
         #expect(left.isEmpty)
-        #expect(!FileManager.default.fileExists(atPath: ipad.library.packageURL(for: id).path))
+        for device in [ipad, mac] {
+            #expect(!FileManager.default.fileExists(atPath: device.library.packageURL(for: id).path))
+            let memory = try FileManager.default.contentsOfDirectory(atPath: device.root.appending(path: "Sync").path)
+            #expect(memory == ["state.json"], "nor does sync keep what was on it")
+        }
         #expect(try fixture.files(ending: ".board").isEmpty)
         let late = try fixture.device("late")
         try await fixture.settle(late, mac)
@@ -118,8 +123,10 @@ import Testing
         try await fixture.settle(ipad, mac)
         #expect(try fixture.files(ending: ".bin").count == 1)
         try await mac.library.setLocked(id, true)
+        try await mac.sync()
+        try await ipad.sync()
+        #expect(try await ipad.info(id).locked == true, "as soon as it hears of it")
         try await fixture.settle(mac, ipad)
-        #expect(try await ipad.info(id).locked == true)
         let left = try fixture.files(ending: ".board") + fixture.files(ending: ".bin")
         #expect(left.isEmpty)
 
@@ -134,6 +141,29 @@ import Testing
         try await fixture.settle(mac, ipad)
         #expect(try await mac.names(id) == ["f", "still locked"])
         #expect(try await mac.info(id).locked == nil)
+    }
+
+    /// A lock must hold on a device that gets the board from somebody who has yet to hear of it.
+    @Test func aBoardLockedAnywhereArrivesLocked() async throws {
+        let fixture = try SyncFixture()
+        let ((_, mac), id) = try await fixture.pair()
+        try await mac.library.setLocked(id, true)
+        try await mac.sync()
+        let late = try fixture.device("late")
+        try await late.sync()
+        #expect(try await late.info(id).locked == true)
+    }
+
+    @Test func aBoardArrivesWithItsOwnDateAndCanBeMarkedAndUnmarked() async throws {
+        let fixture = try SyncFixture()
+        let ((ipad, mac), id) = try await fixture.pair()
+        let (here, there) = (try await ipad.info(id), try await mac.info(id))
+        #expect(!there.favorite && there.modified == here.modified && there.locked == nil)
+        for favorite in [true, false, true, false] {
+            try await ipad.library.setFavorite(id, favorite)
+            try await fixture.settle(ipad, mac)
+            #expect(try await mac.info(id).favorite == favorite)
+        }
     }
 
     @Test func aFolderCannotContainItself() {

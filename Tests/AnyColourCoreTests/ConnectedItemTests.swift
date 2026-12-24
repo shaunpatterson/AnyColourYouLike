@@ -56,6 +56,13 @@ import Testing
         #expect(c.editor.item(made)?.frame.center == middle)
     }
 
+    @Test func onAGridTheItemStartsOnALine() throws {
+        let c = drawn(to: Point(x: 403, y: 47))
+        c.snapsToGrid = true
+        let made = try #require(c.addConnectedItem(.shape(.star)))
+        #expect(c.editor.item(made)?.frame == Rect(x: 400, y: -20, width: 160, height: 120))
+    }
+
     @Test func turningItDownKeepsTheLooseLine() {
         let c = drawn(to: Point(x: 400, y: 50))
         c.dismissConnectedItem()
