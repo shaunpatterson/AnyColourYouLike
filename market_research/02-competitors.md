@@ -126,6 +126,8 @@ The sample above (nine open or source-available projects) was chosen before this
 | [Quickdraw](https://github.com/nmndwivedi/quickdraw) | MIT (per the awesome list) | React, React Native and plain JS; pressure ink and palm rejection claimed. Repo URL redirects; not inspected |
 | [drafft-ink](https://github.com/PatWie/drafft-ink) | AGPL-3.0 per a search snippet | Rust and WebGPU; "mobile" claimed. The repo returns 404, so nothing here is verified |
 
+**Superseded on 2026-12-24:** OwlLuna, a native MIT-licensed iPad app with a whiteboard that has no edges, is on the App Store [S672] [S673]. The claim in the next paragraph no longer holds; see [06](06-second-round.md).
+
 None of them is a native iPad app. The claim that no open-source project offers an infinite canvas with well-supported Pencil on iPad therefore holds for **native open-source apps** and for the nine projects sampled. Commercial native apps such as Concepts do offer it. It is **not established** for browser projects, whose Pencil behaviour on iPad Safari was not tested. Treat the gap as native-only until someone tries them.
 
 ## Limits of this evidence
