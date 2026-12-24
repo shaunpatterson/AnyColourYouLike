@@ -202,6 +202,39 @@ struct LongTaskTests {
         #expect(!task.isRunning && !task.isShown)
         #expect(try await task.run("Third", isQuiet: false) { _ in 3 } == 3)
     }
+
+    enum End: CaseIterable { case finished, failed, stopped }
+
+    /// The time before it is shown may be over just as the work ends.
+    @Test(arguments: End.allCases) func whatIsOverIsNotShownAfterAll(_ end: End) async {
+        let task = LongTask()
+        let (over, endWait) = AsyncStream.makeStream(of: Void.self)
+        let (wentOn, goOn) = AsyncStream.makeStream(of: Void.self)
+        let (waiting, beginWait) = AsyncStream.makeStream(of: Void.self)
+        task.wait = {
+            beginWait.yield()
+            // A task of its own does not hear that the work has ended, like a wait that was over before.
+            await Task { for await _ in over { break } }.value
+            goOn.yield()
+        }
+        let work = Task {
+            try await task.run("Work", isQuiet: false) { _ in
+                for await _ in waiting { break }
+                switch end {
+                case .finished: return
+                case .failed: throw LongTask.Busy()
+                case .stopped:
+                    await task.cancel()
+                    try Task.checkCancellation()
+                }
+            }
+        }
+        _ = await work.result
+        #expect(!task.isRunning && !task.isShown)
+        endWait.yield()
+        for await _ in wentOn { break }
+        #expect(!task.isShown)
+    }
 }
 
 #if canImport(AppKit)
