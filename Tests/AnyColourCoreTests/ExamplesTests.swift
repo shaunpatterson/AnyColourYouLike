@@ -92,6 +92,25 @@ struct ExamplesTests {
         #expect(lines(editor.board).count == 1)
     }
 
+    /// All that can go is a line that leads nowhere, as something of the person's own is joined to every example.
+    @Test func theQuestionComesBackWithNothingButALine() throws {
+        let map = try mindMap()
+        let editor = map.controller.editor
+        editor.selection = [map.root]
+        editor.delete()
+        let mine = editor.insert(.sticky(Sticky(frame: Rect(x: 900, y: 0, width: 100, height: 100))))
+        for item in editor.board.items where !item.isConnector && item.id != mine {
+            editor.insert(
+                .connector(Connector(start: .init(item: mine, point: .zero), end: .init(item: item.id, point: .zero))))
+        }
+        let before = editor.board
+        #expect(map.controller.offersToClearExamples)
+        map.controller.clearExamples()
+        #expect(editor.board != before && !map.controller.offersToClearExamples)
+        editor.undo()
+        #expect(editor.board == before && map.controller.offersToClearExamples)
+    }
+
     @Test func aNoteWrittenOnByHandStaysWithTheWriting() throws {
         let template = try #require(Templates.all.first { $0.id == "kanban" })
         let (board, ids) = template.fill(Board(title: ""))

@@ -55,7 +55,9 @@ public extension Editor {
             guard case .ink(let strokes) = board.items[i].content else { continue }
             let rest = strokes.compactMap { stroke in
                 if onlyMarker, stroke.inkType != PenKind.marker.rawValue { return stroke }
-                return stroke.isHit(by: mark) ? cutter?(stroke, mark) : stroke
+                // What is left of a line within reach is for the cutter to find, which knows its exact outline.
+                guard cutter == nil ? stroke.isHit(by: mark) : stroke.isNear(mark) else { return stroke }
+                return cutter?(stroke, mark)
             }
             if rest != strokes { kept.append((i, rest)) }
         }
@@ -104,20 +106,32 @@ public extension Stroke {
         isHit(by: EraserMark(from: p, to: p, radius: tolerance))
     }
 
+    /// The same whether or not that part of it was rubbed out before.
+    internal func isNear(_ mark: EraserMark) -> Bool { isHit(by: mark) { _, _, _ in true } }
+
     internal func isHit(by mark: EraserMark) -> Bool {
-        let all = boardPoints
-        let reach = mark.radius + (points.first?.width ?? 0) / 2
-        guard let first = all.first else { return false }
-        if all.count == 1 { return distance(from: first, toSegment: mark.from, mark.to) <= reach && isVisible }
-        return zip(all, all.dropFirst()).enumerated().contains { i, side in
-            guard segmentDistance(side.0, side.1, mark.from, mark.to) <= reach else { return false }
-            guard mask != nil else { return true }
+        if mask == nil { return isNear(mark) }
+        return isHit(by: mark) { i, side, reach in
+            if points.count == 1 { return isVisible }
             // Something within reach has to be left, and not only somewhere on this side.
             return places(after: i).contains { share, places in
                 let p = Point(
                     x: side.0.x + (side.1.x - side.0.x) * share, y: side.0.y + (side.1.y - side.0.y) * share)
                 return distance(from: p, toSegment: mark.from, mark.to) <= reach && places.contains(where: isLeft)
             }
+        }
+    }
+
+    /// `isThere` is asked about each side within reach, from one point to the next.
+    private func isHit(by mark: EraserMark, _ isThere: (Int, (Point, Point), _ reach: Double) -> Bool) -> Bool {
+        let all = boardPoints
+        // How much wider the line is on the board than it was drawn.
+        let scale = abs(transform.a * transform.d - transform.b * transform.c).squareRoot()
+        return all.indices.dropLast(all.count > 1 ? 1 : 0).contains { i in
+            let next = min(i + 1, all.count - 1)
+            let side = (all[i], all[next])
+            let reach = mark.radius + max(points[i].width, points[next].width) / 2 * scale
+            return segmentDistance(side.0, side.1, mark.from, mark.to) <= reach && isThere(i, side, reach)
         }
     }
 
@@ -132,7 +146,10 @@ public extension Stroke {
     private func places(after i: Int) -> [(share: Double, places: [Point])] {
         let (a, b) = (points[i], points[min(points.count - 1, i + 1)])
         let around = max(a.width, a.height) * 0.45
-        return stride(from: 0, through: 1, by: 0.25).map { share in
+        // No further apart than the line is wide, or what is left between two of them would be missed.
+        let steps = min(max(4, hypot(b.x - a.x, b.y - a.y) / max(around, 0.1)), 200).rounded(.up)
+        return stride(from: 0, through: steps, by: 1).map { step in
+            let share = step / steps
             let (x, y) = (a.x + (b.x - a.x) * share, a.y + (b.y - a.y) * share)
             return (
                 share,

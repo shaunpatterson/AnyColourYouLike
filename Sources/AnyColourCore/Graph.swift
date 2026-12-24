@@ -6,6 +6,8 @@ public struct GraphSpan: Codable, Hashable, Sendable {
     public let to: Double
 
     private static let largest = 1e12
+    /// No larger number can be read from a board; see `BoardStore.isBounded`.
+    private static let largestKept = 1e9
     /// Any closer together, and the numbers beside the axis would all look the same.
     private static let closest = 1e-6
 
@@ -16,8 +18,14 @@ public struct GraphSpan: Codable, Hashable, Sendable {
 
     private init(checked from: Double, _ to: Double) { (self.from, self.to) = (from, to) }
 
-    /// `nil` for what no axis can show.
+    /// `nil` for what no axis can show, and for what could not be saved.
     public init?(_ from: Double, _ to: Double) {
+        guard max(from.magnitude, to.magnitude) <= Self.largestKept else { return nil }
+        self.init(fitting: from, to)
+    }
+
+    /// The same for an axis that is worked out anew each time.
+    init?(fitting from: Double, _ to: Double) {
         let furthest = max(from.magnitude, to.magnitude)
         guard furthest <= Self.largest, to - from >= max(furthest * Self.closest, 1e-9) else { return nil }
         self.init(checked: from, to)

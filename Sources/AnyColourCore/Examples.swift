@@ -3,12 +3,15 @@ import Foundation
 /// The items of a new board that only show what the rest is for, as they were when it was made.
 public struct Examples: Sendable {
     private var items: [Item]
+    /// Whether `items` are those that were cleared away, which undo may bring back.
+    private var areCleared = false
 
     public init(_ ids: Set<UUID>, on board: Board) { items = board.items.filter { ids.contains($0.id) } }
 
     /// Whether any is still as it was. Asked at every step of a drag, so it looks at nothing else on the board.
     func areLeft(on editor: Editor) -> Bool {
-        items.contains { !$0.isConnector && editor.item($0.id) == $0 }
+        // A line alone is nothing to ask about, unless it was cleared.
+        items.contains { (areCleared || !$0.isConnector) && isUntouched($0, on: editor) }
     }
 
     /// Those to clear away: neither changed since, nor in use by something of the person's own.
@@ -27,7 +30,10 @@ public struct Examples: Sendable {
         return going.union(lines.map(\.id))
     }
 
-    mutating func keepOnly(_ ids: Set<UUID>) { items.removeAll { !ids.contains($0.id) } }
+    mutating func keepOnly(cleared ids: Set<UUID>) {
+        items.removeAll { !ids.contains($0.id) }
+        areCleared = true
+    }
 
     private func isUntouched(_ item: Item, on editor: Editor) -> Bool {
         guard var now = editor.item(item.id) else { return false }
@@ -45,7 +51,7 @@ public struct Examples: Sendable {
     }
 }
 
-private extension Item {
+extension Item {
     /// What a line is joined to.
     var joined: [UUID] {
         guard case .connector(let line) = content else { return [] }
@@ -67,6 +73,6 @@ public extension CanvasController {
         guard !isReading, let going = examples?.unused(on: editor) else { return }
         editor.change { board in board.items.removeAll { going.contains($0.id) } }
         editor.forgetMissing()
-        examples?.keepOnly(going)
+        examples?.keepOnly(cleared: going)
     }
 }

@@ -47,7 +47,8 @@ extension SVGWriter {
     }
 
     static func attributes(_ style: TextStyle) -> String {
-        let family = style.font.map { "'\(escape($0))', " } ?? ""
+        // One quote too many, and browsers pass over all of the fonts.
+        let family = style.font.map { "'\(escape($0.filter { !"'\"\\".contains($0) }))', " } ?? ""
         var result = " font-family=\"\(family)-apple-system, Helvetica, Arial, sans-serif\""
         result += " font-size=\"\(number(style.size))\"\(paint("fill", style.color))"
         if style.bold { result += " font-weight=\"bold\"" }

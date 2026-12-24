@@ -161,6 +161,45 @@ struct MermaidTests {
         #expect(MermaidFlowchart(describing: [Item(content: sharedBox(0, "alone"))]) == nil)
     }
 
+    /// Whatever is written on a board, Mermaid's own signs and line breaks of other systems included.
+    @Test(arguments: [
+        "a | b", "a\r\nb", "a\u{2028}b", "**bold**", "`code`", "C:\\new", "1 <br/> 2", "&lt;b&gt;", "#35; #amp; #quot;",
+        "\"", "]\" --> x", "\u{301}accent first", String(repeating: "long ", count: 390),
+    ])
+    func wordsSurviveTheWayOutAndBack(words: String) throws {
+        let (from, to) = (Item(content: sharedBox(0, words)), Item(content: sharedBox(300, "end")))
+        var line = Connector(start: .init(item: from.id, point: .zero), end: .init(item: to.id, point: .zero))
+        line.label = words
+        let sent = try #require(MermaidFlowchart(describing: [from, to, Item(content: .connector(line))]))
+        let read = try chart(sent.text)
+        let expected = words.replacing("\r\n", with: "\n").replacing("\u{2028}", with: "\n")
+        #expect(read.nodes.map(\.text) == [expected, "end"] && read.edges.map(\.text) == [expected])
+    }
+
+    @Test func aBracketInQuotesDoesNotEndASlantedNode() throws {
+        let made = try chart(
+            #"""
+            graph
+            a[/"x ]"\] --> b[/"]"/] --> c[/path] --> d[/e/]
+            """#)
+        #expect(made.nodes.map(\.text) == ["x ]", "]", "/path", "e"])
+        #expect(made.nodes.map(\.shape) == [.trapezoid, .leaning, .box, .leaning])
+    }
+
+    @Test func endlessWordsAreCutShortButNotSpoilt() throws {
+        let endless = String(repeating: "long ", count: 500)
+        let made = try chart("graph\nA[\"\(endless)\"] --> B")
+        #expect(made.nodes[0].text == String(endless.prefix(2_000)) && made.edges.count == 1)
+    }
+
+    @Test func aLineToAnEmptySubgraphLeadsSomewhere() throws {
+        let items = try chart("graph\nsubgraph Later\nend\nsubgraph Never\nend\nA --> Later").items()
+        let frames = items.filter(\.isContainer)
+        #expect(frames.map(FrameTitle.text) == ["Later"], "one that nothing leads to has nothing to show")
+        let later = try #require(frames.first)
+        #expect(items.contains { $0.isConnector && $0.connectsTo(later.id) })
+    }
+
     @Test func aHugeOrBrokenChartTakesNoTimeAndNoHarm() throws {
         let crowd = (0..<3_000).map { "n\($0) --> n\(($0 * 7 + 1) % 3_000)" }.joined(separator: "\n")
         let big = try chart("graph TD\n" + crowd)

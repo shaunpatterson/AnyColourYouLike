@@ -98,6 +98,17 @@ struct CurveTracerTests {
         }
     }
 
+    /// Core Graphics takes seconds for thousands of lines on top of each other.
+    @Test func moreBreaksThanThereIsRoomForAreABand() throws {
+        let band = try lines("tan(1000000x)", y: wide)
+        #expect(band.count <= 800)
+        for start in stride(from: 0.0, to: 400, by: 20) {
+            let part = band.joined().filter { $0.x >= start && $0.x < start + 20 }.map(\.y)
+            #expect((part.min() ?? 300) < 60 && (part.max() ?? 0) > 240, "at \(start)")
+        }
+        #expect(try lines("tan(x)", y: wide).count == 7, "where there is room, every break shows")
+    }
+
     // MARK: Relations
 
     @Test func aCircleIsRoundAndClosed() throws {

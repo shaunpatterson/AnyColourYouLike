@@ -85,11 +85,15 @@ struct MermaidScanner {
         var start = rest
         // `subgraph one [Title]` has a space, which a node may not have.
         while start.first == " " { start.removeFirst() }
+        // `[/"a ]"/]` has its words in quotes, so what ends first in them does not count.
+        let isSlanted = start.dropFirst(2).trimmed.first == "\""
         var (best, after): (Label?, Substring.Index) = (nil, start.endIndex)
         for kind in Self.brackets where start.hasPrefix(kind.open) {
             let inside = start.dropFirst(kind.open.count)
             // `[/a\]` begins as `[/a/]` does: the one that ends first is meant.
-            guard let end = Self.end(of: inside, at: kind.close), best == nil || end.upperBound < after else {
+            guard let end = Self.end(of: inside, at: kind.close),
+                best == nil || end.upperBound < after && !(isSlanted && kind.open == "[")
+            else {
                 continue
             }
             best = Label(text: Self.plain(inside[..<end.lowerBound]), shape: kind.shape)
@@ -137,9 +141,9 @@ struct MermaidScanner {
             }
         }
         rest = ahead.trimmed
-        if skip("|"), let bar = rest.firstIndex(of: "|") {
-            edge.text = Self.plain(rest[..<bar])
-            rest = rest[rest.index(after: bar)...].trimmed
+        if skip("|"), let bar = Self.end(of: rest, at: "|") {
+            edge.text = Self.plain(rest[..<bar.lowerBound])
+            rest = rest[bar.upperBound...].trimmed
         }
         return edge
     }
@@ -176,17 +180,51 @@ struct MermaidScanner {
 
     /// Words as they are read, without quotes, marks of Markdown and codes.
     static func plain(_ text: Substring) -> String {
-        var words = String(text.trimmed.prefix(textLimit))
-        if words.count > 1, words.hasPrefix("\""), words.hasSuffix("\"") {
-            words = String(words.dropFirst().dropLast())
+        var words = text.trimmed
+        // By scalars, as an accent at the start of the words joins the quote before it.
+        for mark in ["\"", "`"] as [Unicode.Scalar] {
+            let all = words.unicodeScalars
+            if all.count > 1, all.first == mark, all.last == mark { words = Substring(all.dropFirst().dropLast()) }
         }
-        if words.count > 1, words.hasPrefix("`"), words.hasSuffix("`") { words = String(words.dropFirst().dropLast()) }
-        let codes = [
-            ("<br/>", "\n"), ("<br />", "\n"), ("<br>", "\n"), ("\\n", "\n"), ("#quot;", "\""), ("&quot;", "\""),
-            ("#lt;", "<"), ("&lt;", "<"), ("#gt;", ">"), ("&gt;", ">"), ("#35;", "#"), ("#amp;", "&"), ("&amp;", "&"),
-            ("**", ""),
-        ]
-        for (code, sign) in codes { words = words.replacingOccurrences(of: code, with: sign) }
-        return words
+        // Codes for signs, and marks of Markdown. Read once from left to right, as what a code stands for may look like
+        // another.
+        let codes = /<br ?\/?>|\\n|\*\*|(?:&#|#|&)(?:quot|lt|gt|amp|[0-9]{1,7});/.matchingSemantics(.unicodeScalar)
+        return String(words.replacing(codes) { sign(for: $0.output) }.prefix(textLimit))
+    }
+
+    private static func sign(for code: Substring) -> String {
+        if code.first == "*" { return "" }
+        guard code.last == ";" else { return "\n" }
+        let name = code.drop { "&#".contains($0) }.dropLast()
+        switch name {
+        case "quot": return "\""
+        case "lt": return "<"
+        case "gt": return ">"
+        case "amp": return "&"
+        default: return UInt32(name).flatMap(Unicode.Scalar.init).map { String(Character($0)) } ?? String(code)
+        }
+    }
+
+    /// Words as they are written, so that `plain` gives them back.
+    static func quoted(_ words: String) -> String {
+        var safe = ""
+        for sign in words {
+            if sign.isNewline {
+                safe += "<br/>"
+            } else {
+                for scalar in sign.unicodeScalars { safe += code(for: scalar) }
+            }
+        }
+        return "\"\(safe)\""
+    }
+
+    private static func code(for sign: Unicode.Scalar) -> String {
+        switch sign {
+        case "\"": "#quot;"
+        case "<": "#lt;"
+        case ">": "#gt;"
+        case "#", "&", "|", "`", "*", "\\": "#\(sign.value);"
+        default: String(sign)
+        }
     }
 }

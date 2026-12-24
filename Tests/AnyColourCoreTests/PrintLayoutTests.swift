@@ -81,6 +81,8 @@ struct PrintLayoutTests {
         #expect(poster.sheets(for: [Rect(x: 0, y: 0, width: .infinity, height: 5)]) == nil)
         #expect(poster.sheets(for: [Rect(x: .nan, y: 0, width: 5, height: 5)]) == nil)
         #expect(PrintLayout(paper: .a4, way: .fitted).sheets(for: [Rect(x: 0, y: 0, width: 0, height: 5)]) == nil)
+        let speck = Rect(x: 1e8, y: 0, width: 1e-9, height: 5)
+        #expect(poster.sheets(for: [speck]) == nil, "it is too thin to be told from nothing")
         let many = [Rect](repeating: Rect(x: 0, y: 0, width: 5, height: 5), count: 501)
         #expect(PrintLayout(paper: .a4, way: .fitted).sheets(for: many) == nil)
     }

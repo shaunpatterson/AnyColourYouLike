@@ -23,7 +23,7 @@ actor Campaign {
 
     init(minutes: Double, jobs: Int, seed: UInt64) { (self.minutes, self.jobs, self.seed) = (minutes, jobs, seed) }
 
-    /// `false` if anything failed, or nothing could be tried.
+    /// `false` if anything failed, or there is a target of which nothing could be tried.
     func run(_ targets: [String]) async -> Bool {
         for name in targets { tallies[name] = Tally(next: seed << 32) }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -31,13 +31,14 @@ actor Campaign {
             for _ in 0..<max(1, jobs) { group.addTask { await self.work(on: targets) } }
         }
         report(targets)
-        return !wasStopped && tallies.values.allSatisfy(\.failures.isEmpty)
+        return !wasStopped && tallies.values.allSatisfy { $0.failures.isEmpty && $0.cases > 0 }
     }
 
     private var spent: Double { tallies.values.reduce(0) { $0 + $1.seconds } }
 
     private func work(on targets: [String]) async {
-        while spent < minutes * 60 {
+        // Each has a turn, however little time there is.
+        while !wasStopped, turn < targets.count || spent < minutes * 60 {
             let name = targets[turn % targets.count]
             turn += 1
             let first = tallies[name]?.next ?? 0
@@ -96,6 +97,7 @@ actor Campaign {
         }
         print(
             String(format: "%.0f minutes of fuzzing, %d cases", spent / 60, tallies.values.reduce(0) { $0 + $1.cases }))
+        for name in targets where tallies[name]?.cases == 0 { print("  \(name): nothing was tried") }
         for name in targets {
             for (kind, count) in (tallies[name]?.failures ?? [:]).sorted(by: { $0.key < $1.key }) {
                 print("  \(name): \(count) × \(kind)")

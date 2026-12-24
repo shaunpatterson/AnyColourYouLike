@@ -45,6 +45,22 @@ struct CuttingTests {
         #expect(Stroke.cutter(twice, mark(30, to: 350)) == nil, "nothing is left of it")
     }
 
+    @Test func rubbingWhereNothingIsLeftChangesNothing() throws {
+        let cut = try #require(Stroke.cutter(line(), mark(200)))
+        #expect(Stroke.cutter(cut, mark(200, radius: 10)) == cut, "nor is there anything to undo")
+    }
+
+    /// Close up the eraser is small, and a quick line has its points far apart.
+    @Test func aSmallEraserCutsBetweenPointsFarApart() throws {
+        var quick = line()
+        quick.points = [quick.points[0], quick.points[20]]
+        let editor = Editor(board: Board(title: "t", items: [Item(content: .ink([quick]))]))
+        editor.erase(mark(60), onlyMarker: false, cutter: Stroke.cutter)
+        editor.erase(mark(140, radius: 3), onlyMarker: false, cutter: Stroke.cutter)
+        guard case .ink(let left) = editor.board.items[0].content else { return }
+        #expect(try ink(left.first, at: [60, 120, 140, 160]) == [false, true, false, true])
+    }
+
     @Test func aMovedAndTurnedLineIsCutWhereItIs() throws {
         var moved = line()
         // Turned upright and twice as large.

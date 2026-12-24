@@ -21,7 +21,7 @@ public struct FuzzTarget: Sendable {
     }
 
     public static let all: [Self] = [
-        Self("board", shortRun: 25, FileTargets.board), Self("render", shortRun: 6, RenderTargets.render),
+        Self("board", shortRun: 25, FileTargets.board), Self("render", shortRun: 12, RenderTargets.render),
         Self("history", shortRun: 6, FileTargets.history), Self("vault", shortRun: 6, VaultTarget.vault),
         Self("wire", shortRun: 40, SharingTargets.wire),
         Self("replicas", shortRun: 25, SharingTargets.replicas), Self("session", shortRun: 6, SharingTargets.session),
@@ -29,6 +29,12 @@ public struct FuzzTarget: Sendable {
         Self("text", shortRun: 60, TextTargets.text), Self("picture", shortRun: 25, ImportTargets.picture),
         Self("arrival", shortRun: 60, ImportTargets.arrival), Self("settings", shortRun: 40, FileTargets.settings),
         Self("editor", shortRun: 30, EditingTargets.editor), Self("pointer", shortRun: 30, EditingTargets.pointer),
+        Self("mermaid", shortRun: 60, MermaidTarget.mermaid), Self("graph", shortRun: 40, GraphTarget.graph),
+        Self("shapes", shortRun: 10, ShapesTarget.shapes), Self("eraser", shortRun: 30, EraserTarget.eraser),
+        Self("preferences", shortRun: 60, PreferencesTarget.preferences),
+        Self("webpage", shortRun: 15, WebPageTarget.webPage), Self("print", shortRun: 40, PrintTarget.print),
+        Self("passages", shortRun: 20, PassagesTarget.passages), Self("smaller", shortRun: 6, SmallerTarget.smaller),
+        Self("examples", shortRun: 25, ExamplesTarget.examples),
     ]
 
     public static func named(_ name: String) -> Self? { all.first { $0.name == name } }

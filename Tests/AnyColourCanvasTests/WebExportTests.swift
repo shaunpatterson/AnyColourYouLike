@@ -71,6 +71,13 @@
             #expect(drawn.share(unlike: blank, by: 16) > 0.004, "there was something to see")
         }
 
+        @Test(arguments: ["", " \n", "\u{1}"])
+        func aPageOfABoardWithoutANameHasOne(title: String) async throws {
+            var board = drawing()
+            board.title = title
+            #expect(try await OpenPage(board).ask("return document.title") == "\"Board\"")
+        }
+
         @Test func withoutScriptsTheWholeBoardStillShows() async throws {
             let page = try await OpenPage(BoardExport(drawing()), clips: [:], runsScripts: false)
             #expect(try await page.numbers("return [get('tools').getClientRects().length]") == [0])
@@ -188,6 +195,12 @@
                 let box = Rect(x: 0, y: 500 + Double(i) * 80, width: 260, height: 56)
                 board.items.append(Item(content: .file(FileCard(frame: box, asset: name, name: name))))
             }
+            // Cut to a shape, by a clip of another sort.
+            let mask = Stroke.Mask(
+                evenOdd: false, elements: [.move(x: 0, y: 0), .line(x: 90, y: 0), .line(x: 0, y: 90)])
+            var cut = written(20, 160)
+            cut.mask = mask
+            board.items.append(ink(cut))
             let clips = ["Voice <note>": WebClip(type: "audio/mp4", data: sound)]
             let page = try await OpenPage(BoardExport(board), clips: clips, runsScripts: true)
             let names = "return [...document.querySelectorAll('[data-clip]')].map(card => card.ariaLabel)"
