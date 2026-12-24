@@ -58,7 +58,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F130 | Folders and subfolders | Done | |
 | F131 | Favourites, duplicate, sort, grid | Done | Grid with thumbnails when no board is open |
 | F132 | Recently Deleted, 30 days | Done | |
-| F133 | Search | Partial | Titles and typed text across boards; find within a board; handwriting |
+| F133 | Search | Done | Titles, tags, typed text, handwriting and words in pictures, on one board or across the library |
 | F140 | Send a copy | Done | Saves a board package; importable |
 | F144 | Shortcuts | Done | Create board, add note, export PDF; not tried in the Shortcuts app |
 | F142 | Print | Done | |

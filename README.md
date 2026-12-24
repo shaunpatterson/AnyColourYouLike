@@ -68,7 +68,7 @@ Freeform is a good canvas with gaps people keep asking Apple to fill: folders, l
 
 ### 🗂 Stay organised
 - Folders, tags, favorites and thumbnails
-- Search typed text and handwriting
+- Search typed text, handwriting and the words in pictures
 - Version history and Recently Deleted
 - Boards that link to boards
 - Face ID lock for private boards
