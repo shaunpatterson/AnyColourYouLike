@@ -78,6 +78,7 @@ enum CommandPlace: CaseIterable {
             PrintButton(model: model)
         case .board:
             PresentItems(board: board)
+            CoverItems(board: board)
             BoardSettingsItem(board: board)
         case .playback: PlaybackItems(model: model)
         case .web: WebPageItems(model: model)

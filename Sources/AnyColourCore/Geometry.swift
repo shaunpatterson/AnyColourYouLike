@@ -128,15 +128,6 @@ public func distance(from p: Point, toSegment a: Point, _ b: Point) -> Double {
     return p.distance(to: Point(x: a.x + t * d.x, y: a.y + t * d.y))
 }
 
-public extension Board {
-    /// Spoken by VoiceOver for the canvas, and read by the UI tests.
-    var summary: String {
-        let count = items.count == 1 ? "1 item" : "\(items.count) items"
-        let text = items.map(\.text).filter { !$0.isEmpty }
-        return text.isEmpty ? count : "\(count): \(text.joined(separator: ", "))"
-    }
-}
-
 public extension Connector {
     /// The route as a polyline; curves are sampled.
     var polyline: [Point] {

@@ -36,7 +36,7 @@ package final class CanvasPainter {
             editor: controller.editor, viewport: controller.viewport, size: size, pixelScale: pixelScale)
         (frame.images, frame.dark, frame.isZooming) = (images, dark, isZooming)
         (frame.editing, frame.editingCell) = (controller.editingItem, controller.editingCell)
-        frame.extras = controller.neatenedItems + Self.beingDrawn(controller)
+        frame.extras = controller.neatenedItems + controller.openedCovers + Self.beingDrawn(controller)
         let viewport = cache.draw(frame, in: context)
         context.saveGState()
         Self.enterBoard(viewport, in: context)
@@ -55,6 +55,9 @@ package final class CanvasPainter {
     /// The board with whatever is being drawn on top.
     static func boardBeingDrawn(_ controller: CanvasController) -> Board {
         var board = controller.shownBoard
+        for open in controller.openedCovers {
+            if let i = controller.editor.index.position(of: open.id) { board.items[i] = open }
+        }
         board.items += beingDrawn(controller)
         return board
     }

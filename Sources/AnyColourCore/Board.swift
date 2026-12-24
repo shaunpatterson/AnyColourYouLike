@@ -38,6 +38,8 @@ public struct ItemMeta: Codable, Equatable, Sendable {
     public var layer: UUID?
     public var votes: Int?
     public var comment: String?
+    /// Hides what is under the item until it is tapped. See `Item.isCover`.
+    public var cover: Bool?
     /// The table cell the item sits in.
     public var cell: CellAnchor?
     /// The container the item sits in, which takes it along.

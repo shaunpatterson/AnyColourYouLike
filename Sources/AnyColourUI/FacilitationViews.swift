@@ -78,6 +78,11 @@ struct PresentationBar: View {
                     .disabled(index == 0)
                 Text("\(scenes[index].name)  (\(index + 1)/\(scenes.count))")
                     .accessibilityIdentifier("sceneName")
+                if model.editor?.board.hasCovers == true {
+                    Button("Reveal Next", systemImage: "eye") { model.revealNextCover() }
+                        .keyboardShortcut(.space, modifiers: [])
+                        .disabled(model.nextCover == nil)
+                }
                 Button("Next Scene", systemImage: "chevron.right") { model.present(index + 1) }
                     .keyboardShortcut(.rightArrow, modifiers: [])
                     .disabled(index == scenes.count - 1)

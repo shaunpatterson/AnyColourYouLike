@@ -92,6 +92,7 @@ struct InspectorView: View {
     @ViewBuilder private func styling(_ items: [Item]) -> some View {
         let values = SelectionValues(controller)
         StyleSection(model: model, editor: editor, values: values)
+        CoverSection(editor: editor)
         if !values.lines.isEmpty { LineSection(editor: editor, values: values) }
         if items.count == 1, case .table(let table) = items[0].content {
             TableSection(editor: editor, id: items[0].id, table: table)

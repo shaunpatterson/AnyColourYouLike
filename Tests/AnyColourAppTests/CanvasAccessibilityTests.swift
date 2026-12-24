@@ -35,6 +35,18 @@ struct CanvasAccessibilityTests {
             ])
     }
 
+    @Test func voiceOverMeetsACoverButNotTheAnswerUnderIt() throws {
+        let c = controller([note("Paris", x: 20, y: 20), note("It is Paris, of course", x: 0, y: 60)])
+        c.editor.select(c.editor.board.items[0].id)
+        c.editor.coverSelection()
+        func heard() -> [String] { CanvasElement.list(c, size: size).map(\.label) }
+        #expect(heard() == ["Cover, closed", "Sticky note, partly covered"])
+        let cover = try #require(CanvasElement.list(c, size: size).first)
+        #expect(cover.actions.first?.name == "Reveal")
+        c.perform(try #require(cover.actions.first), on: cover.id)
+        #expect(heard() == ["Cover, open", "Sticky note, Paris", "Sticky note, It is Paris, of course"])
+    }
+
     @Test func readingOrderIsTopToBottomThenLeftToRightNotStackingOrder() {
         let board = controller([note("low", x: 0, y: 300), note("right", x: 300, y: 10), note("left", x: 0, y: 10)])
         let order = CanvasElement.list(board, size: size).map(\.label)

@@ -41,6 +41,7 @@ struct BoardToolbar: ToolbarContent {
                 Divider()
                 EditItems(model: board.model)
                 PresentItems(board: board)
+                CoverItems(board: board)
                 BoardSettingsItem(board: board)
             }
             .accessibilityIdentifier("more")

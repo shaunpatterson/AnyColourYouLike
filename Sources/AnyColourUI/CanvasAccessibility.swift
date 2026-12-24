@@ -8,6 +8,8 @@ struct CanvasElement: Equatable, Identifiable {
         case editText, delete, duplicate, moveUp, moveDown, moveLeft, moveRight
         /// Ticks or unticks one line of a checklist.
         case tick(line: Int, name: String)
+        /// Shows what is under a cover, or hides it again.
+        case toggleCover(isOpen: Bool)
 
         /// What can be done to any item.
         static let common: [Self] = [.editText, .delete, .duplicate, .moveUp, .moveDown, .moveLeft, .moveRight]
@@ -22,6 +24,7 @@ struct CanvasElement: Equatable, Identifiable {
             case .moveLeft: "Move left"
             case .moveRight: "Move right"
             case .tick(_, let name): name
+            case .toggleCover(let isOpen): isOpen ? "Cover" : "Reveal"
             }
         }
     }
@@ -45,7 +48,9 @@ extension CanvasElement {
     static func list(_ controller: CanvasController, size: CGSize) -> [Self] {
         let board = controller.editor.board
         let viewport = controller.viewport
+        let hiding = controller.hiding
         let inSight = board.visibleItems.compactMap { item -> (item: Item, box: Rect)? in
+            if hiding(item) == .all { return nil }
             // A frame is met at its title, so that it does not lie over what is in it.
             let bounds = item.isContainer ? FrameTitle.box(of: item, unit: controller.unit) : item.bounds
             let origin = viewport.toView(Point(x: bounds.x, y: bounds.y))
@@ -56,16 +61,25 @@ extension CanvasElement {
         }
         return inSight.sorted { ($0.box.minY, $0.box.minX) < ($1.box.minY, $1.box.minX) }.map { item, box in
             Self(
-                id: item.id, label: label(of: item, on: board), frame: frame(box, within: size),
-                selected: controller.editor.selection.contains(item.id), actions: actions(for: item, on: board))
+                id: item.id,
+                label: label(of: item, on: board, isPartlyCovered: hiding(item) == .part)
+                    + (item.isCover ? controller.isOpen(item) ? ", open" : ", closed" : ""),
+                frame: frame(box, within: size), selected: controller.editor.selection.contains(item.id),
+                actions: (item.isCover ? [.toggleCover(isOpen: controller.isOpen(item))] : [])
+                    + actions(for: item, on: board))
         }
     }
 
     /// Kind, then text, then whatever else is true of the item.
-    static func label(of item: Item, on board: Board) -> String {
-        var parts = [item.isContainer ? "Frame" : kind(of: item.content)]
+    static func label(of item: Item, on board: Board, isPartlyCovered: Bool) -> String {
+        var parts = [item.isCover ? "Cover" : item.isContainer ? "Frame" : kind(of: item.content)]
         let text = lines(of: item).joined(separator: ", ").trimmingCharacters(in: .whitespaces)
-        if !text.isEmpty { parts.append(text) }
+        if isPartlyCovered {
+            // Which of the words can be seen is not known, and one too many gives the answer away.
+            parts.append("partly covered")
+        } else if !text.isEmpty {
+            parts.append(text)
+        }
         if !board.isEditable(item) { parts.append("locked") }
         if item.group != nil { parts.append("grouped") }
         if let id = item.meta.container, let frame = board.items.first(where: { $0.id == id }) {
@@ -127,13 +141,20 @@ extension CanvasController {
         return true
     }
 
+    /// What works on locked items too, and selects nothing.
+    private func flip(_ action: CanvasElement.Action, on id: UUID) -> Bool {
+        switch action {
+        case .toggleCover: toggleCover(id)
+        case .tick(let line, _): editor.toggleCheck(line: line, of: id)
+        default: return false
+        }
+        return true
+    }
+
     /// Carries out a VoiceOver action on one item and whatever is grouped with it.
     @discardableResult
     func perform(_ action: CanvasElement.Action, on id: UUID) -> Bool {
-        if case .tick(let line, _) = action {
-            editor.toggleCheck(line: line, of: id)
-            return true
-        }
+        if flip(action, on: id) { return true }
         guard let item = editor.item(id), action == .duplicate || editor.board.isEditable(item), activate(id)
         else { return false }
         let step = CanvasElement.step
@@ -147,7 +168,7 @@ extension CanvasController {
         case .moveDown: editor.move(by: Point(x: 0, y: step))
         case .moveLeft: editor.move(by: Point(x: -step, y: 0))
         case .moveRight: editor.move(by: Point(x: step, y: 0))
-        case .tick: break
+        case .tick, .toggleCover: break
         }
         return true
     }
@@ -163,6 +184,7 @@ final class CanvasElementCache<Node: AnyObject> {
         let selection: Set<UUID>
         let viewport: Viewport
         let size: CGSize
+        let openCovers: Set<UUID>
     }
 
     private var key: Key?
@@ -174,7 +196,8 @@ final class CanvasElementCache<Node: AnyObject> {
     ) -> [Node] {
         let next = Key(
             controller: ObjectIdentifier(controller), revision: controller.editor.revision,
-            selection: controller.editor.selection, viewport: controller.viewport, size: size)
+            selection: controller.editor.selection, viewport: controller.viewport, size: size,
+            openCovers: controller.openCovers)
         guard next != key else { return nodes }
         key = next
         var kept: [UUID: Node] = [:]

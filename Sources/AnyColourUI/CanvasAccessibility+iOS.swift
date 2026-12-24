@@ -14,7 +14,7 @@
         }
 
         override var accessibilityValue: String? {
-            get { canvas?.controller.editor.board.summary }
+            get { canvas?.controller.summary }
             set { _ = newValue }
         }
     }

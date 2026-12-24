@@ -19,6 +19,8 @@ public final class CanvasController {
         case end(connector: UUID, isStart: Bool)
         /// A press on the box of a checklist line, which ticks it unless the pointer then moves.
         case tick(CheckBox, start: Point)
+        /// A press on a cover, which opens or closes it unless the pointer then moves.
+        case cover(UUID, start: Point)
     }
 
     /// Sizes in view points; divided by zoom to get board units.
@@ -57,6 +59,8 @@ public final class CanvasController {
     public internal(set) var laserTrail: [Point] = []
     /// Board rectangle of the selection box being dragged.
     public internal(set) var marquee: Rect?
+    /// Covers that are open here, so that what is under them shows.
+    public internal(set) var openCovers: Set<UUID> = []
     /// The stroke being drawn, before it is committed.
     public private(set) var liveStroke: Stroke?
     /// Handwriting shown neater than it is on the board, while its strength is being chosen.
@@ -143,7 +147,7 @@ public final class CanvasController {
             editor.select(in: Rect(start, p))
         case .draw(let stroke): extend(stroke, to: view, time: time)
         case .erase: editor.erase(at: p, radius: Self.hitSlop / viewport.zoom)
-        case .create, .rotate, .end, .lasso, .laser, .tick: adjust(to: p)
+        case .create, .rotate, .end, .lasso, .laser, .tick, .cover: adjust(to: p)
         case .connect(let start, _, let arrow):
             liveStroke = nil
             marquee = nil
@@ -185,8 +189,8 @@ public final class CanvasController {
         case .move:
             if let dropCell { editor.put(in: dropCell) }
             if view.distance(to: downPoint) <= Self.tapSlop { pickCell(at: p) }
-        case .tick(let box, _): editor.toggleCheck(line: box.line, of: box.item)
-        case .pan, .resize, .marquee, .erase, .rotate, .end, .laser, nil: break
+        case .tick, .cover, .pan, .laser: tap(at: view)
+        case .resize, .marquee, .erase, .rotate, .end, nil: break
         }
     }
 
@@ -206,6 +210,11 @@ public final class CanvasController {
         if checkBox(at: viewport.toBoard(view)) != nil { return }
         guard let item = item(at: viewport.toBoard(view)), !item.locked else {
             create(.text(TextBox(frame: textFrame(at: viewport.toBoard(view)))), edit: true)
+            return
+        }
+        if item.isCover {
+            // Two taps have opened and closed it again. This is how to pick it up, to change or delete it.
+            editor.select(item.id)
             return
         }
         switch item.content {

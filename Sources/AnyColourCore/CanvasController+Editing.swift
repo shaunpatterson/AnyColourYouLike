@@ -59,6 +59,8 @@ extension CanvasController {
             extendLasso(points, to: p)
         } else if case .tick(_, let start) = drag {
             dragFromCheckBox(start, to: p)
+        } else if case .cover(_, let start) = drag {
+            dragFromCover(start, to: p)
         } else if case .laser = drag {
             laserTrail = Array((laserTrail + [p]).suffix(Self.laserLength))
         }
@@ -97,6 +99,8 @@ extension CanvasController {
             drag = .resize(handle, frame: frame, angle: selectionRotation)
         } else if !extending, let box = checkBox(at: p) {
             drag = .tick(box, start: p)
+        } else if !extending, let cover = cover(at: p) {
+            drag = .cover(cover.id, start: p)
         } else {
             select(at: p, extending: extending)
         }

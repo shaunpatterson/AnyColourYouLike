@@ -60,7 +60,7 @@
         @available(*, unavailable)
         required init?(coder _: NSCoder) { nil }
 
-        override func accessibilityValue() -> Any? { controller.editor.board.summary }
+        override func accessibilityValue() -> Any? { controller.summary }
 
         override func accessibilityChildren() -> [Any]? {
             itemElements.nodes(controller, size: bounds.size) {

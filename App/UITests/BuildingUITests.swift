@@ -110,6 +110,29 @@ final class BuildingUITests: XCTestCase, BoardDriver {
         expectCanvas("1 item: Buy paint")
     }
 
+    func testACoverHidesAnAnswerUntilItIsTapped() {
+        tap("emptyNewBoard")
+        tap("tool-Sticky Note")
+        point(0.5, 0.4).tap()
+        tap("textEditor")
+        app.typeText("Paris")
+        tap("textDone")
+        expectCanvas("1 item: Paris")
+        tap("more")
+        tap("findTool")
+        XCTAssertTrue(element("toolField").waitForExistence(timeout: 10))
+        element("toolField").typeText("hide answer\n")
+        expectCanvas("2 items")
+        // Away from the new cover, which is selected, and then on it.
+        point(0.1, 0.8).tap()
+        point(0.5, 0.45).tap()
+        expectCanvas("2 items: Paris")
+        keep("cover-open")
+        point(0.5, 0.45).tap()
+        expectCanvas("2 items")
+        keep("cover-closed")
+    }
+
     /// Someone who knows what they want, but not where it is.
     func testFindingAToolByAnEverydayWord() {
         tap("emptyNewBoard")
