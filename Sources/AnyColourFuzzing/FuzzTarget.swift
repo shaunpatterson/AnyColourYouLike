@@ -21,7 +21,7 @@ public struct FuzzTarget: Sendable {
     }
 
     public static let all: [Self] = [
-        Self("board", shortRun: 25, FileTargets.board), Self("render", shortRun: 6, RenderTargets.render),
+        Self("board", shortRun: 25, FileTargets.board), Self("render", shortRun: 12, RenderTargets.render),
         Self("history", shortRun: 6, FileTargets.history), Self("vault", shortRun: 6, VaultTarget.vault),
         Self("wire", shortRun: 40, SharingTargets.wire),
         Self("replicas", shortRun: 25, SharingTargets.replicas), Self("session", shortRun: 6, SharingTargets.session),

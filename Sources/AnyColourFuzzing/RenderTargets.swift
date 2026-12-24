@@ -12,8 +12,12 @@ enum RenderTargets {
         guard let board = try await FileTargets.opened(choices, folder, assets: assets) else { return }
         var images = Artwork()
         for (name, data) in assets { images.add(data, as: name) }
-        choices.note("the screen")
-        onScreen(Editor(board: board), images, choices)
+        // One or the other, as all of it together takes too long for the largest boards.
+        if choices.below(2) == 1 {
+            choices.note("the screen")
+            onScreen(Editor(board: board), images, choices)
+            return
+        }
         let export = BoardExport(board, images: images)
         let file = folder.appending(path: "export")
         choices.note("PNG")
