@@ -6,6 +6,9 @@ struct Thumbnail: View {
     let info: BoardInfo
     @State private var image: CGImage?
 
+    /// The picture of a large board waits until the board is closed, so closing it counts as a change.
+    private var version: [AnyHashable] { [info.modified, model.isOpen(info.id)] }
+
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 4).fill(.white)
@@ -14,7 +17,7 @@ struct Thumbnail: View {
             }
         }
         .overlay { RoundedRectangle(cornerRadius: 4).stroke(.quaternary) }
-        .task(id: info.modified) { image = await model.thumbnail(for: info) }
+        .task(id: version) { image = await model.thumbnail(for: info) }
     }
 }
 

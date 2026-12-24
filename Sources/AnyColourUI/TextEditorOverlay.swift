@@ -1,7 +1,7 @@
 import AnyColourCore
 import SwiftUI
 
-/// A field placed over the item being edited.
+/// A field placed over an item with plain words: a table cell, a line's label, or the title of a card or a frame.
 struct TextEditorOverlay: View {
     let controller: CanvasController
     let item: Item
@@ -28,7 +28,7 @@ struct TextEditorOverlay: View {
             .focused($focused)
             .accessibilityIdentifier("textEditor")
             .onChange(of: text) {
-                controller.editor.setText(text, of: item.id, cell: cell)
+                controller.type(text, cell: cell)
                 // A title is one line, so Return ends it, also where the field would start a new one.
                 if item.isContainer, text.contains(where: \.isNewline) { controller.editingItem = nil }
             }
@@ -69,8 +69,6 @@ struct TextEditorOverlay: View {
                 text = item.text
             }
             focused = true
-            controller.editor.beginTransaction()
         }
-        .onDisappear { controller.editor.endTransaction() }
     }
 }

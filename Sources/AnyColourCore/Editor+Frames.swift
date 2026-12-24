@@ -94,16 +94,17 @@ public extension Editor {
 
     /// Adds a scene for each frame in hand, in reading order.
     func addScenesFromFrames() {
-        let frames = framesInHand
-        let order = TidyLayout.readingRows(frames.map(\.frame)).flatMap(\.self)
+        let chosen = framesInHand
+        let order = TidyLayout.readingRows(chosen.map(\.frame)).flatMap(\.self)
         change { board in
-            board.scenes += order.map { BoardScene(name: FrameTitle.text(of: frames[$0]), rect: frames[$0].frame) }
+            board.scenes += order.map { BoardScene(name: FrameTitle.text(of: chosen[$0]), rect: chosen[$0].frame) }
         }
     }
 
     /// The frames the selection would be in if it were let go now.
     internal var homesOfSelection: Set<UUID> {
-        var finder = FrameFinder(board)
+        if index.containers.isEmpty { return [] }
+        var finder = FrameFinder(board, frames: frames)
         let moving = selectionWithContents
         return Set(
             selectedItems.filter { board.isEditable($0) && $0.meta.cell == nil }.compactMap { finder.home(of: $0) }
@@ -112,14 +113,24 @@ public extension Editor {
 
     /// What a plain mark in `box` carries, so that marks next to each other in one frame can share an item.
     internal func home(for box: Rect) -> ItemMeta {
-        var finder = FrameFinder(board)
+        if index.containers.isEmpty { return ItemMeta(layer: activeLayer) }
+        var finder = FrameFinder(board, frames: frames)
         let mark = Item(content: .text(TextBox(frame: box)))
         return ItemMeta(layer: activeLayer, container: finder.home(of: mark))
     }
 
     /// A selected frame stands for what is in it: resizing it, or giving it a colour, leaves the contents alone.
     internal func deselectContents() {
-        let frames = Set(selectedItems.filter(\.isContainer).map(\.id))
-        if !frames.isEmpty { selection.subtract(board.contents(of: frames)) }
+        let held = contentsOfFrames(among: selection)
+        if !held.isEmpty { selection.subtract(held) }
     }
+
+    /// What is in those of the given items that are frames.
+    internal func contentsOfFrames(among ids: Set<UUID>) -> Set<UUID> {
+        let chosen = Set(frames.map(\.id)).intersection(ids)
+        return chosen.isEmpty ? [] : board.contents(of: chosen)
+    }
+
+    /// Every frame, back to front.
+    internal var frames: [Item] { index.containers.map { board.items[$0] } }
 }

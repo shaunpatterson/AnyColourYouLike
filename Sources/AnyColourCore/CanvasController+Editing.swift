@@ -57,6 +57,8 @@ extension CanvasController {
             marquee = Rect(start, constrained(snapped(p), from: start))
         } else if case .lasso(let points) = drag {
             extendLasso(points, to: p)
+        } else if case .tick(_, let start) = drag {
+            dragFromCheckBox(start, to: p)
         } else if case .laser = drag {
             laserTrail = Array((laserTrail + [p]).suffix(Self.laserLength))
         }
@@ -93,7 +95,16 @@ extension CanvasController {
         {
             editor.beginTransaction()
             drag = .resize(handle, frame: frame, angle: selectionRotation)
-        } else if let item = item(at: p) {
+        } else if !extending, let box = checkBox(at: p) {
+            drag = .tick(box, start: p)
+        } else {
+            select(at: p, extending: extending)
+        }
+    }
+
+    /// Selects and takes hold of what is at `p`, or starts a selection box.
+    func select(at p: Point, extending: Bool) {
+        if let item = item(at: p) {
             if extending {
                 editor.select(item.id, extending: true)
             } else if !editor.selection.contains(item.id) {
@@ -127,24 +138,33 @@ extension CanvasController {
         let limit = Self.hitSlop / viewport.zoom
         var best = (x: limit, y: limit)
         var shift = Point.zero
-        let moving = editor.selectionWithContents
-        for item in editor.board.items where !moving.contains(item.id) {
-            let other = item.bounds
+        var found: (x: Double?, y: Double?) = (nil, nil)
+        let box = target
+        // What a frame holds moves with it, and would hold it back.
+        var moving = editor.index.positions(of: editor.selectionWithContents, in: editor.board.items)[...]
+        for (i, other) in editor.index.bounds.enumerated() {
+            if i == moving.first {
+                moving.removeFirst()
+                continue
+            }
+            // Too far away on both axes for any edge or centre to be close.
+            if box.isApart(from: other, by: limit) { continue }
             for a in [other.minX, other.midX, other.maxX] {
-                for b in [target.minX, target.midX, target.maxX] where abs(a - b) < best.x {
+                for b in [box.minX, box.midX, box.maxX] where abs(a - b) < best.x {
                     best.x = abs(a - b)
                     shift.x = a - b
-                    guides.x = a
+                    found.x = a
                 }
             }
             for a in [other.minY, other.midY, other.maxY] {
-                for b in [target.minY, target.midY, target.maxY] where abs(a - b) < best.y {
+                for b in [box.minY, box.midY, box.maxY] where abs(a - b) < best.y {
                     best.y = abs(a - b)
                     shift.y = a - b
-                    guides.y = a
+                    found.y = a
                 }
             }
         }
+        guides = found
         target = target.offsetBy(shift)
     }
 
@@ -159,8 +179,9 @@ extension CanvasController {
         editor.select(inside: loop)
     }
 
-    /// Abandons a loop the system took the touch from, say to zoom: nothing is split or left selected.
-    public func cancelLasso() {
+    /// Abandons what the system took the touch from, say to zoom: nothing is ticked, split or left selected.
+    public func cancelTouch() {
+        if case .tick = drag { drag = nil }
         guard case .lasso = drag else { return }
         drag = nil
         lassoPath = []

@@ -27,7 +27,8 @@ enum Shared<Value: Equatable>: Equatable {
 
 /// What the inspector shows for a selection.
 struct SelectionValues {
-    let textStyles: [TextStyle]
+    private(set) var textStyles: [TextStyle]
+    private(set) var lists: Shared<TextLine.List>
     let shapes: [AnyColourCore.Shape]
     let lines: [Connector]
     /// Fill as `Editor.setColor` applies it: ink, lines, text and tables have one colour, which this is.
@@ -35,20 +36,23 @@ struct SelectionValues {
     let opacity: Shared<Double>
 
     init(_ items: [Item]) {
-        textStyles = items.compactMap { item in
-            switch item.content {
-            // A frame's title has one look.
-            case .shape(let v): v.container == true ? nil : v.textStyle
-            case .sticky(let v): v.textStyle
-            case .text(let v): v.style
-            case .table(let v): v.textStyle
-            case .ink, .picture, .connector, .link, .file, .board: nil
-            }
-        }
+        let texts = items.compactMap(\.content.richText)
+        let tables = items.compactMap { if case .table(let table) = $0.content { table.textStyle } else { nil } }
+        textStyles = texts.flatMap { $0.styles(in: 0..<$0.length) } + tables
+        lists = Shared(
+            texts.flatMap { text in text.lines(in: 0..<text.length).compactMap { text.line($0).list } }
+                + tables.map { TextLine.List($0.list) })
         shapes = items.compactMap { if case .shape(let v) = $0.content { v } else { nil } }
         lines = items.compactMap { if case .connector(let v) = $0.content { v } else { nil } }
         fill = Shared(items.flatMap(Self.fills))
         opacity = Shared(items.map { $0.meta.opacity ?? 1 })
+    }
+
+    /// While text is being typed, its styles are those of the words selected in it.
+    init(_ controller: CanvasController) {
+        self.init(controller.editor.selectedItems)
+        guard let typing = controller.typing else { return }
+        (textStyles, lists) = (typing.styles, Shared(typing.lists))
     }
 
     func text<Value>(_ read: (TextStyle) -> Value) -> Shared<Value> { Shared(textStyles.map(read)) }

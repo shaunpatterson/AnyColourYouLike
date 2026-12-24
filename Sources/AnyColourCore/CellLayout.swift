@@ -7,7 +7,8 @@ enum CellLayout {
     private static let slack = 1e-6
 
     static func arrange(_ board: inout Board) {
-        guard board.items.contains(where: { $0.meta.cell != nil }) else { return }
+        // Looked at in place: an item is large, and handing each one over takes four times as long.
+        guard board.items.indices.contains(where: { board.items[$0].meta.cell != nil }) else { return }
         release(&board)
         raise(&board)
         var contents: [UUID: [CellAnchor: [Int]]] = [:]

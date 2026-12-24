@@ -69,8 +69,18 @@ public struct Board: Equatable, Sendable {
 
     /// Items that are drawn and can be picked: those not on a hidden layer.
     public var visibleItems: [Item] {
-        let hidden = Set(layers.filter(\.hidden).map(\.id))
-        return hidden.isEmpty ? items : items.filter { item in !(item.meta.layer.map(hidden.contains) ?? false) }
+        layers.contains(where: \.hidden) ? items.filter(isVisible) : items
+    }
+
+    package func isVisible(_ item: Item) -> Bool {
+        item.meta.layer == nil || !layers.contains { $0.hidden && $0.id == item.meta.layer }
+    }
+
+    /// Whether the boards differ in nothing but their items.
+    func hasSameSettings(as other: Self) -> Bool {
+        var (mine, theirs) = (self, other)
+        (mine.items, theirs.items) = ([], [])
+        return mine == theirs
     }
 
     /// Names of the files the board's items refer to.
@@ -91,7 +101,8 @@ public struct Board: Equatable, Sendable {
 }
 
 public struct Item: Equatable, Sendable, Identifiable {
-    public enum Content: Codable, Equatable, Sendable {
+    /// Kept in a box of its own, so that copying a board of thousands of items copies little more than pointers.
+    public indirect enum Content: Codable, Equatable, Sendable {
         case ink([Stroke])
         case shape(Shape)
         case sticky(Sticky)
@@ -118,6 +129,23 @@ public struct Item: Equatable, Sendable, Identifiable {
     ) {
         (self.id, self.content, self.locked, self.group, self.rotation) = (id, content, locked, group, rotation)
         self.meta = meta
+    }
+
+    public static func == (a: Self, b: Self) -> Bool {
+        a.id == b.id && a.locked == b.locked && a.group == b.group && a.rotation == b.rotation && a.meta == b.meta
+            && (a.content.isCopy(of: b.content) || a.content == b.content)
+    }
+}
+
+private extension Item.Content {
+    /// Whether both are the same box, as in all the items a change leaves alone. It spares comparing what is inside.
+    func isCopy(of other: Self) -> Bool {
+        withUnsafeBytes(of: self) { mine in
+            withUnsafeBytes(of: other) { theirs in
+                guard let a = mine.baseAddress, let b = theirs.baseAddress else { return false }
+                return memcmp(a, b, mine.count) == 0
+            }
+        }
     }
 }
 

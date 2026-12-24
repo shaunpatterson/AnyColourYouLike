@@ -118,7 +118,7 @@ public actor BoardStore {
 
     /// Reads the chunks `manifest` names, checking everything a stranger's file could get wrong.
     func board(from manifest: Manifest) throws -> Board {
-        let decoder = JSONDecoder()
+        var chunks = readInk(manifest.items.filter { $0.content == nil }.map { $0.ink ?? "" })[...]
         var next: [UUID: (strokes: [Stroke], chunk: String)] = [:]
         let items = try manifest.items.map { entry -> Item in
             if let content = entry.content {
@@ -127,12 +127,8 @@ public actor BoardStore {
                     id: entry.id, content: content, locked: entry.locked, group: entry.group,
                     rotation: entry.rotation ?? 0, meta: entry.meta ?? ItemMeta())
             }
-            let name = entry.ink ?? ""
-            try Self.validate(name)
-            let chunk = try Data(contentsOf: chunkURL(name))
-            guard Self.hash(chunk) == name else { throw BoardStoreError.corruptChunk(name) }
-            let strokes = try decoder.decode([Stroke].self, from: chunk)
-            next[entry.id] = (strokes, name)
+            let strokes = try chunks.removeFirst().get()
+            next[entry.id] = (strokes, entry.ink ?? "")
             return Item(
                 id: entry.id, content: .ink(strokes), locked: entry.locked, group: entry.group,
                 meta: entry.meta ?? ItemMeta())
@@ -166,7 +162,7 @@ public actor BoardStore {
     }
 
     /// Board files can come from anyone: never let a chunk name leave `objects/`.
-    private static func validate(_ name: String) throws {
+    static func validate(_ name: String) throws {
         guard isObjectName(name) else { throw BoardStoreError.invalidChunkName(name) }
     }
 
@@ -182,7 +178,7 @@ public actor BoardStore {
         objectsURL.appending(path: "\(name).bin")
     }
 
-    private func chunkURL(_ name: String) -> URL {
+    func chunkURL(_ name: String) -> URL {
         objectsURL.appending(path: "\(name).json")
     }
 

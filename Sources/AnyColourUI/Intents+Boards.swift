@@ -9,7 +9,7 @@ enum IntentFailure: Error, Equatable, CustomLocalizedStringResourceConvertible {
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
-        case .locked: "That board is locked, so Shortcuts cannot use it. Remove its lock in Any Colour first."
+        case .locked: "That board is locked, so Shortcuts cannot use it. Remove its lock in Any Colour You Like first."
         case .missing: "That board no longer exists."
         case .invalidTitle: "A board name needs 1 to 200 characters on one line."
         case .invalidText: "A note needs 1 to 4,000 characters of text."

@@ -4,12 +4,18 @@ import CoreText
 import Foundation
 
 public extension BoardRenderer {
-    /// The titles of the frames on show, over everything else on the board. `unit` is how many board units make one
-    /// point, which keeps titles readable on screen at any zoom.
-    func drawTitles(_ board: Board, unit: Double = 1, in context: CGContext) {
-        let background = dark && board.background == .white ? Self.darkBackground : board.background
-        let color = Self.titleColor(on: background)
-        for item in board.visibleItems where item.isContainer && item.id != editing {
+    /// The titles of the frames on show, over everything else on the board, for export.
+    func drawTitles(_ board: Board, in context: CGContext) {
+        drawTitles(of: board.visibleItems.filter(\.isContainer), on: board.background, unit: 1, in: context)
+    }
+
+    /// `unit` is how many board units make one point, which keeps titles readable on screen at any zoom.
+    ///
+    /// Titles are never kept in `CanvasCache`: they are few, and change with every step of the zoom.
+    func drawTitles(of frames: [Item], on background: RGBA, unit: Double, in context: CGContext) {
+        let shown = dark && background == .white ? Self.darkBackground : background
+        let color = Self.titleColor(on: shown)
+        for item in frames where item.id != editing {
             drawTitle(of: item, unit: unit, color: color, in: context)
         }
     }

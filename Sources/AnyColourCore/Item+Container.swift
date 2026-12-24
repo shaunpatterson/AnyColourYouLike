@@ -10,6 +10,11 @@ public extension Item {
         if case .connector = content { true } else { false }
     }
 
+    /// Whether other items can sit in it.
+    internal var canHold: Bool {
+        if case .table = content { true } else { isContainer }
+    }
+
     /// The frame or table it moves along with.
     internal var holder: UUID? { meta.cell?.table ?? meta.container }
 

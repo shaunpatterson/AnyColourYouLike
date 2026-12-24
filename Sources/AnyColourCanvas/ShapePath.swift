@@ -16,6 +16,8 @@ public extension Shape {
     }
 
     private var uprightPath: CGPath {
+        // A frame is a plain box, whatever a file says.
+        if container == true { return CGPath(rect: frame.cgRect, transform: nil) }
         // Corners stay circular however the box is stretched, so this one is built at full size.
         if kind == .roundedRectangle {
             let radius = min(frame.width, frame.height) * 0.12

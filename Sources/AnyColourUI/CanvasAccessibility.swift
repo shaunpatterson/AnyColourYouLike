@@ -4,8 +4,13 @@ import Foundation
 
 /// One item on the canvas, as VoiceOver meets it.
 struct CanvasElement: Equatable, Identifiable {
-    enum Action: CaseIterable {
+    enum Action: Equatable {
         case editText, delete, duplicate, moveUp, moveDown, moveLeft, moveRight
+        /// Ticks or unticks one line of a checklist.
+        case tick(line: Int, name: String)
+
+        /// What can be done to any item.
+        static let common: [Self] = [.editText, .delete, .duplicate, .moveUp, .moveDown, .moveLeft, .moveRight]
 
         var name: String {
             switch self {
@@ -16,6 +21,7 @@ struct CanvasElement: Equatable, Identifiable {
             case .moveDown: "Move down"
             case .moveLeft: "Move left"
             case .moveRight: "Move right"
+            case .tick(_, let name): name
             }
         }
     }
@@ -58,8 +64,7 @@ extension CanvasElement {
     /// Kind, then text, then whatever else is true of the item.
     static func label(of item: Item, on board: Board) -> String {
         var parts = [item.isContainer ? "Frame" : kind(of: item.content)]
-        let text = item.text.split(whereSeparator: \.isNewline).joined(separator: ", ")
-            .trimmingCharacters(in: .whitespaces)
+        let text = lines(of: item).joined(separator: ", ").trimmingCharacters(in: .whitespaces)
         if !text.isEmpty { parts.append(text) }
         if !board.isEditable(item) { parts.append("locked") }
         if item.group != nil { parts.append("grouped") }
@@ -91,9 +96,9 @@ extension CanvasElement {
         // A locked item can still be copied, and nothing else.
         guard board.isEditable(item) else { return [.duplicate] }
         switch item.content {
-        case .ink, .picture: return Action.allCases.filter { $0 != .editText }
-        case .table(let table) where table.cells.isEmpty: return Action.allCases.filter { $0 != .editText }
-        case .shape, .sticky, .text, .table, .connector, .link, .file, .board: return Action.allCases
+        case .ink, .picture: return Action.common.filter { $0 != .editText }
+        case .table(let table) where table.cells.isEmpty: return Action.common.filter { $0 != .editText }
+        case .shape, .sticky, .text, .table, .connector, .link, .file, .board: return Action.common + ticks(of: item)
         }
     }
 
@@ -125,6 +130,10 @@ extension CanvasController {
     /// Carries out a VoiceOver action on one item and whatever is grouped with it.
     @discardableResult
     func perform(_ action: CanvasElement.Action, on id: UUID) -> Bool {
+        if case .tick(let line, _) = action {
+            editor.toggleCheck(line: line, of: id)
+            return true
+        }
         guard let item = editor.item(id), action == .duplicate || editor.board.isEditable(item), activate(id)
         else { return false }
         let step = CanvasElement.step
@@ -138,6 +147,7 @@ extension CanvasController {
         case .moveDown: editor.move(by: Point(x: 0, y: step))
         case .moveLeft: editor.move(by: Point(x: -step, y: 0))
         case .moveRight: editor.move(by: Point(x: step, y: 0))
+        case .tick: break
         }
         return true
     }

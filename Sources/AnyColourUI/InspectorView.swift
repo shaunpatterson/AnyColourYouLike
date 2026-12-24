@@ -86,14 +86,14 @@ struct InspectorView: View {
     }
 
     @ViewBuilder private func styling(_ items: [Item]) -> some View {
-        let values = SelectionValues(items)
+        let values = SelectionValues(controller)
         StyleSection(model: model, editor: editor, values: values)
         if !values.lines.isEmpty { LineSection(editor: editor, values: values) }
         if items.count == 1, case .table(let table) = items[0].content {
             TableSection(editor: editor, id: items[0].id, table: table)
             CellSection(model: model, controller: controller, id: items[0].id, table: table)
         }
-        if !values.textStyles.isEmpty { TextSection(model: model, editor: editor, values: values) }
+        if !values.textStyles.isEmpty { TextSection(model: model, controller: controller, values: values) }
         if values.shapes.count(where: { $0.container != true }) > 1 { combineSection }
         if editor.canBreakApart || editor.canJoin { piecesSection }
         SmartSection(model: model, editor: editor)

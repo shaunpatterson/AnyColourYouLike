@@ -9,7 +9,7 @@ import Testing
         let editor = Editor(board: Board(title: ""))
         editor.integrate(Board(id: editor.board.id, title: "", items: items))
         var again = editor.board
-        Editor.reattach(&again)
+        Editor.followUp(&again, from: BoardIndex([]))
         #expect(again == editor.board, "settling twice changes nothing")
         #expect(Set(editor.board.items.map(\.id)) == Set(items.map(\.id)), "nothing is lost")
         return editor.board

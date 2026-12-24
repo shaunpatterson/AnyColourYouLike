@@ -10,49 +10,58 @@ public final class Editor {
     private static let undoLimit = 200
     static let pasteOffset = Point(x: 24, y: 24)
 
-    public internal(set) var board: Board
-    public var selection: Set<UUID> = []
+    public private(set) var board: Board
+    /// The board's title. Views that show no more than this are not updated for every change to an item.
+    public private(set) var title: String
+    public var selection: Set<UUID> = [] { didSet { selected = nil } }
     /// The layer new items are put on; `nil` is the base layer.
     public var activeLayer: UUID?
     private var undoStack: [EditStep] = []
     private var redoStack: [EditStep] = []
     /// Set while a drag is in progress so that the whole drag is one undo step.
     var transaction: Board?
+    /// Read through `index`.
+    @ObservationIgnored var storedIndex: BoardIndex
+    /// Where the selected items are and the box around them, once asked for.
+    @ObservationIgnored var selected: (positions: [Int], frame: Rect?)?
+    @ObservationIgnored var damage = DamageLog()
     var clipboard: [Item] = []
     var styleClipboard: Item.Content?
     /// Bumped on every change; observers use it to schedule saves.
     public internal(set) var revision = 0
 
     public init(board: Board) {
-        self.board = board
+        (self.board, title) = (board, board.title)
+        storedIndex = BoardIndex(board.items)
     }
 
     public var canUndo: Bool { !undoStack.isEmpty }
     public var canRedo: Bool { !redoStack.isEmpty }
     public var canPaste: Bool { !clipboard.isEmpty }
 
-    public var selectedItems: [Item] { board.items.filter { selection.contains($0.id) } }
+    public var selectedItems: [Item] { selectedPositions.map { board.items[$0] } }
 
-    public var selectionFrame: Rect? {
-        let items = selectedItems
-        guard let first = items.first else { return nil }
-        return items.dropFirst().reduce(first.bounds) { $0.union($1.bounds) }
+    public var selectionFrame: Rect? { whereSelected.frame }
+
+    public func item(_ id: UUID) -> Item? { index.position(of: id).map { board.items[$0] } }
+
+    /// For `adopt`, which keeps the index in step.
+    func replaceBoard(with next: Board) {
+        // Assigning to `board` would first compare the two boards, which has just been done.
+        withMutation(keyPath: \.board) { _board = next }
+        if title != next.title { title = next.title }
     }
-
-    public func item(_ id: UUID) -> Item? { board.items.first { $0.id == id } }
 
     // MARK: Undo
 
     public func change(_ body: (inout Board) -> Void) {
+        let before = board
         var next = board
         body(&next)
-        ContainerLayout.carry(&next, since: board)
-        Self.reattach(&next)
-        if transaction == nil { ContainerLayout.join(&next, since: board) }
-        guard next != board else { return }
-        if transaction == nil { push(EditStep(before: board, after: next)) }
-        board = next
-        revision += 1
+        ContainerLayout.carry(&next, since: before, index)
+        followUp(&next)
+        if transaction == nil { ContainerLayout.join(&next, since: before, index) }
+        if adopt(next), transaction == nil { push(from: before, to: next) }
     }
 
     public func beginTransaction() {
@@ -62,15 +71,15 @@ public final class Editor {
     public func endTransaction() {
         guard let before = transaction else { return }
         // What a drag moved joins or leaves a frame only when it is let go.
-        if before != board { change { ContainerLayout.join(&$0, since: before) } }
+        if before != board { change { ContainerLayout.join(&$0, since: before, storedIndex) } }
         transaction = nil
-        if before != board { push(EditStep(before: before, after: board)) }
+        if before != board { push(from: before, to: board) }
     }
 
     /// Makes a change part of the undo step that put `id` on the board, if that was the last one.
     func extendInsertion(of id: UUID, _ body: (inout Board) -> Void) {
         func holds(_ board: Board) -> Bool { board.items.contains { $0.id == id } }
-        guard transaction == nil, let step = undoStack.last, !holds(step.before), holds(step.after) else {
+        guard transaction == nil, let step = undoStack.last, !holds(step.before.board), holds(step.after.board) else {
             change(body)
             return
         }
@@ -83,8 +92,9 @@ public final class Editor {
         endTransaction()
     }
 
-    private func push(_ step: EditStep) {
-        undoStack.append(step)
+    private func push(from before: Board, to after: Board) {
+        let start = BoardSnapshot(before, sharing: undoStack.last?.after)
+        undoStack.append(EditStep(before: start, after: BoardSnapshot(after, sharing: start)))
         if undoStack.count > Self.undoLimit { undoStack.removeFirst() }
         redoStack = []
     }
@@ -94,14 +104,14 @@ public final class Editor {
         // A step that others have since overwritten changes nothing, so carry on to the one before.
         while let step = undoStack.popLast() {
             redoStack.append(step)
-            if move(from: step.after, to: step.before) { break }
+            if move(from: step.after.board, to: step.before.board) { break }
         }
     }
 
     public func redo() {
         while let step = redoStack.popLast() {
             undoStack.append(step)
-            if move(from: step.before, to: step.after) { break }
+            if move(from: step.before.board, to: step.after.board) { break }
         }
     }
 
@@ -132,35 +142,32 @@ public final class Editor {
 
     /// Removes whole strokes touching `p`.
     public func erase(at p: Point, radius: Double) {
+        var kept: [(position: Int, strokes: [Stroke])] = []
+        for i in index.positions(near: Rect(p, p).insetBy(-radius)) where board.isEditable(board.items[i]) {
+            guard case .ink(let strokes) = board.items[i].content else { continue }
+            let rest = strokes.filter { !$0.isHit(at: p, tolerance: radius) }
+            if rest.count != strokes.count { kept.append((i, rest)) }
+        }
+        if kept.isEmpty { return }
         change { board in
-            board.items = board.items.compactMap { item in
-                guard board.isEditable(item), case .ink(let strokes) = item.content else { return item }
-                let kept = strokes.filter { !$0.isHit(at: p, tolerance: radius) }
-                if kept.count == strokes.count { return item }
-                var next = item
-                next.content = .ink(kept)
-                return kept.isEmpty ? nil : next
+            for (i, strokes) in kept.reversed() {
+                if strokes.isEmpty { board.items.remove(at: i) } else { board.items[i].content = .ink(strokes) }
             }
         }
-        selection.formIntersection(board.items.map(\.id))
+        forgetMissing()
     }
 
     /// Replaces the content of one item.
     public func update(_ id: UUID, _ body: (inout Item.Content) -> Void) {
-        change { board in
-            guard let i = board.items.firstIndex(where: { $0.id == id }), board.isEditable(board.items[i]) else {
-                return
-            }
-            body(&board.items[i].content)
-        }
+        guard let i = index.position(of: id), board.isEditable(board.items[i]) else { return }
+        change { body(&$0.items[i].content) }
     }
 
     func updateSelected(_ body: (inout Item) -> Void) {
+        let positions = selectedPositions.filter { board.isEditable(board.items[$0]) }
+        if positions.isEmpty { return }
         change { board in
-            for i in board.items.indices where selection.contains(board.items[i].id) && board.isEditable(board.items[i])
-            {
-                body(&board.items[i])
-            }
+            for i in positions { body(&board.items[i]) }
         }
     }
 
@@ -214,18 +221,34 @@ public final class Editor {
     }
 
     public func select(in rect: Rect) {
-        selection = []
-        let inside = board.items.filter { item in
-            board.isEditable(item) && (item.isContainer ? rect.encloses(item.frame) : rect.intersects(item.bounds))
+        selectWithGroups(
+            index.positions(near: rect).filter { i in
+                // Something inside a frame can be boxed without taking the frame.
+                board.items[i].isContainer ? rect.encloses(index.bounds[i]) : rect.intersects(index.bounds[i])
+            })
+    }
+
+    /// Selects the editable ones among these, and everything grouped with them. Frames stand for what they hold.
+    func selectWithGroups(_ positions: [Int]) {
+        let items = positions.map { board.items[$0] }.filter(board.isEditable)
+        let groups = Set(items.compactMap(\.group))
+        var ids = Set(items.map(\.id))
+        if !groups.isEmpty {
+            for item in board.items where item.group.map(groups.contains) == true { ids.insert(item.id) }
         }
-        for item in inside where !selection.contains(item.id) { select(item.id, extending: true) }
-        deselectContents()
+        ids.subtract(contentsOfFrames(among: ids))
+        if ids != selection { selection = ids }
     }
 
     public func selectAll() { selection = Set(board.items.filter { board.isEditable($0) }.map(\.id)) }
 
     /// Front-most item under `p`.
     public func hit(_ p: Point, tolerance: Double) -> Item? {
-        board.visibleItems.last { $0.isHit(at: p, tolerance: tolerance) }
+        // A turned box reaches further along the axes than its tolerance.
+        let near = index.positions(near: Rect(p, p).insetBy(-2 * tolerance))
+        return near.last { i in
+            board.isVisible(board.items[i]) && board.items[i].isHit(at: p, tolerance: tolerance)
+        }
+        .map { board.items[$0] }
     }
 }

@@ -57,7 +57,7 @@ struct StrokeLassoTests {
     @Test func abandonedEmptyAndTooShortLoopsChangeNothing() {
         let c = CanvasController(editor: editor([drawing]))
         drag(c, loop(middle))
-        c.cancelLasso()
+        c.cancelTouch()
         c.pointerUp(at: at(-20, 130), time: 0.2)
         drag(c, loop(Rect(x: 400, y: 400, width: 50, height: 50)))
         c.pointerUp(at: at(400, 400), time: 0.4)

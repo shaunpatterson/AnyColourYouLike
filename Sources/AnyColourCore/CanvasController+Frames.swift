@@ -7,7 +7,7 @@ extension CanvasController {
     public var unit: Double { 1 / viewport.zoom }
 
     /// Frames on show, back to front.
-    public var frames: [Item] { editor.board.visibleItems.filter(\.isContainer) }
+    public var frames: [Item] { editor.frames.filter(editor.board.isVisible) }
 
     /// What a press at `p` picks. Titles come first, because they are drawn over everything else.
     func item(at p: Point) -> Item? {

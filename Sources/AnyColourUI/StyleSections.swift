@@ -53,64 +53,6 @@ private struct DashPicker: View {
     }
 }
 
-struct TextSection: View {
-    let model: AppModel
-    let editor: Editor
-    let values: SelectionValues
-
-    private static let sizes = 9.0...96.0
-    private static let sizeStep = 2.0
-    private static let fonts = ["Helvetica Neue", "Avenir Next", "Georgia", "Times New Roman", "Menlo", "Noteworthy"]
-
-    var body: some View {
-        Section("Text") {
-            TextStyleMenu(model: model, state: Shared(values.textStyles)) { style in editor.setTextStyle { $0 = style }
-            }
-            SharedPicker("Font", values.text(\.font), options: [nil] + Self.fonts) {
-                $0 ?? "System"
-            } set: { font in
-                editor.setTextStyle { $0.font = font }
-            }
-            SharedStepper("Size", values.text(\.size), in: Self.sizes, unit: " pt") { direction in
-                editor.setTextStyle {
-                    $0.size = min(
-                        Self.sizes.upperBound, max(Self.sizes.lowerBound, $0.size + direction * Self.sizeStep))
-                }
-            }
-            .accessibilityIdentifier("textSize")
-            TextStyleToggles(editor: editor, values: values)
-            ColorSwatches("Text Color", values.text(\.color)) { color in editor.setTextStyle { $0.color = color } }
-            SharedPicker("Alignment", values.text(\.alignment), options: TextStyle.Alignment.allCases) {
-                $0.rawValue.capitalized
-            } set: { alignment in
-                editor.setTextStyle { $0.alignment = alignment }
-            }
-            SharedPicker("List", values.text(\.list), options: TextStyle.List.allCases) {
-                $0.rawValue.capitalized
-            } set: { list in
-                editor.setTextStyle { $0.list = list }
-            }
-        }
-    }
-}
-
-/// Bold, italic and underline, in the inspector and in the Format menu.
-struct TextStyleToggles: View {
-    let editor: Editor
-    let values: SelectionValues
-
-    var body: some View {
-        SharedToggle("Bold", values.text(\.bold)) { on in editor.setTextStyle { $0.bold = on } }
-            .keyboardShortcut("b")
-        SharedToggle("Italic", values.text(\.italic)) { on in editor.setTextStyle { $0.italic = on } }
-            .keyboardShortcut("i")
-        SharedToggle("Underline", values.text { $0.underline == true }) { on in
-            editor.setTextStyle { $0.underline = on ? true : nil }
-        }
-        .keyboardShortcut("u")
-    }
-}
-
 /// Route, ends, thickness and dashes of the selected lines.
 struct LineSection: View {
     let editor: Editor

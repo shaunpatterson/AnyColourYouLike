@@ -19,20 +19,16 @@ enum ContainerLayout {
     /// Every device does this for itself after a merge, so the result depends on nothing but the board, and doing
     /// it twice changes nothing more.
     static func settle(_ board: inout Board) {
-        guard board.items.contains(where: { $0.isContainer || $0.meta.container != nil }) else { return }
-        straighten(&board)
+        var hasMembers = false
+        // Every change comes through here, so boards without frames pay for a glance at two fields and no more.
+        for i in board.items.indices {
+            if board.items[i].meta.container != nil { hasMembers = true }
+            // Frames are upright, whatever a file says.
+            if board.items[i].rotation != 0, board.items[i].isContainer { board.items[i].rotation = 0 }
+        }
+        guard hasMembers else { return }
         release(&board)
         raise(&board)
-    }
-
-    /// A frame is an upright rectangle, whatever a file says.
-    private static func straighten(_ board: inout Board) {
-        for i in board.items.indices {
-            guard case .shape(var shape) = board.items[i].content, shape.container == true else { continue }
-            (shape.kind, shape.path, shape.flipHorizontal, shape.flipVertical) = (.rectangle, nil, nil, nil)
-            if board.items[i].content != .shape(shape) { board.items[i].content = .shape(shape) }
-            if board.items[i].rotation != 0 { board.items[i].rotation = 0 }
-        }
     }
 
     private static func release(_ board: inout Board) {
@@ -106,16 +102,18 @@ enum ContainerLayout {
     // MARK: Changes made here
 
     /// Brings along what is in the frames that a change has moved. Resizing a frame moves nothing.
-    static func carry(_ board: inout Board, since old: Board) {
-        let frames = firstByID(old.items.filter(\.isContainer))
-        guard !frames.isEmpty else { return }
+    /// `index` is that of `old`.
+    static func carry(_ board: inout Board, since old: Board, _ index: BoardIndex) {
+        var now = ItemFinder(index: index)
         var shifts: [UUID: Point] = [:]
-        for item in board.items where item.isContainer {
-            guard let was = frames[item.id]?.frame, was != item.frame, isSameSize(was, item.frame) else { continue }
-            shifts[item.id] = Point(x: item.frame.x - was.x, y: item.frame.y - was.y)
+        for i in index.containers {
+            let was = old.items[i]
+            guard let place = now.position(of: was.id, in: board.items) else { continue }
+            let (from, to) = (was.frame, board.items[place].frame)
+            if from != to, isSameSize(from, to) { shifts[was.id] = Point(x: to.x - from.x, y: to.y - from.y) }
         }
         guard !shifts.isEmpty else { return }
-        let before = firstByID(old.items)
+        var before = EarlierItems(old, index)
         let held = Dictionary(
             grouping: board.items.indices.filter { board.items[$0].meta.container != nil }
         ) { board.items[$0].meta.container }
@@ -125,7 +123,7 @@ enum ContainerLayout {
             for i in held[id] ?? [] {
                 let item = board.items[i]
                 // Whatever the change moved itself is already where it should be.
-                guard before[item.id]?.content == item.content else { continue }
+                guard before.version(of: item, near: i)?.content == item.content else { continue }
                 board.items[i].frame = item.frame.offsetBy(shift)
                 guard item.isContainer else { continue }
                 shifts[item.id] = shift
@@ -136,15 +134,23 @@ enum ContainerLayout {
 
     /// Puts what a change has added or moved into the frame it now lies in, and takes it out of the one it has left.
     /// A frame that was resized takes in what it now surrounds, and lets go of what it does not.
-    static func join(_ board: inout Board, since old: Board) {
-        guard board.items.contains(where: \.isContainer) else { return }
-        let before = firstByID(old.items)
-        let changed = board.items.filter { $0.isContainer && before[$0.id]?.frame != $0.frame }
+    ///
+    /// `index` is that of either board, or close to it. While it has no frames there is nothing to join: the first
+    /// one gathers what it surrounds as it is made.
+    static func join(_ board: inout Board, since old: Board, _ index: BoardIndex) {
+        guard !index.containers.isEmpty else { return }
         var finder = FrameFinder(board)
+        var before = EarlierItems(old, index)
+        // Resized or moved, or new, with where it was before.
+        var changed: [(id: UUID, was: Rect?)] = []
+        for i in board.items.indices where board.items[i].isContainer {
+            let was = before.version(of: board.items[i], near: i)?.frame
+            if was != board.items[i].frame { changed.append((board.items[i].id, was)) }
+        }
         let settled = Set(changed.map(\.id))
         for i in board.items.indices {
             let item = board.items[i]
-            let was = before[item.id]
+            let was = before.version(of: item, near: i)
             guard was != item, item.meta.cell == nil, board.isEditable(item),
                 // Taken along by its frame.
                 !(item.meta.container.map(settled.contains) ?? false),
@@ -153,7 +159,9 @@ enum ContainerLayout {
             board.items[i].meta.container = finder.home(of: item)
         }
         for frame in changed {
-            guard let was = before[frame.id]?.frame, !isSameSize(was, frame.frame) else { continue }
+            guard let was = frame.was, let now = board.items.first(where: { $0.id == frame.id })?.frame,
+                !isSameSize(was, now)
+            else { continue }
             gather(into: frame.id, on: &board)
         }
         settle(&board)
@@ -183,6 +191,21 @@ enum ContainerLayout {
     }
 }
 
+/// The items of a board as they were before a change, most of them in the same places.
+private struct EarlierItems {
+    private let items: [Item]
+    private var finder: ItemFinder
+
+    init(_ board: Board, _ index: BoardIndex) {
+        (items, finder) = (board.items, ItemFinder(index: index))
+    }
+
+    mutating func version(of item: Item, near i: Int) -> Item? {
+        if i < items.count, items[i].id == item.id { return items[i] }
+        return finder.position(of: item.id, in: items).map { items[$0] }
+    }
+}
+
 /// Tells which frame an item belongs in from where it lies. Grouped items count as one.
 struct FrameFinder {
     /// An item, or a group, as one box.
@@ -200,8 +223,13 @@ struct FrameFinder {
     private var groups: [UUID: Unit] = [:]
 
     init(_ board: Board) {
+        self.init(board, frames: board.items.filter(\.isContainer))
+    }
+
+    /// `frames` are all that `board` has.
+    init(_ board: Board, frames: [Item]) {
         self.board = board
-        frames = board.items.contains(where: \.isContainer) ? board.visibleItems.filter(\.isContainer) : []
+        self.frames = frames.filter(board.isVisible)
     }
 
     /// The frontmost frame that `item` lies in.
