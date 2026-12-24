@@ -66,6 +66,7 @@ struct EditorTests {
         }
         #expect(c.start.item == copies[0].id && c.end.item == copies[1].id)
         #expect(copies[0].group != nil && copies[0].group != e.board.items[0].group)
+        #expect(copies[1].group == copies[0].group)
     }
 
     @Test func deletingAConnectedShapeDetachesTheLine() {

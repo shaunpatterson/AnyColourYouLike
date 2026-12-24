@@ -32,6 +32,28 @@ private struct Typing {
 
 @Suite
 struct TextSessionTests {
+    /// The same commands reach the words being typed, or else the items selected.
+    @Test(arguments: [true, false])
+    func listsIndentsAndLinksApplyWhileTypingAndAfterwards(typing isTyping: Bool) throws {
+        let typing = try Typing("one\nsee example.com")
+        let controller = typing.controller
+        typing.select(8..<19)
+        #expect(typing.session.setLink("example.com") && controller.textLinks == ["https://example.com"])
+        if !isTyping { controller.editingItem = nil } else { typing.select(0..<19) }
+        controller.setList(.bullet)
+        controller.indentText(by: 1)
+        controller.setTextStyle { $0.italic = true }
+        let text = try #require(controller.editor.item(typing.id)?.content.richText)
+        #expect(text.lists == [.bullet, .bullet] && (0..<2).allSatisfy { text.line($0).level == 1 })
+        #expect(text.words(where: \.italic).joined() == "one\nsee example.com")
+        #expect(controller.textLinks == ["https://example.com"])
+        if !isTyping {
+            controller.editor.selectAll()
+            controller.editor.insert(.ink([pen([.zero])]))
+            #expect(controller.textLinks.isEmpty)
+        }
+    }
+
     @Test func aWholeSessionOfTypingAndFormattingIsOneUndoStep() throws {
         let typing = try Typing("start")
         typing.type(" one")
@@ -191,6 +213,27 @@ struct TickingTests {
         controller.pointerMoved(to: Point(x: 60, y: 10), time: 0.2)
         controller.pointerUp(at: Point(x: 60, y: 10), time: 0.3)
         #expect(checks(controller, id) == [false, false] && controller.editor.item(id)?.frame.x == 50)
+    }
+
+    /// Whether the pointer moved is judged on screen, as is how near a box counts as on it.
+    @Test(arguments: [0.25, 4])
+    func aShakyTapStillTicksAtAnyZoom(zoom: Double) throws {
+        let (controller, id) = try board()
+        controller.viewport.zoom = zoom
+        var reach = 0.0
+        controller.checkBoxFinder = { _, _, near in
+            reach = near
+            return 0
+        }
+        let start = Point(x: 100 * zoom, y: 100 * zoom)
+        controller.pointerDown(at: start, time: 0)
+        controller.pointerMoved(to: start + Point(x: 3, y: 0), time: 0.1)
+        controller.pointerUp(at: start + Point(x: 3, y: 0), time: 0.2)
+        #expect(checks(controller, id) == [true, false] && reach * zoom == 22)
+        controller.pointerDown(at: start, time: 1)
+        controller.pointerMoved(to: start + Point(x: 9, y: 0), time: 1.1)
+        controller.pointerUp(at: start + Point(x: 9, y: 0), time: 1.2)
+        #expect(checks(controller, id) == [true, false] && controller.editor.item(id)?.frame.x == 9 / zoom)
     }
 
     @Test func doubleClicksPinchesAndLockedItemsDoNotTick() throws {
