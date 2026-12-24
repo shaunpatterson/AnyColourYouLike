@@ -27,7 +27,7 @@
             editor.undo()
 
             editor.selection = Set(editor.board.items.map(\.id))
-            model.copyAsMermaid(to: board)
+            await model.copyAsMermaid(to: board)
             guard case .text(let text) = board.things.first else {
                 Issue.record("nothing was copied")
                 return
@@ -35,7 +35,7 @@
             #expect(text.contains(#"n1 -->|"try it"| n2"#), "\(text)")
             editor.undo()
             #expect(editor.board.items.isEmpty, "it came in one step")
-            model.copyAsMermaid(to: board)
+            await model.copyAsMermaid(to: board)
             #expect(model.error?.contains("joined by lines") == true)
 
             await model.importDrawing(Data("graph TD\nA-->B-->C".utf8), fileExtension: "mmd")

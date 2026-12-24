@@ -8,7 +8,7 @@ import Observation
 @MainActor
 @Observable
 final class InkText {
-    /// What each drawing and picture of the open board says.
+    /// What each drawing and picture of the open board says, and by the note, what is written on notes.
     var drawings: [UUID: String] = [:]
     /// The words in the drawings and pictures of each searched board, as they were when last modified.
     @ObservationIgnored var boards: [UUID: (modified: Date, text: String)] = [:]
@@ -129,16 +129,6 @@ final class InkText {
     }
 }
 
-private extension Item {
-    /// Whether it shows words that nobody typed.
-    var mayHoldUnreadWords: Bool {
-        switch content {
-        case .ink, .picture: true
-        default: false
-        }
-    }
-}
-
 extension AppModel {
     /// Visible items matching `query` by their text, comment, handwriting or the words in a picture or PDF page,
     /// front to back.
@@ -153,7 +143,7 @@ extension AppModel {
     /// Reads the drawings and pictures on the open board for `find`. Cancel it when the board changes.
     func readHandwriting() async {
         guard let editor else { return }
-        let items = editor.board.visibleItems.filter(\.mayHoldUnreadWords)
+        let items = editor.board.unread
         inkText.drawings = Dictionary(items.compactMap { item in inkText.known(item).map { (item.id, $0) } }) { $1 }
         await readPageText(of: items, on: editor.board.id)
         for item in items where inkText.drawings[item.id] == nil {
@@ -222,7 +212,9 @@ extension AppModel {
         // A board that cannot be loaded has nothing to find until it changes.
         let started = inkText.generation
         let store = await library.store(for: info.id)
-        let items = (try? await store.load())?.items ?? []
+        var board = (try? await store.load()) ?? Board(title: "")
+        board.layers = []
+        let items = board.unread
         await readPageText(of: items, on: info.id)
         var lines: [String] = []
         for item in items {
