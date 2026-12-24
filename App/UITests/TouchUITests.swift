@@ -10,6 +10,21 @@ final class TouchUITests: XCTestCase, BoardDriver {
     // swiftlint:disable:next unneeded_throws_rethrows
     override func tearDown() async throws { app.terminate() }
 
+    /// The canvas has the keys for the sake of a hardware keyboard, and must not call for the one on screen.
+    func testMenusDoNotBringUpAKeyboard() {
+        tap("emptyNewBoard")
+        for tool in ["tool-Select", "tool-Draw"] {
+            tap(tool)
+            point(0.5, 0.5).tap()
+            for menu in ["insert", "more"] {
+                tap(menu)
+                XCTAssertFalse(app.keyboards.firstMatch.waitForExistence(timeout: 2), "\(menu) with \(tool)")
+                // Outside the menu, which closes it.
+                point(0.1, 0.9).tap()
+            }
+        }
+    }
+
     func testTwoFingersUndoAndThreeRedo() {
         tap("emptyNewBoard")
         tap("tool-Draw")
