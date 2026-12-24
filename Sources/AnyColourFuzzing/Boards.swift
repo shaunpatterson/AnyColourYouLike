@@ -63,7 +63,7 @@ extension Choices {
             board.items.append(Item(id: uuid(), content: .table(table)))
         case 1:
             // Every step of a case draws it several times over.
-            let text = String(String(repeating: words() + "w ", count: count).prefix(20_000))
+            let text = String(String(repeating: words() + "w ", count: count).prefix(10_000))
             board.items.append(
                 Item(id: uuid(), content: .sticky(Sticky(frame: rect(), text: text, textStyle: style()))))
         case 2:
