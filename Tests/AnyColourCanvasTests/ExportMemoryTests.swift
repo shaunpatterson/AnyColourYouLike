@@ -9,9 +9,9 @@ import Testing
 /// Together their pictures would take gigabytes.
 @MainActor
 @Suite struct ExportMemoryTests {
-    private static func board(drawings: Int) -> Board {
+    private static func board(drawings: Int, side: Double = 3_900) -> Board {
         let items = (0..<drawings).flatMap { n -> [Item] in
-            let points = [0.0, 3_900].map { place in
+            let points = [0.0, side].map { place in
                 StrokePoint(
                     x: place, y: abs(Double(n) * 60 - place), timeOffset: 0, width: 8, height: 8, opacity: 1, force: 1,
                     azimuth: 0, altitude: 1, secondaryScale: 1, threshold: 0)
@@ -39,6 +39,7 @@ import Testing
         let board = Self.board(drawings: 6)
         #expect(Exporter.decode(try Exporter.png(board))?.width ?? 0 > 7_800)
         #expect(!(try Exporter.pdf(board)).isEmpty)
+        #expect(!(try Exporter.pdf(Self.board(drawings: 1, side: 30_000))).isEmpty)
         #expect(Self.megabytes - before < 2_000, "\(before) MB, then \(Self.megabytes) MB")
     }
 }
