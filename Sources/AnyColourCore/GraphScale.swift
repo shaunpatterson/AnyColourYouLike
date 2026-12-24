@@ -97,10 +97,11 @@ public struct GraphScale: Equatable, Sendable {
 
     // MARK: In words
 
-    /// A number as it is typed and read out.
-    public static func words(for value: Double, digits: Int = 6) -> String {
+    /// A number as it is typed and read out, with at least this many digits if it has them.
+    public static func words(for value: Double, digits: Int = 4) -> String {
         guard value.isFinite, value != 0 else { return "0" }
-        let scale = pow(10, Double(digits - 1) - log10(value.magnitude).rounded(.down))
+        // Only what is behind the point is ever rounded.
+        let scale = pow(10, max(0, Double(digits - 1) - log10(value.magnitude).rounded(.down)))
         let number = String(format: "%.9f", (value * scale).rounded() / scale)
         let end = number.lastIndex { $0 != "0" } ?? number.startIndex
         return sign(String(number[...end]).trimmingCharacters(in: CharacterSet(charactersIn: ".")))

@@ -18,9 +18,7 @@ final class GraphUITests: XCTestCase, BoardDriver {
     func testAGraphIsTypedAndChangedWithADoubleTap() {
         tap("emptyNewBoard")
         command("plot a function", "Graph…")
-        XCTAssertTrue(element("formula1").waitForExistence(timeout: 10))
-        // The field has the keyboard already.
-        app.typeText("y = x^")
+        type("y = x^", into: "formula1")
         XCTAssertTrue(element("formulaProblem1").waitForExistence(timeout: 10))
         XCTAssertFalse(element("graphDone").isEnabled)
         app.typeText("2")

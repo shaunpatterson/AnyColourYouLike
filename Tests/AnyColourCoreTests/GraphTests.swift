@@ -43,9 +43,9 @@ struct GraphTests {
     @Test func aNumberIsWrittenAsItIsTyped() {
         #expect(
             [-10, 0.5, 1_200_000, 0, 1e-9, 2.0 / 3].map { GraphScale.words(for: $0) }
-                == ["−10", "0.5", "1200000", "0", "0.000000001", "0.666667"])
+                == ["−10", "0.5", "1200000", "0", "0.000000001", "0.6667"])
         #expect(GraphScale.words(for: 2 * .pi, digits: 12) == "6.283185307")
-        #expect(GraphScale.words(for: 100) == "100" && GraphScale.words(for: .nan) == "0")
+        #expect(GraphScale.words(for: 12_345) == "12345" && GraphScale.words(for: .nan) == "0")
     }
 
     // MARK: Keeping it
