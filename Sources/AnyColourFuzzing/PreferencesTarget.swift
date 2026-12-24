@@ -152,7 +152,7 @@ enum PreferencesTarget {
     private static func keys(_ choices: Choices) throws {
         var kept = KeyChoices()
         try change(&kept, choices)
-        let bytes = try damaged(kept, choices)
+        let bytes = choices.below(2) == 0 ? try damaged(kept, choices) : try written(choices)
         kept = (try? JSONDecoder().decode(KeyChoices.self, from: bytes)) ?? KeyChoices()
         try areSound(kept, "as read")
         try choices.several(upTo: 8) { _ in
@@ -161,6 +161,15 @@ enum PreferencesTarget {
         }
         let again = try JSONDecoder().decode(KeyChoices.self, from: JSONEncoder().encode(kept))
         try require(again == kept, "keys are not read again")
+    }
+
+    /// A file that somebody wrote by hand, with few keys for many commands.
+    private static func written(_ choices: Choices) throws -> Data {
+        let keys = [keystroke(choices), keystroke(choices), Keystroke(.special(.space)), nil]
+        let pairs = commands.map { ($0.name, choices.pick(keys)) }
+        let bytes = try JSONEncoder().encode(Dictionary(uniqueKeysWithValues: pairs))
+        choices.note(bytes.text)
+        return bytes
     }
 
     private static func change(_ kept: inout KeyChoices, _ choices: Choices) throws {
