@@ -8,6 +8,7 @@ struct FoundCommand: Identifiable {
     let title: String
     let place: CommandPlace
     let command: MenuCommand
+    let key: CommandKey
 
     nonisolated let id: String
 
@@ -27,7 +28,7 @@ struct FoundCommand: Identifiable {
                 let name = menu.isEmpty ? one.title : "\(menu): \(one.title)"
                 return [
                     Self(
-                        title: name, place: place, command: one.disabled(!isEnabled),
+                        title: name, place: place, command: one.disabled(!isEnabled), key: one.key(in: menu),
                         id: "\(place) \(name) \(one.identifier)")
                 ]
             case .menu(let inner):
@@ -165,7 +166,8 @@ struct ToolFinderItem: MenuContent {
 
     var entries: [MenuEntry] {
         MenuCommand("Find a Tool…", systemImage: "questionmark.circle") { panels?.findingTool.toggle() }
-            .keyboardShortcut(isLinking ? nil : KeyboardShortcut("k"))
+            .keyboardShortcut("k")
+            .givesWay(isLinking)
             .disabled(panels == nil)
             .accessibilityIdentifier("findTool")
     }

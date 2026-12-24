@@ -164,7 +164,7 @@ struct TextLinkItems: MenuContent {
 
     var entries: [MenuEntry] {
         for url in links {
-            MenuCommand("Open \(url.host() ?? url.absoluteString)") { WebAddress.open(url) }
+            MenuCommand("Open \(url.host() ?? url.absoluteString)") { WebAddress.open(url) }.keyRule(.never)
         }
     }
 }
@@ -214,7 +214,8 @@ struct TextFormatItems: MenuContent {
         // The same keys find a tool when no words are chosen.
         let canLink = controller.typing?.canLink == true
         MenuCommand("Add Link…") { board.panels.linkingText = true }
-            .keyboardShortcut(canLink ? KeyboardShortcut("k") : nil)
+            .keyboardShortcut("k")
+            .givesWay(!canLink)
             .disabled(!canLink)
         let links = TextLinkItems.links(controller)
         SubMenu("Open Link") { TextLinkItems(links: links) }.disabled(links.isEmpty)

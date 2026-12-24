@@ -159,6 +159,10 @@
             try #require(try hold().isEnabled)
             try hold().run()
             #expect(model.audience.mode == .held)
+            // The same key lets go.
+            try hold().run()
+            #expect(model.audience.mode == .following)
+            try hold().run()
             // Closing the window ends it.
             model.audience.toggle(for: model)
             #expect(model.audience.mode == .following)

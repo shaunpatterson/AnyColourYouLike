@@ -4,16 +4,25 @@ import UniformTypeIdentifiers
 
 /// Changing what is selected. The clipboard commands also serve text fields, so they work without a board.
 struct EditItems: MenuContent {
+    #if os(macOS)
+        private static let others = CommandKey.Rule.changeable
+    #else
+        /// iPadOS has its own Delete and Select All in the menu bar.
+        private static let others = CommandKey.Rule.fixed
+    #endif
+
     let model: AppModel
 
     var entries: [MenuEntry] {
         MenuSection {
-            MenuCommand("Cut") { model.run(.cut) }.keyboardShortcut("x")
-            MenuCommand("Copy") { model.run(.copy) }.keyboardShortcut("c")
-            MenuCommand("Paste") { model.run(.paste) }.keyboardShortcut("v")
+            MenuCommand("Cut") { model.run(.cut) }.keyboardShortcut("x").keyRule(.fixed)
+            MenuCommand("Copy") { model.run(.copy) }.keyboardShortcut("c").keyRule(.fixed)
+            MenuCommand("Paste") { model.run(.paste) }.keyboardShortcut("v").keyRule(.fixed)
             MenuCommand("Delete") { TextFieldCommand.delete.run { model.editor?.delete() } }.destructive()
+                .keyRule(Self.others)
             MenuCommand("Select All") { TextFieldCommand.selectAll.run { model.editor?.selectAll() } }
                 .keyboardShortcut("a")
+                .keyRule(Self.others)
         }
         BoardEditItems(model: model)
     }
@@ -132,7 +141,7 @@ struct InsertItems: MenuContent {
         MenuCommand("Template…", systemImage: "square.grid.2x2") { board.panels.sheet = .templates }
         SubMenu("Link to Board", systemImage: "rectangle.on.rectangle") {
             for info in model.boards where !model.isOpen(info.id) && info.deleted == nil {
-                MenuCommand(info.title) { model.insertBoardLink(info) }
+                MenuCommand(info.title) { model.insertBoardLink(info) }.keyRule(.never)
             }
         }
     }
@@ -160,6 +169,8 @@ struct ShapeItems: MenuContent {
         }
         for kind in AnyColourCore.Shape.Kind.allCases where kind != .custom {
             MenuCommand(kind.name) { board.choose(.shape(kind)) }
+                // Some are tools as well.
+                .named("Shapes: \(kind.name)")
                 .ticked(board.controller.tool == .shape(kind))
         }
     }

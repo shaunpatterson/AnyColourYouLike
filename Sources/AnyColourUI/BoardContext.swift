@@ -31,6 +31,7 @@ struct BoardContext {
 
     /// Goes on with what was chosen in a sheet, once that is gone: the system's panels cannot open while it closes.
     func sheetClosed() {
+        panels.keys = nil
         if let session = panels.printing {
             panels.printing = nil
             Task {

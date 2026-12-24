@@ -10,7 +10,12 @@ struct MenuCommand {
     let title: String
     let icon: String?
     let run: () -> Void
+    /// The key it has unless another is chosen.
     private(set) var shortcut: KeyboardShortcut?
+    /// What its key is chosen under, when that is not its title.
+    private var fixedName: String?
+    private var keyRule = CommandKey.Rule.changeable
+    private var givesWay = false
     private(set) var identifier = ""
     private(set) var hint = ""
     private(set) var role: ButtonRole?
@@ -37,12 +42,26 @@ struct MenuCommand {
         keyboardShortcut(KeyboardShortcut(key, modifiers: modifiers))
     }
     func keyboardShortcut(_ shortcut: KeyboardShortcut?) -> Self { with { $0.shortcut = shortcut } }
+    /// For a command that has a button elsewhere too.
+    func keyboardShortcut(for key: CommandKey) -> Self { keyboardShortcut(key.standard).named(key.name) }
+    /// Keeps the key of a command whose title changes, or that shares its title with another.
+    func named(_ name: String) -> Self { with { $0.fixedName = name } }
+    func keyRule(_ rule: CommandKey.Rule) -> Self { with { $0.keyRule = rule } }
+    /// Leaves its standard key to another command for now.
+    func givesWay(_ yes: Bool) -> Self { with { $0.givesWay = yes } }
     func accessibilityIdentifier(_ identifier: String) -> Self { with { $0.identifier = identifier } }
     func accessibilityHint(_ hint: String) -> Self { with { $0.hint = hint } }
     func destructive() -> Self { with { $0.role = .destructive } }
     func ticked(_ on: Bool) -> Self { ticked(.one(on)) }
     func ticked(_ state: Shared<Bool>) -> Self { with { $0.state = state } }
     func disabled(_ disabled: Bool) -> Self { with { if disabled { $0.isEnabled = false } } }
+
+    /// The same words in two menus are two commands, so the menu within a menu is part of the name.
+    func key(in menu: String) -> CommandKey {
+        var key = CommandKey(fixedName ?? (menu.isEmpty ? title : "\(menu): \(title)"), shortcut)
+        (key.rule, key.givesWay) = (keyRule, givesWay)
+        return key
+    }
 }
 
 /// A menu within a menu. What is in it is only worked out when it is wanted.
@@ -123,13 +142,15 @@ extension MenuContent {
 
 struct MenuEntries: View {
     let entries: [MenuEntry]
+    /// The menu within a menu that they are in.
+    var menu = ""
 
     var body: some View {
         ForEach(Array(entries.enumerated()), id: \.offset) { _, entry in
             switch entry {
-            case .command(let command): CommandButton(command: command)
-            case .menu(let menu): SubMenuView(menu: menu)
-            case .section(let section): SectionView(section: section)
+            case .command(let command): CommandButton(command: command, menu: menu)
+            case .menu(let inner): SubMenuView(menu: inner)
+            case .section(let section): SectionView(section: section, menu: menu)
             case .note(let text): Text(text)
             }
         }
@@ -138,13 +159,14 @@ struct MenuEntries: View {
 
 private struct SectionView: View {
     let section: MenuSection
+    let menu: String
 
     var body: some View {
         Group {
             if section.title.isEmpty {
-                Section { MenuEntries(entries: section.entries) }
+                Section { MenuEntries(entries: section.entries, menu: menu) }
             } else {
-                Section(section.title) { MenuEntries(entries: section.entries) }
+                Section(section.title) { MenuEntries(entries: section.entries, menu: menu) }
             }
         }
         .disabled(!section.isEnabled)
@@ -170,15 +192,16 @@ private struct SubMenuView: View {
 private struct SubMenuItems: View {
     let menu: SubMenu
 
-    var body: some View { MenuEntries(entries: menu.entries()) }
+    var body: some View { MenuEntries(entries: menu.entries(), menu: menu.title) }
 }
 
 private struct CommandButton: View {
     let command: MenuCommand
+    let menu: String
 
     var body: some View {
         control
-            .keyboardShortcut(command.shortcut)
+            .keyboardShortcut(KeyStore.shared.shortcut(for: command.key(in: menu)))
             .disabled(!command.isEnabled)
             .accessibilityHint(command.hint)
             .accessibilityIdentifier(command.identifier)

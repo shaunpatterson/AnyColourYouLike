@@ -15,7 +15,7 @@ struct BoardToolbar: ToolbarContent {
     @ToolbarContentBuilder private var reading: some ToolbarContent {
         ToolbarItemGroup {
             Button("Find", systemImage: "magnifyingglass") { board.panels.finding.toggle() }
-                .keyboardShortcut("f")
+                .keyboardShortcut(for: .find)
                 .accessibilityIdentifier("find")
             outlineButton
             if board.model.showsPDFs { SelectTextItem(model: board.model) }
@@ -25,7 +25,7 @@ struct BoardToolbar: ToolbarContent {
 
     private var outlineButton: some View {
         Button("Outline", systemImage: "list.bullet.indent") { OutlineActions(board: board).toggle() }
-            .keyboardShortcut("o", modifiers: [.command, .option])
+            .keyboardShortcut(for: .outline)
             .accessibilityAddTraits(board.panels.outline == nil ? [] : .isSelected)
             .accessibilityIdentifier("toolbarOutline")
     }
@@ -33,11 +33,11 @@ struct BoardToolbar: ToolbarContent {
     @ToolbarContentBuilder private var editing: some ToolbarContent {
         ToolbarItemGroup {
             Button("Undo", systemImage: "arrow.uturn.backward") { editor.undo() }
-                .keyboardShortcut("z")
+                .keyboardShortcut(for: .undo)
                 .disabled(!editor.canUndo)
                 .accessibilityIdentifier("undo")
             Button("Redo", systemImage: "arrow.uturn.forward") { editor.redo() }
-                .keyboardShortcut("z", modifiers: [.command, .shift])
+                .keyboardShortcut(for: .redo)
                 .disabled(!editor.canRedo)
                 .accessibilityIdentifier("redo")
         }
@@ -54,7 +54,7 @@ struct BoardToolbar: ToolbarContent {
         ToolbarSpacer(.fixed)
         ToolbarItemGroup {
             Button("Find", systemImage: "magnifyingglass") { board.panels.finding.toggle() }
-                .keyboardShortcut("f")
+                .keyboardShortcut(for: .find)
                 .accessibilityIdentifier("find")
             outlineButton
             Button("Format", systemImage: "paintbrush") { board.panels.inspector.toggle() }
@@ -70,6 +70,7 @@ struct BoardToolbar: ToolbarContent {
                 PassageItems(model: board.model)
                 ReadingItem(controller: board.controller, panels: board.panels)
                 BoardSettingsItem(board: board)
+                KeysItem(board: board)
             }
             .accessibilityIdentifier("more")
         }

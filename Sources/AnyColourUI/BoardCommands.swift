@@ -16,6 +16,7 @@ public struct BoardCommands: Commands {
         CommandGroup(after: .toolbar) {
             InspectorItem(panels: board?.panels)
             AllToolsItem()
+            KeysItem(board: board)
             Divider()
             ReadingItem(controller: model.controller, panels: board?.panels)
             ZoomItems(model: model).disabled(model.editor == nil)
@@ -31,10 +32,8 @@ public struct BoardCommands: Commands {
         }
         CommandMenu("Tools") {
             menu(.tools)
-            #if os(macOS)
-                Divider()
-                Menu("Pen") { menu(.pens) }
-            #endif
+            Divider()
+            Menu("Pen") { menu(.pens) }
         }
         CommandMenu("Arrange") { menu(.arrange) }
         CommandMenu("Board") {
@@ -46,7 +45,7 @@ public struct BoardCommands: Commands {
             Menu("Share Live") { menu(.share) }
         }
         CommandGroup(before: .help) {
-            StartHereItem(model: model)
+            StartHereItem(model: model, isSecond: true)
             ToolFinderItem(panels: board?.panels, isLinking: board?.controller.typing?.canLink == true)
         }
     }

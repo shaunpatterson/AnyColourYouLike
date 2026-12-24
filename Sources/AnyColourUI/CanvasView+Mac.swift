@@ -188,6 +188,7 @@
         }
     }
 
+    @MainActor
     extension CanvasKey {
         init?(_ event: NSEvent) {
             let flags = event.modifierFlags
@@ -201,9 +202,15 @@
             case .upArrow: self = .arrow(.up, shift: shift, option: option)
             case .downArrow: self = .arrow(.down, shift: shift, option: option)
             default:
-                guard event.charactersIgnoringModifiers?.lowercased() == "j" else { return nil }
-                self = .follow(back: shift)
+                guard let key = event.keystrokes.first, let back = Self.wayAlongLine(key) else { return nil }
+                self = .follow(back: back)
             }
+        }
+
+        /// Whether a key goes back along a line, or `nil` for one that does not go along it at all.
+        private static func wayAlongLine(_ key: Keystroke) -> Bool? {
+            let keys = KeyStore.shared
+            return key == keys.key(for: .followLine) ? false : key == keys.key(for: .followLineBack) ? true : nil
         }
     }
 #endif

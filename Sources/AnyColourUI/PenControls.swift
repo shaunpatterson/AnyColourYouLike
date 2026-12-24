@@ -92,6 +92,7 @@ struct PenItems: MenuContent {
         for (index, favorite) in model.favoritePens.all.enumerated() {
             MenuCommand("Favorite \(index + 1): \(favorite.title)") { board.controller.pickUp(favorite) }
                 .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .control)
+                .named("Favorite \(index + 1)")
         }
         MenuSection {
             for kind in PenKind.allCases {

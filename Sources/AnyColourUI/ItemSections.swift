@@ -180,10 +180,10 @@ struct SmartSection: View {
                 }
                 if let topic {
                     Button("Add Child Topic") { editor.addMindMapChild(of: topic) }
-                        .keyboardShortcut(.return, modifiers: .command)
+                        .keyboardShortcut(for: .addChild)
                         .accessibilityIdentifier("addChild")
                     Button("Add Sibling Topic") { editor.addMindMapSibling(of: topic) }
-                        .keyboardShortcut(.return, modifiers: [.command, .option])
+                        .keyboardShortcut(for: .addSibling)
                     Button("Tidy Mind Map") { editor.tidyMindMap(from: topic) }
                 }
             }

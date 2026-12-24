@@ -53,7 +53,7 @@ enum CommandPlace: CaseIterable {
 
     // One line for each menu, and the compiler asks for a line when there is a new one.
     @MenuBuilder
-    // swiftlint:disable:next cyclomatic_complexity
+    // swiftlint:disable:next cyclomatic_complexity function_body_length
     func entries(_ board: BoardContext) -> [MenuEntry] {
         let model = board.model
         switch self {
@@ -73,6 +73,9 @@ enum CommandPlace: CaseIterable {
         case .zoom:
             InspectorItem(panels: board.panels)
             AllToolsItem()
+            #if os(macOS)
+                KeysItem(board: board)
+            #endif
             ReadingItem(controller: board.controller, panels: board.panels)
             ZoomItems(model: model)
         case .export:
@@ -88,6 +91,9 @@ enum CommandPlace: CaseIterable {
             PassageItems(model: model)
             BoardSettingsItem(board: board)
             StartHereItem(model: model)
+            #if !os(macOS)
+                KeysItem(board: board)
+            #endif
         case .playback: PlaybackItems(model: model)
         case .web: WebPageItems(model: model)
         case .assistant:

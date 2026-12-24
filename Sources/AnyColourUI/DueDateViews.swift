@@ -38,6 +38,7 @@ struct CheckBoxItems: MenuContent {
     var entries: [MenuEntry] {
         let isTicked = controller.editor.item(box.item)?.content.richText?.line(box.line).checked == true
         MenuCommand(isTicked ? "Uncheck" : "Check") { controller.editor.toggleCheck(line: box.line, of: box.item) }
+            .named("Check or Uncheck")
         DueItems(controller: controller, boxes: [box])
     }
 }

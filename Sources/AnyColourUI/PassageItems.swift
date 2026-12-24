@@ -13,6 +13,7 @@ struct PassageItems: MenuContent {
             MenuCommand(controller?.isPassageHighlighted == true ? "Remove Highlight" : "Highlight Passage") {
                 controller?.highlightPassage()
             }
+            .named("PDF Text: Highlight Passage or Remove Highlight")
             .disabled(!canMark)
             MenuCommand("Make Note from Passage") { controller?.makeNoteFromPassage() }
                 .disabled(!canMark)

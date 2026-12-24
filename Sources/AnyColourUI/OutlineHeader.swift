@@ -41,33 +41,33 @@ struct OutlineHeader: View {
 
     @ViewBuilder private var adding: some View {
         Button("Add Note", systemImage: "note.text.badge.plus") { actions.addNote() }
-            .keyboardShortcut("n", modifiers: [.command, .option])
+            .keyboardShortcut(for: .addNote)
             .help("Add Note")
             .accessibilityIdentifier("outlineAddNote")
         Button("Add Frame", systemImage: "rectangle.badge.plus") { actions.addFrame() }
-            .keyboardShortcut("f", modifiers: [.command, .option])
+            .keyboardShortcut(for: .addFrame)
             .help("Add Frame")
             .accessibilityIdentifier("outlineAddFrame")
     }
 
     @ViewBuilder private var changing: some View {
         Button("Move Earlier", systemImage: "arrow.up") { actions.move(.earlier) }
-            .keyboardShortcut(.upArrow, modifiers: [.command, .option])
+            .keyboardShortcut(for: .moveEarlier)
             .disabled(!actions.canMove(.earlier))
             .help("Move Earlier")
             .accessibilityIdentifier("outlineEarlier")
         Button("Move Later", systemImage: "arrow.down") { actions.move(.later) }
-            .keyboardShortcut(.downArrow, modifiers: [.command, .option])
+            .keyboardShortcut(for: .moveLater)
             .disabled(!actions.canMove(.later))
             .help("Move Later")
             .accessibilityIdentifier("outlineLater")
         Button("Move to Frame…", systemImage: "square.and.arrow.down.on.square") { actions.moveToFrame() }
-            .keyboardShortcut("m", modifiers: [.command, .shift])
+            .keyboardShortcut(for: .moveToFrame)
             .disabled(!actions.canChangeFrame)
             .help("Move to Frame…")
             .accessibilityIdentifier("outlineMove")
         Button("Connect to…", systemImage: "arrow.right.square") { actions.connect() }
-            .keyboardShortcut("l", modifiers: [.command, .option])
+            .keyboardShortcut(for: .connect)
             .disabled(!actions.canConnect)
             .help("Connect to…")
             .accessibilityIdentifier("outlineConnect")

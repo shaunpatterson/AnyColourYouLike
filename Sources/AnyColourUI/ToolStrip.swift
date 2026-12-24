@@ -98,7 +98,7 @@ struct ToolStrip: View {
         let selected = current == choice.tool
         return Button(choice.title, systemImage: choice.icon) { board.choose(choice.tool) }
             .buttonStyle(IconButtonStyle(selected: selected))
-            .help("\(choice.title) (\(String(choice.key.character).uppercased()))")
+            .help(KeyStore.shared.help(for: choice.commandKey))
             .accessibilityAddTraits(selected ? .isSelected : [])
             .accessibilityIdentifier("tool-\(choice.title)")
     }
@@ -108,17 +108,15 @@ struct ToolStrip: View {
 struct ToolItems: MenuContent {
     let board: BoardContext
     let choices: [ToolChoice]
-    /// Bare letters. They are for the menu bar, where they work however the strip is folded.
+    /// They are for the menu bar, where they work however the strip is folded.
     var hasShortcuts = false
-
-    /// A letter typed into a field is text first.
-    private var listening: Bool { hasShortcuts && board.controller.editingItem == nil && !board.panels.isTyping }
 
     var entries: [MenuEntry] {
         for choice in choices {
             MenuCommand(choice.title, systemImage: choice.icon) { board.choose(choice.tool) }
                 .ticked(board.controller.tool == choice.tool)
-                .keyboardShortcut(listening ? KeyboardShortcut(choice.key, modifiers: []) : nil)
+                .keyboardShortcut(for: choice.commandKey)
+                .keyRule(hasShortcuts ? .changeable : .never)
                 .accessibilityIdentifier("tool-\(choice.title)")
         }
     }

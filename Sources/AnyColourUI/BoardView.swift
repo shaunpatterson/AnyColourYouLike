@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 
 /// Which panel is open over the board.
 enum BoardSheet: String, Identifiable {
-    case scenes, templates, shapes, history, print, webPage
+    case scenes, templates, shapes, history, print, webPage, keys
     var id: String { rawValue }
 }
 
@@ -22,6 +22,8 @@ final class BoardPanels {
     var printing: PrintSession?
     /// The page the sheet is about, and what was chosen for it once that is gone.
     var webPage: WebPageSession?
+    /// The list of keyboard shortcuts, while the sheet shows it.
+    var keys: KeysSession?
     var importing: FileImport?
     var exporting: ExportedFile?
     var exportType = UTType.pdf
@@ -47,11 +49,6 @@ final class BoardPanels {
 
     /// Asks where to put a file.
     func save(_ file: ExportedFile, as type: UTType) { (exportType, exporting) = (type, file) }
-
-    /// Whether a panel over the board is being typed in, when a letter is not a shortcut.
-    var isTyping: Bool {
-        finding || findingTool || choosing != nil || outline?.isSearching == true || outline?.renaming != nil
-    }
 }
 
 /// Whether the canvas should have the keys.
@@ -134,6 +131,7 @@ struct BoardView: View {
             case .history: HistoryView(model: model)
             case .print: PrintView(model: model, editor: editor) { panels.printing = $0 }
             case .webPage: if let page = panels.webPage { WebPageSheet(session: page) }
+            case .keys: if let keys = panels.keys { KeysView(session: keys) }
             }
         }
         .sheet(item: $controller.dueRequest) { DueDateSheet(controller: controller, request: $0) }

@@ -15,6 +15,7 @@ struct MyShapeItems: MenuContent {
             SubMenu("My Shapes") {
                 for shape in model.myShapes {
                     MenuCommand(shape.name) { Task { await insert(shape) } }
+                        .keyRule(.never)
                         // Two may have the same name.
                         .accessibilityIdentifier("myShape-\(shape.id.uuidString)")
                 }

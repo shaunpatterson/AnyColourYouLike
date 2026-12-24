@@ -109,6 +109,17 @@ Only the Mac has been tested, by a program that presses keys. What decides is wh
 - Tap a row far away: the board scrolls to it. Collapse a frame, then tap a note in it on the canvas: the frame opens and the row is marked.
 - With a hardware keyboard, on the canvas: arrows go from item to item, Option-arrow and Shift-arrow nudge, Return edits, Escape or Done gives the keys back to the board, J follows an arrow and Shift-J goes back. Hold Command to see the rest. Check that the arrows still move the cursor in every text field, and the row in the outline.
 - The same with Full Keyboard Access on.
+
+## Your own keyboard shortcuts
+- With a hardware keyboard, More → Keyboard Shortcuts…, choose Duplicate and press Command-J. Close the sheet, hold Command and look for it in the list, then use it. Command-D should do nothing. Quit the app and open it again: Command-J should still work.
+- Press Command-Z for it: the sheet should say that Undo has it, and nothing on the board may change. Press Command-Shift-= for Duplicate: Zoom In has that.
+- While the sheet waits for keys, press Command-B, Command-F and Command-N: nothing may happen but a message. Command-H still goes to the Home Screen.
+- Give Duplicate a bare letter. Type that letter in a note, in Find, in the name of a frame, in the search field of the library, in an alert that asks for a name, and in a field of a live web page: it should be written every time. On the canvas it should duplicate.
+- Give Follow Line another letter: J should no longer follow on the canvas.
+- Give something in the Pen menu a key, such as Eraser: Part of a Stroke, and use it.
+- Detach the keyboard with the sheet open: it should say that there is none. Attach it again: the message should go.
+- On a keyboard that is not American, choose keys with Shift and a sign, and check that they work and are shown as pressed.
+- VoiceOver: each row should say the command and its keys in words, "Command J"; what is refused should be read out. Tab should lead from the row to Remove and Use Default. The same with Full Keyboard Access on.
 - VoiceOver: a note says where its lines lead, and its actions include "Go to …". Turn the rotor to Frames, then to Lines, and swipe up and down; also to a frame that is out of sight. In the outline, rows say whether they are expanded, and have the actions Move Earlier, Move to Frame and Connect to.
 - Voice Control: "Tap Add Note", "Tap Connect to", then the name of a note.
 - Write a few words by hand, open the outline and wait: the row should say them. Export Outline as Markdown and open it in another app.

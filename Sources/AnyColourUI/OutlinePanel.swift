@@ -70,9 +70,9 @@ struct OutlinePanel: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Outline")
         .onAppear { if focus == nil { focus = .rows } }
-        .onChange(of: focus) { (session.isSearching, session.hasKeys) = (focus == .search, focus != nil) }
+        .onChange(of: focus) { session.hasKeys = focus != nil }
         .onChange(of: session.renaming) { if session.renaming == nil, focus == .name { focus = .rows } }
-        .onDisappear { (session.isSearching, session.hasKeys) = (false, false) }
+        .onDisappear { session.hasKeys = false }
     }
 }
 

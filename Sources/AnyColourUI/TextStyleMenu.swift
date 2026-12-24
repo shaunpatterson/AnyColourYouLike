@@ -15,7 +15,7 @@ struct TextStyleItems: MenuContent {
         if !model.textStyles.saved.isEmpty {
             MenuSection("My Styles") {
                 for saved in model.textStyles.saved {
-                    MenuCommand(saved.name) { apply(saved.style) }
+                    MenuCommand(saved.name) { apply(saved.style) }.keyRule(.never)
                 }
             }
         }

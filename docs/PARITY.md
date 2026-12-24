@@ -64,7 +64,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F142 | Print | Done | One sheet, a sheet for each frame or scene, or a poster over many sheets, with a preview; see F318 |
 | F141 | PDF export | Done | Any size of board, with progress and Cancel; pages stay sharp and their text can be selected. 20,000 items take 4–6 seconds and about 560 MB on an M4 Max Mac |
 | F143 | PNG | Done | Any size of board, up to 8192 pixels a side, with progress and Cancel |
-| F145 | Keyboard shortcuts | Done | Listed in the menu bar; those of the outline are tested, the rest are not |
+| F145 | Keyboard shortcuts | Done | Listed in the menu bar; those of the outline are tested, the rest are not. They can be changed, see F333 |
 | F150 | VoiceOver | Partial | Every item can be reached and acted on, and says where its lines lead; rotors for frames and lines; not tried with VoiceOver on a device. Checklist lines are read with their state and can be ticked |
 | F151 | Analytics opt-out | Done | There is no analytics |
 | F160 | Apple platforms | Done | iPad and Mac |
@@ -124,6 +124,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F330 | Storage | Done | What each board takes, split into video, sound, pictures, PDFs, other files, drawing and earlier versions, and its largest items. Make Smaller shrinks pictures to twice the detail they need, videos to 1080p, and removes old versions, saying first what that frees; the board closes for a moment, and Undo starts afresh. Large files that a remaining version needs are left alone. Not for a board shared live. Large videos, and the app being left half-way, are not tried on a device |
 | F331 | Hold the second screen, or show the whole page | Done | Follow Me, Hold and Whole Page, in a bar above the board while a second screen or the Audience View window is there. A held picture is let go when its board is locked or deleted, and when a locked board closes. Whole Page keeps to one frame or page until you turn it. Tested with the Mac window; not tried with a real second screen |
 | F332 | Cool and quiet | Partial | With nobody touching it the app uses about 0.02% of a core on a Mac, and rapid strokes are saved together. No iPad has been measured: [BATTERY.md](BATTERY.md) has the numbers and the method |
+| F333 | Your own keyboard shortcuts | Done | Keyboard Shortcuts… under View, or More on iPad: any command takes any free key, or none. A key in use is refused with the name of the command that has it, and so are those the system or the canvas needs. Menus, buttons and the canvas follow the choice, which stays on the device. Cut, Copy and Paste keep their keys, and so do Delete and Select All on iPad; board links, saved styles and My Shapes cannot have one, nor can function keys. Tested on a Mac; not tried with an iPad keyboard or VoiceOver |
 
 ## Beyond the research list
 

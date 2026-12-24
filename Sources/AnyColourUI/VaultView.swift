@@ -170,16 +170,23 @@ struct LockItems: MenuContent {
     let model: AppModel
     let info: BoardInfo
 
+    /// A key is for the open board, and must not reach another one in the library.
+    private var keyRule: CommandKey.Rule { model.isOpen(info.id) ? .changeable : .never }
+
     var entries: [MenuEntry] {
         if info.encrypted == true {
             MenuCommand("Change Password…") { Task { await model.changePassword(info.id) } }
+                .keyRule(keyRule)
                 .accessibilityIdentifier("changePassword")
         } else {
             MenuCommand(info.locked == true ? "Encrypt Board…" : "Lock Board…") { Task { await model.lock(info.id) } }
+                .named("Lock or Encrypt Board…")
+                .keyRule(keyRule)
                 .accessibilityIdentifier("lockBoard")
         }
         if info.locked == true {
             MenuCommand("Remove Lock") { Task { await model.removeLock(info.id) } }
+                .keyRule(keyRule)
                 .accessibilityIdentifier("removeLock")
         }
     }

@@ -74,6 +74,7 @@ struct CollaborationItems: MenuContent {
             MenuCommand("Show Join Code") { panels.collaboration = .code }
         }
         MenuCommand(session.isHost ? "Stop Sharing" : "Leave") { model.stopCollaboration() }.destructive()
+            .named("Stop Sharing or Leave")
             .accessibilityIdentifier("stopSharing")
     }
 

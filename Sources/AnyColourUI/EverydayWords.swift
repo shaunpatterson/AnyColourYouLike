@@ -8,6 +8,7 @@ enum EverydayWords {
 
     private static let tools = [
         "Select": "pointer move pick arrow cursor",
+        "Keyboard Shortcuts…": "keys hotkeys change choose own custom remap rebind",
         "Show All Tools": "more missing simple advanced",
         "New Board": "create start blank empty untitled document file",
         "New Board from Template…":

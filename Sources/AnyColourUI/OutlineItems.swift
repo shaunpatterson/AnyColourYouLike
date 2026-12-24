@@ -114,31 +114,28 @@ struct OutlineItems: MenuContent {
 
     private var actions: OutlineActions { OutlineActions(board: board) }
 
-    /// A letter typed into a field is text first.
-    private var listening: Bool { board.controller.editingItem == nil && !board.panels.isTyping }
-
     var entries: [MenuEntry] {
         MenuCommand(
             board.panels.outline == nil ? "Show Outline" : "Hide Outline", systemImage: "list.bullet.indent"
         ) {
             actions.toggle()
         }
-        .keyboardShortcut("o", modifiers: [.command, .option])
+        .keyboardShortcut(for: .outline)
         .accessibilityIdentifier("outline")
         SubMenu("Outline") {
             MenuSection {
                 MenuCommand("Add Note") { actions.addNote() }
-                    .keyboardShortcut("n", modifiers: [.command, .option])
+                    .keyboardShortcut(for: .addNote)
                 MenuCommand("Add Frame") { actions.addFrame() }
-                    .keyboardShortcut("f", modifiers: [.command, .option])
+                    .keyboardShortcut(for: .addFrame)
             }
             .disabled(!actions.canAdd)
             OutlineRowItems(board: board)
             MenuSection {
                 MenuCommand("Follow Line") { board.model.press(.follow(back: false)) }
-                    .keyboardShortcut(listening ? KeyboardShortcut("j", modifiers: []) : nil)
+                    .keyboardShortcut(for: .followLine)
                 MenuCommand("Follow Line Back") { board.model.press(.follow(back: true)) }
-                    .keyboardShortcut(listening ? KeyboardShortcut("j", modifiers: .shift) : nil)
+                    .keyboardShortcut(for: .followLineBack)
             }
             .disabled(board.editor.selection.isEmpty)
         }
@@ -153,17 +150,17 @@ struct OutlineRowItems: MenuContent {
         let actions = OutlineActions(board: board)
         MenuSection {
             MenuCommand("Move Earlier") { actions.move(.earlier) }
-                .keyboardShortcut(.upArrow, modifiers: [.command, .option])
+                .keyboardShortcut(for: .moveEarlier)
                 .disabled(!actions.canMove(.earlier))
             MenuCommand("Move Later") { actions.move(.later) }
-                .keyboardShortcut(.downArrow, modifiers: [.command, .option])
+                .keyboardShortcut(for: .moveLater)
                 .disabled(!actions.canMove(.later))
             MenuCommand("Move to Frame…") { actions.moveToFrame() }
-                .keyboardShortcut("m", modifiers: [.command, .shift])
+                .keyboardShortcut(for: .moveToFrame)
                 .disabled(!actions.canChangeFrame)
                 .accessibilityIdentifier("moveToFrame")
             MenuCommand("Connect to…") { actions.connect() }
-                .keyboardShortcut("l", modifiers: [.command, .option])
+                .keyboardShortcut(for: .connect)
                 .disabled(!actions.canConnect)
                 .accessibilityIdentifier("connectTo")
         }

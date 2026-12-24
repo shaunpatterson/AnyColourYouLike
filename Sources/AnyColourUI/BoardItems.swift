@@ -5,10 +5,10 @@ struct UndoItems: MenuContent {
     let model: AppModel
 
     var entries: [MenuEntry] {
-        MenuCommand("Undo", systemImage: "arrow.uturn.backward") { model.editor?.undo() }.keyboardShortcut("z")
+        MenuCommand("Undo", systemImage: "arrow.uturn.backward") { model.editor?.undo() }.keyboardShortcut(for: .undo)
             .disabled(model.editor?.canUndo != true)
         MenuCommand("Redo", systemImage: "arrow.uturn.forward") { model.editor?.redo() }
-            .keyboardShortcut("z", modifiers: [.command, .shift])
+            .keyboardShortcut(for: .redo)
             .disabled(model.editor?.canRedo != true)
     }
 }
@@ -18,7 +18,7 @@ struct FindItem: MenuContent {
 
     var entries: [MenuEntry] {
         MenuCommand("Find on Board…", systemImage: "magnifyingglass") { panels?.finding.toggle() }
-            .keyboardShortcut("f")
+            .keyboardShortcut(for: .find)
             .disabled(panels == nil)
     }
 }
@@ -31,15 +31,20 @@ struct InspectorItem: MenuContent {
             panels?.inspector.toggle()
         }
         .keyboardShortcut("i", modifiers: [.command, .option])
+        .named("Show or Hide Format Inspector")
         .disabled(panels == nil)
     }
 }
 
 struct StartHereItem: MenuContent {
     let model: AppModel
+    /// Whether the same command is in another menu, which has its key.
+    var isSecond = false
 
     var entries: [MenuEntry] {
-        MenuCommand("Start Here Board") { Task { await model.startHere() } }.accessibilityIdentifier("startHere")
+        MenuCommand("Start Here Board") { Task { await model.startHere() } }
+            .keyRule(isSecond ? .never : .changeable)
+            .accessibilityIdentifier("startHere")
     }
 }
 

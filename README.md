@@ -60,6 +60,7 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 - A Start Here board that ticks itself, and a short tool strip until you want every tool
 - Reading View that nothing can change, and an Audience View for a second screen that follows you, stands still while you look something up, or shows the whole page
 - Find a Tool (Command-K): type what you want to do, in your own words
+- Your own keyboard shortcuts: any command, any free key
 - To Do: due dates on checklist lines, and everything unfinished on every board in one list
 - Graphs of functions: type `y = sin(x)/x` or `x^2 + y^2 = 9`, up to six on the same axes
 - Draw to scale: real units, typed sizes, and lines that show their length

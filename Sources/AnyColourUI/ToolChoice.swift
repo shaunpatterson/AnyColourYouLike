@@ -9,6 +9,7 @@ struct ToolChoice: Equatable, Identifiable {
     let key: KeyEquivalent
 
     var id: String { title }
+    var commandKey: CommandKey { CommandKey(title, KeyboardShortcut(key, modifiers: [])) }
 
     static let select = Self(title: "Select", icon: "cursorarrow", tool: .select, key: "v")
     static let lasso = Self(title: "Lasso", icon: "lasso", tool: .lasso, key: "q")

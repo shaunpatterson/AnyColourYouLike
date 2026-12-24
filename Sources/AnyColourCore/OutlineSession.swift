@@ -15,8 +15,6 @@ public final class OutlineSession {
     /// The row whose words are being typed.
     public private(set) var renaming: UUID?
     public var query = "" { didSet { if query != oldValue { arrange() } } }
-    /// Whether what is searched for is being typed.
-    public var isSearching = false
     /// Whether keys go to the outline rather than the board.
     public var hasKeys = false
     /// The rows that are not as they are at first: frames open, and the lines of an item put away.

@@ -183,9 +183,6 @@ final class AudienceDrawing: PlatformView {
 
 /// Shows the board alone on a second screen, and chooses what of it.
 struct AudienceItem: MenuContent {
-    /// Holds, and lets go again.
-    private static let holdKey = KeyboardShortcut("p", modifiers: [.command, .option])
-
     let model: AppModel
 
     var entries: [MenuEntry] {
@@ -195,10 +192,11 @@ struct AudienceItem: MenuContent {
             .accessibilityIdentifier("audienceView")
         SubMenu("Second Screen") {
             for mode in AudienceMode.allCases {
-                let takesKey = mode == (audience.mode == .held ? .following : .held)
-                MenuCommand(mode.title) { model.showAudience(mode) }
+                let isHold = mode == .held
+                // Choosing it again lets go, so that one key does both.
+                MenuCommand(mode.title) { model.showAudience(isHold && audience.mode == .held ? .following : mode) }
                     .ticked(audience.mode == mode)
-                    .keyboardShortcut(takesKey ? Self.holdKey : nil)
+                    .keyboardShortcut(isHold ? KeyboardShortcut("p", modifiers: [.command, .option]) : nil)
             }
         }
         .disabled(!model.canDirectAudience)
