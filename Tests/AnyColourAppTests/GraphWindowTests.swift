@@ -9,64 +9,54 @@
 
     @MainActor @Suite(.serialized)
     struct GraphWindowTests {
-        private func openApp(_ root: URL) async throws -> (Harness, CanvasController) {
+        /// Nothing is typed here: a field with the focus would take the keyboard from tests that run at the same time.
+        @Test func aDoubleClickOpensTheFormulasAndASenselessOneCannotBeKept() async throws {
+            let root = temporaryRoot()
+            defer { try? FileManager.default.removeItem(at: root) }
             let app = try Harness(root: root)
             await app.model.newBoard()
             _ = try await app.canvas()
             askForControls()
-            return (app, try #require(app.model.controller))
+            let controller = try #require(app.model.controller)
+            func inSheet(_ name: String) -> Control? {
+                app.window.attachedSheet?.contentView.flatMap { Control(node: $0).find(name) }
+            }
+            let shape = Shape(
+                Graph(), of: ["y = 2x", "y = mx"], in: Rect(x: 0, y: 0, width: 300, height: 200))
+            let id = controller.editor.insert(.shape(shape))
+            let middle = controller.viewport.toView(Point(x: 150, y: 100))
+            try await app.drag([(middle.x, middle.y)], clicks: 1)
+            try await app.drag([(middle.x, middle.y)], clicks: 2)
+            try await app.until("it says what is wrong") { inSheet("formulaProblem2") != nil }
+            #expect(inSheet("formulaProblem1") == nil && inSheet("graphDone")?.isEnabled == false)
+            inSheet("Remove Formula 2")?.press()
+            try await app.until("the rest can be kept") { inSheet("graphDone")?.isEnabled == true }
+            inSheet("graphDone")?.press()
+            try await app.until("only the first is left") { controller.editor.item(id)?.text == "y = 2x" }
+            try await app.until("the sheet is gone") { app.window.attachedSheet == nil }
+            #expect(controller.editingItem == nil && controller.editor.board.items.count == 1)
+            await app.close()
         }
 
-        private func inSheet(_ name: String, _ app: Harness) -> Control? {
-            app.window.attachedSheet?.contentView.flatMap { Control(node: $0).find(name) }
-        }
-
-        private func press(_ name: String, _ app: Harness) async throws {
-            try await app.until("\(name) can be pressed") { inSheet(name, app)?.isEnabled == true }
-            inSheet(name, app)?.press()
-        }
-
-        @Test func aGraphIsTypedDrawnAndChangedWithADoubleClick() async throws {
+        @Test func theMenuAsksForANewGraph() async throws {
             let root = temporaryRoot()
             defer { try? FileManager.default.removeItem(at: root) }
-            let (app, controller) = try await openApp(root)
+            let model = try AppModel(root: root)
+            await model.newBoard()
+            let controller = try #require(model.controller)
             let board = BoardContext(
-                model: app.model, controller: controller, assistant: AssistantSession(), panels: BoardPanels())
+                model: model, controller: controller, assistant: AssistantSession(), panels: BoardPanels())
             let insert = try #require(FoundCommand.matching("plot a function", on: board).first)
             #expect(insert.title == "Graph…")
             insert.command.run()
-            try await app.until("the first formula can be typed") {
-                app.window.attachedSheet?.firstResponder is NSTextView
-            }
-            let keys = Keyboard(window: try #require(app.window.attachedSheet))
-            try keys.type("y = x^")
-            try await app.until("it says what is wrong") {
-                inSheet("Something is missing at the end.", app) != nil || inSheet("formulaProblem1", app) != nil
-            }
-            #expect(inSheet("graphDone", app)?.isEnabled == false)
-            try keys.type("2")
-            try await press("graphDone", app)
-            try await app.until("the graph is on the board") { controller.editor.board.items.count == 1 }
-            try await app.until("the sheet is gone") { app.window.attachedSheet == nil }
-            let item = controller.editor.board.items[0]
-            #expect(item.text == "y = x^2" && item.plot != nil && controller.editor.selection == [item.id])
-
-            let middle = controller.viewport.toView(item.frame.center)
-            try await app.drag([(middle.x, middle.y)], clicks: 1)
-            try await app.drag([(middle.x, middle.y)], clicks: 2)
-            try await press("addFormula", app)
-            try await app.until("there is a second formula") { inSheet("formula2", app) != nil }
-            let again = Keyboard(window: try #require(app.window.attachedSheet))
-            try await app.until("it can be typed") {
-                (app.window.attachedSheet?.firstResponder as? NSTextView)?.string.isEmpty == true
-            }
-            try again.type("x^2 + y^2 = 9")
-            try await press("graphDone", app)
-            try await app.until("both are drawn") { controller.editor.item(item.id)?.plot?.formulas.count == 2 }
-            #expect(controller.editor.board.items.count == 1 && controller.editingItem == nil)
-            controller.editor.undo()
-            #expect(controller.editor.item(item.id) == item)
-            await app.close()
+            let request = try #require(controller.graphRequest)
+            let session = GraphSession(request)
+            #expect(request.item == nil && !session.isReady)
+            session.rows[0].text = "y = x^2"
+            controller.answer(request, with: session.graph, of: session.formulas, in: model.visibleRect)
+            #expect(controller.editor.selectedItems.map(\.text) == ["y = x^2"])
+            #expect(controller.editor.selectedItems.first?.plot != nil)
+            await model.close()
         }
 
         @Test func theInspectorShowsTheFormulasAndOpensThem() async throws {
