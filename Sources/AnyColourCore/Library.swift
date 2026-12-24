@@ -51,6 +51,8 @@ public actor Library {
     /// Titles of boards that were encrypted when this library was last used, and now are not: removing the lock was
     /// interrupted, or somebody has replaced the files.
     nonisolated public let foundReadable: [String]
+    /// Whether there were any boards, deleted ones included, when the app started.
+    nonisolated public let hadBoards: Bool
     /// Told how far encrypting or decrypting a board has come. For tests.
     var watcher: BoardStore.Watcher = { _ in }
 
@@ -78,6 +80,7 @@ public actor Library {
         foundReadable = saved.matchLocks { root.appending(path: "\($0.uuidString).anycolour") }
         if saved != before { try? Self.write(saved, to: list) }
         index = saved
+        hadBoards = !saved.boards.isEmpty
     }
 
     public var folders: [Folder] { index.folders }

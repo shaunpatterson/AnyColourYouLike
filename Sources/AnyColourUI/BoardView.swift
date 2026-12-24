@@ -68,7 +68,7 @@ struct BoardView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if model.presenting == nil {
+            if model.presenting == nil, !controller.isReading {
                 ToolStrip(board: context)
                 Divider()
             }
@@ -82,6 +82,7 @@ struct BoardView: View {
                 }
                 .overlay(alignment: .top) { if panels.findingTool { ToolFinder(board: context, query: "") } }
                 .modifier(EdgeControls(model: model, controller: controller))
+                .background { StarterWatch(controller: controller) }
                 .overlay(alignment: .bottom) { PresentationBar(model: model) }
                 .overlay(alignment: .bottom) { NeatenBar(controller: controller) }
                 .overlay(alignment: .top) {

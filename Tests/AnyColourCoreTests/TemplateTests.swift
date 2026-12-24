@@ -32,8 +32,8 @@ private func touches(_ point: Point, _ rect: Rect) -> Bool {
     rect.insetBy(-0.01).contains(point) && !rect.insetBy(0.01).contains(point)
 }
 
-private func node(_ x: Double = 0, _ y: Double = 0) -> Item {
-    Item(content: .shape(Shape(kind: .rectangle, frame: Rect(x: x, y: y, width: 120, height: 60))))
+private func node(_ x: Double = 0, _ y: Double = 0, _ width: Double = 120, _ height: Double = 60) -> Item {
+    Item(content: .shape(Shape(kind: .rectangle, frame: Rect(x: x, y: y, width: width, height: height))))
 }
 
 private func link(_ from: Item, _ to: Item) -> Item {
@@ -157,6 +157,45 @@ struct MindMapTests {
         }
         editor.undo()
         #expect(editor.board == before)
+    }
+
+    /// Beside the middle of the parent at first, then under the lowest child, and always clear of what is there.
+    @Test func newNodesGoToTheNextFreePlace() throws {
+        let root = node(0, 0, 100, 100)
+        let editor = Editor(board: Board(title: "t", items: [root]))
+        func corner(_ id: UUID?) -> Point? { id.flatMap(editor.item).map { Point(x: $0.frame.x, y: $0.frame.y) } }
+        let first = try #require(editor.addMindMapChild(of: root.id))
+        #expect(corner(first) == Point(x: 164, y: 22))
+        let second = try #require(editor.addMindMapChild(of: root.id))
+        #expect(corner(second) == Point(x: 164, y: 98))
+        editor.select(first)
+        editor.move(by: Point(x: 0, y: 278))
+        #expect(corner(editor.addMindMapChild(of: root.id)) == Point(x: 164, y: 376))
+        #expect(corner(editor.addMindMapSibling(of: second)) == Point(x: 164, y: 174))
+    }
+
+    @Test func newNodesStepDownPastWhatIsInTheWayButNotTheBackdrop() throws {
+        let backdrop = node(-50, -50, 800, 800)
+        let root = node(0, 0, 100, 100)
+        // The last is just far enough below the one before it for a node to fit.
+        let obstacles = [node(170, 342, 20, 20), node(170, 235, 20, 20), node(170, 130, 20, 20), node(170, 30, 50, 50)]
+        let editor = Editor(board: Board(title: "t", items: [backdrop, root] + obstacles))
+        let made = try #require(editor.addMindMapChild(of: root.id))
+        #expect(editor.item(made)?.frame.y == 275)
+    }
+
+    @Test func tidyCentresEachNodeBesideItsBranch() {
+        let root = node(0, 0, 100, 100)
+        let (lower, upper) = (node(10, 10, 120, 56), node(10, 5, 80, 40))
+        let twigs = [node(5, 1, 50, 100), node(5, 0, 50, 56)]
+        let lines = [link(root, lower), link(root, upper), link(lower, twigs[0]), link(lower, twigs[1])]
+        let editor = Editor(board: Board(title: "t", items: [root, lower, upper] + twigs + lines))
+        editor.tidyMindMap(from: root.id)
+        #expect(
+            editor.board.items.prefix(5).map { Point(x: $0.frame.x, y: $0.frame.y) } == [
+                Point(x: 0, y: 0), Point(x: 164, y: 52), Point(x: 164, y: -68), Point(x: 348, y: 68),
+                Point(x: 348, y: -8),
+            ], "they keep their order from top to bottom")
     }
 
     @Test(.timeLimit(.minutes(1))) func tidyWithALoopTerminates() {
