@@ -18,7 +18,9 @@ final class NoteUITests: XCTestCase, BoardDriver {
 
     /// How much black there is in a square on the screen, so many points from the middle of where the note was put.
     private func ink(aroundX x: Double, _ y: Double) throws -> Int {
-        let middle = place(x, y).screenPoint
+        // Not `screenPoint`, which counts from the corner of a device held upright.
+        let canvas = element("canvas").frame
+        let middle = CGPoint(x: canvas.minX + 0.4 * canvas.width + x, y: canvas.minY + 0.4 * canvas.height + y)
         let side = 180.0
         let shot = XCUIScreen.main.screenshot().image
         // Drawn again, because the screen may be turned and its picture not.

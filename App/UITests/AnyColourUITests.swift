@@ -75,6 +75,8 @@ final class AnyColourUITests: XCTestCase, BoardDriver {
         XCTAssertTrue(app.buttons["tool-Draw"].isSelected)
         XCTAssertFalse(app.buttons["tool-Select"].isSelected)
 
+        keep("portrait")
+        tap("tool-lines")
         tap("tool-Arrow")
         drag(from: (0.7, 0.3), to: (0.95, 0.4))
         expectCanvas("1 item")

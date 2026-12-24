@@ -79,11 +79,11 @@ extension BoardDriver {
             "canvas shows \(String(describing: canvas.value))")
     }
 
-    /// Scrolls the inspector until a control is there to be touched.
+    /// Scrolls the inspector, menu or sheet in front until a control is there to be touched.
     func reveal(_ identifier: String) {
         XCTAssertTrue(app.collectionViews.firstMatch.waitForExistence(timeout: 10))
         for _ in 0..<8 where !element(identifier).isHittable {
-            app.collectionViews.element(boundBy: app.collectionViews.count - 1).swipeUp(velocity: .slow)
+            app.collectionViews.allElementsBoundByIndex.last(where: \.isHittable)?.swipeUp(velocity: .slow)
         }
         XCTAssertTrue(element(identifier).isHittable, "\(identifier) is out of reach")
     }
