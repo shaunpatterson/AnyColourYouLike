@@ -78,7 +78,7 @@ private func chunks(_ board: URL) throws -> [URL] {
         try FileManager.default.createDirectory(at: manifest, withIntermediateDirectories: true)
         try Data().write(to: manifest.appending(path: "in the way"))
         await #expect(throws: (any Error).self) { try await BoardStore(url: url).save(layeredBoard()) }
-        #expect(try FileManager.default.contentsOfDirectory(atPath: url.path).sorted() == ["manifest.json", "objects"])
+        #expect(try !FileManager.default.contentsOfDirectory(atPath: url.path).contains { $0.hasSuffix(".tmp") })
     }
 }
 

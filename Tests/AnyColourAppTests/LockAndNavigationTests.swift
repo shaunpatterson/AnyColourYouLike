@@ -7,7 +7,7 @@
 
     @MainActor
     struct LockTests {
-        @Test func aLockedBoardNeedsItsOwnerAndHidesItsContents() async throws {
+        @Test func aBoardLockedByAnEarlierVersionNeedsItsOwnerAndHidesItsContents() async throws {
             let root = temporaryRoot()
             defer { try? FileManager.default.removeItem(at: root) }
             let model = try AppModel(root: root)
@@ -22,11 +22,10 @@
             model.editor?.insert(.sticky(Sticky(frame: Rect(x: 0, y: 0, width: 80, height: 80), text: "salary")))
             await model.flush()
 
-            await model.setLocked(id, true)
-            #expect(model.boards.first?.locked == nil && model.error != nil, "refused owner changes nothing")
-            allow = true
-            await model.setLocked(id, true)
-            #expect(model.boards.first?.locked == true)
+            try await model.library.setLocked(id, true)
+            await model.refresh()
+            await model.removeLock(id)
+            #expect(model.boards.first?.locked == true && model.error != nil, "refused owner changes nothing")
 
             await model.closeIfLocked()
             #expect(model.editor == nil)
@@ -44,7 +43,8 @@
             await model.open(id)
             #expect(model.editor?.board.id == id)
             let before = asked
-            await model.setLocked(id, false)
+            await model.removeLock(id)
+            await model.close()
             await model.open(id)
             #expect(asked == before + 1, "an unlocked board opens without asking")
         }

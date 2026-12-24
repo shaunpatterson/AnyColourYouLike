@@ -14,6 +14,7 @@ Library Options → Handwriting Gym. This has only been tried with made-up writi
 
 ## Apple Pencil
 - Draw with each ink; check pressure, tilt and latency.
+- Keep a pen on the strip at the left, change color and width in the palette, then touch the kept pen: palette and next stroke should both be the kept pen.
 - Draw and hold: line, arrow, rectangle, ellipse, triangle, diamond, star.
 - Scratch out some ink. Then write "mmm", "www" and "z": nothing should be erased.
 - Write a few words, select them, Format → Convert to Text. Write "12 × 4 =" and Solve Sum.
@@ -53,7 +54,9 @@ Library Options → Handwriting Gym. This has only been tried with made-up writi
 - Send one app to the background and come back.
 
 ## System
-- Lock a board and reopen it with Face ID.
+- Lock a board, then reopen it with Face ID, with the device passcode after Face ID fails, and by cancelling. Only cancelling should leave it shut, without asking for the password.
+- Remove the app, install it again and import a copy sent earlier: only the password should open it.
+- With a locked board open, go to the app switcher: it should show a lock, not the board. Try it again with Version History, a previewed file and a full-screen video open over the board, and with two windows.
 - Find "Any Colour You Like" actions in the Shortcuts app. Open `anycolour://note?text=hello` from Safari.
 - Assistant → Brainstorm (needs Apple Intelligence switched on).
 - VoiceOver: swipe through the items on a board.

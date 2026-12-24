@@ -22,7 +22,7 @@
 
 ## Why
 
-Freeform is a good canvas with gaps people keep asking Apple to fill: folders, layers, templates, history, open file formats and a way out of one ecosystem. The research behind this project is in [market_research/](market_research/README.md).
+Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 still report lag, lost work and exports that fail, and Apple's guide describes no layers, no version history and no file format you can read. This project aims to be fast on big boards, careful with your work, and yours: open source, open files, no account. The research behind this project is in [market_research/](market_research/README.md).
 
 ## Features
 
@@ -33,6 +33,7 @@ Freeform is a good canvas with gaps people keep asking Apple to fill: folders, l
 ### ✏️ Draw
 - Apple Pencil draws the moment it touches, whatever tool is chosen
 - PencilKit pens, pencil, marker, fountain pen, crayon and watercolor
+- Up to eight favorite pens, one touch away on every board
 - Draw and hold for lines, arrows, rectangles, ellipses, triangles, diamonds and stars
 - Scratch out to erase
 - Handwriting to text, and it solves your sums
@@ -71,7 +72,7 @@ Freeform is a good canvas with gaps people keep asking Apple to fill: folders, l
 - Search typed text, handwriting and the words in pictures
 - Version history and Recently Deleted
 - Boards that link to boards
-- Face ID lock for private boards
+- Locked boards are encrypted, and open with Face ID or a password
 
 </td>
 </tr>
@@ -126,13 +127,16 @@ A free Apple ID works; the app then stops opening after 7 days until you run it 
 
 To try it on a Mac without an iPad: `make run`.
 
+`scripts/release.sh 0.1` builds an unsigned `.ipa` for AltStore or SideStore, and a Mac app that is not notarized, into `.build/release`.
+
 ## Develop
 
 ```bash
 make setup     # tools (Homebrew), OpenGrep, habit-hooks, git hooks
 make check     # lint, rules, tests and the coverage floor
 make e2e-ipad  # XCUITests in an iPad simulator
-make bench     # redraw and save cost on large boards
+make bench     # time scrolling, zooming, dragging, drawing, undo, saving and opening on large boards
+make bench-check # fail if a step has become slow on large boards
 ```
 
 | Path | What is there |

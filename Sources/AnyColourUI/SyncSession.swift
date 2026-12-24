@@ -20,11 +20,13 @@ public final class SyncSession {
     private(set) var problem: String?
     /// What the last sync left out.
     private(set) var notes: [String] = []
+    /// Locked boards that other devices may still have in the folder, for anybody there to read.
+    private(set) var exposed: Set<UUID> = []
     var isShowingSettings = false
 
     /// The app whose library this is.
     @ObservationIgnored weak var model: AppModel?
-    @ObservationIgnored private let engine: LibrarySync
+    @ObservationIgnored let engine: LibrarySync
     @ObservationIgnored private let settings: URL
     @ObservationIgnored private var scheduled: Task<Void, Never>?
     @ObservationIgnored private var running: Task<Void, Never>?
@@ -84,6 +86,19 @@ public final class SyncSession {
         await work.value
     }
 
+    /// Does `work` while no sync is running. One asked for meanwhile waits.
+    func paused(_ work: @escaping @MainActor () async throws -> Void) async -> Result<Void, any Error> {
+        while let running { await running.value }
+        let pause = Task { @MainActor in
+            defer { running = nil }
+            try await work()
+        }
+        running = Task { _ = await pause.result }
+        let result = await pause.result
+        if needsAnother { await syncNow() }
+        return result
+    }
+
     private func schedule(after delay: Duration) {
         guard choice != nil, scheduled == nil else { return }
         scheduled = Task {
@@ -112,6 +127,7 @@ public final class SyncSession {
             current.lastSync = report.date
             try remember(current)
             (problem, notes, waiting) = (nil, report.problems, report.waiting)
+            exposed = report.exposed
             lookAgain()
         } catch {
             if choice != nil { problem = error.localizedDescription }

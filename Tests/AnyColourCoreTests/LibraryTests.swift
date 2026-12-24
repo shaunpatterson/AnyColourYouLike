@@ -84,7 +84,8 @@ struct LibraryTests {
             for name in ["one", "two"] { board.items.append(syncedFile(try await store.addAsset(Data(name.utf8)))) }
             try await library.save(board)
             let (files, boards) = (try shelf.files(), await library.boards())
-            try FileManager.default.removeItem(at: await store.assetURL(board.assets[missing]))
+            let file = library.packageURL(for: board.id).appending(path: "objects/\(board.assets[missing]).bin")
+            try FileManager.default.removeItem(at: file)
             await #expect(throws: (any Error).self) { try await library.duplicate(board.id) }
             #expect(try shelf.files() == files)
             #expect(await library.boards() == boards)
