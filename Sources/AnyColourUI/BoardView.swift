@@ -65,7 +65,7 @@ enum FileImport {
         case .media: [.image, .pdf]
         case .video: [.movie]
         case .attachment: [.item]
-        case .drawing: [.jsonCanvas, .excalidraw, .json]
+        case .drawing: [.jsonCanvas, .excalidraw, .json, .mermaid]
         }
     }
 }

@@ -38,8 +38,11 @@ final class Canvas {
     }
 }
 
-/// How many pixels differ visibly. PencilKit smooths edges a little differently, by up to 7 levels, depending on
-/// where the picture it was asked for begins.
+/// How many pixels differ visibly.
+///
+/// PencilKit smooths edges a little differently, by up to 7 levels, depending on where the picture it was asked for
+/// begins. Core Graphics cuts a line where the clip ends, and shades its edge by up to 9 levels otherwise than when it
+/// draws the line whole: see `aClippedLineIsShadedALittleDifferently`. An edge drawn twice is off by far more.
 func difference(_ a: [UInt8], _ b: [UInt8]) -> Int {
     guard a.count == b.count else { return .max }
     let stretch = 256
@@ -52,7 +55,7 @@ func difference(_ a: [UInt8], _ b: [UInt8]) -> Int {
         if isSame { return sum }
         return sum
             + stride(from: start, to: bytes.upperBound, by: 4).count { i in
-                (i..<(i + 3)).contains { abs(Int(a[$0]) - Int(b[$0])) > 8 }
+                (i..<(i + 3)).contains { abs(Int(a[$0]) - Int(b[$0])) > 9 }
             }
     }
 }

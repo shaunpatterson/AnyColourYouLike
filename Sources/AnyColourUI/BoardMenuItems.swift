@@ -27,6 +27,7 @@ struct BoardEditItems: MenuContent {
 
     var entries: [MenuEntry] {
         MenuSection {
+            MenuCommand("Copy as Mermaid") { model.copyAsMermaid(to: GeneralPasteboard()) }
             MenuCommand("Copy as Image") { Task { await model.copyAsImage(to: GeneralPasteboard()) } }
                 .keyboardShortcut("c", modifiers: [.command, .shift])
                 .disabled(nothingSelected)
@@ -111,7 +112,7 @@ struct InsertItems: MenuContent {
         }
         .disabled(model.recording != nil)
         MenuCommand("Attach File…", systemImage: "paperclip") { board.panels.importing = .attachment }
-        MenuCommand("Import Canvas or Excalidraw…", systemImage: "square.and.arrow.down") {
+        MenuCommand("Import Canvas, Excalidraw or Mermaid…", systemImage: "square.and.arrow.down") {
             board.panels.importing = .drawing
         }
         MenuCommand("Table", systemImage: "tablecells") { model.insertTable() }

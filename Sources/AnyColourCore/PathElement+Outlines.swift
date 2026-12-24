@@ -56,6 +56,17 @@ extension [PathElement] {
         return result
     }
 
+    /// A point on the curve with these controls, by De Casteljau's way.
+    static func point(at t: Double, of controls: [Point]) -> Point {
+        var points = controls
+        while points.count > 1 {
+            points = zip(points, points.dropFirst()).map { a, b in
+                Point(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t)
+            }
+        }
+        return points[0]
+    }
+
     /// The box round the drawn outline; curves are sampled, as control points lie outside them.
     var bounds: Rect {
         var last = Point.zero
@@ -65,15 +76,8 @@ extension [PathElement] {
             guard let end = controls.last else { continue }
             let steps = controls.count > 1 ? 32 : 1
             for step in 1...steps {
-                // De Casteljau.
-                var points = [last] + controls
-                let t = Double(step) / Double(steps)
-                while points.count > 1 {
-                    points = zip(points, points.dropFirst()).map { a, b in
-                        Point(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t)
-                    }
-                }
-                let p = if case .move = element { end } else { points[0] }
+                let drawn = Self.point(at: Double(step) / Double(steps), of: [last] + controls)
+                let p = if case .move = element { end } else { drawn }
                 box = box.map { $0.union(Rect(p, p)) } ?? Rect(p, p)
             }
             last = end

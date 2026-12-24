@@ -10,13 +10,21 @@ struct ImportedDrawing: Sendable {
     /// A drawing whose pictures must be stored with the board first.
     var excalidraw: ExcalidrawDrawing?
 
+    static let fileExtensions = ["canvas", "excalidraw", "mmd", "mermaid"]
+
     init(_ data: Data, fileExtension: String) throws {
-        if fileExtension.lowercased() == "excalidraw" {
-            excalidraw = try Excalidraw.drawing(from: data)
-        } else {
-            items = try JSONCanvas.items(from: data)
+        switch fileExtension.lowercased() {
+        case "excalidraw": excalidraw = try Excalidraw.drawing(from: data)
+        case "mmd", "mermaid":
+            guard let chart = String(data: data, encoding: .utf8).flatMap(MermaidFlowchart.init) else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            items = chart.items()
+        default: items = try JSONCanvas.items(from: data)
         }
     }
+
+    init(_ chart: MermaidFlowchart) { items = chart.items() }
 
     /// Whether there is nothing in it, not even a picture that cannot be read.
     var isEmpty: Bool {
@@ -27,20 +35,25 @@ struct ImportedDrawing: Sendable {
 }
 
 public extension AppModel {
-    /// Adds the contents of a `.canvas` or `.excalidraw` file to the middle of the view, as one undo step.
+    /// Adds the contents of a `.canvas`, `.excalidraw` or `.mmd` file to the middle of the view, as one undo step.
     func importDrawing(_ data: Data, fileExtension: String) async {
         guard editor != nil else { return }
         do {
             // Large drawings take a while to read, so not on the main thread.
             let drawing = try await Task.detached { try ImportedDrawing(data, fileExtension: fileExtension) }.value
-            if drawing.isEmpty { error = "There is nothing to import in that file." } else { await place(drawing) }
+            if drawing.isEmpty {
+                error = "There is nothing to import in that file."
+            } else {
+                await place(drawing, at: nil)
+            }
         } catch {
             self.error = "That file could not be read."
         }
     }
 
-    /// Adds a drawing to the middle of the view, as one undo step, and says so if pictures were left out.
-    internal func place(_ drawing: ImportedDrawing) async {
+    /// Adds a drawing around `point`, or else in the middle of the view, as one undo step, and says so if pictures
+    /// were left out.
+    internal func place(_ drawing: ImportedDrawing, at point: Point?) async {
         guard let editor else { return }
         var (items, skipped) = (drawing.items, 0)
         if let pictures = drawing.excalidraw {
@@ -52,7 +65,7 @@ public extension AppModel {
         if skipped > 0 {
             error = skipped == 1 ? "1 image could not be imported." : "\(skipped) images could not be imported."
         }
-        place(items, on: editor)
+        place(items, on: editor, at: point)
     }
 
     /// Keeps the readable pictures among `files` in the board, and returns their asset names by file name.
@@ -72,10 +85,10 @@ public extension AppModel {
         return assets
     }
 
-    private func place(_ items: [Item], on editor: Editor) {
+    private func place(_ items: [Item], on editor: Editor, at point: Point?) {
         guard let first = items.first else { return }
         let area = items.dropFirst().reduce(first.bounds) { $0.union($1.bounds) }
-        let shift = (visibleRect?.center ?? .zero) - area.center
+        let shift = (point ?? visibleRect?.center ?? .zero) - area.center
         controller?.tool = .select
         let layer = editor.activeLayer
         let placed = items.map { item in

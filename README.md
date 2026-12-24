@@ -98,12 +98,13 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 - Crop, adjust, filter and remove backgrounds
 - Paste, drag and drop, or open files from other apps
 - Import Excalidraw, with its images, and JSON Canvas
+- Paste a Mermaid flowchart, as chatbots write them, and get shapes and lines you can move
 
 </td>
 <td valign="top">
 
 ### 📤 Take them out
-- PNG, PDF, SVG and JSON Canvas, and the outline as Markdown
+- PNG, PDF, SVG and JSON Canvas, the outline as Markdown, and a flowchart as Mermaid
 - Print one sheet for each page, or a poster over many, at its real size
 - Export just the selection
 - Send a whole board to someone else

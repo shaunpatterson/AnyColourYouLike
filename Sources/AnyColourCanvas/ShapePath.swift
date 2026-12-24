@@ -30,57 +30,18 @@ public extension Shape {
 
     private var unitPath: CGPath {
         let box = CGRect(x: 0, y: 0, width: 1, height: 1)
-        let path = CGMutablePath()
-        func polygon(_ points: [(Double, Double)]) {
-            path.addLines(between: points.map { CGPoint(x: $0.0, y: $0.1) })
+        if let corners = kind.corners {
+            let path = CGMutablePath()
+            path.addLines(between: corners.map { CGPoint(x: $0.x, y: $0.y) })
             path.closeSubpath()
-        }
-        func regular(_ sides: Int, inner: Double = 1) {
-            let count = inner < 1 ? sides * 2 : sides
-            polygon(
-                (0..<count).map { i in
-                    let angle = Double(i) / Double(count) * 2 * .pi - .pi / 2
-                    let radius = (i.isMultiple(of: 2) || inner == 1) ? 0.5 : 0.5 * inner
-                    return (0.5 + radius * cos(angle), 0.5 + radius * sin(angle))
-                })
+            return path
         }
         switch kind {
-        case .rectangle, .roundedRectangle: path.addRect(box)
-        case .ellipse: path.addEllipse(in: box)
-        case .triangle: polygon([(0.5, 0), (1, 1), (0, 1)])
-        case .rightTriangle: polygon([(0, 0), (1, 1), (0, 1)])
-        case .diamond: polygon([(0.5, 0), (1, 0.5), (0.5, 1), (0, 0.5)])
-        case .pentagon: regular(5)
-        case .hexagon: regular(6)
-        case .octagon: regular(8)
-        case .star: regular(5, inner: 0.45)
-        case .arrowRight: polygon([(0, 0.3), (0.6, 0.3), (0.6, 0), (1, 0.5), (0.6, 1), (0.6, 0.7), (0, 0.7)])
-        case .arrowLeft: polygon([(1, 0.3), (0.4, 0.3), (0.4, 0), (0, 0.5), (0.4, 1), (0.4, 0.7), (1, 0.7)])
-        case .doubleArrow:
-            polygon([
-                (0, 0.5), (0.3, 0), (0.3, 0.3), (0.7, 0.3), (0.7, 0), (1, 0.5), (0.7, 1), (0.7, 0.7),
-                (0.3, 0.7), (0.3, 1),
-            ])
-        case .speechBubble:
-            polygon([(0, 0), (1, 0), (1, 0.75), (0.4, 0.75), (0.15, 1), (0.2, 0.75), (0, 0.75)])
-        case .heart:
-            path.move(to: CGPoint(x: 0.5, y: 1))
-            path.addCurve(
-                to: CGPoint(x: 0.5, y: 0.25), control1: CGPoint(x: -0.3, y: 0.45),
-                control2: CGPoint(x: 0.15, y: -0.2))
-            path.addCurve(
-                to: CGPoint(x: 0.5, y: 1), control1: CGPoint(x: 0.85, y: -0.2), control2: CGPoint(x: 1.3, y: 0.45))
-            path.closeSubpath()
-        case .plus:
-            polygon([
-                (0.35, 0), (0.65, 0), (0.65, 0.35), (1, 0.35), (1, 0.65), (0.65, 0.65), (0.65, 1), (0.35, 1),
-                (0.35, 0.65), (0, 0.65), (0, 0.35), (0.35, 0.35),
-            ])
-        case .parallelogram: polygon([(0.25, 0), (1, 0), (0.75, 1), (0, 1)])
-        case .trapezoid: polygon([(0.2, 0), (0.8, 0), (1, 1), (0, 1)])
+        case .ellipse: return CGPath(ellipseIn: box, transform: nil)
+        case .heart: return CGPath.from(Kind.heartOutline)
         case .custom: return CGPath.from(self.path ?? [])
+        default: return CGPath(rect: box, transform: nil)
         }
-        return path
     }
 }
 

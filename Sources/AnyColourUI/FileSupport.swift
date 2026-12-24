@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 extension UTType {
     static var jsonCanvas: Self { Self(filenameExtension: "canvas", conformingTo: .json) ?? .json }
     static var markdown: Self { Self(filenameExtension: "md", conformingTo: .plainText) ?? .plainText }
+    static var mermaid: Self { Self(filenameExtension: "mmd", conformingTo: .plainText) ?? .plainText }
     static var excalidraw: Self { Self(filenameExtension: "excalidraw", conformingTo: .json) ?? .json }
 }
 

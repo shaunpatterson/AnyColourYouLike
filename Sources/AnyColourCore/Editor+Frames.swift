@@ -39,14 +39,8 @@ public extension Editor {
     internal func addFrame(
         _ box: Rect, around members: Set<UUID>, named name: String, fill: RGBA?, ruling: Ruling?
     ) -> UUID {
-        var shape = Shape(
-            kind: .rectangle,
-            frame: Rect(
-                x: box.x, y: box.y, width: max(Self.leastSide, box.width), height: max(Self.leastSide, box.height)),
-            fill: fill, stroke: .gray, lineWidth: Self.lineWidth,
-            text: "\(name) \(board.items.count(where: \.isContainer) + 1)")
-        shape.container = true
-        shape.ruling = ruling
+        var shape = Self.frame(box, titled: "\(name) \(board.items.count(where: \.isContainer) + 1)")
+        (shape.fill, shape.ruling) = (fill, ruling)
         var frame = Item(content: .shape(shape), meta: ItemMeta(layer: activeLayer))
         change { board in
             var finder = FrameFinder(board)
@@ -63,6 +57,16 @@ public extension Editor {
         }
         selection = [frame.id]
         return frame.id
+    }
+
+    /// What a frame is on the board.
+    internal static func frame(_ box: Rect, titled title: String) -> Shape {
+        var shape = Shape(
+            kind: .rectangle,
+            frame: Rect(x: box.x, y: box.y, width: max(leastSide, box.width), height: max(leastSide, box.height)),
+            fill: fill, stroke: .gray, lineWidth: lineWidth, text: title)
+        shape.container = true
+        return shape
     }
 
     /// Takes the selected frames away and leaves what was in them where it is.

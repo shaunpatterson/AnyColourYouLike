@@ -17,7 +17,7 @@ enum Arrival: Sendable {
         let kind = url.pathExtension.lowercased()
         if kind == boardExtension { return .board(url) }
         guard let incoming = Incoming.file(at: url), case .file(let data, let name) = incoming else { return nil }
-        if kind == "canvas" || kind == "excalidraw" {
+        if ImportedDrawing.fileExtensions.contains(kind) {
             guard let drawing = try? ImportedDrawing(data, fileExtension: kind), !drawing.isEmpty else { return nil }
             return .drawing(drawing)
         }

@@ -46,7 +46,7 @@ private extension AppModel {
             await readyBoard(titled: first.deletingPathExtension().lastPathComponent)
         {
             if !items.isEmpty { await place(items, at: clearCentre) }
-            for drawing in drawings { await place(drawing) }
+            for drawing in drawings { await place(drawing, at: nil) }
         }
         // Last, as each opens the board it brings.
         for package in boards { await importBoard(from: package) }

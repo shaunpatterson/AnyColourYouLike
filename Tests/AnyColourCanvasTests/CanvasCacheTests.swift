@@ -44,6 +44,31 @@ struct CanvasCacheTests {
         try await Canvas(crowded()).expectNothingStale(after: steps)
     }
 
+    /// Why `difference` lets 9 levels pass. There is no cache here, and nothing is drawn twice.
+    @Test func aClippedLineIsShadedALittleDifferently() throws {
+        let line = Connector(
+            start: .init(point: Point(x: 61, y: 60.3)), end: .init(point: Point(x: 128.9, y: 132.7), arrow: true))
+        let board = Board(title: "line", items: [Item(content: .connector(line))], showsGrid: false)
+        let area = Rect(x: 0, y: 0, width: Canvas.size.width, height: Canvas.size.height)
+        let whole = try Canvas.bytes { BoardRenderer(scale: 2).draw(board, visible: area, in: $0) }
+        var most = 0
+        for edge in 70..<120 {
+            let clipped = try Canvas.bytes { context in
+                context.setFillColor(gray: 1, alpha: 1)
+                context.fill(area.cgRect)
+                context.clip(to: CGRect(x: 0, y: 0, width: edge, height: edge))
+                BoardRenderer(scale: 2).draw(board, visible: area, in: context)
+            }
+            for y in 0..<edge * 2 {
+                for x in 0..<edge * 2 {
+                    let i = (y * Int(Canvas.size.width) * 2 + x) * 4
+                    most = max(most, abs(Int(whole[i]) - Int(clipped[i])))
+                }
+            }
+        }
+        #expect((1...9).contains(most), "\(most) levels")
+    }
+
     @Test func oneFrameCanTakeInManyChanges() throws {
         let canvas = Canvas(crowded())
         _ = try canvas.draw()

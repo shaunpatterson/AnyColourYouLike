@@ -54,6 +54,18 @@ extension AppModel {
         if let data = try? Data(contentsOf: made.url) { pasteboard.write(png: data) }
     }
 
+    /// The selected flowchart as text for Mermaid, without what covers hide.
+    func copyAsMermaid(to pasteboard: any SystemPasteboard) {
+        guard let editor else { return }
+        let hidden = controller?.outline.hidden ?? []
+        let items = editor.selectedWithContents.filter { !hidden.contains($0.id) && !$0.isCover }
+        if let chart = MermaidFlowchart(describing: items) {
+            pasteboard.write(text: chart.text)
+        } else {
+            error = "Select shapes or notes that are joined by lines."
+        }
+    }
+
     // MARK: Arrivals from other apps
 
     /// Adds what came from another app as one undo step, left to right from `point` in board
@@ -62,6 +74,11 @@ extension AppModel {
         guard let editor, let controller else { return }
         guard !incoming.isEmpty else {
             error = "There is nothing there that can go on a board."
+            return
+        }
+        if incoming.count == 1, case .text(let text) = incoming[0], let chart = MermaidFlowchart(text) {
+            // Whoever would rather have the words can paste them into a note.
+            await place(ImportedDrawing(chart), at: point)
             return
         }
         let target = point ?? visibleRect?.center ?? .zero
