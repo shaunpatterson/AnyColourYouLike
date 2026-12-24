@@ -104,12 +104,7 @@
             let controller = try #require(screen.model.controller)
             tapWithTwoFingers(controller)
             #expect(controller.undoNote?.text == "Nothing to Undo")
-            let deadline = ContinuousClock.now + .seconds(30)
-            while controller.undoNote != nil, ContinuousClock.now < deadline {
-                // nosemgrep: acyl-test-no-sleep
-                try await Task.sleep(for: .milliseconds(5))
-            }
-            #expect(controller.undoNote == nil)
+            try await eventually("the note goes") { controller.undoNote == nil }
             await screen.close()
         }
 
