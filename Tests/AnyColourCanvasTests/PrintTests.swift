@@ -106,6 +106,18 @@ struct PrintTests {
 
 @MainActor
 struct PageDrawingTests {
+    @Test func hexagonsStayInPlaceWhileTheBoardMoves() throws {
+        var board = Board(title: "t")
+        board.paper = .hexagons
+        let canvas = Canvas(board)
+        let before = try canvas.draw()
+        #expect(Set(before).count > 3, "there are lines")
+        // One cell to the side, and all of it looks the same.
+        canvas.frame.viewport.origin.x += 60
+        #expect(difference(before, try canvas.draw()) == 0)
+        #expect(difference(try canvas.draw(), try canvas.drawAfresh()) == 0)
+    }
+
     @Test func thePatternOfTheBoardStopsAtAPage() throws {
         var board = Board(title: "t")
         board.paper = .grid
