@@ -62,6 +62,48 @@ import Testing
         #expect(try await mac.conflicts(id) == [["b", "from the iPad"]])
     }
 
+    @Test(arguments: [true, false])
+    func inkRubbedOutHereAndCommentedOnThereComesBack(eraserFirst: Bool) async throws {
+        let fixture = try SyncFixture()
+        let ((ipad, mac), id) = try await fixture.pair()
+        try await ipad.edit(id) {
+            $0.items = [Item(content: .ink([sharedStroke(0, seed: 7), sharedStroke(9, seed: 8)]))]
+        }
+        try await fixture.settle(ipad, mac)
+        try await ipad.edit(id) { $0.items = [] }
+        try await mac.edit(id) { $0.items[0].meta.comment = "keep" }
+        if eraserFirst { try await fixture.settle(ipad, mac) } else { try await fixture.settle(mac, ipad) }
+        for device in [ipad, mac] { #expect(sharedSeeds(try await device.board(id)) == [7, 8]) }
+    }
+
+    @Test func settingsChangedOnBothSidesAreKeptToo() async throws {
+        let fixture = try SyncFixture()
+        let ((ipad, mac), id) = try await fixture.pair()
+        try await ipad.edit(id) { board in
+            board.layers = [Layer(name: "layer")]
+            board.scenes = [BoardScene(name: "scene", rect: Rect(x: 0, y: 0, width: 9, height: 9))]
+        }
+        try await fixture.settle(ipad, mac)
+        let arrived = try await mac.board(id)
+        #expect(arrived.layers.map(\.name) == ["layer"] && arrived.scenes.map(\.name) == ["scene"])
+
+        for (index, change) in [
+            { $0.title = $1 ? "iPad" : "Mac" }, { $0.background = $1 ? .red : .green },
+            { $0.paper = $1 ? .lines : .grid },
+            {
+                $0.layers[0].name = $1 ? "iPad" : "Mac"
+            },
+        ].enumerated() as EnumeratedSequence<[(inout Board, Bool) -> Void]> {
+            try await ipad.edit(id) { change(&$0, true) }
+            try await mac.edit(id) { change(&$0, false) }
+            try await fixture.settle(ipad, mac)
+            #expect(try await ipad.board(id) == mac.board(id))
+            // One side's version was replaced, and whoever made it can go back to it.
+            let kept = try await ipad.conflicts(id).count + mac.conflicts(id).count
+            #expect(kept > index)
+        }
+    }
+
     @Test func aClashWithADeviceNeverHeardFromBeforeIsNoticed() async throws {
         let fixture = try SyncFixture()
         let (ipad, mac) = (try fixture.device("ipad"), try fixture.device("mac"))

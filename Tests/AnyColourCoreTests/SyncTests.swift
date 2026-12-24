@@ -111,6 +111,14 @@ import Testing
         #expect(sharedSeeds(try await mac.board(id)) == [7])
         #expect(try await ipad.board(id) == mac.board(id))
 
+        // What came back can be changed again, by either.
+        for device in [mac, ipad] {
+            try await device.edit(id) { $0.items[$0.items.count - 1].meta.votes = ($0.items.last?.meta.votes ?? 0) + 1 }
+            try await fixture.settle(mac, ipad)
+            #expect(try await ipad.board(id) == mac.board(id))
+        }
+        #expect(try await ipad.board(id).items.last?.meta.votes == 2)
+
         // Deleted by somebody who had seen the edit, it stays deleted.
         try await ipad.edit(id) { $0.remove("b, edited") }
         try await fixture.settle(ipad, mac)
