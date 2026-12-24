@@ -8,6 +8,8 @@ enum EverydayWords {
 
     private static let tools = [
         "Select": "pointer move pick arrow cursor",
+        "Show All Tools": "more missing simple advanced",
+        "Start Here Board": "help tutorial learn how beginner guide lesson",
         "Lasso": "circle around several select",
         "Pan": "hand scroll move around",
         "Draw": "pen pencil write ink sketch handwriting",

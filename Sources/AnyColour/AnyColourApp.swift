@@ -34,6 +34,7 @@ struct AnyColourApp: App {
         do {
             let shared = try AppModel(root: AppModel.defaultRoot())
             _model = State(initialValue: shared)
+            shared.noteLaunch(in: .standard)
             // Shortcuts work on the same library and open board as the windows.
             AppDependencyManager.shared.add(dependency: shared)
         } catch {

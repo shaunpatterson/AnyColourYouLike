@@ -82,6 +82,7 @@ struct BoardView: View {
                 }
                 .overlay(alignment: .top) { if panels.findingTool { ToolFinder(board: context, query: "") } }
                 .modifier(EdgeControls(model: model, controller: controller))
+                .background { StarterWatch(controller: controller) }
                 .overlay(alignment: .bottom) { PresentationBar(model: model) }
                 .overlay(alignment: .bottom) { NeatenBar(controller: controller) }
                 .overlay(alignment: .top) {

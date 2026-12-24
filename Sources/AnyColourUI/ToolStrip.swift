@@ -5,6 +5,8 @@ import SwiftUI
 struct ToolStrip: View {
     let board: BoardContext
 
+    @AppStorage(ToolSettings.showsAllKey) private var showsAll = true
+
     private static let padding = 6.0
     private static let dividerHeight = 20.0
 
@@ -12,9 +14,13 @@ struct ToolStrip: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            strip(.full)
-            strip(.regular)
-            strip(.narrow)
+            if showsAll {
+                strip(.full)
+                strip(.regular)
+                strip(.narrow)
+            } else {
+                strip(.simple)
+            }
             strip(.tight)
         }
         .frame(maxWidth: .infinity)
@@ -58,6 +64,8 @@ struct ToolStrip: View {
             Divider()
             if !hasShapes { Menu("Shapes", systemImage: "square.on.circle") { ShapeItems(board: board) } }
             Menu("Stickers", systemImage: "face.smiling") { StickerItems(model: board.model) }
+            Divider()
+            AllToolsItem()
         }
     }
 

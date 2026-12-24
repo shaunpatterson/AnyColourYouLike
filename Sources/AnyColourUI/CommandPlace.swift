@@ -71,6 +71,7 @@ enum CommandPlace: CaseIterable {
             FrameItems(board: board)
         case .zoom:
             InspectorItem(panels: board.panels)
+            AllToolsItem()
             ZoomItems(model: model)
         case .export:
             NewBoardItem(model: model)
@@ -79,6 +80,7 @@ enum CommandPlace: CaseIterable {
         case .board:
             PresentItems(board: board)
             BoardSettingsItem(board: board)
+            StartHereItem(model: model)
         case .playback: PlaybackItems(model: model)
         case .web: WebPageItems(model: model)
         case .assistant:
@@ -122,6 +124,14 @@ struct InspectorItem: MenuContent {
         }
         .keyboardShortcut("i", modifiers: [.command, .option])
         .disabled(panels == nil)
+    }
+}
+
+struct StartHereItem: MenuContent {
+    let model: AppModel
+
+    var entries: [MenuEntry] {
+        MenuCommand("Start Here Board") { Task { await model.startHere() } }.accessibilityIdentifier("startHere")
     }
 }
 

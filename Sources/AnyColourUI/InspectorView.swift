@@ -79,6 +79,7 @@ struct InspectorView: View {
 
     private var drawingSection: some View {
         Section("Drawing") {
+            AllToolsItem()
             PenControls(controller: controller)
             Toggle("Draw and Hold for Shapes", isOn: $controller.snapsToShapes)
             Toggle("Scratch to Erase", isOn: $controller.scratchesToErase)
