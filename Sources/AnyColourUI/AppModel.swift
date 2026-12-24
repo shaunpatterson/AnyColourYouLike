@@ -18,7 +18,7 @@ public final class AppModel {
     public private(set) var folders: [Folder] = []
     public private(set) var controller: CanvasController?
     /// Decoded pictures of the open board, by asset name.
-    public internal(set) var images: [String: CGImage] = [:]
+    public internal(set) var images: Artwork = [:]
     public var error: String?
     public var filter = LibraryFilter.all { didSet { Task { await refresh() } } }
     public var sort = BoardSort.modified { didSet { Task { await refresh() } } }
@@ -40,6 +40,10 @@ public final class AppModel {
     var textStyles: TextStyleBook
     /// The voice note or video playing on the board, if one is.
     var playback: MediaPlayback?
+    /// The web page showing on the board, if one is.
+    let web = WebStage()
+    /// PDFs waiting for their pages to be chosen, and what PDFs say.
+    let pdfs = PDFDesk()
     /// Keeps the library the same on the person's other devices.
     public let syncing: SyncSession
     /// Boards being opened or on screen, which sync leaves alone or changes through the editor.
@@ -114,11 +118,9 @@ public final class AppModel {
         await attempt {
             let board = try await library.open(id)
             let store = await library.store(for: id)
-            var loaded: [String: CGImage] = [:]
-            for case .picture(let picture) in board.items.map(\.content) {
-                loaded[picture.asset] = Exporter.decode(try await store.asset(picture.asset))
-            }
-            images = loaded.merging(await posters(for: board, in: store)) { picture, _ in picture }
+            var loaded = try await Artwork.of(board) { try await store.asset($0) }
+            loaded.merge(await posters(for: board, in: store))
+            images = loaded
             savedRevision = 0
             let opened = CanvasController(editor: Editor(board: board))
             if let area = Exporter.contentRect(board) {
@@ -136,6 +138,8 @@ public final class AppModel {
 
     public func close() async {
         stopPlayback()
+        closeWebPage()
+        pdfs.waiting = []
         await finishRecording()
         controller?.finishNeatening()
         if let shared = collaboration?.editor, shared === editor { stopCollaboration() }
@@ -251,11 +255,8 @@ public final class AppModel {
         var image: CGImage?
         if let board = try? await library.open(info.id) {
             let store = await library.store(for: info.id)
-            var pictures: [String: CGImage] = [:]
-            for case .picture(let picture) in board.items.map(\.content) {
-                pictures[picture.asset] = (try? await store.asset(picture.asset)).flatMap(Exporter.decode)
-            }
-            pictures.merge(await posters(for: board, in: store)) { picture, _ in picture }
+            var pictures = await Artwork.of(board) { (try? await store.asset($0)) ?? Data() }
+            pictures.merge(await posters(for: board, in: store))
             image = (try? Exporter.png(board, images: pictures, longestSide: 320)).flatMap(Exporter.decode)
         }
         thumbnails[info.id] = (info.modified, image)

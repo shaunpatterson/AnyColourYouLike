@@ -1,4 +1,5 @@
 #if canImport(AppKit)
+    import AnyColourCanvas
     import AnyColourCore
     import AppKit
     import Foundation

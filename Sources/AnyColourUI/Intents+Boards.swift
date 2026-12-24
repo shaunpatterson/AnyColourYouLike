@@ -73,11 +73,8 @@ extension AppModel {
         } else {
             board = try await library.open(id)
             let store = await library.store(for: id)
-            pictures = [:]
-            for case .picture(let picture) in board.items.map(\.content) {
-                pictures[picture.asset] = Exporter.decode(try await store.asset(picture.asset))
-            }
-            pictures.merge(await posters(for: board, in: store)) { picture, _ in picture }
+            pictures = try await Artwork.of(board) { try await store.asset($0) }
+            pictures.merge(await posters(for: board, in: store))
         }
         guard !board.items.isEmpty || !board.scenes.isEmpty else { throw IntentFailure.emptyBoard }
         let name = info.title.components(separatedBy: CharacterSet(charactersIn: "/:\\").union(.controlCharacters))

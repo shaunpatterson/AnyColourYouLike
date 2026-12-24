@@ -66,6 +66,7 @@ struct BoardView: View {
                 Divider()
             }
             CanvasView(model: model, controller: controller, fingerDraws: fingerDraws)
+                .overlay { WebPageLayer(model: model, controller: controller) }
                 .overlay { SelectionBar(controller: controller) }
                 .overlay(alignment: .bottomLeading) { Minimap(model: model, controller: controller) }
                 .overlay(alignment: .topLeading) { textEditor }
@@ -98,6 +99,7 @@ struct BoardView: View {
             case .history: HistoryView(model: model)
             }
         }
+        .modifier(PDFPageChoosing(model: model))
         .modifier(photoPicking)
         .modifier(cameraCapturing)
         .fileImporter(
@@ -131,7 +133,7 @@ struct BoardView: View {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         let kind = panels.importing ?? .media
-        guard let data = try? Data(contentsOf: url) else { return }
+        guard let data = kind == .media ? model.mediaFile(at: url) : try? Data(contentsOf: url) else { return }
         Task {
             switch kind {
             case .media: await model.insertFile(data)
@@ -151,6 +153,7 @@ struct BoardView: View {
                 preview = await model.previewURL(for: card)
             }
             if case .board(let card) = item.content { await model.follow(card) }
+            if case .link = item.content { model.showWebPage(on: id) }
         }
     }
 

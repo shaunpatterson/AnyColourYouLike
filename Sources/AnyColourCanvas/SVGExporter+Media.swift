@@ -41,7 +41,7 @@ extension SVGWriter {
             clip = self.clip("<path d=\"\(outline)\"/>")
         }
         let crop = picture.crop
-        let uri = uri(for: picture.asset)
+        let uri = uri(for: picture)
         guard !uri.isEmpty, crop.width > 0, crop.height > 0 else {
             body += "<rect\(Self.geometry(frame)) fill=\"#d9d9d9\"\(clip)/>"
             return
@@ -58,24 +58,32 @@ extension SVGWriter {
         body += "\"/></svg></g></g>"
     }
 
-    mutating func uri(for asset: String) -> String {
-        if let known = uris[asset] { return known }
-        let made = images[asset].flatMap(Self.dataURI) ?? ""
-        uris[asset] = made
+    mutating func uri(for picture: Picture) -> String {
+        let key = "\(picture.asset)#\(picture.page ?? 1)"
+        if let known = uris[key] { return known }
+        let made = images[picture.asset].flatMap { Self.dataURI($0, page: picture.page ?? 1) } ?? ""
+        uris[key] = made
         return made
     }
 
+    /// Longest side in pixels of the image that stands for a PDF page, which SVG cannot hold.
+    private static let pageSide = 2_048
+
     /// Formats every viewer reads are embedded as stored; others, such as HEIC, become PNG.
-    private static func dataURI(_ data: Data) -> String? {
+    private static func dataURI(_ data: Data, page: Int) -> String? {
+        if let file = try? PDFFile(data) { return file.bitmap(ofPage: page, longest: pageSide).flatMap(pngURI) }
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
             let identifier = CGImageSourceGetType(source) as String?, let type = UTType(identifier)
         else { return nil }
         if [UTType.png, .jpeg, .gif, .webP].contains(type), let mime = type.preferredMIMEType {
             return "data:\(mime);base64,\(data.base64EncodedString())"
         }
+        return CGImageSourceCreateImageAtIndex(source, 0, nil).flatMap(pngURI)
+    }
+
+    private static func pngURI(_ image: CGImage) -> String? {
         let png = NSMutableData()
-        guard let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
-            let destination = CGImageDestinationCreateWithData(png, UTType.png.identifier as CFString, 1, nil)
+        guard let destination = CGImageDestinationCreateWithData(png, UTType.png.identifier as CFString, 1, nil)
         else { return nil }
         CGImageDestinationAddImage(destination, image, nil)
         guard CGImageDestinationFinalize(destination) else { return nil }

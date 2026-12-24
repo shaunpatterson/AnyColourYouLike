@@ -11,15 +11,23 @@ public extension AppModel {
         guard let editor, let picture = editablePicture(id) else { return }
         do {
             let store = await library.store(for: editor.board.id)
-            let data = try await ImageEffects.apply(effect, to: try await store.asset(picture.asset))
+            if effect == .rotate, images.pdf(picture.asset) != nil {
+                turnPage(id)
+                return
+            }
+            let source =
+                if let page = try pageImage(of: picture) { page } else { try await store.asset(picture.asset) }
+            let data = try await ImageEffects.apply(effect, to: source)
             guard let image = Exporter.decode(data) else { throw ImageEffects.Failure.cannotRender }
             let asset = try await store.addAsset(data)
             // The board may have closed, or the picture changed, while this ran.
-            guard self.editor === editor, editablePicture(id)?.asset == picture.asset else { return }
+            guard self.editor === editor, let now = editablePicture(id), now.asset == picture.asset,
+                now.page == picture.page
+            else { return }
             images[asset] = image
             editor.update(id) { content in
                 guard case .picture(var next) = content else { return }
-                next.asset = asset
+                (next.asset, next.page) = (asset, nil)
                 if effect == .rotate { next.turnClockwise() }
                 content = .picture(next)
             }
@@ -41,9 +49,13 @@ public extension AppModel {
 
     /// Puts the words in the visible part of a picture into a text box beside it.
     func copyText(fromPicture id: UUID) async {
-        guard let editor, let item = editor.item(id), case .picture(let picture) = item.content,
-            let image = images[picture.asset]
-        else { return }
+        guard let editor, let item = editor.item(id), case .picture(let picture) = item.content else { return }
+        if let words = selectableText(of: picture) {
+            controller?.tool = .select
+            editor.insert(.text(Self.textBox(words, beside: item.bounds)))
+            return
+        }
+        guard let image = images[picture.asset] ?? pageBitmap(of: picture) else { return }
         let crop = CGRect(
             x: picture.crop.x * Double(image.width), y: picture.crop.y * Double(image.height),
             width: picture.crop.width * Double(image.width), height: picture.crop.height * Double(image.height))

@@ -6,7 +6,11 @@ public extension AppModel {
     /// Keeps any file inside the board, shown as a card. Pictures and PDFs are placed as pictures instead.
     func attachFile(_ data: Data, named name: String) async {
         guard let editor else { return }
-        if PDFPages.render(data) != nil || Exporter.decode(data) != nil {
+        if PDFFile.isPDF(data), let file = openPDF(data, keepingFile: true) {
+            await insert(file, data)
+            return
+        }
+        if Exporter.decode(data) != nil {
             await insertFile(data)
             return
         }

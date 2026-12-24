@@ -1,3 +1,4 @@
+import AnyColourCanvas
 import AnyColourCore
 import CoreGraphics
 import Foundation
@@ -99,7 +100,7 @@ extension AppModel {
         let store = await library.store(for: editor.board.id)
         let made = await posters(for: editor.board, in: store)
         guard self.editor === editor else { return }
-        images.merge(made) { kept, _ in kept }
+        images.merge(made)
     }
 
     /// A poster frame for each video card of `board` whose bytes can be read.

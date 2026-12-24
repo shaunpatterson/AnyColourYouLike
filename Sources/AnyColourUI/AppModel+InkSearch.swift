@@ -7,7 +7,7 @@ import Observation
 @MainActor
 @Observable
 final class InkText {
-    /// What each drawing of the open board says.
+    /// What each drawing, and each page of a PDF, on the open board says.
     var drawings: [UUID: String] = [:]
     /// The handwriting on each searched board, as it was when last modified.
     @ObservationIgnored var boards: [UUID: (modified: Date, text: String)] = [:]
@@ -60,7 +60,7 @@ final class InkText {
 }
 
 extension AppModel {
-    /// Visible items matching `query` by their text, comment or handwriting, front to back.
+    /// Visible items matching `query` by their text, comment, handwriting or PDF page, front to back.
     func find(_ query: String) -> [Item] {
         guard let editor, !query.isEmpty else { return [] }
         let typed = Set(editor.find(query).map(\.id))
@@ -69,7 +69,7 @@ extension AppModel {
         }
     }
 
-    /// Reads the drawings on the open board for `find`. Cancel it when the board changes.
+    /// Reads the drawings and PDF pages on the open board for `find`. Cancel it when the board changes.
     func readHandwriting() async {
         guard let editor else { return }
         var drawings: [UUID: String] = [:]
@@ -82,6 +82,8 @@ extension AppModel {
                 unread.append((item.id, strokes))
             }
         }
+        drawings.merge(await words(onPagesOf: editor.board, named: editor.board.id)) { ink, _ in ink }
+        if Task.isCancelled { return }
         inkText.drawings = drawings
         for (id, strokes) in unread {
             let text = await inkText.read(strokes)
@@ -90,8 +92,8 @@ extension AppModel {
         }
     }
 
-    /// Boards whose title, tags, text or handwriting contain `query`. Handwriting comes from an index filled in
-    /// the background, so that typing does not read the ink of every board again.
+    /// Boards whose title, tags, text, handwriting or PDF pages contain `query`. The last two come from an index
+    /// filled in the background, so that typing does not read the ink of every board again.
     func searchBoards(_ query: String) async -> [BoardInfo] {
         let typed = Set(await library.search(query).map(\.id))
         let live = await library.boards()
@@ -116,9 +118,12 @@ extension AppModel {
 
     private func index(_ info: BoardInfo) async {
         // A board that cannot be loaded has no handwriting to find until it changes.
-        let items = (try? await library.store(for: info.id).load())?.items ?? []
-        var lines: [String] = []
-        for case .ink(let strokes) in items.map(\.content) {
+        guard let board = try? await library.store(for: info.id).load() else {
+            inkText.boards[info.id] = (info.modified, "")
+            return
+        }
+        var lines = Array(await words(onPagesOf: board, named: info.id).values)
+        for case .ink(let strokes) in board.items.map(\.content) {
             if let text = await inkText.read(strokes) { lines.append(text) }
         }
         inkText.boards[info.id] = (info.modified, lines.joined(separator: "\n"))

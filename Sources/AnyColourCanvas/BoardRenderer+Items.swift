@@ -89,19 +89,14 @@ extension BoardRenderer {
             context.addPath(Shape(kind: mask, frame: picture.frame).cgPath)
             context.clip()
         }
-        guard let image = images[picture.asset] else {
-            context.setFillColor(CGColor(gray: 0.85, alpha: 1))
-            context.fill(picture.frame.cgRect)
-            return
-        }
-        let crop = CGRect(
-            x: picture.crop.x * Double(image.width), y: picture.crop.y * Double(image.height),
-            width: picture.crop.width * Double(image.width), height: picture.crop.height * Double(image.height))
         let centre = picture.frame.center
         context.translateBy(x: centre.x, y: centre.y)
         context.scaleBy(x: picture.flipHorizontal == true ? -1 : 1, y: picture.flipVertical == true ? -1 : 1)
         context.translateBy(x: -centre.x, y: -centre.y)
-        drawUpright(image.cropping(to: crop) ?? image, in: picture.frame.cgRect, context: context)
+        if !drawContents(of: picture, in: context) {
+            context.setFillColor(CGColor(gray: 0.85, alpha: 1))
+            context.fill(picture.frame.cgRect)
+        }
     }
 
     private func draw(_ connector: Connector, showsText: Bool, in context: CGContext) {

@@ -8,7 +8,7 @@ enum CanvasPainter {
     private static let handleSize = 10.0
 
     static func paint(
-        _ controller: CanvasController, images: [String: CGImage], size: CGSize, pixelScale: Double,
+        _ controller: CanvasController, images: Artwork, size: CGSize, pixelScale: Double,
         dark: Bool, in context: CGContext
     ) {
         let viewport = controller.viewport

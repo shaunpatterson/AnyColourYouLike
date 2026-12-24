@@ -17,7 +17,7 @@ public extension RGBA {
 public struct BoardRenderer {
     static let arrowLength = 12.0
 
-    public var images: [String: CGImage]
+    public var images: Artwork
     /// Pixels per board unit, for rasterising ink.
     public var scale: Double
     /// The item whose text is being edited, drawn without it.
@@ -26,8 +26,10 @@ public struct BoardRenderer {
     public var editingCell = 0
     /// Draws a white board dark, for Dark Mode.
     public var dark: Bool
+    /// Draws the pages of PDFs as shapes and letters whatever their size, for a file rather than a screen.
+    var outlines = false
 
-    public init(images: [String: CGImage] = [:], scale: Double = 1, editing: UUID? = nil, dark: Bool = false) {
+    public init(images: Artwork = [:], scale: Double = 1, editing: UUID? = nil, dark: Bool = false) {
         (self.images, self.scale, self.editing, self.dark) = (images, scale, editing, dark)
     }
 

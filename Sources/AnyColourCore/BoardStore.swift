@@ -156,7 +156,8 @@ public actor BoardStore {
 
     public func asset(_ name: String) throws -> Data {
         try Self.validate(name)
-        let data = try Data(contentsOf: assetURL(name))
+        // Mapped, so that a large PDF need not all be in memory. These files are never changed, only replaced.
+        let data = try Data(contentsOf: assetURL(name), options: .mappedIfSafe)
         guard Self.hash(data) == name else { throw BoardStoreError.corruptChunk(name) }
         return data
     }
