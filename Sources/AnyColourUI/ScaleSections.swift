@@ -120,13 +120,16 @@ private struct MeasureField: View {
                 .accessibilityIdentifier("size-\(title)")
         }
         .onChange(of: focused) { if !focused { finish() } }
-        .onChange(of: value, initial: true) { if !focused { typed = value } }
+        // Also while typing: it changes because of what was typed, which now reads differently.
+        .onChange(of: value, initial: true) { typed = value }
     }
 
     private func finish() {
-        if typed != value { commit(typed) }
-        // What was typed as "250 cm" now reads "2.5 m", and nonsense goes.
+        guard typed != value else { return }
+        let entry = typed
+        // Nonsense goes. A length that is taken changes the value, which then shows.
         typed = value
+        commit(entry)
     }
 }
 
