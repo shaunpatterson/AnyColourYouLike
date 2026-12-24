@@ -57,7 +57,7 @@ extension SVGWriter {
     }
 
     private static func dash(_ dash: LineDash?, width lineWidth: Double, along line: CGRect) -> String {
-        let width = BoardRenderer.dashUnit(width: lineWidth, along: line)
+        guard let width = BoardRenderer.dashUnit(width: lineWidth, along: line) else { return "" }
         return switch dash {
         case .dashed: " stroke-dasharray=\"\(number(width * 4)) \(number(width * 3))\""
         case .dotted: " stroke-dasharray=\"0.01 \(number(width * 2.5))\""

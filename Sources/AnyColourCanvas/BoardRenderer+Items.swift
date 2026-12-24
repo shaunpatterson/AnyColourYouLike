@@ -61,15 +61,16 @@ extension BoardRenderer {
         drawText(text, TextStyle(size: 14, color: tint), in: frame, centred: false, context: context)
     }
 
-    /// What the gaps in a line are measured by. Usually its width, but a line that no board needs, thousands of times
-    /// longer than any other, has longer ones: the time it takes grows with the square of their number.
-    static func dashUnit(width: Double, along line: CGRect) -> Double {
+    /// What the gaps in a line are measured by. Usually its width, but a line longer than any other on a board has
+    /// longer ones: the time it takes grows with the square of their number. `nil` for one with an end so far away that
+    /// it takes seconds only to measure it, which has no gaps.
+    static func dashUnit(width: Double, along line: CGRect) -> Double? {
         let length = line.width + line.height
-        return length.isFinite ? max(width, length / 20_000) : width
+        return length < 1e6 ? max(width, length / 20_000) : nil
     }
 
     private static func setDash(_ dash: LineDash?, width lineWidth: Double, along line: CGRect, in context: CGContext) {
-        let width = dashUnit(width: lineWidth, along: line)
+        guard let width = dashUnit(width: lineWidth, along: line) else { return }
         switch dash {
         case .dashed: context.setLineDash(phase: 0, lengths: [width * 4, width * 3])
         case .dotted:
