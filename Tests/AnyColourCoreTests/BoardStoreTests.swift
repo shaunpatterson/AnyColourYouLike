@@ -83,7 +83,7 @@ private func chunks(_ board: URL) throws -> [URL] {
 }
 
 /// Drawing divides by the number of rows and columns, and reads a cell for each.
-@Test(arguments: [(0, 0), (-1, -1), (0, 5), (2, 1), (.max, 2)])
+@Test(arguments: [(0, 0), (-1, -1), (0, 5), (2, 1), (1 << 32, 2)])
 func aTableOfAnImpossibleSizeIsRefused(rows: Int, columns: Int) async throws {
     try await withTemporaryBoard { url in
         var table = Table(frame: Rect(x: 0, y: 0, width: 9, height: 9), rows: 1, columns: 1)

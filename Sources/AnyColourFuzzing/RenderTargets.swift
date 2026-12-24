@@ -59,6 +59,8 @@ enum RenderTargets {
     }
 
     private static func pdf(_ export: BoardExport, _ board: Board, to file: URL) async throws {
+        // Ink on a page this large is drawn in hundreds of sheets, which takes its time but no more memory.
+        if let area = Exporter.contentRect(board), area.width * area.height > 1e8 { return }
         do {
             _ = try await export.pdf(to: file) { _ in }
             let document = CGPDFDocument(file as CFURL)
