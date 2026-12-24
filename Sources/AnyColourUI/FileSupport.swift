@@ -6,12 +6,13 @@ import UniformTypeIdentifiers
 
 extension UTType {
     static var jsonCanvas: Self { Self(filenameExtension: "canvas", conformingTo: .json) ?? .json }
+    static var markdown: Self { Self(filenameExtension: "md", conformingTo: .plainText) ?? .plainText }
     static var excalidraw: Self { Self(filenameExtension: "excalidraw", conformingTo: .json) ?? .json }
 }
 
 /// Bytes handed to the system save panel.
 struct ExportedFile: FileDocument {
-    static var readableContentTypes: [UTType] { [.pdf, .png, .svg, .json, .jsonCanvas] }
+    static var readableContentTypes: [UTType] { [.pdf, .png, .svg, .json, .jsonCanvas, .markdown] }
     var data: Data
 
     init(data: Data) { self.data = data }

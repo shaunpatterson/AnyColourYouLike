@@ -77,6 +77,7 @@ enum CommandPlace: CaseIterable {
             ExportItems(board: board)
             PrintButton(model: model)
         case .board:
+            OutlineItems(board: board)
             PresentItems(board: board)
             BoardSettingsItem(board: board)
         case .playback: PlaybackItems(model: model)

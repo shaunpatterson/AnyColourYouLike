@@ -241,11 +241,7 @@ extension CanvasController {
     }
 
     func attachable(at p: Point) -> UUID? {
-        let item = item(at: p)
-        switch item?.content {
-        case .shape, .sticky, .text, .picture, .table, .link, .file, .board: return item?.id
-        case .ink, .connector, nil: return nil
-        }
+        item(at: p).flatMap { $0.takesLines ? $0.id : nil }
     }
 
     func connect(_ start: Point, item: UUID?, to end: Point, arrow: Bool) {

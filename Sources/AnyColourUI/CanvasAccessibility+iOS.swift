@@ -22,7 +22,7 @@
     /// An item on the iPad canvas.
     final class CanvasItemElement: UIAccessibilityElement {
         private weak var canvas: CanvasUIView?
-        private var id = UUID()
+        private(set) var id = UUID()
 
         init(canvas: CanvasUIView) {
             self.canvas = canvas
@@ -38,13 +38,44 @@
             accessibilityTraits = element.selected ? .selected : []
             accessibilityCustomActions = element.actions.map { action in
                 UIAccessibilityCustomAction(name: action.name) { [weak canvas] _ in
-                    canvas?.controller.perform(action, on: target) ?? false
+                    canvas?.carryOut(action, on: target) ?? false
                 }
             }
         }
 
         override func accessibilityActivate() -> Bool {
             canvas?.controller.activate(id) ?? false
+        }
+    }
+
+    extension CanvasUIView {
+        /// The element of an item, which is brought into sight if it is not.
+        private func element(showing id: UUID) -> CanvasItemElement? {
+            model.bringIntoView(id)
+            _ = accessibilityElements
+            return itemElements.node(id)
+        }
+
+        func carryOut(_ action: CanvasElement.Action, on id: UUID) -> Bool {
+            guard controller.perform(action, on: id) else { return false }
+            if case .follow(let target, _) = action {
+                UIAccessibility.post(notification: .layoutChanged, argument: element(showing: target))
+            }
+            return true
+        }
+
+        func makeRotors() -> [UIAccessibilityCustomRotor] {
+            CanvasRotor.allCases.map { kind in
+                UIAccessibilityCustomRotor(name: kind.name) { [weak self] search in
+                    guard let self,
+                        let id = kind.next(
+                            after: (search.currentItem.targetElement as? CanvasItemElement)?.id,
+                            back: search.searchDirection == .previous, matching: "", in: controller.editor.outline),
+                        let element = element(showing: id)
+                    else { return nil }
+                    return UIAccessibilityCustomRotorItemResult(targetElement: element, targetRange: nil)
+                }
+            }
         }
     }
 #endif

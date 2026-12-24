@@ -48,6 +48,9 @@ struct ExportItems: MenuContent {
             MenuCommand("Export PNG…") { board.export(.png, model.exportPNG()) }
             MenuCommand("Export SVG…") { Task { board.export(.svg, await model.exportSVG()) } }
             MenuCommand("Export JSON Canvas…") { board.export(.jsonCanvas, model.exportJSONCanvas()) }
+            MenuCommand("Export Outline as Markdown…") {
+                Task { board.export(.markdown, await model.exportOutline()) }
+            }
         }
         MenuSection {
             MenuCommand("Export Selection as PDF…") { board.export(.pdf, model.selectionPDF()) }
@@ -145,7 +148,7 @@ struct ShapeItems: MenuContent {
     var entries: [MenuEntry] {
         MenuSection { MenuCommand("Shape Library…") { board.panels.sheet = .shapes } }
         for kind in AnyColourCore.Shape.Kind.allCases where kind != .custom {
-            MenuCommand(BoardView.name(kind)) { board.choose(.shape(kind)) }
+            MenuCommand(kind.name) { board.choose(.shape(kind)) }
                 .ticked(board.controller.tool == .shape(kind))
         }
     }

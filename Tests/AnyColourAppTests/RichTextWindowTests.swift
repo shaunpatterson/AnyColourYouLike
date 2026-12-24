@@ -253,7 +253,7 @@
                 rich.toggleCheck(line: 2)
             }
             func element() throws -> CanvasElement {
-                try #require(CanvasElement.list(controller, size: CGSize(width: 900, height: 900)).first)
+                try #require(CanvasElement.list(controller, size: CGSize(width: 900, height: 900), words: [:]).first)
             }
             #expect(try element().label == "Sticky note, To do, milk, not checked, eggs, checked")
             let tick = try #require(try element().actions.first { $0.name == "Check milk" })

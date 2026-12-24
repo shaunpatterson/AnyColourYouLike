@@ -9,12 +9,13 @@
         let model: AppModel
         let controller: CanvasController
         let fingerDraws: Bool
+        let focus: CanvasFocus
         @AppStorage(DrawingSettings.pencilDrawsKey) private var pencilDraws = true
         @AppStorage(DrawingSettings.oneFingerScrollsKey) private var oneFingerScrolls = true
         @AppStorage(DrawingSettings.tapsUndoKey) private var tapsUndo = true
 
-        init(model: AppModel, controller: CanvasController, fingerDraws: Bool) {
-            (self.model, self.controller, self.fingerDraws) = (model, controller, fingerDraws)
+        init(model: AppModel, controller: CanvasController, fingerDraws: Bool, focus: CanvasFocus) {
+            (self.model, self.controller, self.fingerDraws, self.focus) = (model, controller, fingerDraws, focus)
         }
 
         func makeUIView(context _: Context) -> CanvasUIView { CanvasUIView(model: model, controller: controller) }
@@ -25,6 +26,7 @@
                 TouchSettings(
                     pencilDraws: pencilDraws, fingerDraws: fingerDraws, oneFingerScrolls: oneFingerScrolls,
                     tapsUndo: tapsUndo))
+            view.follow(focus)
         }
     }
 
@@ -47,6 +49,8 @@
         private lazy var palette = PenPalette(ink: ink)
 
         let itemElements = CanvasElementCache<CanvasItemElement>()
+        /// Who had the keys when last told.
+        var focus = CanvasFocus()
         let painter = CanvasPainter()
         lazy var backgroundElement = CanvasBackgroundElement(canvas: self)
 
@@ -78,10 +82,13 @@
             }
             addInteraction(UIDropInteraction(delegate: self))
             addInteraction(UIPencilInteraction(delegate: self))
+            accessibilityCustomRotors = makeRotors()
         }
 
         // The menu bar and hardware keyboard send editing commands to the first responder.
         override var canBecomeFirstResponder: Bool { true }
+
+        override var keyCommands: [UIKeyCommand]? { controller.editingItem == nil ? boardKeys : nil }
 
         /// The system's three-finger taps, pinches and swipes would undo, copy and paste as well.
         override var editingInteractionConfiguration: UIEditingInteractionConfiguration { .none }
@@ -154,7 +161,7 @@
         override var accessibilityElements: [Any]? {
             get {
                 backgroundElement.accessibilityFrameInContainerSpace = bounds
-                let items = itemElements.nodes(controller, size: bounds.size) {
+                let items = itemElements.nodes(controller, size: bounds.size, words: model.inkText.drawings) {
                     CanvasItemElement(canvas: self)
                 } update: { node, element in
                     node.show(element)

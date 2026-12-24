@@ -7,7 +7,7 @@ import Foundation
 /// for tens of thousands of items: there is no tree to keep balanced.
 package struct BoardIndex {
     /// `Item.bounds` of every item, in board order.
-    private(set) var bounds: [Rect] = []
+    package private(set) var bounds: [Rect] = []
     /// `Item.extent` of every item, in board order. It holds everything drawn, and so everything that can be hit.
     package private(set) var extents: [Rect] = []
     /// Where the frames are, back to front, which is asked for on every step of a drag.

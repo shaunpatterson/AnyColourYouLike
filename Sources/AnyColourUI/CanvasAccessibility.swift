@@ -8,6 +8,8 @@ struct CanvasElement: Equatable, Identifiable {
         case editText, delete, duplicate, moveUp, moveDown, moveLeft, moveRight
         /// Ticks or unticks one line of a checklist.
         case tick(line: Int, name: String)
+        /// Goes to what a line leads to.
+        case follow(item: UUID, name: String)
 
         /// What can be done to any item.
         static let common: [Self] = [.editText, .delete, .duplicate, .moveUp, .moveDown, .moveLeft, .moveRight]
@@ -21,7 +23,7 @@ struct CanvasElement: Equatable, Identifiable {
             case .moveDown: "Move down"
             case .moveLeft: "Move left"
             case .moveRight: "Move right"
-            case .tick(_, let name): name
+            case .tick(_, let name), .follow(_, let name): name
             }
         }
     }
@@ -30,6 +32,8 @@ struct CanvasElement: Equatable, Identifiable {
     static let step = 10.0
     /// Lines and dots are offered as at least this big on screen, so that they can be found by touch.
     static let minimumSize = 24.0
+    /// More ways to go than this are quicker found in the outline.
+    private static let wayLimit = 10
 
     let id: UUID
     let label: String
@@ -41,54 +45,53 @@ struct CanvasElement: Equatable, Identifiable {
 
 @MainActor
 extension CanvasElement {
-    /// The items in sight on a canvas of `size`, in reading order: top to bottom, then left to right.
-    static func list(_ controller: CanvasController, size: CGSize) -> [Self] {
-        let board = controller.editor.board
+    /// The items in sight on a canvas of `size`, in the order of the outline: as they are read, each with its lines.
+    /// `words` is what drawings and pictures say.
+    static func list(_ controller: CanvasController, size: CGSize, words: [UUID: String]) -> [Self] {
+        let editor = controller.editor
         let viewport = controller.viewport
-        let inSight = board.visibleItems.compactMap { item -> (item: Item, box: Rect)? in
+        var outline = editor.outline
+        outline.words = words
+        let places = editor.index.bounds
+        return outline.rows.compactMap { row in
+            guard let position = row.position else { return nil }
+            let item = editor.board.items[position]
             // A frame is met at its title, so that it does not lie over what is in it.
-            let bounds = item.isContainer ? FrameTitle.box(of: item, unit: controller.unit) : item.bounds
+            let bounds = item.isContainer ? FrameTitle.box(of: item, unit: controller.unit) : places[position]
             let origin = viewport.toView(Point(x: bounds.x, y: bounds.y))
             let box = Rect(
                 x: origin.x, y: origin.y, width: bounds.width * viewport.zoom, height: bounds.height * viewport.zoom)
             guard box.maxX > 0, box.maxY > 0, box.minX < size.width, box.minY < size.height else { return nil }
-            return (item, box)
-        }
-        return inSight.sorted { ($0.box.minY, $0.box.minX) < ($1.box.minY, $1.box.minX) }.map { item, box in
-            Self(
-                id: item.id, label: label(of: item, on: board), frame: frame(box, within: size),
-                selected: controller.editor.selection.contains(item.id), actions: actions(for: item, on: board))
+            let ways = ways(from: item, in: outline)
+            return Self(
+                id: item.id, label: label(of: item, on: editor.board, outline), frame: frame(box, within: size),
+                selected: editor.selection.contains(item.id), actions: actions(for: item, on: editor.board) + ways)
         }
     }
 
-    /// Kind, then text, then whatever else is true of the item.
-    static func label(of item: Item, on board: Board) -> String {
-        var parts = [item.isContainer ? "Frame" : kind(of: item.content)]
+    /// Kind, then text and where lines lead, then whatever else is true of the item.
+    private static func label(of item: Item, on board: Board, _ outline: BoardOutline) -> String {
         let text = lines(of: item).joined(separator: ", ").trimmingCharacters(in: .whitespaces)
-        if !text.isEmpty { parts.append(text) }
+        let route = item.isConnector ? outline.route(of: item.id) : outline.connections(of: item.id)
+        var parts = [item.kindName, text.isEmpty ? outline.words[item.id] ?? "" : text, route].filter { !$0.isEmpty }
         if !board.isEditable(item) { parts.append("locked") }
         if item.group != nil { parts.append("grouped") }
-        if let id = item.meta.container, let frame = board.items.first(where: { $0.id == id }) {
-            parts.append("in \(FrameTitle.text(of: frame))")
-        }
+        if let id = item.meta.container, outline.row(id) != nil { parts.append("in \(outline.name(of: id))") }
         if let votes = item.meta.votes, votes > 0 { parts.append(votes == 1 ? "1 vote" : "\(votes) votes") }
         if let comment = item.meta.comment, !comment.isEmpty { parts.append("comment: \(comment)") }
         if item.meta.link?.isEmpty == false { parts.append("has link") }
         return parts.joined(separator: ", ")
     }
 
-    private static func kind(of content: Item.Content) -> String {
-        switch content {
-        case .ink: "Drawing"
-        case .shape(let shape): shape.kind == .custom ? "Shape" : BoardView.name(shape.kind)
-        case .sticky: "Sticky note"
-        case .text: "Text box"
-        case .picture(let picture): picture.page.map { "PDF page \($0)" } ?? "Picture"
-        case .connector(let line): line.start.arrow || line.end.arrow ? "Arrow" : "Line"
-        case .table(let table): "Table, \(table.rows) rows, \(table.columns) columns"
-        case .link: "Link"
-        case .file: "File"
-        case .board: "Linked board"
+    /// What the item's lines lead to, or for a line what is at its ends.
+    private static func ways(from item: Item, in outline: BoardOutline) -> [Action] {
+        var ends = (outline.links[item.id] ?? []).map(\.item)
+        if case .connector(let line) = item.content {
+            ends = [line.start.item, line.end.item].compactMap(\.self).filter { outline.row($0) != nil }
+        }
+        var seen: Set = [item.id]
+        return ends.filter { seen.insert($0).inserted }.prefix(wayLimit).map { id in
+            .follow(item: id, name: "Go to \(outline.name(of: id))")
         }
     }
 
@@ -134,22 +137,31 @@ extension CanvasController {
             editor.toggleCheck(line: line, of: id)
             return true
         }
+        if case .follow(let target, _) = action { return activate(target) }
         guard let item = editor.item(id), action == .duplicate || editor.board.isEditable(item), activate(id)
         else { return false }
-        let step = CanvasElement.step
         switch action {
         case .editText:
             editingCell = 0
             editingItem = id
         case .delete: editor.delete()
         case .duplicate: editor.duplicate()
-        case .moveUp: editor.move(by: Point(x: 0, y: -step))
-        case .moveDown: editor.move(by: Point(x: 0, y: step))
-        case .moveLeft: editor.move(by: Point(x: -step, y: 0))
-        case .moveRight: editor.move(by: Point(x: step, y: 0))
-        case .tick: break
+        default: if let shift = action.shift { editor.move(by: shift) }
         }
         return true
+    }
+}
+
+private extension CanvasElement.Action {
+    /// How far it moves an item.
+    var shift: Point? {
+        switch self {
+        case .moveUp: Point(x: 0, y: -CanvasElement.step)
+        case .moveDown: Point(x: 0, y: CanvasElement.step)
+        case .moveLeft: Point(x: -CanvasElement.step, y: 0)
+        case .moveRight: Point(x: CanvasElement.step, y: 0)
+        case .editText, .delete, .duplicate, .tick, .follow: nil
+        }
     }
 }
 
@@ -163,22 +175,26 @@ final class CanvasElementCache<Node: AnyObject> {
         let selection: Set<UUID>
         let viewport: Viewport
         let size: CGSize
+        let words: [UUID: String]
     }
 
     private var key: Key?
     private var byID: [UUID: Node] = [:]
     private var nodes: [Node] = []
 
+    func node(_ id: UUID) -> Node? { byID[id] }
+
     func nodes(
-        _ controller: CanvasController, size: CGSize, make: () -> Node, update: (Node, CanvasElement) -> Void
+        _ controller: CanvasController, size: CGSize, words: [UUID: String], make: () -> Node,
+        update: (Node, CanvasElement) -> Void
     ) -> [Node] {
         let next = Key(
             controller: ObjectIdentifier(controller), revision: controller.editor.revision,
-            selection: controller.editor.selection, viewport: controller.viewport, size: size)
+            selection: controller.editor.selection, viewport: controller.viewport, size: size, words: words)
         guard next != key else { return nodes }
         key = next
         var kept: [UUID: Node] = [:]
-        nodes = CanvasElement.list(controller, size: size).map { element in
+        nodes = CanvasElement.list(controller, size: size, words: words).map { element in
             let node = byID[element.id] ?? make()
             update(node, element)
             kept[element.id] = node

@@ -33,6 +33,10 @@ struct BoardToolbar: ToolbarContent {
             Button("Find", systemImage: "magnifyingglass") { board.panels.finding.toggle() }
                 .keyboardShortcut("f")
                 .accessibilityIdentifier("find")
+            Button("Outline", systemImage: "list.bullet.indent") { OutlineActions(board: board).toggle() }
+                .keyboardShortcut("o", modifiers: [.command, .option])
+                .accessibilityAddTraits(board.panels.outline == nil ? [] : .isSelected)
+                .accessibilityIdentifier("toolbarOutline")
             Button("Format", systemImage: "paintbrush") { board.panels.inspector.toggle() }
                 .accessibilityAddTraits(board.panels.inspector ? .isSelected : [])
                 .accessibilityIdentifier("format")
@@ -40,6 +44,7 @@ struct BoardToolbar: ToolbarContent {
                 ToolFinderItem(panels: board.panels, isLinking: board.controller.typing?.canLink == true)
                 Divider()
                 EditItems(model: board.model)
+                OutlineItems(board: board)
                 PresentItems(board: board)
                 BoardSettingsItem(board: board)
             }

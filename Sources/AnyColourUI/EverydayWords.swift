@@ -27,6 +27,7 @@ enum EverydayWords {
         "Zoom to Fit": "see everything all whole lost center",
         "Zoom to Selection": "closer",
         "Show Format Inspector": "color settings style panel properties",
+        "Show Outline": "list tree contents structure screen reader accessibility navigator",
         "Paper and Board Settings…":
             "background grid lines dots ruled canvas color dark light mode appearance snap finger pencil",
     ]
@@ -73,6 +74,12 @@ enum EverydayWords {
         "Distribute Horizontally": "space evenly gaps",
         "Distribute Vertically": "space evenly gaps",
         "Tidy Up": "clean organize arrange grid neat straighten line up",
+        "Outline: Connect to…": "arrow line link join lead",
+        "Outline: Move to Frame…": "put into container area",
+        "Outline: Move Earlier": "reorder order up before",
+        "Outline: Move Later": "reorder order down after",
+        "Outline: Follow Line": "arrow go along next jump connection",
+        "Outline: Follow Line Back": "arrow return jump connection",
         "Stack into Columns by Color": "sort organize",
         "Frame Selection": "container surround",
         "Match Size": "same equal",
@@ -94,6 +101,7 @@ enum EverydayWords {
         "Show Web Page on Board": "website browser internet embed live",
         "Export SVG…": "save vector",
         "Export JSON Canvas…": "save obsidian",
+        "Export Outline as Markdown…": "save text list md notes obsidian",
         "Send a Copy…": "share give email airdrop someone",
         "Print…": "paper printer airprint",
         "Scenes…": "slides pages views",
