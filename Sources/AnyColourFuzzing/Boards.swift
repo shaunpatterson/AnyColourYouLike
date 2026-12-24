@@ -44,6 +44,8 @@ extension Choices {
             layer: once(in: 3) ? board.layers.first?.id : nil, votes: once(in: 5) ? 1 + below(9) : nil,
             comment: once(in: 6) ? words() : nil)
         if once(in: 3), let cell = cell(on: board) { item.meta.cell = cell }
+        let frames = board.items.filter(\.isContainer)
+        if once(in: 2), !frames.isEmpty { item.meta.container = pick(frames).id }
     }
 
     /// The board with far more of one thing on it than anybody would put there.
@@ -106,6 +108,7 @@ extension Choices {
     private func picture(_ asset: String) -> Picture {
         var picture = Picture(frame: rect(), asset: asset)
         if below(2) == 1 { picture.crop = Rect(x: 0.1, y: 0.2, width: 0.5, height: 0.4) }
+        picture.page = maybe { 1 + below(3) }
         picture.mask = maybe { pick(Shape.Kind.self) }
         picture.flipHorizontal = maybe { true }
         return picture
@@ -118,6 +121,7 @@ extension Choices {
         shape.dash = maybe { pick(LineDash.self) }
         shape.shadow = maybe { true }
         shape.flipVertical = maybe { true }
+        if once(in: 5) { (shape.kind, shape.container) = (.rectangle, true) }
         if shape.kind == .custom {
             shape.path = [
                 .move(x: 0, y: 0), .line(x: number(0...1), y: 1), .quad(cx: 1, cy: number(-1...2), x: 1, y: 0), .close,

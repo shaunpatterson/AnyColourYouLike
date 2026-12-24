@@ -16,6 +16,8 @@ extension FavoritePen {
 struct PenShelf: View {
     let model: AppModel
     let controller: CanvasController
+    /// The edge of the canvas it stands at.
+    var side = HorizontalAlignment.leading
     @AppStorage("penShelfFolded") private var folded = false
 
     var body: some View {
@@ -34,14 +36,15 @@ struct PenShelf: View {
                 }
                 Button(
                     folded ? "Show Favorite Pens" : "Hide Favorite Pens",
-                    systemImage: folded ? "pencil.and.scribble" : "chevron.compact.left"
+                    systemImage: folded
+                        ? "pencil.and.scribble" : side == .leading ? "chevron.compact.left" : "chevron.compact.right"
                 ) { folded.toggle() }
                 .accessibilityIdentifier("foldPens")
             }
             .buttonStyle(IconButtonStyle())
             .padding(4)
             .background(.regularMaterial, in: Capsule())
-            .padding(.leading, 8)
+            .padding(side == .leading ? .leading : .trailing, 8)
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Favorite Pens")
         }

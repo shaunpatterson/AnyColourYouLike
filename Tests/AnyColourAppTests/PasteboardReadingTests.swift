@@ -69,10 +69,7 @@
             #expect(!model.accept(drag: drag, at: .zero))
             drag.setString("dropped", forType: .string)
             #expect(model.accept(drag: drag, at: Point(x: 40, y: 50)))
-            let deadline = ContinuousClock.now + patience
-            while editor.board.items.isEmpty, ContinuousClock.now < deadline {
-                await Task.yield()
-            }
+            try await eventually("the text is on the board") { !editor.board.items.isEmpty }
             #expect(editor.board.items.map(\.text) == ["dropped"])
             #expect(editor.board.items.first?.frame.center == Point(x: 40, y: 50))
         }

@@ -13,11 +13,7 @@ struct AssistantMenu: View {
             if let reason {
                 Section { Text(reason) }
             }
-            AssistantActions(model: model, editor: editor, session: session)
-                .disabled(reason != nil || session.working != nil)
-            if session.working != nil {
-                Button("Stop") { session.cancel() }
-            }
+            AssistantItems(model: model, editor: editor, session: session, isReady: reason == nil)
         }
         .accessibilityIdentifier("assistant")
     }
@@ -25,31 +21,40 @@ struct AssistantMenu: View {
 
 /// What the assistant can do with the board. Apart from the menu, so that a change to the board does not make the
 /// menu ask the system again whether the model is there.
-private struct AssistantActions: View {
+struct AssistantItems: MenuContent {
     let model: AppModel
     let editor: Editor
     let session: AssistantSession
+    /// Whether the model is there.
+    let isReady: Bool
 
-    var body: some View {
-        Button("Brainstorm…", systemImage: "square.grid.2x2") { session.asking = .brainstorm }
-        Button("Mind Map…", systemImage: "point.3.connected.trianglepath.dotted") { session.asking = .mindMap }
-        Button("Summarise Board", systemImage: "text.alignleft") {
+    var entries: [MenuEntry] {
+        MenuSection { actions }.disabled(!isReady || session.working != nil)
+        if session.working != nil {
+            MenuCommand("Stop") { session.cancel() }
+        }
+    }
+
+    @MenuBuilder private var actions: [MenuEntry] {
+        MenuCommand("Brainstorm…", systemImage: "square.grid.2x2") { session.asking = .brainstorm }
+        MenuCommand("Mind Map…", systemImage: "point.3.connected.trianglepath.dotted") { session.asking = .mindMap }
+        MenuCommand("Summarise Board", systemImage: "text.alignleft") {
             session.run("Summarising…") { language in
                 await model.summariseBoard(with: language)
                 return nil
             }
         }
         .disabled(!editor.board.items.contains { !$0.text.isEmpty })
-        Section("Selected Notes") {
+        MenuSection("Selected Notes") {
             let selected = !editor.assistantNotes.isEmpty
-            Button("Make Task Table", systemImage: "checklist") {
+            MenuCommand("Make Task Table", systemImage: "checklist") {
                 session.run("Finding tasks…") { language in
                     await model.makeTaskTable(with: language)
                     return nil
                 }
             }
             .disabled(!selected)
-            Menu("Rewrite", systemImage: "pencil.and.outline") {
+            SubMenu("Rewrite", systemImage: "pencil.and.outline") {
                 rewrite("Proofread", .proofread)
                 rewrite("Shorter", .shorter)
                 rewrite("Friendlier", .friendlier)
@@ -58,8 +63,8 @@ private struct AssistantActions: View {
         }
     }
 
-    private func rewrite(_ title: String, _ style: RewriteStyle) -> some View {
-        Button(title) {
+    private func rewrite(_ title: String, _ style: RewriteStyle) -> MenuCommand {
+        MenuCommand(title) {
             session.run("Rewriting…") { language in
                 await model.rewriteSelection(style, with: language) ? nil : "No changes needed."
             }

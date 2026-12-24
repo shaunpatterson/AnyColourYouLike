@@ -166,20 +166,20 @@ struct VaultSheet: View {
 }
 
 /// The commands for a board's lock, in the library, the More menu and the menu bar.
-struct LockItems: View {
+struct LockItems: MenuContent {
     let model: AppModel
     let info: BoardInfo
 
-    var body: some View {
+    var entries: [MenuEntry] {
         if info.encrypted == true {
-            Button("Change Password…") { Task { await model.changePassword(info.id) } }
+            MenuCommand("Change Password…") { Task { await model.changePassword(info.id) } }
                 .accessibilityIdentifier("changePassword")
         } else {
-            Button(info.locked == true ? "Encrypt Board…" : "Lock Board…") { Task { await model.lock(info.id) } }
+            MenuCommand(info.locked == true ? "Encrypt Board…" : "Lock Board…") { Task { await model.lock(info.id) } }
                 .accessibilityIdentifier("lockBoard")
         }
         if info.locked == true {
-            Button("Remove Lock") { Task { await model.removeLock(info.id) } }
+            MenuCommand("Remove Lock") { Task { await model.removeLock(info.id) } }
                 .accessibilityIdentifier("removeLock")
         }
     }

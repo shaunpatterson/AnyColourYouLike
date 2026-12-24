@@ -1,3 +1,4 @@
+import AnyColourCanvas
 import AnyColourCore
 import CoreGraphics
 import Foundation
@@ -67,7 +68,7 @@ public extension AppModel {
             assets[file] = asset
             decoded[asset] = picture.image
         }
-        if self.editor === editor { images.merge(decoded) { known, _ in known } }
+        if self.editor === editor { images.merge(decoded) }
         return assets
     }
 

@@ -36,7 +36,7 @@ enum VaultTarget {
             }
             _ = try? await library.versions(of: whole.board.id)
             let opened = try await library.open(whole.board.id)
-            try require(opened == whole.board, "an altered board was opened as if it were whole")
+            try require(try Checks.same(opened, whole.board), "an altered board was opened as if it were whole")
         } catch let error as Broken { throw error } catch {
             try require(isHarmed, "an encrypted board did not open: \(error)")
         }

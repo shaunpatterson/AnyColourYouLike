@@ -47,7 +47,14 @@ enum Checks {
         do { loaded = usesDisk ? try await BoardStore(url: place).load() : try files.board() } catch {
             throw Broken("cannot be opened again: \(error)")
         }
-        try require(loaded == board, "saving changed the board: \(difference(board, loaded))")
+        try require(try same(loaded, board), "saving changed the board: \(difference(board, loaded))")
+    }
+
+    /// Whether they are the same once written down. The page of a PDF is stored in its crop, which costs the last
+    /// digit of that.
+    static func same(_ a: Board, _ b: Board) throws -> Bool {
+        func written(_ board: Board) throws -> Board { try PackageFiles(board, assets: [:]).board() }
+        return try a == b || written(a) == written(b)
     }
 
     static func kind(_ item: Item) -> String { String(describing: item.content).prefix { $0 != "(" }.description }

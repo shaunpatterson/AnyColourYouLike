@@ -16,6 +16,8 @@ public extension Shape {
     }
 
     private var uprightPath: CGPath {
+        // A frame is a plain box, whatever a file says.
+        if container == true { return CGPath(rect: frame.cgRect, transform: nil) }
         // Corners stay circular however the box is stretched, so this one is built at full size.
         if kind == .roundedRectangle {
             let radius = min(frame.width, frame.height) * 0.12
@@ -123,7 +125,7 @@ public extension Editor {
     /// Replaces the selected shapes with their boolean combination, styled like the back-most one.
     func combine(_ operation: ShapeOperation) {
         let shapes: [(id: UUID, shape: Shape)] = selectedItems.compactMap { item in
-            guard !item.locked, case .shape(let shape) = item.content else { return nil }
+            guard !item.locked, !item.isContainer, case .shape(let shape) = item.content else { return nil }
             return (item.id, shape)
         }
         guard shapes.count > 1 else { return }

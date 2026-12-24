@@ -10,15 +10,15 @@ enum CameraCapture: String, Identifiable {
     import VisionKit
 
     /// The Insert menu entries that use the camera, shown only where they can work.
-    struct CameraButtons: View {
+    struct CameraButtons: MenuContent {
         let panels: BoardPanels
 
-        var body: some View {
+        var entries: [MenuEntry] {
             if VNDocumentCameraViewController.isSupported {
-                Button("Scan Documents", systemImage: "doc.viewfinder") { panels.capturing = .scan }
+                MenuCommand("Scan Documents", systemImage: "doc.viewfinder") { panels.capturing = .scan }
             }
             if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                Button("Take Photo", systemImage: "camera") { panels.capturing = .photo }
+                MenuCommand("Take Photo", systemImage: "camera") { panels.capturing = .photo }
             }
         }
     }

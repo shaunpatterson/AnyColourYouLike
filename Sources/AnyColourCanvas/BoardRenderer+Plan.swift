@@ -116,7 +116,7 @@ extension BoardRenderer {
 
     private func draw(_ pieces: [InkTiles.Piece], _ grid: PixelGrid, in context: CGContext) {
         for piece in pieces {
-            let image = packsInk ? piece.image.packed ?? piece.image : piece.image
+            let image = outlines ? piece.image.packed ?? piece.image : piece.image
             drawUpright(image, in: grid.board(piece.place).cgRect, context: context)
         }
     }
@@ -195,7 +195,7 @@ private extension BoardRenderer.Scene {
 private extension Item {
     var isPlainInk: Bool {
         guard case .ink = content else { return false }
-        return meta == ItemMeta()
+        return meta.isPlain
     }
 }
 

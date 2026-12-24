@@ -25,7 +25,7 @@ enum EditingSteps {
         }
     }
 
-    static let all = items + arranging + styling + tables + ink + layers + board
+    static let all = items + arranging + styling + tables + ink + layers + frames + board
 
     private static let items: [Step] = [
         ("insert", { $0.insert($1.content(among: $0.board.items, assets: [])) }),
@@ -207,6 +207,13 @@ enum EditingSteps {
                 editor.moveSelection(toLayer: choices.once(in: 3) ? nil : layer(editor, choices))
             }
         ),
+    ]
+
+    private static let frames: [Step] = [
+        ("add frame", { $0.addFrame($1.rect()) }), ("frame selection", { editor, _ in editor.frameSelection() }),
+        ("remove frames", { editor, _ in editor.removeFrames() }),
+        ("scenes from frames", { editor, _ in editor.addScenesFromFrames() }),
+        ("tidy up", { editor, _ in editor.tidyUp() }), ("stack by colour", { editor, _ in editor.stackByColor() }),
     ]
 
     private static let board: [Step] = [

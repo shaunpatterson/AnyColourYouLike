@@ -94,23 +94,21 @@ struct ToolStrip: View {
 }
 
 /// Tools as menu items, the current one ticked.
-struct ToolItems: View {
+struct ToolItems: MenuContent {
     let board: BoardContext
     let choices: [ToolChoice]
     /// Bare letters. They are for the menu bar, where they work however the strip is folded.
     var hasShortcuts = false
 
     /// A letter typed into a field is text first.
-    private var listening: Bool { hasShortcuts && board.controller.editingItem == nil && !board.panels.finding }
+    private var listening: Bool { hasShortcuts && board.controller.editingItem == nil && !board.panels.isTyping }
 
-    var body: some View {
-        ForEach(choices) { choice in
-            Toggle(
-                choice.title, systemImage: choice.icon,
-                isOn: Binding(get: { board.controller.tool == choice.tool }, set: { _ in board.choose(choice.tool) })
-            )
-            .keyboardShortcut(listening ? KeyboardShortcut(choice.key, modifiers: []) : nil)
-            .accessibilityIdentifier("tool-\(choice.title)")
+    var entries: [MenuEntry] {
+        for choice in choices {
+            MenuCommand(choice.title, systemImage: choice.icon) { board.choose(choice.tool) }
+                .ticked(board.controller.tool == choice.tool)
+                .keyboardShortcut(listening ? KeyboardShortcut(choice.key, modifiers: []) : nil)
+                .accessibilityIdentifier("tool-\(choice.title)")
         }
     }
 }

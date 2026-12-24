@@ -25,9 +25,9 @@
     }
 
     /// A PDF is something ImageIO opens too.
-    private func page(_ side: Double = 50) throws -> Data {
+    private func page() throws -> Data {
         let data = NSMutableData()
-        var box = CGRect(x: 0, y: 0, width: side, height: side)
+        var box = CGRect(x: 0, y: 0, width: 50, height: 50)
         let context = try #require(
             CGDataConsumer(data: data).flatMap { CGContext(consumer: $0, mediaBox: &box, nil) })
         context.beginPDFPage(nil)
@@ -70,12 +70,6 @@
             let bomb = try picture(20_000, 5_001)
             #expect(bomb.count < 1 << 20)
             #expect(ImportedPicture(bomb) == nil)
-        }
-
-        @Test(arguments: [(50.0, 100), (100_000, 8_192), (1e30, 8_192)])
-        func pagesOfAnySizeAreDrawnWithinLimits(side: Double, pixels: Int) throws {
-            let pages = try #require(PDFPages.render(try page(side)))
-            #expect(pages.compactMap(Exporter.decode).map(\.width) == [pixels])
         }
 
         @Test

@@ -61,9 +61,14 @@ final class Party {
         return board
     }
 
+    private func isSame(_ a: Board?, _ b: Board?) -> Bool {
+        guard let a, let b else { return a == nil && b == nil }
+        return (try? Checks.same(a, b)) ?? false
+    }
+
     private var isAgreed: Bool {
         links.allSatisfy(\.isEmpty)
-            && guests.allSatisfy { $0.phase == .joined && shared($0) == shared(host) }
+            && guests.allSatisfy { $0.phase == .joined && isSame(shared($0), shared(host)) }
     }
 
     private var complaint: String {
@@ -72,7 +77,9 @@ final class Party {
                 return "a guest never got the board: \(guest.endReason ?? "\(guest.phase)")"
             }
             if guest.phase != .joined { return "a guest was sent away: \(guest.endReason ?? "\(guest.phase)")" }
-            if theirs != mine { return "a guest sees another board: \(Checks.difference(mine, theirs))" }
+            if !isSame(theirs, mine) {
+                return "a guest sees another board: \(Checks.difference(mine, theirs))"
+            }
         }
         return "messages were left undelivered"
     }

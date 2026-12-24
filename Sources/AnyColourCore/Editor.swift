@@ -58,7 +58,9 @@ public final class Editor {
         let before = board
         var next = board
         body(&next)
+        ContainerLayout.carry(&next, since: before, index)
         followUp(&next)
+        if transaction == nil { ContainerLayout.join(&next, since: before, index) }
         if adopt(next), transaction == nil { push(from: before, to: next) }
     }
 
@@ -66,8 +68,18 @@ public final class Editor {
         if transaction == nil { transaction = board }
     }
 
+    /// Ends a transaction as if it had never begun.
+    func rollBack() {
+        guard let before = transaction else { return }
+        transaction = nil
+        adopt(before)
+        forgetMissing()
+    }
+
     public func endTransaction() {
         guard let before = transaction else { return }
+        // What a drag moved joins or leaves a frame only when it is let go.
+        if before != board { change { ContainerLayout.join(&$0, since: before, storedIndex) } }
         transaction = nil
         if before != board { push(from: before, to: board) }
     }
@@ -125,7 +137,7 @@ public final class Editor {
     /// Adds a finished stroke. Consecutive strokes share one item, which keeps large boards fast.
     public func addStroke(_ stroke: Stroke, groupingLimit: Int = 32) {
         change { board in
-            if let last = board.items.last, !last.locked, last.group == nil, last.meta == ItemMeta(layer: activeLayer),
+            if let last = board.items.last, !last.locked, last.group == nil, last.meta == home(for: stroke.bounds),
                 case .ink(var strokes) = last.content,
                 strokes.count < groupingLimit, last.frame.insetBy(-80).intersects(stroke.bounds)
             {
@@ -172,7 +184,7 @@ public final class Editor {
         update(id) { content in
             switch content {
             case .shape(var v):
-                v.text = text
+                v.text = v.container == true ? FrameTitle.tidied(text) : text
                 content = .shape(v)
             case .sticky(var v):
                 v.text = text
@@ -218,10 +230,14 @@ public final class Editor {
     }
 
     public func select(in rect: Rect) {
-        selectWithGroups(index.positions(near: rect).filter { rect.intersects(index.bounds[$0]) })
+        selectWithGroups(
+            index.positions(near: rect).filter { i in
+                // Something inside a frame can be boxed without taking the frame.
+                board.items[i].isContainer ? rect.encloses(index.bounds[i]) : rect.intersects(index.bounds[i])
+            })
     }
 
-    /// Selects the editable ones among these, and everything grouped with them.
+    /// Selects the editable ones among these, and everything grouped with them. Frames stand for what they hold.
     func selectWithGroups(_ positions: [Int]) {
         let items = positions.map { board.items[$0] }.filter(board.isEditable)
         let groups = Set(items.compactMap(\.group))
@@ -229,6 +245,7 @@ public final class Editor {
         if !groups.isEmpty {
             for item in board.items where item.group.map(groups.contains) == true { ids.insert(item.id) }
         }
+        ids.subtract(contentsOfFrames(among: ids))
         if ids != selection { selection = ids }
     }
 

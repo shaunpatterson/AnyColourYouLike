@@ -34,13 +34,20 @@ extension AppModel {
 
     /// Stops once the card is deleted or hidden, or the presentation goes elsewhere.
     private func watch(_ playing: MediaPlayback) {
+        watchBoard { [weak self, weak playing] in
+            guard let self, let playing, playback === playing else { return false }
+            if mayPlay(playing.item) { return true }
+            stopPlayback()
+            return false
+        }
+    }
+
+    /// Calls `check` after each change to the board or the scene presented, until it answers false.
+    func watchBoard(_ check: @escaping @MainActor () -> Bool) {
         withObservationTracking {
             _ = (editor?.board, presenting)
-        } onChange: { [weak self, weak playing] in
-            Task { @MainActor in
-                guard let self, let playing, self.playback === playing else { return }
-                if self.mayPlay(playing.item) { self.watch(playing) } else { self.stopPlayback() }
-            }
+        } onChange: { [weak self] in
+            Task { @MainActor in if check() { self?.watchBoard(check) } }
         }
     }
 

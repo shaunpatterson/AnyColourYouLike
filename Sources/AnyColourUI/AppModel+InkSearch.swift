@@ -28,35 +28,40 @@ final class InkText {
         try await Handwriting.recognize(image: $0)
     }
 
-    /// The part of a picture that is not cropped away.
+    /// The part of a picture, or of a page of a PDF, that is not cropped away.
     private struct PicturePart: Hashable {
         let asset: String
-        let crop: [Double]
+        let part: PDFFile.Part
 
         init(_ picture: Picture) {
-            asset = picture.asset
-            crop = [picture.crop.x, picture.crop.y, picture.crop.width, picture.crop.height]
+            (asset, part) = (picture.asset, PDFFile.Part(page: picture.page ?? 1, crop: picture.crop))
         }
     }
 
     func known(_ picture: Picture) -> String? { pictures[PicturePart(picture)] }
 
+    /// Takes in what a picture says from somewhere better than reading its pixels.
+    func learn(_ text: String, from picture: Picture) { pictures[PicturePart(picture)] = text }
+
+    /// What an item says, on one line.
     func known(_ item: Item) -> String? {
         switch item.content {
         case .ink(let strokes): known(strokes)
-        case .picture(let picture): known(picture)
+        case .picture(let picture): known(picture)?.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         default: nil
         }
     }
 
-    /// The words in a drawing or picture. `fetch` gets a picture, and is asked only when it has not been read.
-    func read(_ item: Item, image fetch: (String) async -> CGImage?) async -> String? {
+    /// The words in a drawing or picture, on one line. `fetch` is asked for the picture only when it has not been read.
+    func read(_ item: Item, image fetch: (Picture) async -> CGImage?) async -> String? {
         if let text = known(item) { return text }
         switch item.content {
         case .ink(let strokes): return await read(strokes)
         case .picture(let picture):
-            guard let image = await fetch(picture.asset) else { return nil }
-            return await read(picture, from: image)
+            let started = generation
+            guard let image = await fetch(picture), started == generation else { return nil }
+            _ = await read(picture, from: image)
+            return known(item)
         default: return nil
         }
     }
@@ -135,7 +140,8 @@ private extension Item {
 }
 
 extension AppModel {
-    /// Visible items matching `query` by their text, comment, handwriting or the words in a picture, front to back.
+    /// Visible items matching `query` by their text, comment, handwriting or the words in a picture or PDF page,
+    /// front to back.
     func find(_ query: String) -> [Item] {
         guard let editor, !query.isEmpty else { return [] }
         let typed = Set(editor.find(query).map(\.id))
@@ -149,32 +155,46 @@ extension AppModel {
         guard let editor else { return }
         let items = editor.board.visibleItems.filter(\.mayHoldUnreadWords)
         inkText.drawings = Dictionary(items.compactMap { item in inkText.known(item).map { (item.id, $0) } }) { $1 }
+        await readPageText(of: items, on: editor.board.id)
         for item in items where inkText.drawings[item.id] == nil {
-            let text = await inkText.read(item) { images[$0] }
+            if Task.isCancelled { return }
+            let text = await inkText.read(item) { await image(of: $0, on: editor.board.id) }
             if Task.isCancelled || self.editor !== editor { return }
             inkText.drawings[item.id] = text
         }
     }
 
-    /// Puts the words of the selected picture in a text box below it.
+    /// Puts the words that can be seen in the selected picture or PDF page in a text box below it.
     func addTextFromPicture() async {
-        guard let editor, let item = editor.selectedItems.first, case .picture(let picture) = item.content,
-            let image = images[picture.asset]
+        guard let editor, let item = editor.selectedItems.first, case .picture(let picture) = item.content
         else { return }
-        let text = await inkText.read(picture, from: image)
+        let board = editor.board.id
+        await readPageText(of: [item], on: board)
+        _ = await inkText.read(item) { await image(of: $0, on: board) }
         // The board may have closed, or the picture gone, while it was read.
-        guard self.editor === editor, let box = editor.item(item.id)?.bounds else { return }
-        guard let text, !text.isEmpty else {
+        guard self.editor === editor, let area = editor.item(item.id)?.bounds else { return }
+        guard let text = inkText.known(picture), !text.isEmpty else {
             error = "No text was found in that picture."
             return
         }
-        let size = TextStyle().size
-        let height = Double(text.split(separator: "\n").count + 1) * size * 1.25
-        editor.insert(
-            .text(TextBox(frame: Rect(x: box.minX, y: box.maxY + size, width: box.width, height: height), text: text)))
+        controller?.tool = .select
+        editor.insert(.text(Self.textBox(text, below: area)))
     }
 
-    /// Boards whose title, tags, text, handwriting or pictures contain `query`. They are
+    /// A box big enough for `text`.
+    private static func textBox(_ text: String, below area: Rect) -> TextBox {
+        let style = TextStyle()
+        let letter = style.size * 0.56
+        let padding = 24.0
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+        let longest = Double(lines.map(\.count).max() ?? 0)
+        let width = min(480, max(160, longest * letter + padding))
+        let rows = lines.reduce(0.0) { $0 + max(1, (Double($1.count) * letter / (width - padding)).rounded(.up)) }
+        let frame = Rect(x: area.minX, y: area.maxY + style.size, width: width, height: rows * style.size * 1.4 + 16)
+        return TextBox(frame: frame, text: text, style: style)
+    }
+
+    /// Boards whose title, tags, text, handwriting, pictures or PDF pages contain `query`. They are
     /// read into an index in the background, so that typing does not read every board again.
     func searchBoards(_ query: String) async -> [BoardInfo] {
         let typed = Set(await library.search(query).map(\.id))
@@ -203,11 +223,10 @@ extension AppModel {
         let started = inkText.generation
         let store = await library.store(for: info.id)
         let items = (try? await store.load())?.items ?? []
+        await readPageText(of: items, on: info.id)
         var lines: [String] = []
         for item in items {
-            let text = await inkText.read(item) { asset in
-                (try? await store.asset(asset)).flatMap { Exporter.decode($0) }
-            }
+            let text = await inkText.read(item) { await image(of: $0, on: info.id) }
             if let text { lines.append(text) }
             // It may be this board that has just been locked. If not, the next search reads it again.
             guard started == inkText.generation else { return }

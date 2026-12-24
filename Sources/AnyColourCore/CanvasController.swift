@@ -77,6 +77,8 @@ public final class CanvasController {
     public var editingCell = 0
     /// The cell the dragged item will go into when it is let go.
     public internal(set) var dropCell: CellAnchor?
+    /// The frames the dragged items will be in when they are let go.
+    public internal(set) var dropFrames: Set<UUID> = []
     var drag: Drag?
     var downPoint = Point.zero
     var lastMoveTime = 0.0
@@ -84,6 +86,12 @@ public final class CanvasController {
     @ObservationIgnored var writing: RecentWriting?
     /// The Pencil tap that chose the present selection, in case it turns out to have been a dot.
     @ObservationIgnored var lastTap: SelectingTap?
+    /// Which touches count.
+    @ObservationIgnored var touches = TouchGuard()
+    /// For putting back what a hand did before the Pencil landed.
+    @ObservationIgnored var beforeTouch: BeforeTouch?
+    /// What a tap has just undone or redone, for the app to show and then clear.
+    public var undoNote: UndoNote?
 
     public init(editor: Editor) {
         self.editor = editor
@@ -107,7 +115,7 @@ public final class CanvasController {
             stroke.points = [pens.point(p, at: 0)]
             drag = .draw(stroke)
         case .eraser: beginErasing(at: p)
-        case .shape, .sticky, .text, .connector: beginCreating(at: p)
+        case .shape, .sticky, .text, .connector, .frame: beginCreating(at: p)
         case .lasso:
             editor.selection = []
             drag = .lasso([p])
@@ -126,7 +134,9 @@ public final class CanvasController {
             drag = .pan(last: view)
         case .move(let start, let frame):
             move(from: start, to: p, original: frame)
-            dropCell = view.distance(to: downPoint) > Self.tapSlop ? editor.cell(for: p) : nil
+            let isDragged = view.distance(to: downPoint) > Self.tapSlop
+            dropCell = isDragged ? editor.cell(for: p) : nil
+            dropFrames = isDragged && dropCell == nil ? editor.homesOfSelection : []
         case .resize(let handle, let frame, let angle): resize(handle, from: frame, turned: angle, to: p)
         case .marquee(let start):
             marquee = Rect(start, p)
@@ -161,13 +171,7 @@ public final class CanvasController {
     public func pointerUp(at view: Point, time: Double) {
         let p = viewport.toBoard(view)
         defer {
-            drag = nil
-            marquee = nil
-            liveStroke = nil
-            connectorPreview = nil
-            guides = (nil, nil)
-            (lassoPath, laserTrail) = ([], [])
-            dropCell = nil
+            letGo()
             editor.endTransaction()
         }
         switch drag {
@@ -186,11 +190,21 @@ public final class CanvasController {
         }
     }
 
+    /// Forgets the drag and all that is shown while it lasts.
+    func letGo() {
+        drag = nil
+        marquee = nil
+        liveStroke = nil
+        connectorPreview = nil
+        guides = (nil, nil)
+        (lassoPath, laserTrail) = ([], [])
+        (dropCell, dropFrames) = (nil, [])
+    }
+
     public func doubleClick(at view: Point) {
         // The first click has ticked it, which is all that is wanted.
         if checkBox(at: viewport.toBoard(view)) != nil { return }
-        guard let item = editor.hit(viewport.toBoard(view), tolerance: Self.hitSlop / viewport.zoom), !item.locked
-        else {
+        guard let item = item(at: viewport.toBoard(view)), !item.locked else {
             create(.text(TextBox(frame: textFrame(at: viewport.toBoard(view)))), edit: true)
             return
         }

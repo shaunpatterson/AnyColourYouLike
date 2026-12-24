@@ -3,16 +3,16 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Changing what is selected. The clipboard commands also serve text fields, so they work without a board.
-struct EditItems: View {
+struct EditItems: MenuContent {
     let model: AppModel
 
-    var body: some View {
-        Section {
-            Button("Cut") { model.run(.cut) }.keyboardShortcut("x")
-            Button("Copy") { model.run(.copy) }.keyboardShortcut("c")
-            Button("Paste") { model.run(.paste) }.keyboardShortcut("v")
-            Button("Delete", role: .destructive) { TextFieldCommand.delete.run { model.editor?.delete() } }
-            Button("Select All") { TextFieldCommand.selectAll.run { model.editor?.selectAll() } }
+    var entries: [MenuEntry] {
+        MenuSection {
+            MenuCommand("Cut") { model.run(.cut) }.keyboardShortcut("x")
+            MenuCommand("Copy") { model.run(.copy) }.keyboardShortcut("c")
+            MenuCommand("Paste") { model.run(.paste) }.keyboardShortcut("v")
+            MenuCommand("Delete") { TextFieldCommand.delete.run { model.editor?.delete() } }.destructive()
+            MenuCommand("Select All") { TextFieldCommand.selectAll.run { model.editor?.selectAll() } }
                 .keyboardShortcut("a")
         }
         BoardEditItems(model: model)
@@ -20,49 +20,51 @@ struct EditItems: View {
 }
 
 /// The editing commands no text field has.
-struct BoardEditItems: View {
+struct BoardEditItems: MenuContent {
     let model: AppModel
 
     private var nothingSelected: Bool { model.editor?.selection.isEmpty ?? true }
 
-    var body: some View {
-        Section {
-            Button("Copy as Image") { model.copyAsImage(to: GeneralPasteboard()) }
+    var entries: [MenuEntry] {
+        MenuSection {
+            MenuCommand("Copy as Image") { model.copyAsImage(to: GeneralPasteboard()) }
                 .keyboardShortcut("c", modifiers: [.command, .shift])
                 .disabled(nothingSelected)
-            Button("Duplicate") { model.editor?.duplicate() }.keyboardShortcut("d")
+            MenuCommand("Duplicate") { model.editor?.duplicate() }.keyboardShortcut("d")
                 .disabled(nothingSelected)
             NeatenButton(controller: model.controller)
         }
     }
 }
 
-struct ExportItems: View {
+struct ExportItems: MenuContent {
     let board: BoardContext
 
     private var model: AppModel { board.model }
 
-    var body: some View {
-        Section {
-            Button("Export PDF…") { board.export(.pdf, model.exportPDF()) }
-            Button("Export PNG…") { board.export(.png, model.exportPNG()) }
-            Button("Export SVG…") { Task { board.export(.svg, await model.exportSVG()) } }
-            Button("Export JSON Canvas…") { board.export(.jsonCanvas, model.exportJSONCanvas()) }
+    var entries: [MenuEntry] {
+        MenuSection {
+            MenuCommand("Export PDF…") { board.export(.pdf, model.exportPDF()) }
+            MenuCommand("Export PNG…") { board.export(.png, model.exportPNG()) }
+            MenuCommand("Export SVG…") { Task { board.export(.svg, await model.exportSVG()) } }
+            MenuCommand("Export JSON Canvas…") { board.export(.jsonCanvas, model.exportJSONCanvas()) }
         }
-        Section {
-            Button("Export Selection as PDF…") { board.export(.pdf, model.selectionPDF()) }
-            Button("Export Selection as PNG…") { board.export(.png, model.selectionPNG()) }
+        MenuSection {
+            MenuCommand("Export Selection as PDF…") { board.export(.pdf, model.selectionPDF()) }
+            MenuCommand("Export Selection as PNG…") { board.export(.png, model.selectionPNG()) }
         }
         .disabled(board.editor.selection.isEmpty)
-        Button("Send a Copy…") { Task { board.panels.sending = await model.copyForSharing() } }
+        FrameExportItems(board: board)
+        AnnotatedPDFItems(board: board)
+        MenuCommand("Send a Copy…") { Task { board.panels.sending = await model.copyForSharing() } }
     }
 }
 
-struct PrintButton: View {
+struct PrintButton: MenuContent {
     let model: AppModel
 
-    var body: some View {
-        Button("Print…") {
+    var entries: [MenuEntry] {
+        MenuCommand("Print…") {
             if let editor = model.editor, let data = model.exportPDF() {
                 Printing.present(data, named: editor.board.title)
             }
@@ -73,94 +75,91 @@ struct PrintButton: View {
 }
 
 /// Scenes, presenting and the timer.
-struct PresentItems: View {
+struct PresentItems: MenuContent {
     let board: BoardContext
 
-    var body: some View {
-        Section {
-            Button("Scenes…") { board.panels.sheet = .scenes }.accessibilityIdentifier("scenes")
-            Button("Present Scenes") { board.model.present(0) }
+    var entries: [MenuEntry] {
+        MenuSection {
+            MenuCommand("Scenes…") { board.panels.sheet = .scenes }.accessibilityIdentifier("scenes")
+            MenuCommand("Present Scenes") { board.model.present(0) }
                 .keyboardShortcut(.return, modifiers: [.command, .shift])
-            Menu("Timer") {
-                ForEach([1, 3, 5, 10, 15, 30], id: \.self) { minutes in
-                    Button("\(minutes) min") { board.model.startTimer(minutes: Double(minutes)) }
+            SubMenu("Timer") {
+                for minutes in [1, 3, 5, 10, 15, 30] {
+                    MenuCommand("\(minutes) min") { board.model.startTimer(minutes: Double(minutes)) }
                 }
-                Button("Stop Timer") { board.model.stopTimer() }.disabled(board.model.timerEnd == nil)
+                MenuCommand("Stop Timer") { board.model.stopTimer() }.disabled(board.model.timerEnd == nil)
             }
         }
-        Button("Version History…") { board.panels.sheet = .history }
+        MenuCommand("Version History…") { board.panels.sheet = .history }
         if let info = board.model.openInfo { LockItems(model: board.model, info: info) }
     }
 }
 
-struct InsertItems: View {
+struct InsertItems: MenuContent {
     let board: BoardContext
 
     private var model: AppModel { board.model }
 
-    var body: some View {
+    var entries: [MenuEntry] {
         #if os(iOS)
-            Button("Photo…", systemImage: "photo") { board.panels.pickingPhoto = true }
+            MenuCommand("Photo…", systemImage: "photo") { board.panels.pickingPhoto = true }
             CameraButtons(panels: board.panels)
         #endif
-        Button("Image or PDF File…", systemImage: "doc") { board.panels.importing = .media }
+        MenuCommand("Image or PDF File…", systemImage: "doc") { board.panels.importing = .media }
         CreateImageButton(board: board)
-        Button("Video File…", systemImage: "film") { board.panels.importing = .video }
-        Button("Record Audio", systemImage: "mic") {
+        MenuCommand("Video File…", systemImage: "film") { board.panels.importing = .video }
+        MenuCommand("Record Audio", systemImage: "mic") {
             Task { await model.startRecording() }
         }
         .disabled(model.recording != nil)
-        Button("Attach File…", systemImage: "paperclip") { board.panels.importing = .attachment }
-        Button("Import Canvas or Excalidraw…", systemImage: "square.and.arrow.down") {
+        MenuCommand("Attach File…", systemImage: "paperclip") { board.panels.importing = .attachment }
+        MenuCommand("Import Canvas or Excalidraw…", systemImage: "square.and.arrow.down") {
             board.panels.importing = .drawing
         }
-        Button("Table", systemImage: "tablecells") { model.insertTable() }
-        Button("Link…", systemImage: "link") { board.panels.addingLink = true }
-        Button("Template…", systemImage: "square.grid.2x2") { board.panels.sheet = .templates }
-        Menu("Link to Board", systemImage: "rectangle.on.rectangle") {
-            ForEach(model.boards.filter { !model.isOpen($0.id) && $0.deleted == nil }) { info in
-                Button(info.title) { model.insertBoardLink(info) }
+        MenuCommand("Table", systemImage: "tablecells") { model.insertTable() }
+        MenuCommand("Link…", systemImage: "link") { board.panels.addingLink = true }
+        MenuCommand("Template…", systemImage: "square.grid.2x2") { board.panels.sheet = .templates }
+        SubMenu("Link to Board", systemImage: "rectangle.on.rectangle") {
+            for info in model.boards where !model.isOpen(info.id) && info.deleted == nil {
+                MenuCommand(info.title) { model.insertBoardLink(info) }
             }
         }
     }
 }
 
-struct StickerItems: View {
+struct StickerItems: MenuContent {
     let model: AppModel
 
     private static let stickers = ["👍", "❤️", "⭐️", "✅", "❌", "❓", "❗️", "💡", "🔥", "🎯", "🚀", "🎉", "👀", "🤔", "😀", "📌"]
 
-    var body: some View {
-        ForEach(Self.stickers, id: \.self) { sticker in
-            Button(sticker) { model.insertSticker(sticker) }
+    var entries: [MenuEntry] {
+        for sticker in Self.stickers {
+            MenuCommand(sticker) { model.insertSticker(sticker) }
         }
     }
 }
 
-struct ShapeItems: View {
+struct ShapeItems: MenuContent {
     let board: BoardContext
 
-    var body: some View {
-        Button("Shape Library…") { board.panels.sheet = .shapes }
-        Divider()
-        ForEach(AnyColourCore.Shape.Kind.allCases.filter { $0 != .custom }, id: \.self) { kind in
-            let tool = Tool.shape(kind)
-            Toggle(
-                BoardView.name(kind),
-                isOn: Binding(get: { board.controller.tool == tool }, set: { _ in board.choose(tool) }))
+    var entries: [MenuEntry] {
+        MenuSection { MenuCommand("Shape Library…") { board.panels.sheet = .shapes } }
+        for kind in AnyColourCore.Shape.Kind.allCases where kind != .custom {
+            MenuCommand(BoardView.name(kind)) { board.choose(.shape(kind)) }
+                .ticked(board.controller.tool == .shape(kind))
         }
     }
 }
 
-struct ZoomItems: View {
+struct ZoomItems: MenuContent {
     let model: AppModel
 
-    var body: some View {
-        Button("Zoom In") { model.zoom(by: 1.25) }.keyboardShortcut("+")
-        Button("Zoom Out") { model.zoom(by: 0.8) }.keyboardShortcut("-")
-        Button("Actual Size") { model.zoom(by: 1 / (model.controller?.viewport.zoom ?? 1)) }.keyboardShortcut("0")
-        Button("Zoom to Fit") { model.zoomToFit() }.keyboardShortcut("9")
-        Button("Zoom to Selection") { model.zoomToSelection() }.keyboardShortcut("8")
+    var entries: [MenuEntry] {
+        MenuCommand("Zoom In") { model.zoom(by: 1.25) }.keyboardShortcut("+")
+        MenuCommand("Zoom Out") { model.zoom(by: 0.8) }.keyboardShortcut("-")
+        MenuCommand("Actual Size") { model.zoom(by: 1 / (model.controller?.viewport.zoom ?? 1)) }.keyboardShortcut("0")
+        MenuCommand("Zoom to Fit") { model.zoomToFit() }.keyboardShortcut("9")
+        MenuCommand("Zoom to Selection") { model.zoomToSelection() }.keyboardShortcut("8")
             .disabled(model.editor?.selection.isEmpty ?? true)
     }
 }

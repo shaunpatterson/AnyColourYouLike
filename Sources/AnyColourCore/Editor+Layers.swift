@@ -33,7 +33,13 @@ public extension Editor {
     func setLayer(_ id: UUID, locked: Bool) { edit(layer: id) { $0.locked = locked } }
 
     func moveSelection(toLayer id: UUID?) {
-        updateSelected { $0.meta.layer = id }
+        let moving = selectionWithContents
+        change { board in
+            for i in board.items.indices
+            where moving.contains(board.items[i].id) && board.isEditable(board.items[i]) {
+                board.items[i].meta.layer = id
+            }
+        }
         selection = selection.filter { id in item(id).map(board.isEditable) ?? false }
     }
 }

@@ -10,7 +10,7 @@ private let area = Rect(x: 0, y: 0, width: 200, height: 200)
 /// Red, green and blue at a board point of `items` rendered at 2x.
 @MainActor
 private func sample(
-    _ items: [Item], _ points: [(Double, Double)], images: [String: CGImage] = [:]
+    _ items: [Item], _ points: [(Double, Double)], images: Artwork = [:]
 ) throws -> [[UInt8]] {
     let png = try Exporter.png(Board(title: "t", items: items), rect: area, images: images)
     let image = try #require(Exporter.decode(png))

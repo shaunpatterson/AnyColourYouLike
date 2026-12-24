@@ -41,7 +41,8 @@ enum FileTargets {
         if choices.once(in: 10) {
             try whole.put(in: package)
             let loaded = try await BoardStore(url: package).load()
-            try require(loaded == sample, "opening changed the board: \(Checks.difference(sample, loaded))")
+            try require(
+                try Checks.same(loaded, sample), "opening changed the board: \(Checks.difference(sample, loaded))")
             return loaded
         }
         let files = try choices.damagedPackage(sample, assets: assets)
@@ -81,7 +82,7 @@ enum FileTargets {
         for version in try await library.versions(of: id) {
             guard let board = try? await library.restore(version: version.id, of: id) else { continue }
             let current = try await library.open(id)
-            try require(current == board, "restoring a version gave another board")
+            try require(try Checks.same(current, board), "restoring a version gave another board")
         }
         let copy = try? await library.importPackage(at: package, folder: nil)
         if let copy { try Checks.canBeKept(copy, "as imported") }

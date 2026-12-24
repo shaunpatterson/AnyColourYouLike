@@ -78,6 +78,9 @@ targets:
             UTTypeConformsTo: [public.json]
             UTTypeTagSpecification:
               public.filename-extension: [excalidraw]
+        # Web pages shown on link cards, once asked for, may be plain http. Nothing else the app does may be.
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoadsInWebContent: true
         # Live collaboration with nearby devices.
         NSLocalNetworkUsageDescription: Draw on a board together with nearby iPads and Macs.
         NSBonjourServices: [_anycolour._tcp]

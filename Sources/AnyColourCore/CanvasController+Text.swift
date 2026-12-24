@@ -15,7 +15,7 @@ public extension CanvasController {
     /// The box a tap at `p` would tick, if the front-most item there has one and may be changed.
     internal func checkBox(at p: Point) -> CheckBox? {
         guard tool == .select || tool == .hand,
-            let item = editor.hit(p, tolerance: Self.hitSlop / viewport.zoom), item.content.formatting != nil,
+            let item = item(at: p), item.content.formatting != nil,
             editor.board.isEditable(item), let line = checkBoxFinder(item, p, Self.checkBoxReach / viewport.zoom)
         else { return nil }
         return CheckBox(item: item.id, line: line)

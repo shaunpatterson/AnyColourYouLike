@@ -55,8 +55,13 @@ enum ImportTargets {
             try require(read.pixels <= ImportedPicture.pixelLimit, "a picture of \(read.pixels) pixels was let in")
         }
         if let image = Exporter.decode(bytes) { try require(image.width > 0 && image.height > 0, "an empty picture") }
-        for page in PDFPages.render(bytes) ?? [] {
-            try require(Exporter.decode(page) != nil, "a page of a PDF became no picture")
+        guard let file = try? PDFFile(bytes) else { return }
+        // A file can claim millions of pages.
+        for page in 1...min(3, file.pageCount) {
+            guard let size = file.size(ofPage: page) else { continue }
+            try require(size.width > 0 && size.height > 0, "a page of \(size)")
+            let picture = file.bitmap(ofPage: page, longest: 500)
+            try require(max(picture?.width ?? 0, picture?.height ?? 0) == 500, "a page of a PDF became no picture")
         }
     }
 

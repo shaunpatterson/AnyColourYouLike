@@ -30,7 +30,9 @@ enum SyncTargets {
             try require(boards[0].keys == boards[1].keys, "two devices have different boards")
             for (id, board) in boards[0] {
                 let other = boards[1][id] ?? board
-                try require(board == other, "a board differs between devices: \(Checks.difference(board, other))")
+                try require(
+                    try Checks.same(board, other), "a board differs between devices: \(Checks.difference(board, other))"
+                )
             }
         }
     }

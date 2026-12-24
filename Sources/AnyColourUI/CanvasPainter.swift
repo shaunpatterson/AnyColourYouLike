@@ -29,7 +29,7 @@ package final class CanvasPainter {
     }
 
     package func paint(
-        _ controller: CanvasController, images: [String: CGImage], size: CGSize, pixelScale: Double,
+        _ controller: CanvasController, images: Artwork, size: CGSize, pixelScale: Double,
         dark: Bool, in context: CGContext
     ) {
         var frame = CanvasCache.Frame(
@@ -41,6 +41,7 @@ package final class CanvasPainter {
         context.saveGState()
         Self.enterBoard(viewport, in: context)
         let visible = Rect(viewport.origin, viewport.toBoard(Point(x: size.width, y: size.height)))
+        Self.paintFrames(controller, dark: dark, in: context)
         Self.paintMarks(controller, visible: visible, in: context)
         context.restoreGState()
     }

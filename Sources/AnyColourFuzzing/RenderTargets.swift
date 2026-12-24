@@ -7,10 +7,11 @@ import Foundation
 @MainActor
 enum RenderTargets {
     static func render(_ choices: Choices, _ folder: URL) async throws {
-        let picture = Pictures.png
-        let name = PackageFiles.name(of: picture)
-        guard let board = try await FileTargets.opened(choices, folder, assets: [name: picture]) else { return }
-        let images = Exporter.decode(picture).map { [name: $0] } ?? [:]
+        let pages = choices.once(in: 4) ? choices.damagedBytes(Pictures.pdf) : Pictures.pdf
+        let assets = [PackageFiles.name(of: Pictures.png): Pictures.png, PackageFiles.name(of: pages): pages]
+        guard let board = try await FileTargets.opened(choices, folder, assets: assets) else { return }
+        var images = Artwork()
+        for (name, data) in assets { images.add(data, as: name) }
         choices.note("the screen")
         onScreen(Editor(board: board), images, choices)
         choices.note("PNG")
@@ -18,14 +19,14 @@ enum RenderTargets {
         choices.note("PDF")
         try pdf(board, images)
         choices.note("SVG")
-        try svg(board, [name: picture])
+        try svg(board, assets)
         choices.note("JSON Canvas")
         do { _ = try JSONCanvas.items(from: JSONCanvas.export(board)) } catch {
             throw Broken("this app cannot read its own JSON Canvas: \(error)")
         }
     }
 
-    private static func onScreen(_ editor: Editor, _ images: [String: CGImage], _ choices: Choices) {
+    private static func onScreen(_ editor: Editor, _ images: Artwork, _ choices: Choices) {
         guard
             let context = CGContext(
                 data: nil, width: 400, height: 300, bitsPerComponent: 8, bytesPerRow: 0,
@@ -43,14 +44,14 @@ enum RenderTargets {
         }
     }
 
-    private static func png(_ board: Board, _ images: [String: CGImage]) throws {
+    private static func png(_ board: Board, _ images: Artwork) throws {
         do {
             let data = try Exporter.png(board, images: images, longestSide: 500)
             try require(Exporter.decode(data) != nil, "the PNG cannot be read")
         } catch let failure as Exporter.Failure { _ = failure }
     }
 
-    private static func pdf(_ board: Board, _ images: [String: CGImage]) throws {
+    private static func pdf(_ board: Board, _ images: Artwork) throws {
         do {
             let data = try Exporter.pdf(board, images: images)
             let document = CGDataProvider(data: data as CFData).flatMap(CGPDFDocument.init)
@@ -58,6 +59,9 @@ enum RenderTargets {
             try require(
                 document?.numberOfPages == pages, "the PDF has \(document?.numberOfPages ?? -1) of \(pages) pages")
         } catch let failure as Exporter.Failure { _ = failure }
+        do { try require(!Exporter.annotatedPDF(board, images: images).isEmpty, "an empty PDF") } catch let failure
+            as Exporter.Failure
+        { _ = failure }
     }
 
     private static func svg(_ board: Board, _ images: [String: Data]) throws {

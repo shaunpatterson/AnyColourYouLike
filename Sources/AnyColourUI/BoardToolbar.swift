@@ -37,8 +37,11 @@ struct BoardToolbar: ToolbarContent {
                 .accessibilityAddTraits(board.panels.inspector ? .isSelected : [])
                 .accessibilityIdentifier("format")
             Menu("More", systemImage: "ellipsis") {
+                ToolFinderItem(panels: board.panels, isLinking: board.controller.typing?.canLink == true)
+                Divider()
                 EditItems(model: board.model)
                 PresentItems(board: board)
+                BoardSettingsItem(board: board)
             }
             .accessibilityIdentifier("more")
         }

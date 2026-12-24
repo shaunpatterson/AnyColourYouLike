@@ -29,11 +29,12 @@ extension SVGWriter {
 
     /// A video is shown by its poster, when one was supplied as the file's picture.
     private mutating func draw(_ file: FileCard) {
-        guard !uri(for: file.asset).isEmpty else {
+        let picture = Picture(frame: file.frame, asset: file.asset)
+        guard !uri(for: picture).isEmpty else {
             card(file.frame, "📄 \(file.name)", tint: .black)
             return
         }
-        draw(Picture(frame: file.frame, asset: file.asset))
+        draw(picture)
         playBadge(on: file.frame)
     }
 
@@ -74,7 +75,10 @@ extension SVGWriter {
         }
         if shape.shadow == true { attributes += " filter=\"url(#shadow)\"" }
         body += "<path d=\"\(outline)\"\(attributes)/>"
-        text(shape.text, shape.textStyle, shape.formatting, in: shape.frame, centred: true)
+        // A frame's title goes above it: see `titles`.
+        if shape.container != true {
+            text(shape.text, shape.textStyle, shape.formatting, in: shape.frame, centred: true)
+        }
     }
 
     private mutating func draw(_ sticky: Sticky) {

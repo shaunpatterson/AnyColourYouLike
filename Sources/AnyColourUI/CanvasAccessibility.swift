@@ -46,7 +46,8 @@ extension CanvasElement {
         let board = controller.editor.board
         let viewport = controller.viewport
         let inSight = board.visibleItems.compactMap { item -> (item: Item, box: Rect)? in
-            let bounds = item.bounds
+            // A frame is met at its title, so that it does not lie over what is in it.
+            let bounds = item.isContainer ? FrameTitle.box(of: item, unit: controller.unit) : item.bounds
             let origin = viewport.toView(Point(x: bounds.x, y: bounds.y))
             let box = Rect(
                 x: origin.x, y: origin.y, width: bounds.width * viewport.zoom, height: bounds.height * viewport.zoom)
@@ -62,11 +63,14 @@ extension CanvasElement {
 
     /// Kind, then text, then whatever else is true of the item.
     static func label(of item: Item, on board: Board) -> String {
-        var parts = [kind(of: item.content)]
+        var parts = [item.isContainer ? "Frame" : kind(of: item.content)]
         let text = lines(of: item).joined(separator: ", ").trimmingCharacters(in: .whitespaces)
         if !text.isEmpty { parts.append(text) }
         if !board.isEditable(item) { parts.append("locked") }
         if item.group != nil { parts.append("grouped") }
+        if let id = item.meta.container, let frame = board.items.first(where: { $0.id == id }) {
+            parts.append("in \(FrameTitle.text(of: frame))")
+        }
         if let votes = item.meta.votes, votes > 0 { parts.append(votes == 1 ? "1 vote" : "\(votes) votes") }
         if let comment = item.meta.comment, !comment.isEmpty { parts.append("comment: \(comment)") }
         if item.meta.link?.isEmpty == false { parts.append("has link") }
@@ -79,7 +83,7 @@ extension CanvasElement {
         case .shape(let shape): shape.kind == .custom ? "Shape" : BoardView.name(shape.kind)
         case .sticky: "Sticky note"
         case .text: "Text box"
-        case .picture: "Picture"
+        case .picture(let picture): picture.page.map { "PDF page \($0)" } ?? "Picture"
         case .connector(let line): line.start.arrow || line.end.arrow ? "Arrow" : "Line"
         case .table(let table): "Table, \(table.rows) rows, \(table.columns) columns"
         case .link: "Link"

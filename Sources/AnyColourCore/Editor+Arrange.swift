@@ -3,16 +3,18 @@ import Foundation
 public extension Editor {
     // MARK: Arrange
 
+    /// Frames and tables take what they hold along.
     func move(by delta: Point) {
+        let moving = selectionWithContents
         updateSelected { item in
             if case .connector(var c) = item.content {
                 // Dragging a connector detaches an end unless what it points at moves too.
-                if let id = c.start.item, !selection.contains(id) { c.start.item = nil }
-                if let id = c.end.item, !selection.contains(id) { c.end.item = nil }
+                if let id = c.start.item, !moving.contains(id) { c.start.item = nil }
+                if let id = c.end.item, !moving.contains(id) { c.end.item = nil }
                 item.content = .connector(c)
             }
             // Likewise, an item leaves its cell unless the table moves too.
-            if delta != .zero, let cell = item.meta.cell, !selection.contains(cell.table) { item.meta.cell = nil }
+            if delta != .zero, let cell = item.meta.cell, !moving.contains(cell.table) { item.meta.cell = nil }
             item.frame = item.frame.offsetBy(delta)
         }
     }
@@ -83,18 +85,20 @@ public extension Editor {
     }
 
     func bringToFront() {
+        let moving = selectionWithContents
         change { board in
             board.items =
-                board.items.filter { !selection.contains($0.id) }
-                + board.items.filter { selection.contains($0.id) }
+                board.items.filter { !moving.contains($0.id) }
+                + board.items.filter { moving.contains($0.id) }
         }
     }
 
     func sendToBack() {
+        let moving = selectionWithContents
         change { board in
             board.items =
-                board.items.filter { selection.contains($0.id) }
-                + board.items.filter { !selection.contains($0.id) }
+                board.items.filter { moving.contains($0.id) }
+                + board.items.filter { !moving.contains($0.id) }
         }
     }
 

@@ -6,7 +6,7 @@ import Foundation
 extension CanvasPainter {
     /// Draws what belongs in front of a playing card, within the card's outline: a video is shown over the canvas.
     static func paint(
-        _ controller: CanvasController, inFrontOf id: UUID, images: [String: CGImage], pixelScale: Double,
+        _ controller: CanvasController, inFrontOf id: UUID, images: Artwork, pixelScale: Double,
         dark: Bool, in context: CGContext
     ) {
         let viewport = controller.viewport
@@ -24,6 +24,7 @@ extension CanvasPainter {
                 images: images, scale: viewport.zoom * pixelScale, editing: controller.editingItem, dark: dark)
             renderer.editingCell = controller.editingCell
             renderer.draw(boardBeingDrawn(controller), inFrontOf: item, visible: visible, in: context)
+            paintFrames(controller, dark: dark, in: context)
             paintMarks(controller, visible: visible, in: context)
         }
         context.restoreGState()

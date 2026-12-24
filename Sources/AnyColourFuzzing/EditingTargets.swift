@@ -100,6 +100,23 @@ enum PointerSteps {
             }
         ),
         ("let go", { $0.pointerUp(at: place($0, $1), time: $2) }),
+        (
+            "fingers",
+            { controller, choices, time in
+                let settings = TouchSettings(
+                    pencilDraws: choices.once(in: 2), fingerDraws: choices.once(in: 2),
+                    oneFingerScrolls: choices.once(in: 2), tapsUndo: true)
+                choices.several(upTo: 20) { i in
+                    // Not always in an order that a screen would report.
+                    let touch = TouchGuard.Touch(
+                        id: choices.below(4), kind: choices.pick([.finger, .finger, .pencil, .pointer]),
+                        phase: choices.pick([.down, .moved, .up, .cancelled]), place: place(controller, choices),
+                        time: time + Double(i) / 60, radius: choices.pick([12, 60]))
+                    _ = controller.touch([touch], settings: settings, date: 1_700_000_000 + time)
+                    _ = controller.wakeTouches(at: touch.time + 0.05)
+                }
+            }
+        ),
         ("double click", { controller, choices, _ in controller.doubleClick(at: place(controller, choices)) }),
         (
             "tap",

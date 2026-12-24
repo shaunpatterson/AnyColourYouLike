@@ -92,7 +92,7 @@ enum SharingTargets {
             try Checks.canBeKept(person.editor.board, "after working together")
             try Checks.isSettled(person.editor, "after working together")
             try require(
-                person.shared == people[0].shared,
+                try Checks.same(person.shared, people[0].shared),
                 "two people see different boards: \(Checks.difference(people[0].shared, person.shared))")
         }
     }

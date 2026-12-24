@@ -32,6 +32,8 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 
 ### ✏️ Draw
 - Apple Pencil draws the moment it touches, whatever tool is chosen
+- Rest your hand on the screen; tap with two fingers to undo, three to redo
+- Left-handed or right-handed layout
 - PencilKit pens, pencil, marker, fountain pen, crayon and watercolor
 - Up to eight favorite pens, one touch away on every board
 - Draw and hold for lines, arrows, rectangles, ellipses, triangles, diamonds and stars
@@ -49,7 +51,9 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 - Sticky notes and text with real formatting, checklists you can tick, and reusable styles
 - Tables with their own cell colors and sizes, and items inside cells
 - Connectors that stay attached, with labels and dashes, and a shape picker where you let go
+- Frames that hold what you put in them, and Tidy Up
 - 14 templates and keyboard-friendly mind maps
+- Find a Tool (Command-K): type what you want to do, in your own words
 - Layers, groups, locking, snapping, align and distribute
 
 </td>
@@ -80,7 +84,8 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 <td valign="top">
 
 ### 🎞 Bring things in
-- Photos, camera, document scans, PDFs
+- Photos, camera, document scans, and PDFs that stay sharp at any zoom
+- Live web pages on the board
 - Voice notes and video that play on the board, and any file as a card
 - Crop, adjust, filter and remove backgrounds
 - Paste, drag and drop, or open files from other apps

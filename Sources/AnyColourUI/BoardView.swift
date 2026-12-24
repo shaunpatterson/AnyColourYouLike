@@ -31,6 +31,10 @@ final class BoardPanels {
     var collaboration: CollaborationSheet?
     var inspector = false
     var finding = false
+    var findingTool = false
+
+    /// Whether a panel over the board is being typed in, when a letter is not a shortcut.
+    var isTyping: Bool { finding || findingTool }
 }
 
 /// Which system file picker is open.
@@ -50,7 +54,7 @@ enum FileImport {
 struct BoardView: View {
     let model: AppModel
     @Bindable var controller: CanvasController
-    @AppStorage("fingerDraws") private var fingerDraws = true
+    @AppStorage(DrawingSettings.fingerDrawsKey) private var fingerDraws = DrawingSettings.fingerDrawsAtFirst
     @State private var panels = BoardPanels()
     @State private var assistant = AssistantSession()
     @State private var address = ""
@@ -69,18 +73,20 @@ struct BoardView: View {
                 Divider()
             }
             CanvasView(model: model, controller: controller, fingerDraws: fingerDraws)
+                .overlay { WebPageLayer(model: model, controller: controller) }
                 .overlay { SelectionBar(controller: controller) }
-                .overlay(alignment: .bottomLeading) { Minimap(model: model, controller: controller) }
                 .overlay(alignment: .topLeading) { textEditor }
                 .overlay { ConnectedItemPicker(controller: controller) }
                 .overlay(alignment: .top) {
                     if panels.finding { FindBar(model: model, editor: editor) { panels.finding = false } }
                 }
-                .overlay(alignment: .leading) { PenShelf(model: model, controller: controller) }
-                .overlay(alignment: .topTrailing) { TimerChip(model: model) }
+                .overlay(alignment: .top) { if panels.findingTool { ToolFinder(board: context, query: "") } }
+                .modifier(EdgeControls(model: model, controller: controller))
                 .overlay(alignment: .bottom) { PresentationBar(model: model) }
-                .overlay(alignment: .bottomTrailing) { ZoomMenu(model: model, controller: controller) }
                 .overlay(alignment: .bottom) { NeatenBar(controller: controller) }
+                .overlay(alignment: .top) {
+                    UndoNoteView(model: model, controller: controller).padding(.top, panels.finding ? 64 : 0)
+                }
                 .modifier(MediaPresentation(model: model, controller: controller))
         }
         .navigationTitle(editor.title)
@@ -105,6 +111,7 @@ struct BoardView: View {
             case .history: HistoryView(model: model)
             }
         }
+        .modifier(PDFPageChoosing(model: model))
         .modifier(photoPicking)
         .modifier(cameraCapturing)
         .fileImporter(
@@ -143,7 +150,7 @@ struct BoardView: View {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         let kind = panels.importing ?? .media
-        guard let data = try? Data(contentsOf: url) else { return }
+        guard let data = kind == .media ? model.mediaFile(at: url) : try? Data(contentsOf: url) else { return }
         Task {
             switch kind {
             case .media: await model.insertFile(data)
@@ -163,6 +170,7 @@ struct BoardView: View {
                 preview = await model.previewURL(for: card)
             }
             if case .board(let card) = item.content { await model.follow(card) }
+            if case .link = item.content { model.showWebPage(on: id) }
         }
     }
 

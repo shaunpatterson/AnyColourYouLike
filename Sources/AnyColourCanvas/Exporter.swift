@@ -10,7 +10,7 @@ public enum Exporter {
 
     private static let margin = 24.0
     /// Longest side of an exported PNG, to bound memory.
-    private static let pixelLimit = 8_192.0
+    static let pixelLimit = 8_192.0
     /// The most pixels the ink on one page of a PDF may take up. Everything else on the page has no pixels.
     private static let pageArea = Double(1 << 26)
     /// And along its longest side, for a page that is nothing but long.
@@ -24,7 +24,7 @@ public enum Exporter {
 
     @MainActor
     public static func png(
-        _ board: Board, rect: Rect? = nil, images: [String: CGImage] = [:], longestSide: Double? = nil
+        _ board: Board, rect: Rect? = nil, images: Artwork = [:], longestSide: Double? = nil
     ) throws -> Data {
         guard let area = rect ?? contentRect(board), area.width > 0, area.height > 0 else {
             throw Failure.nothingToExport
@@ -42,7 +42,9 @@ public enum Exporter {
         context.translateBy(x: -area.x, y: -area.y)
         var plain = board
         plain.showsGrid = false
-        BoardRenderer(images: images, scale: scale).draw(plain, visible: area, in: context)
+        let renderer = BoardRenderer(images: images, scale: scale)
+        renderer.draw(plain, visible: area, in: context)
+        renderer.drawTitles(plain, in: context)
         let data = NSMutableData()
         guard let image = context.makeImage(),
             let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil)
@@ -54,28 +56,39 @@ public enum Exporter {
 
     /// One page per scene, or a single page of everything when there are no scenes.
     @MainActor
-    public static func pdf(_ board: Board, images: [String: CGImage] = [:]) throws -> Data {
+    public static func pdf(_ board: Board, images: Artwork = [:]) throws -> Data {
         let pages = board.scenes.isEmpty ? [contentRect(board)].compactMap(\.self) : board.scenes.map(\.rect)
         guard !pages.isEmpty else { throw Failure.nothingToExport }
-        let data = NSMutableData()
-        guard let consumer = CGDataConsumer(data: data), let context = CGContext(consumer: consumer, mediaBox: nil, nil)
-        else { throw Failure.cannotWrite }
         var plain = board
         plain.showsGrid = false
-        for page in pages {
-            var box = CGRect(x: 0, y: 0, width: page.width, height: page.height)
-            let boxData = Data(bytes: &box, count: MemoryLayout<CGRect>.size)
-            context.beginPDFPage([kCGPDFContextMediaBox: boxData] as CFDictionary)
-            context.translateBy(x: 0, y: page.height)
-            context.scaleBy(x: 1, y: -1)
+        return try document(pages, size: \.cgRect.size) { page, context in
             context.translateBy(x: -page.x, y: -page.y)
             context.clip(to: page.cgRect)
             let scale = min(
                 2, (pageArea / max(1, page.width * page.height)).squareRoot(),
                 pageSide / max(1, page.width, page.height))
             var renderer = BoardRenderer(images: images, scale: scale)
-            renderer.packsInk = true
+            renderer.outlines = true
             renderer.draw(plain, visible: page, in: context)
+            renderer.drawTitles(plain, in: context)
+        }
+    }
+
+    /// A PDF with a page for each of `pages`, drawn with its origin at the top left and y pointing down.
+    @MainActor
+    static func document<Page>(
+        _ pages: [Page], size: (Page) -> CGSize, draw: (Page, CGContext) -> Void
+    ) throws -> Data {
+        let data = NSMutableData()
+        guard let consumer = CGDataConsumer(data: data), let context = CGContext(consumer: consumer, mediaBox: nil, nil)
+        else { throw Failure.cannotWrite }
+        for page in pages {
+            var box = CGRect(origin: .zero, size: size(page))
+            let boxData = Data(bytes: &box, count: MemoryLayout<CGRect>.size)
+            context.beginPDFPage([kCGPDFContextMediaBox: boxData] as CFDictionary)
+            context.translateBy(x: 0, y: box.height)
+            context.scaleBy(x: 1, y: -1)
+            draw(page, context)
             context.endPDFPage()
         }
         context.closePDF()

@@ -13,6 +13,11 @@ enum TextTargets {
             try fits(text, "after a change")
         }
         _ = Arithmetic.answer(for: choices.several(upTo: 20) { _ in choices.pick(sums) }.joined())
+        let pages = choices.several(upTo: 8) { _ in
+            choices.pick(["1", "3", "-", "–", ",", ";", " ", "\n", "9999999999"])
+        }
+        let chosen = PageChoice.some(pages.joined()).pages(of: 1 + choices.below(400)) ?? []
+        try require(chosen.count <= PageChoice.limit, "more pages than may be placed")
         let box = TextBox(frame: Rect(x: 0, y: 0, width: choices.pick([200, 17, 60, 900]), height: 80))
         var content = Item.Content.text(box)
         content.richText = text

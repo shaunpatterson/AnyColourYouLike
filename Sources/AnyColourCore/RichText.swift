@@ -149,10 +149,12 @@ public struct RichText: Equatable, Sendable {
 }
 
 public extension Item.Content {
-    /// The words of the kinds of item that can have formatting, and `nil` for the rest.
+    /// The words of the kinds of item that can have formatting, and `nil` for the rest. The title
+    /// of a frame has one look.
     var richText: RichText? {
         get {
             switch self {
+            case .shape(let v) where v.container == true: nil
             case .shape(let v): RichText(v.text, style: v.textStyle, formatting: v.formatting)
             case .sticky(let v): RichText(v.text, style: v.textStyle, formatting: v.formatting)
             case .text(let v): RichText(v.text, style: v.style, formatting: v.formatting)
