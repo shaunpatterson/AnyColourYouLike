@@ -58,6 +58,18 @@ struct InspectorView: View {
                 editor.setPaper($0)
             }
             ColorSwatches("Canvas Color", .one(editor.board.background)) { editor.setBackground($0) }
+            if editor.board.background == .white {
+                SharedPicker("Appearance", .one(editor.board.appearance), options: [nil, .light, .dark]) {
+                    switch $0 {
+                    case .light: "Always Light"
+                    case .dark: "Always Dark"
+                    case nil: "Automatic"
+                    }
+                } set: {
+                    editor.setAppearance($0)
+                }
+                .accessibilityIdentifier("boardAppearance")
+            }
             Toggle("Snap to Grid", isOn: $controller.snapsToGrid)
             Toggle("Alignment Guides", isOn: $controller.snapsToItems)
             Button("Clear Votes") { editor.clearVotes() }

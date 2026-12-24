@@ -120,7 +120,7 @@
         }
 
         private var isDarkCanvas: Bool {
-            traitCollection.userInterfaceStyle == .dark && controller.editor.board.background == .white
+            controller.editor.board.isDark(inDarkMode: traitCollection.userInterfaceStyle == .dark)
         }
 
         func update(fingerDraws: Bool, pencilDraws: Bool) {
