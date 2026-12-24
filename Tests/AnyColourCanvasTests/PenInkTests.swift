@@ -76,4 +76,21 @@ private func total(_ ink: [[Double]]) -> Double { ink.joined().reduce(0, +) }
             }
         }
     }
+
+    /// A damaged file can hold a line millions of points long, which PencilKit would lay down dab by dab until memory
+    /// runs out.
+    @Test(arguments: PenKind.allCases) func aLineAcrossTheWholeWorldIsStillDrawn(kind: PenKind) throws {
+        let points = [0.0, 1e9].map { x in
+            StrokePoint(
+                x: x, y: 60, timeOffset: 0, width: 20, height: 20, opacity: 1, force: 1, azimuth: 0, altitude: 1,
+                secondaryScale: 1, threshold: 0)
+        }
+        let line = Stroke(inkType: kind.rawValue, color: .black, createdAt: 0, randomSeed: 1, points: points)
+        let ink = try darkness { context in
+            guard let image = InkRenderer.image(InkRenderer.drawing([line]), in: area, scale: 1) else { return }
+            context.draw(image, in: area)
+        }
+        #expect(total(ink) > 200)
+        #expect(line.inkType == kind.rawValue)
+    }
 }
