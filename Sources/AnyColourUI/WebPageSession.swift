@@ -83,7 +83,8 @@ final class WebPageSession {
             let notes = try await work.run("Making the Page…", isQuiet: false) { [content, url] progress in
                 try await content.export.webPage(to: url, files: content.files, clips: clips, progress: progress)
             }
-            size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+            // Not by the resource values of the address, which remember the last page.
+            size = try FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int ?? 0
             try Task.checkCancellation()
             file = ExportedFile(url, notes: notes.map(\.words))
         } catch is CancellationError {

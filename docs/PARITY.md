@@ -88,7 +88,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F210 | Privacy | Done | Locked boards are encrypted, with their history and tags; opened by Face ID, the passcode or a password. Names stay visible. Face ID and the keychain are not tried on a device |
 | F214, F216 | Other platforms, self-hosting | Missing | |
 | F215 | API | Partial | anycolour:// links and Shortcuts |
-| F211 | Open formats | Done | PNG, PDF, SVG, JSON Canvas, documented package. SVG keeps text formatting; JSON Canvas gets the plain text |
+| F211 | Open formats | Done | PNG, PDF, SVG, JSON Canvas, documented package. SVG keeps text formatting and the thickness of ink; JSON Canvas gets the plain text |
 | F212 | Import other apps' formats | Partial | Excalidraw, with its images, and JSON Canvas; SVG images inside Excalidraw files are skipped on iPad |
 | F213 | Native iPad app | Partial | Simulator only so far |
 | F300 | Performance on large boards | Partial | On an M4 Max Mac with 5,000 items, scrolling, pinching and moving a note take 1–4 ms a frame; drawing with the mouse takes about 12 ms. Measured with `make bench` up to 20,000 items and 50,000 strokes; nothing measured on an iPad |
@@ -114,6 +114,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F320 | Graphs of functions | Done | Up to six typed formulas on the same axes, among them circles and other equations in x and y, with an automatic or chosen range; drawn as lines at any zoom and in PDF and SVG. No sliders, inequalities, polar or parametric curves, and nothing to trace along a curve. Older versions show a box with the formulas in it. Not tried with VoiceOver or an iPad keyboard, nor with real handwriting |
 | F321 | My Shapes | Done | Keep anything selected but PDF pages, videos and files under a name, with pictures up to 2 MB; use, rename and delete it in the Shape Library; synced, in backups, and given away as an `.acylshapes` file. A deletion on one device holds on all. Added by a tap, not by dragging. Not tried on a device |
 | F322 | Mermaid flowcharts | Done | Paste, drop or import `.mmd`: nodes, arrows, labels, colors and nested subgraphs become shapes, attached lines and frames, laid out in layers. Copy as Mermaid turns them back. Other kinds of Mermaid diagram are pasted as text; `click` and `linkStyle` are passed over |
+| F324 | Web page | Done | A board, a selection or a frame as one `.html` file: pan, zoom, a menu of frames and scenes, links, the browser's own search, and sound and video if wanted. It fetches nothing and runs only its own script. Without scripts the whole board still shows. A board set to be dark stays dark; one that follows the system is light. The grain of pencils and crayons becomes an even tint. Attached files show by name only, and some browsers cannot play video from an iPhone. The file is not encrypted. Checked in Chromium and WebKit on a Mac; not in Firefox, on Windows, or on a phone |
 
 ## Beyond the research list
 

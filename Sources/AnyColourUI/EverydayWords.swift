@@ -117,9 +117,9 @@ enum EverydayWords {
         "Export PDF…": "save file document share",
         "Export PNG…": "save picture image photo share",
         "Export Web Page…":
-            "html website browser share windows android phone chromebook client pupil someone without the app",
-        "Export Selection as Web Page…": "html website browser share part",
-        "Export Frame as Web Page…": "html website browser share page",
+            "html browser share windows android phone chromebook client pupil someone without the app",
+        "Export Selection as Web Page…": "html browser share part",
+        "Export Frame as Web Page…": "html browser share page",
         "Export All…": "save everything every board whole library files folder",
         "Back Up Library…": "backup copy save everything safe daily",
         "Restore from Backup…": "get back lost deleted recover backup old",

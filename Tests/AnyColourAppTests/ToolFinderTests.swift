@@ -63,6 +63,8 @@
             ("password", "Lock Board…"),
             ("organize", "Tidy Up"),
             ("website", "Show Web Page on Board"),
+            ("someone without the app", "Export Web Page…"),
+            ("html", "Export Web Page…"),
             ("to do", "To Do"),
             ("tasks", "To Do"),
             ("deadline", "List: Due Today"),

@@ -12,7 +12,8 @@ extension WebPage {
         main { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: none; touch-action: pan-x pan-y;
             cursor: grab }
         #board { display: block; width: 100%; height: 100% }
-        #board text { cursor: text }
+        /* Letters keep their shape at every zoom, which also spares Safari measuring them again. */
+        #board text { cursor: text; text-rendering: geometricPrecision }
         #board a, #board a text, [data-clip], [data-clip] text { cursor: pointer }
         .dragging, .dragging text { cursor: grabbing !important }
         dialog { max-width: 90vw }

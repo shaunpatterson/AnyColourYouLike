@@ -11,6 +11,7 @@ enum ExportSteps {
         try await step("PDF") { try await export.pdf(to: $0) { _ in } }
         try await step("PNG") { try await export.png(to: $0) { _ in } }
         try await step("SVG") { try await export.svg(to: $0, files: [:]) { _ in } }
+        try await step("Web page") { try await export.webPage(to: $0, files: [:], clips: [:]) { _ in } }
     }
 
     private static func step(_ name: String, _ write: (URL) async throws -> [ExportNote]) async throws {

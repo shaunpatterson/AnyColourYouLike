@@ -135,6 +135,11 @@ Only the Mac has been tested, by a program that presses keys. What decides is wh
 ## Exports and backups
 - Export a board with thousands of strokes as PDF, then as PNG, and go on drawing meanwhile: a bar with Cancel should appear after a second, drawing should stay smooth, and the app should not be closed for using too much memory. Try Cancel half-way.
 - Print a large board, and check the preview.
+- Export Web Page…: the size should be there before Save…. Mail the file to yourself and open it on a phone and on a computer with Windows, both in Airplane Mode: the board should be fitted to the window. Drag, pinch, use the wheel with Control, the arrow keys, and the buttons; search for a word with the browser; go to a frame with the menu.
+- The same in Firefox, and in the preview of a mail app, where there may be no buttons.
+- Export a web page of a board with a voice note and a video from the iPad's camera, sound and video included: both should play. Where a browser cannot play the video, it should say so and offer to save it.
+- Export a web page of a board with a covered answer, keep it covered, and search the file for the answer: it must not be found.
+- Give the page to somebody who has never seen one, and ask them to find a frame by its name.
 - Library Options → Export All…, into iCloud Drive, into a folder of On My iPad, and onto a USB drive. Pull the drive out half-way: the app should say so.
 - Library Options → Back Up Library…, choose a folder and tap Back Up Now. Look at the backup in Files, then turn on Back Up Every Day, restart the iPad, change a board and close it: there should be a second backup, without the folder having been chosen again.
 - Back up a library with an encrypted board, restore it, and open the copy with the password. Write on the copy: the original must not change.
