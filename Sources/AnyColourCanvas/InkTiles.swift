@@ -50,7 +50,7 @@ final class InkTiles {
 
     /// Draws `area` once, in squares only if it is enormous.
     init(grid: PixelGrid, once area: PixelRect) {
-        (self.grid, side, byteLimit, edge) = (grid, InkBatch.largestSide, 0, area)
+        (self.grid, side, byteLimit, edge) = (grid, InkBatch.exportSide, 0, area)
         space = CGColorSpaceCreateDeviceRGB()
     }
 
@@ -74,7 +74,7 @@ final class InkTiles {
             if !absent.isEmpty { missing += outlines(run, absent) }
             return wanted
         }
-        for batch in InkBatch.pack(missing) {
+        for batch in InkBatch.pack(missing, side: edge == nil ? InkBatch.largestSide : side) {
             batch.draw(on: grid, copyingTo: edge == nil ? space : nil) { key, piece in
                 guard var tile = tiles[key] else { return }
                 tile.piece = piece
@@ -83,6 +83,14 @@ final class InkTiles {
         }
         defer { trim() }
         return found.map { wanted in wanted.compactMap { key, source in piece(key, for: source) } }
+    }
+
+    /// How many of the first groups of runs can be drawn on one sheet, when nothing is remembered yet.
+    func leading(_ groups: [[InkRun]], in area: PixelRect) -> Int {
+        let outlined = groups.lazy.map { group in
+            group.flatMap { self.outlines($0, Set(self.members(of: $0, in: area).keys)) }
+        }
+        return InkBatch.leading(outlined, in: area, side: side)
     }
 
     // MARK: Cutting up

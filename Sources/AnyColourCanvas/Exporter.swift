@@ -11,6 +11,10 @@ public enum Exporter {
     private static let margin = 24.0
     /// Longest side of an exported PNG, to bound memory.
     private static let pixelLimit = 8_192.0
+    /// The most pixels the ink on one page of a PDF may take up. Everything else on the page has no pixels.
+    private static let pageArea = Double(1 << 27)
+    /// And along its longest side, for a page that is nothing but long.
+    private static let pageSide = Double(1 << 17)
 
     /// The area covering every item, with a margin.
     public static func contentRect(_ board: Board) -> Rect? {
@@ -66,7 +70,12 @@ public enum Exporter {
             context.scaleBy(x: 1, y: -1)
             context.translateBy(x: -page.x, y: -page.y)
             context.clip(to: page.cgRect)
-            BoardRenderer(images: images, scale: 2).draw(plain, visible: page, in: context)
+            let scale = min(
+                2, (pageArea / max(1, page.width * page.height)).squareRoot(),
+                pageSide / max(1, page.width, page.height))
+            var renderer = BoardRenderer(images: images, scale: scale)
+            renderer.packsInk = true
+            renderer.draw(plain, visible: page, in: context)
             context.endPDFPage()
         }
         context.closePDF()

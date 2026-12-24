@@ -1,6 +1,8 @@
 import AnyColourCore
 import CoreGraphics
 import Foundation
+import ImageIO
+import UniformTypeIdentifiers
 
 extension BoardRenderer {
     /// A board, where its items are, and what is being drawn on top of it but is not on it yet.
@@ -17,6 +19,8 @@ extension BoardRenderer {
             case item(Item)
             /// Ink with something of its own: a link, a comment or see-through strokes.
             case marked(Item, [InkTiles.Piece])
+
+            var hasInk: Bool { if case .item = self { false } else { true } }
         }
 
         var board: Board
@@ -33,6 +37,15 @@ extension BoardRenderer {
 
     @MainActor
     func plan(_ scene: Scene, area: PixelRect, tiles: InkTiles) -> Plan {
+        let outlined = outline(scene, area: area, tiles: tiles)
+        var plan = outlined.plan
+        plan.fill(with: outlined.runs[...], from: tiles, in: area)
+        return plan
+    }
+
+    /// The plan with its ink still to be made, from one list of runs for each step that has any.
+    @MainActor
+    func outline(_ scene: Scene, area: PixelRect, tiles: InkTiles) -> (plan: Plan, runs: [[InkRun]]) {
         let board = scene.board
         let darkened = dark && board.background == .white
         var plan = Plan(
@@ -62,20 +75,27 @@ extension BoardRenderer {
             }
             last = item.isPlainInk ? i : nil
         }
-        plan.fill(with: runs.map(\.separated), from: tiles, in: area)
-        return plan
+        return (plan, runs.map(\.separated))
     }
 
     /// Draws the part of a plan that is in `area` of the board. The caller clips to it.
     func draw(_ plan: Plan, over area: Rect, in context: CGContext) {
+        drawCanvas(plan, over: area, in: context)
+        drawSteps(plan.steps, plan.grid, in: context)
+    }
+
+    func drawCanvas(_ plan: Plan, over area: Rect, in context: CGContext) {
         context.setFillColor(plan.canvas.cgColor)
         context.fill(area.cgRect)
         if plan.board.showsGrid { drawPaper(plan.board.paper ?? .dots, area, on: plan.canvas, in: context) }
-        for step in plan.steps {
+    }
+
+    func drawSteps(_ steps: [Plan.Step], _ grid: PixelGrid, in context: CGContext) {
+        for step in steps {
             switch step {
-            case .ink(let pieces): draw(pieces, plan.grid, in: context)
+            case .ink(let pieces): draw(pieces, grid, in: context)
             case .item(let item): drawWhole(item, in: context) { draw(item, in: context) }
-            case .marked(let item, let pieces): drawWhole(item, in: context) { draw(pieces, plan.grid, in: context) }
+            case .marked(let item, let pieces): drawWhole(item, in: context) { draw(pieces, grid, in: context) }
             }
         }
     }
@@ -95,16 +115,36 @@ extension BoardRenderer {
     }
 
     private func draw(_ pieces: [InkTiles.Piece], _ grid: PixelGrid, in context: CGContext) {
-        for piece in pieces { drawUpright(piece.image, in: grid.board(piece.place).cgRect, context: context) }
+        for piece in pieces {
+            let image = packsInk ? piece.image.packed ?? piece.image : piece.image
+            drawUpright(image, in: grid.board(piece.place).cgRect, context: context)
+        }
     }
 }
 
-private extension BoardRenderer.Plan {
+extension BoardRenderer.Plan {
+    /// Takes away the first steps, as many as have ink that fits on one sheet, with that ink made.
+    @MainActor
+    mutating func takeSteps(with runs: inout [[InkRun]], from tiles: InkTiles, in area: PixelRect) -> [Step] {
+        let count = max(1, tiles.leading(runs, in: area))
+        var inked = 0
+        let end = steps.firstIndex { step in
+            if step.hasInk { inked += 1 }
+            return inked > count
+        }
+        var next = self
+        next.steps = Array(steps[..<(end ?? steps.count)])
+        next.fill(with: runs.prefix(count), from: tiles, in: area)
+        steps.removeFirst(next.steps.count)
+        runs.removeFirst(min(count, runs.count))
+        return next.steps
+    }
+
     /// Gives each step that draws ink the pictures of its run.
     @MainActor
-    mutating func fill(with runs: [[InkRun]], from tiles: InkTiles, in area: PixelRect) {
+    mutating func fill(with runs: ArraySlice<[InkRun]>, from tiles: InkTiles, in area: PixelRect) {
         var pieces = tiles.pieces(of: runs.flatMap(\.self), in: area)[...]
-        var left = runs[...]
+        var left = runs
         func next() -> [InkTiles.Piece] {
             let count = left.popFirst()?.count ?? 0
             defer { pieces = pieces.dropFirst(count) }
@@ -156,5 +196,19 @@ private extension Item {
     var isPlainInk: Bool {
         guard case .ink = content else { return false }
         return meta == ItemMeta()
+    }
+}
+
+private extension CGImage {
+    /// The same picture kept compressed, which for ink takes a hundredth of the memory; `nil` when it is small anyway.
+    var packed: CGImage? {
+        let data = NSMutableData()
+        guard width * height > 1 << 20,
+            let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil)
+        else { return nil }
+        CGImageDestinationAddImage(destination, self, nil)
+        guard CGImageDestinationFinalize(destination), let provider = CGDataProvider(data: data) else { return nil }
+        return CGImage(
+            pngDataProviderSource: provider, decode: nil, shouldInterpolate: shouldInterpolate, intent: .defaultIntent)
     }
 }

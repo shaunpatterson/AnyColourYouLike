@@ -29,6 +29,8 @@ public struct BoardRenderer {
     /// Shadows are measured in the units a context started with, whatever is done to it since, so they have to be
     /// told apart from everything else: these are how many of those make one point on screen, right and down.
     var shadowUnit = CGSize(width: 1, height: 1)
+    /// Set for a PDF, whose context holds on to every picture until the page is done.
+    var packsInk = false
 
     public init(images: [String: CGImage] = [:], scale: Double = 1, editing: UUID? = nil, dark: Bool = false) {
         (self.images, self.scale, self.editing, self.dark) = (images, scale, editing, dark)
@@ -39,9 +41,18 @@ public struct BoardRenderer {
     public func draw(_ board: Board, visible: Rect, in context: CGContext) {
         let grid = PixelGrid(scale: scale, offset: Point(x: visible.x * scale, y: visible.y * scale))
         let area = grid.pixels(touching: visible)
-        let tiles = InkTiles(grid: grid, once: area)
-        let plan = plan(Scene(board: board, index: BoardIndex(board.items)), area: area, tiles: tiles)
-        draw(plan, over: visible, in: context)
+        var (plan, runs) = outline(
+            Scene(board: board, index: BoardIndex(board.items)), area: area, tiles: InkTiles(grid: grid, once: area))
+        drawCanvas(plan, over: visible, in: context)
+        // The picture of a drawing can be as big as the whole export, and there may be hundreds of drawings: only as
+        // much as fits on one sheet is made before it is drawn and let go of.
+        while !plan.steps.isEmpty {
+            autoreleasepool {
+                let tiles = InkTiles(grid: grid, once: area)
+                let next = plan.takeSteps(with: &runs, from: tiles, in: area)
+                drawSteps(next, grid, in: context)
+            }
+        }
     }
 
     static func turn(_ context: CGContext, for item: Item) {
