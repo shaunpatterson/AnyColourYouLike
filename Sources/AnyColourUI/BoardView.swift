@@ -54,7 +54,7 @@ enum FileImport {
 struct BoardView: View {
     let model: AppModel
     @Bindable var controller: CanvasController
-    @AppStorage("fingerDraws") private var fingerDraws = true
+    @AppStorage(DrawingSettings.fingerDrawsKey) private var fingerDraws = DrawingSettings.fingerDrawsAtFirst
     @State private var panels = BoardPanels()
     @State private var assistant = AssistantSession()
     @State private var address = ""
@@ -75,18 +75,18 @@ struct BoardView: View {
             CanvasView(model: model, controller: controller, fingerDraws: fingerDraws)
                 .overlay { WebPageLayer(model: model, controller: controller) }
                 .overlay { SelectionBar(controller: controller) }
-                .overlay(alignment: .bottomLeading) { Minimap(model: model, controller: controller) }
                 .overlay(alignment: .topLeading) { textEditor }
                 .overlay { ConnectedItemPicker(controller: controller) }
                 .overlay(alignment: .top) {
                     if panels.finding { FindBar(model: model, editor: editor) { panels.finding = false } }
                 }
                 .overlay(alignment: .top) { if panels.findingTool { ToolFinder(board: context, query: "") } }
-                .overlay(alignment: .leading) { PenShelf(model: model, controller: controller) }
-                .overlay(alignment: .topTrailing) { TimerChip(model: model) }
+                .modifier(EdgeControls(model: model, controller: controller))
                 .overlay(alignment: .bottom) { PresentationBar(model: model) }
-                .overlay(alignment: .bottomTrailing) { ZoomMenu(model: model, controller: controller) }
                 .overlay(alignment: .bottom) { NeatenBar(controller: controller) }
+                .overlay(alignment: .top) {
+                    UndoNoteView(model: model, controller: controller).padding(.top, panels.finding ? 64 : 0)
+                }
                 .modifier(MediaPresentation(model: model, controller: controller))
         }
         .navigationTitle(editor.title)

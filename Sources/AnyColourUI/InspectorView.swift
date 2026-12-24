@@ -13,16 +13,10 @@ extension RGBA {
     }
 }
 
-/// Drawing choices that belong to the person, not to a board.
-enum DrawingSettings {
-    static let pencilDrawsKey = "pencilDraws"
-}
-
 struct InspectorView: View {
     let model: AppModel
     @Bindable var controller: CanvasController
     @Binding var fingerDraws: Bool
-    @AppStorage(DrawingSettings.pencilDrawsKey) private var pencilDraws = true
 
     private var editor: Editor { controller.editor }
 
@@ -90,12 +84,7 @@ struct InspectorView: View {
             Toggle("Scratch to Erase", isOn: $controller.scratchesToErase)
                 .accessibilityIdentifier("scratchToErase")
             #if os(iOS)
-                Toggle(isOn: $pencilDraws) {
-                    Text("Always Draw with Apple Pencil")
-                    Text("The Pencil draws while Select or Pan is chosen. Fingers still select and move.")
-                }
-                .accessibilityIdentifier("pencilDraws")
-                Toggle("Draw with Finger", isOn: $fingerDraws)
+                TouchSettingsRows(fingerDraws: $fingerDraws)
             #endif
         }
     }

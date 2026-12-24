@@ -6,6 +6,7 @@ struct SelectionBar: View {
     let controller: CanvasController
     /// Known once the bar has been laid out; until then it has no place.
     @State private var size: CGSize?
+    @AppStorage(DrawingSettings.writingHandKey) private var hand: WritingHand?
 
     private static let spacing = 4.0
     private var editor: Editor { controller.editor }
@@ -37,7 +38,7 @@ struct SelectionBar: View {
         let origin = viewport.toView(Point(x: frame.x, y: frame.y))
         let box = CGRect(
             x: origin.x, y: origin.y, width: frame.width * viewport.zoom, height: frame.height * viewport.zoom)
-        return SelectionBarPlacement(bar: size, canvas: canvas)
+        return SelectionBarPlacement(bar: size, canvas: canvas, hand: hand ?? DrawingSettings.handAtFirst)
             .centre(for: box, rotationHandle: controller.rotationHandle.map { CGPoint(x: $0.x, y: $0.y) })
     }
 

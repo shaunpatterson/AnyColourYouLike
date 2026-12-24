@@ -68,6 +68,14 @@ public final class Editor {
         if transaction == nil { transaction = board }
     }
 
+    /// Ends a transaction as if it had never begun.
+    func rollBack() {
+        guard let before = transaction else { return }
+        transaction = nil
+        adopt(before)
+        forgetMissing()
+    }
+
     public func endTransaction() {
         guard let before = transaction else { return }
         // What a drag moved joins or leaves a frame only when it is let go.

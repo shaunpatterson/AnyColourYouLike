@@ -2,7 +2,7 @@
 
 Against the feature IDs in [`market_research/data/features.csv`](../market_research/data/features.csv).
 
-**Read this first:** the shared code is tested on macOS. The iPad app builds and its 20 UI tests pass in an iPad (A16) simulator. Nothing has run on a physical iPad or with an Apple Pencil. "Unverified" below means no test exercises it.
+**Read this first:** the shared code is tested on macOS. The iPad app builds and its 24 UI tests pass in an iPad (A16) simulator. Nothing has run on a physical iPad or with an Apple Pencil. "Unverified" below means no test exercises it.
 
 - **Done:** works in the shared code.
 - **Partial:** works with the stated gap.
@@ -24,7 +24,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F015 | Drawing grouping and lasso | Done | Break apart and join drawings; the lasso also takes strokes out of a drawing |
 | F016 | Scribble | Partial | System text fields only (unverified) |
 | F017 to F019, F021 | Handwriting recognition, refine, maths, scratch-out | Partial | Convert to text, solve sums, scratch to erase; the Handwriting Gym learns one person's words; Neaten Handwriting evens baseline, slant, size and word spacing with a strength slider; synthetic ink only in tests |
-| F020 | Draw with finger toggle | Done | iPad, unverified. The Pencil also draws while Select or Pan is chosen, unless turned off |
+| F020 | Draw with finger toggle | Done | iPad, unverified. Starts as the system's Apple Pencil setting says. A resting hand is ignored and what it moved is put back; one-finger scrolling stops once a Pencil is used, unless turned back on |
 | F030 to F033 | Text, sticky notes, text in shapes, styles and lists | Done | Formatting on part of the text: bold, italic, underline, strikethrough, color, highlight, size, font and web links; bullets, numbers and checklists per line with indents, ticked by a tap on the canvas. Table cells have one style each; typing on iPad is unverified |
 | F040 | Shape library | Done | 337 shapes in 10 categories, searchable |
 | F041 | Shape handles | Done | Corner and side handles; Shift keeps the aspect on Mac |
@@ -98,6 +98,8 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F304 | Frames | Done | Titled regions that hold items; nest, export alone, become scenes; not rotatable; not imported from other apps |
 | F305 | Tidy Up | Done | Row, column or grid in reading order; sticky notes stacked by color; loose lines stay put |
 | F306 | Find a Tool | Done | Every command, by its name or an everyday word, with where it lives |
+| F307 | Two-finger undo, three-finger redo | Done | iPad, unverified on a device. A note says what changed; can be turned off |
+| F308 | Left-handed layout | Done | iPad. Moves the pens, map, zoom, timer and selection bar; the tool strip stays across the top |
 
 ## Beyond the research list
 

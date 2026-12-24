@@ -82,6 +82,31 @@ import Testing
         #expect(f.editor.board == before)
     }
 
+    @Test func aDragTakenBackByAPalmLeavesNoFrameLitUp() {
+        let f = FrameFixture()
+        f.note(600, 100)
+        let c = CanvasController(editor: f.editor)
+        c.snapsToItems = false
+        c.pointerDown(at: Point(x: 625, y: 125), time: 0)
+        c.pointerMoved(to: Point(x: 225, y: 125), time: 0.2)
+        #expect(c.dropFrames == [f.frame])
+        c.letGo()
+        #expect(c.dropFrames.isEmpty)
+    }
+
+    @Test func undoingSaysThatAFrameWasMovedNotAllThatIsInIt() {
+        let f = FrameFixture()
+        f.note(50, 50)
+        f.note(150, 50)
+        let before = f.editor.board
+        f.move(f.frame, by: 40, 0)
+        #expect(UndoNote(from: f.editor.board, to: before, redoing: false).text == "Undo Move Frame")
+        let moved = f.editor.board
+        f.editor.selection = [f.frame]
+        f.editor.delete()
+        #expect(UndoNote(from: f.editor.board, to: moved, redoing: false).text == "Undo Delete Frame")
+    }
+
     @Test func draggingAFrameByItsTitleIsNotHeldBackByItsContents() {
         let f = FrameFixture()
         let note = f.note(100, 100)

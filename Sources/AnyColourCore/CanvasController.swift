@@ -86,6 +86,12 @@ public final class CanvasController {
     @ObservationIgnored var writing: RecentWriting?
     /// The Pencil tap that chose the present selection, in case it turns out to have been a dot.
     @ObservationIgnored var lastTap: SelectingTap?
+    /// Which touches count.
+    @ObservationIgnored var touches = TouchGuard()
+    /// For putting back what a hand did before the Pencil landed.
+    @ObservationIgnored var beforeTouch: BeforeTouch?
+    /// What a tap has just undone or redone, for the app to show and then clear.
+    public var undoNote: UndoNote?
 
     public init(editor: Editor) {
         self.editor = editor
@@ -165,13 +171,7 @@ public final class CanvasController {
     public func pointerUp(at view: Point, time: Double) {
         let p = viewport.toBoard(view)
         defer {
-            drag = nil
-            marquee = nil
-            liveStroke = nil
-            connectorPreview = nil
-            guides = (nil, nil)
-            (lassoPath, laserTrail) = ([], [])
-            (dropCell, dropFrames) = (nil, [])
+            letGo()
             editor.endTransaction()
         }
         switch drag {
@@ -188,6 +188,17 @@ public final class CanvasController {
         case .tick(let box, _): editor.toggleCheck(line: box.line, of: box.item)
         case .pan, .resize, .marquee, .erase, .rotate, .end, .laser, nil: break
         }
+    }
+
+    /// Forgets the drag and all that is shown while it lasts.
+    func letGo() {
+        drag = nil
+        marquee = nil
+        liveStroke = nil
+        connectorPreview = nil
+        guides = (nil, nil)
+        (lassoPath, laserTrail) = ([], [])
+        (dropCell, dropFrames) = (nil, [])
     }
 
     public func doubleClick(at view: Point) {
