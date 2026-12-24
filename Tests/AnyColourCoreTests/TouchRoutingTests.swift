@@ -19,7 +19,7 @@ struct TouchRoutingTests {
     }
 
     @Test(arguments: [
-        Tool.eraser, .lasso, .laser, .shape(.star), .sticky, .text, .connector(arrow: true),
+        Tool.eraser, .lasso, .laser, .room, .shape(.star), .sticky, .text, .connector(arrow: true),
     ])
     func thePencilUsesAToolThatWasPicked(tool: Tool) {
         #expect(routing(tool).role(pencil: true, onHandle: false) == .tool)

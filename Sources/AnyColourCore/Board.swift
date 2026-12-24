@@ -159,6 +159,7 @@ public struct Item: Equatable, Sendable, Identifiable {
     /// Parts of `meta` that are asked of every item after every change, without copying the rest.
     var container: UUID? { rare?.meta.container }
     var cell: CellAnchor? { rare?.meta.cell }
+    var mapPart: MapPart? { rare?.meta.mapPart }
 
     private final class Rare: Equatable, Sendable {
         let meta: ItemMeta

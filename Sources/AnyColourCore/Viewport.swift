@@ -61,6 +61,8 @@ public enum Tool: Equatable, Sendable {
     case lasso
     /// A pointer whose trail is never saved.
     case laser
+    /// Moves everything beyond a line away from the rest, or back.
+    case room
 }
 
 public enum Handle: CaseIterable, Sendable {

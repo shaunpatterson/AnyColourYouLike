@@ -76,6 +76,8 @@
             ("reorder", "Outline: Move Earlier"),
             ("next connection", "Outline: Follow Line"),
             ("markdown", "Export Outline as Markdown…"),
+            ("insert space", "Make Room"),
+            ("push apart", "Make Room"),
             ("safe", "Where Your Boards Are…"),
         ]
 

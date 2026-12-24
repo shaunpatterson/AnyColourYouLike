@@ -29,6 +29,8 @@ enum EverydayWords {
         "Line": "straight connect",
         "Arrow": "connector connect",
         "Frame": "container area region artboard page",
+        "Make Room":
+            "insert space gap push apart spread expand between middle squeeze close up shift everything below down",
         "Laser Pointer": "point present",
         "Add to Favorites": "keep save pen",
         "Zoom In": "bigger closer magnify larger enlarge",

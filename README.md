@@ -68,6 +68,7 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 - Draw to scale: real units, typed sizes, and lines that show their length
 - Covers: hide an answer until you touch it, and leave it out of what you export
 - Outline: the board as a searchable list, where you can add, re-order and connect things without dragging
+- Make Room: drag a line across the board, and everything beyond it moves apart, or back together
 - Layers, groups, locking, snapping, align and distribute
 
 </td>

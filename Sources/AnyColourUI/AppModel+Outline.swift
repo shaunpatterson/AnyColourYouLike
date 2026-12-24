@@ -13,7 +13,9 @@ extension AppModel {
 
     /// Scrolls until what is selected can be seen, if it cannot be already.
     func revealSelection() {
-        if let box = controller?.passageFocus ?? controller?.selectionWithTitles { bringIntoView(box) }
+        if let box = controller?.passageFocus ?? controller?.roomFocus ?? controller?.selectionWithTitles {
+            bringIntoView(box)
+        }
     }
 
     /// Goes further away if what is selected is larger than the view, and else only brings it in sight.

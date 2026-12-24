@@ -65,8 +65,25 @@ extension CanvasController {
             dragFromCover(start, to: p)
         } else if case .passage(let anchor, _) = drag {
             pickWords(from: anchor, to: p)
+        } else {
+            adjustBoard(to: p)
+        }
+    }
+
+    /// Continues a drag that is about no item in particular.
+    private func adjustBoard(to p: Point) {
+        if case .room(let room) = drag {
+            dragRoom(room, to: p)
         } else if case .laser = drag {
             laserTrail = Array((laserTrail + [p]).suffix(Self.laserLength))
+        }
+    }
+
+    func finishAdjusting(at view: Point) {
+        if case .link(let link) = drag {
+            finishLink(link, at: view)
+        } else if case .room(let room) = drag {
+            finishRoom(room)
         }
     }
 
@@ -252,7 +269,7 @@ extension CanvasController {
         case .frame:
             tool = .select
             editor.addFrame(frame(Self.containerSize))
-        case .select, .hand, .pen, .eraser, .connector, .lasso, .laser: break
+        case .select, .hand, .pen, .eraser, .connector, .lasso, .laser, .room: break
         }
     }
 
