@@ -98,4 +98,4 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 
 ## Beyond the research list
 
-Paper styles, minimap, floating selection actions, board tags, file attachments, paste and drag and drop from other apps, export of a selection, and import and export of single boards.
+Favorite pens, paper styles, minimap, floating selection actions, board tags, file attachments, paste and drag and drop from other apps, export of a selection, and import and export of single boards.
