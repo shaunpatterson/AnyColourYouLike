@@ -38,7 +38,7 @@ enum Guard {
         if getenv("SWIFT_DETERMINISTIC_HASHING") == nil {
             setenv("SWIFT_DETERMINISTIC_HASHING", "1", 1)
             var words = CommandLine.arguments.map { strdup($0) } + [nil]
-            execv(Bundle.main.executablePath ?? CommandLine.arguments[0], &words)
+            execv(ThisProgram.url.path, &words)
         }
         let size = 1 << 17
         var stack = stack_t(ss_sp: malloc(size), ss_size: size, ss_flags: 0)

@@ -18,11 +18,12 @@ actor Campaign {
     private let seed: UInt64
     private var tallies: [String: Tally] = [:]
     private var turn = 0
+    private var wasStopped = false
     private let folder = URL(filePath: ".build/fuzz")
 
     init(minutes: Double, jobs: Int, seed: UInt64) { (self.minutes, self.jobs, self.seed) = (minutes, jobs, seed) }
 
-    /// `false` if anything failed.
+    /// `false` if anything failed, or nothing could be tried.
     func run(_ targets: [String]) async -> Bool {
         for name in targets { tallies[name] = Tally(next: seed << 32) }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -30,7 +31,7 @@ actor Campaign {
             for _ in 0..<max(1, jobs) { group.addTask { await self.work(on: targets) } }
         }
         report(targets)
-        return tallies.values.allSatisfy(\.failures.isEmpty)
+        return !wasStopped && tallies.values.allSatisfy(\.failures.isEmpty)
     }
 
     private var spent: Double { tallies.values.reduce(0) { $0 + $1.seconds } }
@@ -43,6 +44,7 @@ actor Campaign {
             tallies[name]?.next += UInt64(Self.casesPerProcess)
             do { try await runSlice(name, from: first) } catch {
                 print("The campaign cannot go on: \(error)")
+                wasStopped = true
                 return
             }
         }

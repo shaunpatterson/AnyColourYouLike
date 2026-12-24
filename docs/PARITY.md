@@ -2,7 +2,7 @@
 
 Against the feature IDs in [`market_research/data/features.csv`](../market_research/data/features.csv).
 
-**Read this first:** the shared code is tested on macOS. The iPad app builds and its 49 UI tests pass in an iPad (A16) simulator. Nothing has run on a physical iPad or with an Apple Pencil. "Unverified" below means no test exercises it.
+**Read this first:** the shared code is tested on macOS. The iPad app builds, and has 49 UI tests for an iPad (A16) simulator; the newest features have been added since they last all ran. Nothing has run on a physical iPad or with an Apple Pencil. "Unverified" below means no test exercises it.
 
 - **Done:** works in the shared code.
 - **Partial:** works with the stated gap.

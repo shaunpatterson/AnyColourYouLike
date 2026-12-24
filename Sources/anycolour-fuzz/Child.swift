@@ -39,7 +39,7 @@ struct Child: Sendable {
 
     static func run(_ arguments: [String]) async throws -> Outcome {
         let process = Process()
-        process.executableURL = Bundle.main.executableURL
+        process.executableURL = ThisProgram.url
         process.arguments = arguments
         process.environment = ProcessInfo.processInfo.environment.merging(
             ["SWIFT_DETERMINISTIC_HASHING": "1"]) { $1 }
