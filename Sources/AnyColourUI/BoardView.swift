@@ -188,7 +188,10 @@ struct BoardView: View {
     private func printChosen() {
         guard let session = panels.printing else { return }
         panels.printing = nil
-        Task { await model.print(session) }
+        Task {
+            guard let file = await model.printedFile(session) else { return }
+            Printing.present(file, named: editor.title, on: session.paper)
+        }
     }
 
     /// Whether an optional panel is showing; dismissing it clears it.
