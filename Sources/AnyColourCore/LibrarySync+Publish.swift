@@ -4,8 +4,8 @@ import Foundation
 extension LibrarySync {
     typealias Listing = [String: SyncFolder.Entry]
 
-    /// `others` is what the other devices have there, or `nil` if not all of it could be read.
-    func publish(to folder: SyncFolder, others: [SyncIndex]?) async throws {
+    /// `others` is what the other devices have there, as far as it could be read.
+    func publish(to folder: SyncFolder, others: [SyncIndex], isComplete: Bool) async throws {
         let mine = try await folder.list("\(Self.devices)/\(state.device.uuidString)")
         let present = try await folder.list(Self.assets)
         var copies: [UUID: SyncCopy] = [:]
@@ -34,9 +34,11 @@ extension LibrarySync {
         }
         report.exposed = locked.filter { id in
             // One that was never shared is not there, whatever could not be read.
-            state.boards[id] != nil && others?.allSatisfy { $0.boards[id] == nil } != true
+            state.boards[id] != nil && !(isComplete && others.allSatisfy { $0.boards[id] == nil })
         }
-        if let others { try await removeAssets(from: folder, present: present, keeping: others + [index]) }
+        report.sent = Set(copies.keys)
+        report.inFolder = Self.boards(offeredBy: others + [index], knowing: state.catalog).count
+        if isComplete { try await removeAssets(from: folder, present: present, keeping: others + [index]) }
         try saveState()
     }
 

@@ -52,6 +52,18 @@ struct SyncCatalog: Codable, Equatable, Sendable {
     /// Notes that `device` has changed what is on a board.
     mutating func noteEdit(of board: UUID, by device: UUID) { boards[board, default: Entry()].edits.bump(device) }
 
+    func isLive(_ board: UUID) -> Bool { boards[board].map { !$0.isDeleted && !$0.isPurged } ?? false }
+
+    /// Notes that `device` holds on to a board as it is, so that no deletion made without knowing of this holds.
+    mutating func keep(_ board: UUID, by device: UUID) {
+        var entry = boards[board] ?? Entry()
+        let wasDeleted = entry.isDeleted
+        entry.edits.bump(device)
+        // Recently Deleted is where it stays.
+        if wasDeleted { entry.deletions.join(entry.edits) }
+        boards[board] = entry
+    }
+
     /// Puts boards that were deleted for good elsewhere in Recently Deleted instead. For those encrypted here, because
     /// whoever deleted a copy cannot have seen what has been written since.
     mutating func spare(_ encrypted: Set<UUID>, by device: UUID, at date: Date) {
