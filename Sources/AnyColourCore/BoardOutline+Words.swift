@@ -24,10 +24,12 @@ public extension BoardOutline {
         if case .link(let card) = item.content, text.isEmpty { text = card.url }
         // Only as much as can be shown, because a note may hold a whole letter.
         let typed = Self.line(text.prefix(4 * Self.nameLimit))
-        return typed.isEmpty ? Self.line(words[item.id]?.prefix(4 * Self.nameLimit) ?? "") : typed
+        let written = words[item.id]?.prefix(4 * Self.nameLimit) ?? ""
+        if typed.isEmpty { return Self.line(written) }
+        return item.isNote && !written.isEmpty ? Self.line("\(typed) \(written)") : typed
     }
 
-    private static func line(_ text: Substring) -> String {
+    private static func line(_ text: some StringProtocol) -> String {
         let words = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         return words.count > nameLimit ? "\(words.prefix(nameLimit))…" : words
     }

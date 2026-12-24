@@ -49,7 +49,7 @@ public struct ItemMeta: Codable, Equatable, Sendable {
     public var cover: Bool?
     /// The table cell the item sits in.
     public var cell: CellAnchor?
-    /// The container the item sits in, which takes it along.
+    /// The frame the item sits in, which takes it along, or the sticky note that a drawing is written on.
     public var container: UUID?
     /// The words of a PDF page that it quotes or highlights. Like every field, also read in `init(from:)`.
     public var source: PassageLink?
@@ -154,6 +154,9 @@ public struct Item: Equatable, Sendable, Identifiable {
         set { rare = newValue == ItemMeta() ? nil : Rare(newValue) }
     }
     private var rare: Rare?
+    /// Parts of `meta` that are asked of every item after every change, without copying the rest.
+    var container: UUID? { rare?.meta.container }
+    var cell: CellAnchor? { rare?.meta.cell }
 
     private final class Rare: Equatable, Sendable {
         let meta: ItemMeta
@@ -247,6 +250,10 @@ public struct Stroke: Codable, Equatable, Sendable {
     /// Drives the texture of grainy inks.
     public var randomSeed: UInt32
     public var points: [StrokePoint]
+    /// Where the note it is written on was when the stroke was put in its place. See `NoteLayout`.
+    public internal(set) var onNote: NotePlace?
+
+    enum CodingKeys: String, CodingKey { case inkType, color, createdAt, transform, mask, randomSeed, points, onNote }
 
     public init(
         inkType: String, color: RGBA, createdAt: Double, transform: Transform = .identity,

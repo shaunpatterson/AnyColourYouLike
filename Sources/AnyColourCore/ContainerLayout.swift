@@ -19,38 +19,44 @@ enum ContainerLayout {
     /// Every device does this for itself after a merge, so the result depends on nothing but the board, and doing
     /// it twice changes nothing more.
     static func settle(_ board: inout Board) {
-        var hasMembers = false
+        var members: [Int] = []
         // Every change comes through here, so boards without frames pay for a glance at two fields and no more.
         for i in board.items.indices {
-            if board.items[i].meta.container != nil { hasMembers = true }
+            if board.items[i].container != nil { members.append(i) }
             // Frames are upright, whatever a file says.
             if board.items[i].rotation != 0, board.items[i].isContainer { board.items[i].rotation = 0 }
         }
-        guard hasMembers else { return }
-        release(&board)
+        guard !members.isEmpty else { return }
+        let holders = release(&board, members)
+        NoteLayout.follow(&board, members, holders)
         raise(&board)
     }
 
-    private static func release(_ board: inout Board) {
-        let frames = firstByID(board.items.filter(\.isContainer))
+    /// Returns the frames, and the notes that something may be written on. `members` are the items that say they are in
+    /// or on one.
+    private static func release(_ board: inout Board, _ members: [Int]) -> [UUID: Item] {
+        let wanted = Set(members.filter { board.items[$0].isInk }.compactMap { board.items[$0].container })
+        let holders = firstByID(board.items.filter { $0.isContainer || ($0.isNote && wanted.contains($0.id)) })
         func isHeld(_ item: Item) -> Bool {
-            guard let frame = item.meta.container.flatMap({ frames[$0] }) else { return false }
-            return item.meta.cell == nil && item.reaches(frame.frame)
+            guard item.meta.cell == nil, let holder = item.meta.container.flatMap({ holders[$0] }) else { return false }
+            // Writing is on its note even where that has become too small for it.
+            return holder.isNote ? item.canBeOnNote : item.reaches(holder.frame)
         }
-        let loose = board.items.indices.filter { board.items[$0].meta.container != nil && !isHeld(board.items[$0]) }
+        let loose = members.filter { !isHeld(board.items[$0]) }
         if !loose.isEmpty {
             // As long as some of a group is in the frame, all of it stays.
-            let held = Set(board.items.filter { $0.group != nil && isHeld($0) }.map(Membership.init))
+            let held = Set(
+                members.map { board.items[$0] }.filter { $0.group != nil && isHeld($0) }.map(Membership.init))
             for i in loose where board.items[i].group == nil || !held.contains(Membership(board.items[i])) {
-                board.items[i].meta.container = nil
+                board.items[i].leaveHolder()
             }
         }
         let remaining = firstByID(board.items.filter(\.isContainer)).compactMapValues(\.meta.container)
         let looped = loops(remaining)
-        guard !looped.isEmpty else { return }
         for i in board.items.indices where board.items[i].isContainer && looped.contains(board.items[i].id) {
             board.items[i].meta.container = nil
         }
+        return holders
     }
 
     /// The frames that would hold themselves, directly or through others. All of them, so that it does not matter
@@ -138,6 +144,7 @@ enum ContainerLayout {
     /// `index` is that of either board, or close to it. While it has no frames there is nothing to join: the first
     /// one gathers what it surrounds as it is made.
     static func join(_ board: inout Board, since old: Board, _ index: BoardIndex) {
+        NoteLayout.join(&board, since: old, index)
         guard !index.containers.isEmpty else { return }
         var finder = FrameFinder(board)
         var before = EarlierItems(old, index)
@@ -148,10 +155,13 @@ enum ContainerLayout {
             if was != board.items[i].frame { changed.append((board.items[i].id, was)) }
         }
         let settled = Set(changed.map(\.id))
+        let frames = Set(board.items.lazy.filter(\.isContainer).map(\.id))
         for i in board.items.indices {
             let item = board.items[i]
             let was = before.version(of: item, near: i)
             guard was != item, item.meta.cell == nil, board.isEditable(item),
+                // On a note, which goes in a frame itself.
+                !item.isInk || item.meta.container.map(frames.contains) ?? true,
                 // Taken along by its frame.
                 !(item.meta.container.map(settled.contains) ?? false),
                 was == nil || was?.meta.cell != nil || was?.bounds != item.bounds,
@@ -194,7 +204,7 @@ enum ContainerLayout {
 }
 
 /// The items of a board as they were before a change, most of them in the same places.
-private struct EarlierItems {
+struct EarlierItems {
     private let items: [Item]
     private var finder: ItemFinder
 

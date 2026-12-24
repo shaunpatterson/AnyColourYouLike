@@ -2,7 +2,8 @@ import Foundation
 
 public extension MermaidFlowchart {
     /// The shapes, notes and frames among `items`, and the lines that join them. `nil` when no line joins any.
-    init?(describing items: [Item]) {
+    /// `writing` is what is written on notes by hand.
+    init?(describing items: [Item], writing: [UUID: String] = [:]) {
         self.init()
         let frames = items.filter(\.isContainer)
         let joined = Set(items.flatMap(Self.ends))
@@ -17,11 +18,12 @@ public extension MermaidFlowchart {
         }
         // From the top down, as somebody would write it.
         let order = TidyLayout.readingRows(items.map(\.bounds)).joined().map { items[$0] }
-        for item in order where !item.isContainer && item.takesLines && (joined.contains(item.id) || !item.text.isEmpty)
-        {
+        for item in order where !item.isContainer && item.takesLines {
+            let words = [item.text, writing[item.id] ?? ""].filter { !$0.isEmpty }.joined(separator: "\n")
+            guard joined.contains(item.id) || !words.isEmpty else { continue }
             let id = "n\(nodes.count + 1)"
             names[item.id] = id
-            var node = Node(id: id, text: item.text, shape: MermaidShape.kind(of: item))
+            var node = Node(id: id, text: words, shape: MermaidShape.kind(of: item))
             node.group = item.meta.container.flatMap { places[$0] }
             if case .sticky(let note) = item.content { node.fill = note.color }
             if case .shape(let shape) = item.content, shape.fill != MermaidShape.fill { node.fill = shape.fill }

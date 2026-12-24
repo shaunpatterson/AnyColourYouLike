@@ -41,7 +41,11 @@ enum Checks {
         }
         try require(index.extents.count == items.count, "the index has lost count \(moment)")
         let shown = editor.outline.rows.filter { $0.position != nil }.count
-        let ids = Set(editor.board.visibleItems.map(\.id))
+        // What is written on a note is some of what the note says, and has no row.
+        let visible = editor.board.visibleItems
+        let notes = Set(visible.filter(\.isNote).map(\.id))
+        let writing = editor.board.writing.filter { notes.contains($0.key) }.values.joined()
+        let ids = Set(visible.map(\.id)).subtracting(writing.map { items[$0].id })
         try require(shown == ids.count, "the outline shows \(shown) of \(ids.count) items \(moment)")
     }
 

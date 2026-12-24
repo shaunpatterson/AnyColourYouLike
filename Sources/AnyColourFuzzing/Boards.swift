@@ -50,6 +50,8 @@ extension Choices {
         if once(in: 3), let cell = cell(on: board) { item.meta.cell = cell }
         let frames = board.items.filter(\.isContainer)
         if once(in: 2), !frames.isEmpty { item.meta.container = pick(frames).id }
+        let notes = board.items.filter(\.isNote)
+        if item.isInk, once(in: 2), !notes.isEmpty { item.meta.container = pick(notes).id }
     }
 
     /// The board with far more of one thing on it than anybody would put there.

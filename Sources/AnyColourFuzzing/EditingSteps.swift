@@ -152,6 +152,30 @@ enum EditingSteps {
 
     private static let ink: [Step] = [
         ("write", { $0.addStroke($1.stroke()) }),
+        (
+            "write on a note",
+            { editor, choices in
+                let notes = editor.board.items.filter(\.isNote)
+                guard !notes.isEmpty else { return }
+                var stroke = choices.stroke()
+                let place = choices.pick(notes).bounds.center
+                // Small enough that most of it is on the note.
+                (stroke.transform.a, stroke.transform.d) = (0.1, 0.1)
+                (stroke.transform.tx, stroke.transform.ty) = (place.x, place.y)
+                editor.addStroke(stroke)
+            }
+        ),
+        (
+            "attach to a note",
+            { editor, choices in
+                let notes = editor.board.items.filter(\.isNote)
+                if !notes.isEmpty, choices.once(in: 2) {
+                    editor.selection = Set(editor.board.items.filter(\.isInk).map(\.id) + [choices.pick(notes).id])
+                }
+                editor.attachToNote()
+            }
+        ),
+        ("detach from a note", { editor, _ in editor.detachFromNote() }),
         ("erase", { $0.erase(at: $1.point(), radius: $1.number(1...300)) }),
         ("break apart", { editor, _ in editor.breakApart() }), ("join", { editor, _ in editor.joinInk() }),
         ("fill", { $0.fill($1.color()) }), ("scratch out", { $0.scratchOut($1.stroke(), minimumSize: 1) }),

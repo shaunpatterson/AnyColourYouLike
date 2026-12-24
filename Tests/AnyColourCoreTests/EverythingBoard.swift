@@ -30,8 +30,10 @@ struct EverythingBoard {
         cover.meta.cover = true
         var cell = Item(content: .text(Self.textBox))
         cell.meta.cell = CellAnchor(table: table.id, row: 1, column: 0)
+        var writing = Item(content: .ink([Self.stroke]))
+        writing.meta.container = note.id
         board.items = [
-            frame, table, picture, note, cover, cell, Item(content: .shape(graph)), Item(content: .ink([Self.stroke])),
+            frame, table, picture, note, cover, cell, Item(content: .shape(graph)), writing,
             Item(content: .connector(Self.line(from: note.id, to: table.id))),
             Item(content: .picture(Picture(frame: Self.box(5), asset: image))),
             Item(content: .link(LinkCard(frame: Self.box(6), url: "https://example.com/a", title: "A page"))),
