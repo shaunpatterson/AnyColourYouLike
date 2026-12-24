@@ -2,14 +2,17 @@ import Foundation
 
 extension Editor {
     /// Keeps attached connector ends on the edge of what they point at.
+    ///
+    /// Lines do not hold on to each other. A file may say that they do, but then each would move after the other,
+    /// for ever if they go round in a circle.
     static func reattach(_ board: inout Board, _ find: inout ItemFinder) {
         let items = board.items
         for i in items.indices {
             guard case .connector(let old) = items[i].content, old.start.item != nil || old.end.item != nil
             else { continue }
             var c = old
-            let startFrame = c.start.item.flatMap { find.position(of: $0, in: items) }.map { items[$0].bounds }
-            let endFrame = c.end.item.flatMap { find.position(of: $0, in: items) }.map { items[$0].bounds }
+            let startFrame = c.start.item.flatMap { find.position(of: $0, in: items) }.flatMap { items[$0].hold }
+            let endFrame = c.end.item.flatMap { find.position(of: $0, in: items) }.flatMap { items[$0].hold }
             if c.start.item != nil, startFrame == nil { c.start.item = nil }
             if c.end.item != nil, endFrame == nil { c.end.item = nil }
             // A loose end counts as a box of no size.
@@ -34,4 +37,9 @@ extension Editor {
             d.y == 0 ? .infinity : rect.height / 2 / abs(d.y))
         return Point(x: rect.midX + d.x * scale, y: rect.midY + d.y * scale)
     }
+}
+
+private extension Item {
+    /// The box a line can be attached to.
+    var hold: Rect? { if case .connector = content { nil } else { bounds } }
 }
