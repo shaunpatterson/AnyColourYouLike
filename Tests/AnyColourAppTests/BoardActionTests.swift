@@ -125,8 +125,8 @@
             let (model, root) = try await openBoard()
             defer { try? FileManager.default.removeItem(at: root) }
             model.editor?.insert(.sticky(Sticky(frame: Rect(x: 0, y: 0, width: 100, height: 100), text: "hello")))
-            let canvas = try await exported(model, .jsonCanvas, selectionOnly: false)
-            let svg = try await exported(model, .svg, selectionOnly: false)
+            let canvas = try await exported(model, .jsonCanvas, of: .board)
+            let svg = try await exported(model, .svg, of: .board)
             #expect(String(data: svg, encoding: .utf8)?.contains("hello") == true)
             await model.importDrawing(canvas, fileExtension: "canvas")
             #expect(model.editor?.board.items.map(\.text) == ["hello", "hello"])

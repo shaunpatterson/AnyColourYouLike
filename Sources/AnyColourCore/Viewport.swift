@@ -44,6 +44,8 @@ public enum Tool: Equatable, Sendable {
     case sticky
     case text
     case connector(arrow: Bool)
+    /// A titled region that holds items.
+    case frame
     /// Selects what a freehand loop surrounds.
     case lasso
     /// A pointer whose trail is never saved.

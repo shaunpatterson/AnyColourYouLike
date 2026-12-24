@@ -48,32 +48,32 @@ struct CollaborationMenu: View {
 }
 
 /// Share or join, who is here, and how to stop.
-struct CollaborationItems: View {
+struct CollaborationItems: MenuContent {
     let model: AppModel
     let panels: BoardPanels
 
-    var body: some View {
+    var entries: [MenuEntry] {
         if let session = model.collaboration {
             live(session)
         } else {
-            Button("Share This Board") {
+            MenuCommand("Share This Board") {
                 Task {
                     await model.shareLive()
                     if model.collaboration?.passcode != nil { panels.collaboration = .code }
                 }
             }
             .accessibilityIdentifier("shareBoard")
-            Button("Join a Nearby Board…") { panels.collaboration = .join }
+            MenuCommand("Join a Nearby Board…") { panels.collaboration = .join }
                 .accessibilityIdentifier("joinBoard")
         }
     }
 
-    @ViewBuilder private func live(_ session: CollaborationSession) -> some View {
-        Text(Self.status(of: session))
+    @MenuBuilder private func live(_ session: CollaborationSession) -> [MenuEntry] {
+        Self.status(of: session)
         if session.passcode != nil {
-            Button("Show Join Code") { panels.collaboration = .code }
+            MenuCommand("Show Join Code") { panels.collaboration = .code }
         }
-        Button(session.isHost ? "Stop Sharing" : "Leave", role: .destructive) { model.stopCollaboration() }
+        MenuCommand(session.isHost ? "Stop Sharing" : "Leave") { model.stopCollaboration() }.destructive()
             .accessibilityIdentifier("stopSharing")
     }
 

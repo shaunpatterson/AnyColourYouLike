@@ -52,27 +52,25 @@ struct PenControls: View {
 }
 
 /// The pens in the menu bar, the one in hand ticked. Choosing one also chooses the Draw tool.
-struct PenItems: View {
+struct PenItems: MenuContent {
     let board: BoardContext
 
-    var body: some View {
+    var entries: [MenuEntry] {
         let model = board.model
-        Button("Add to Favorites") { model.changeFavoritePens { $0.add(board.controller.pens) } }
+        MenuCommand("Add to Favorites") { model.changeFavoritePens { $0.add(board.controller.pens) } }
             .disabled(!model.favoritePens.canAdd(board.controller.pens))
-        ForEach(Array(model.favoritePens.all.enumerated()), id: \.element.id) { index, favorite in
-            Button("Favorite \(index + 1): \(favorite.title)") { board.controller.pickUp(favorite) }
+        for (index, favorite) in model.favoritePens.all.enumerated() {
+            MenuCommand("Favorite \(index + 1): \(favorite.title)") { board.controller.pickUp(favorite) }
                 .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .control)
         }
-        Divider()
-        ForEach(PenKind.allCases, id: \.self) { kind in
-            Toggle(
-                kind.title,
-                isOn: Binding(
-                    get: { board.controller.pens.kind == kind },
-                    set: { _ in
-                        board.controller.inkType = kind.rawValue
-                        board.choose(.pen)
-                    }))
+        MenuSection {
+            for kind in PenKind.allCases {
+                MenuCommand(kind.title) {
+                    board.controller.inkType = kind.rawValue
+                    board.choose(.pen)
+                }
+                .ticked(board.controller.pens.kind == kind)
+            }
         }
     }
 }

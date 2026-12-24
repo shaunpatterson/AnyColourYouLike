@@ -92,7 +92,7 @@ struct BoardFiles {
 
     /// Reads a file by where it is, for those whose plain path is only known from what they hold.
     func read(at location: String) throws -> Data {
-        // Large videos and photos stay on the disk until they are needed.
+        // Mapped, so that a large PDF need not all be in memory. Files here are never changed, only replaced.
         let data = try Data(contentsOf: package.appending(path: location), options: .mappedIfSafe)
         guard case .sealed(let seal) = access else { return data }
         return try seal.open(data, as: location)

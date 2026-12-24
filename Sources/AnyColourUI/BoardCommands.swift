@@ -14,51 +14,43 @@ public struct BoardCommands: Commands {
         fileCommands
         editCommands
         CommandGroup(after: .toolbar) {
-            Button(board?.panels.inspector == true ? "Hide Format Inspector" : "Show Format Inspector") {
-                board?.panels.inspector.toggle()
-            }
-            .keyboardShortcut("i", modifiers: [.command, .option])
-            .disabled(board == nil)
+            InspectorItem(panels: board?.panels)
             Divider()
             ZoomItems(model: model).disabled(model.editor == nil)
             Divider()
         }
         CommandMenu("Insert") {
-            BoardMenu(board: board) { board in
-                InsertItems(board: board)
-                Divider()
-                Menu("Shapes") { ShapeItems(board: board) }
-                Menu("Stickers") { StickerItems(model: model) }
-            }
+            menu(.insert)
+            Divider()
+            Menu("Shapes") { menu(.shapes) }
+            Menu("Stickers") { menu(.stickers) }
         }
         CommandMenu("Tools") {
-            BoardMenu(board: board) { board in
-                ToolItems(board: board, choices: ToolChoice.all, hasShortcuts: true)
-                #if os(macOS)
-                    Divider()
-                    Menu("Pen") { PenItems(board: board) }
-                #endif
-            }
-        }
-        CommandMenu("Arrange") {
-            BoardMenu(board: board) { ArrangeItems(editor: $0.editor) }
-        }
-        CommandMenu("Board") {
-            BoardMenu(board: board) { board in
-                PresentItems(board: board)
-                Menu("Playback") { PlaybackItems(model: model) }
+            menu(.tools)
+            #if os(macOS)
                 Divider()
-                AssistantMenu(model: model, editor: board.editor, session: board.assistant)
-                Menu("Share Live") { CollaborationItems(model: model, panels: board.panels) }
-            }
+                Menu("Pen") { menu(.pens) }
+            #endif
+        }
+        CommandMenu("Arrange") { menu(.arrange) }
+        CommandMenu("Board") {
+            menu(.board)
+            Divider()
+            Menu("Playback") { menu(.playback) }
+            Menu("Web Page") { menu(.web) }
+            if let board { AssistantMenu(model: model, editor: board.editor, session: board.assistant) }
+            Menu("Share Live") { menu(.share) }
+        }
+        CommandGroup(before: .help) {
+            ToolFinderItem(panels: board?.panels, isLinking: board?.controller.typing?.canLink == true)
         }
     }
 
+    private func menu(_ place: CommandPlace) -> some View { PlaceMenu(board: board, place: place) }
+
     @CommandsBuilder private var fileCommands: some Commands {
         // Every window shows the same open board, so a new board is worth more than a new window.
-        CommandGroup(replacing: .newItem) {
-            Button("New Board") { Task { await model.newBoard() } }.keyboardShortcut("n")
-        }
+        CommandGroup(replacing: .newItem) { NewBoardItem(model: model) }
         CommandGroup(replacing: .importExport) {
             Menu("Export") { BoardMenu(board: board) { ExportItems(board: $0) } }
             Menu("Library") { ArchiveItems(archive: model.archive) }
@@ -68,25 +60,24 @@ public struct BoardCommands: Commands {
     }
 
     @CommandsBuilder private var editCommands: some Commands {
-        CommandGroup(replacing: .undoRedo) {
-            Button("Undo") { model.editor?.undo() }.keyboardShortcut("z")
-                .disabled(model.editor?.canUndo != true)
-            Button("Redo") { model.editor?.redo() }.keyboardShortcut("z", modifiers: [.command, .shift])
-                .disabled(model.editor?.canRedo != true)
-        }
+        CommandGroup(replacing: .undoRedo) { UndoItems(model: model) }
         #if os(macOS)
             CommandGroup(replacing: .pasteboard) { EditItems(model: model) }
         #else
             // iPadOS sends its own Cut, Copy and Paste to whatever is being used: a field or the canvas.
             CommandGroup(after: .pasteboard) { BoardEditItems(model: model) }
         #endif
-        CommandGroup(after: .pasteboard) {
-            Button("Find…") { board?.panels.finding.toggle() }.keyboardShortcut("f").disabled(board == nil)
-        }
-        CommandGroup(replacing: .textFormatting) {
-            BoardMenu(board: board) { TextFormatItems(board: $0) }
-        }
+        CommandGroup(after: .pasteboard) { FindItem(panels: board?.panels) }
+        CommandGroup(replacing: .textFormatting) { menu(.format) }
     }
+}
+
+/// A view of its own, so that only the menu that changed is worked out again.
+private struct PlaceMenu: View {
+    let board: BoardContext?
+    let place: CommandPlace
+
+    var body: some View { BoardMenu(board: board) { MenuEntries(entries: place.entries($0)) } }
 }
 
 /// A menu that can still be opened, and says why it is empty, when no board is open.

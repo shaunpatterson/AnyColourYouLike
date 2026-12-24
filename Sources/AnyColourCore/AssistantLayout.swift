@@ -147,9 +147,3 @@ private extension Editor {
         return spot
     }
 }
-
-private extension Item {
-    var isConnector: Bool {
-        if case .connector = content { true } else { false }
-    }
-}

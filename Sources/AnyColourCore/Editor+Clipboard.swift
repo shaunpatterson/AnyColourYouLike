@@ -17,6 +17,7 @@ extension Editor {
         guard !copies.isEmpty else { return }
         change { $0.items.append(contentsOf: copies) }
         selection = Set(copies.map(\.id))
+        deselectContents()
         clipboard = copies
     }
 
@@ -25,10 +26,11 @@ extension Editor {
         guard !copies.isEmpty else { return }
         change { $0.items.append(contentsOf: copies) }
         selection = Set(copies.map(\.id))
+        deselectContents()
     }
 
-    /// A table is copied with what its cells hold.
-    private var selectedWithContents: [Item] {
+    /// A frame is copied with what it holds, and a table with what its cells hold.
+    public var selectedWithContents: [Item] {
         let ids = selectionWithContents
         return board.items.filter { ids.contains($0.id) }
     }
@@ -53,6 +55,8 @@ extension Editor {
             next.meta.cell = item.meta.cell.flatMap { cell in
                 ids[cell.table].map { CellAnchor(table: $0, row: cell.row, column: cell.column) }
             }
+            // A copy made without its frame lands in the frame it is dropped on.
+            next.meta.container = item.meta.container.map { ids[$0] ?? $0 }
             next.frame = next.frame.offsetBy(offset)
             return next
         }

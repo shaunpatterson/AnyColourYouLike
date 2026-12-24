@@ -87,6 +87,13 @@
             editor.undo()
             #expect(editor.board.items.count == 1)
 
+            // Only the part that shows is read.
+            editor.crop(picture.id, to: Rect(x: 0, y: 0, width: 0.68, height: 1))
+            editor.selection = [picture.id]
+            await model.addTextFromPicture()
+            #expect(editor.selectedItems.first?.text == "PLATFORM")
+            editor.undo()
+
             await model.insertFile(try sign(""))
             await model.addTextFromPicture()
             #expect(editor.board.items.count == 2 && model.error == "No text was found in that picture.")

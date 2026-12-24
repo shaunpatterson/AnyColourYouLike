@@ -3,9 +3,14 @@ import Foundation
 public extension Board {
     /// Whether the card `id` may be playing: it is on the board and in sight, and on the scene being presented, if any.
     func canPlay(_ id: UUID, presenting scene: Int? = nil) -> Bool {
-        guard let item = visibleItems.first(where: { $0.id == id }), case .file = item.content else { return false }
-        guard let scene, scenes.indices.contains(scene) else { return true }
-        return item.bounds.overlap(with: scenes[scene].rect) > 0
+        guard let item = itemInSight(id, presenting: scene), case .file = item.content else { return false }
+        return true
+    }
+
+    internal func itemInSight(_ id: UUID, presenting scene: Int?) -> Item? {
+        guard let item = visibleItems.first(where: { $0.id == id }) else { return nil }
+        guard let scene, scenes.indices.contains(scene) else { return item }
+        return item.bounds.overlap(with: scenes[scene].rect) > 0 ? item : nil
     }
 
     /// Visible items stacked above `id`, back to front.

@@ -23,6 +23,8 @@ public extension BoardExport {
                 }
                 progress(Double(index + 1) / Double(items.count))
             }
+            writer.titles(board)
+            try writer.flush(to: sink)
             try sink.write(SVGWriter.tail)
             try sink.finish()
         }
@@ -38,7 +40,7 @@ struct SVGWriter {
     /// What has not been written to the file yet.
     var body = ""
     /// The last data URI made, so a picture drawn in two steps is only encoded once. Empty when unreadable.
-    var latest: (asset: String, uri: String)?
+    var latest: (key: String, uri: String)?
     /// Pictures shown as grey.
     var unreadable = 0
     private var clipCount = 0

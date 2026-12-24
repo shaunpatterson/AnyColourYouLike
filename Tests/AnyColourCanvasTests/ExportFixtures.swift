@@ -35,7 +35,7 @@ enum ExportKind: CaseIterable {
 
     @discardableResult
     func write(
-        _ board: Board, images: [String: CGImage], to url: URL, progress: @escaping ProgressReport
+        _ board: Board, images: sending Artwork, to url: URL, progress: @escaping ProgressReport
     ) async throws -> [ExportNote] {
         let export = BoardExport(board, images: images)
         return switch self {

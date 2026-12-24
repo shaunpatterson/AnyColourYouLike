@@ -1,5 +1,4 @@
 import AnyColourCore
-import CoreGraphics
 import Foundation
 
 /// Writes every board to a folder, each as a PDF and as a package this app can open again.
@@ -13,17 +12,17 @@ public struct LibraryExport: Sendable {
         public var notes: [(title: String, notes: [ExportNote])] = []
     }
 
-    /// The pictures of a board that can be read, by asset name.
-    public typealias Pictures = @Sendable (Board, BoardStore) async -> [String: CGImage]
+    /// Gives a board the pictures of it that can be read.
+    public typealias Prepare = @Sendable (Board, BoardStore) async -> BoardExport
 
     private static let pdf = ".pdf"
     private static let package = ".anycolour"
 
     private let library: Library
-    private let pictures: Pictures
+    private let prepare: Prepare
 
-    public init(_ library: Library, pictures: @escaping Pictures) {
-        (self.library, self.pictures) = (library, pictures)
+    public init(_ library: Library, prepare: @escaping Prepare) {
+        (self.library, self.prepare) = (library, prepare)
     }
 
     /// Cancelling leaves the boards that are finished, and no part of any other.
@@ -72,7 +71,7 @@ public struct LibraryExport: Sendable {
         try await library.copyPackage(of: entry.board.id, to: folder.appending(path: entry.name + Self.package))
         // An empty board has no pages.
         if board.items.isEmpty, board.scenes.isEmpty { return [] }
-        let drawing = BoardExport(board, images: await pictures(board, store))
+        let drawing = await prepare(board, store)
         do {
             return try await drawing.pdf(to: folder.appending(path: entry.name + Self.pdf), progress: progress)
         } catch is Exporter.Failure {

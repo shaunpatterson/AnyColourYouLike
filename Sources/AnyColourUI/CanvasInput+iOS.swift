@@ -2,40 +2,35 @@
     import AnyColourCore
     import UIKit
 
-    /// Touches and Pencil gestures. What each one means is decided by `TouchRouting`.
+    /// Touches and Pencil gestures. What each one means is decided by `TouchGuard` and `TouchRouting`.
     extension CanvasUIView {
-        var routing: TouchRouting {
-            TouchRouting(
-                tool: controller.tool, pencilDraws: pencilDraws, fingerDraws: fingerDraws,
-                editingText: controller.editingItem != nil)
-        }
-
-        func pointer(_ phase: PointerWatcher.Phase, _ touch: UITouch) {
-            let p = touch.location(in: self)
-            let place = Point(x: p.x, y: p.y)
-            if phase == .down {
-                pencilTouched = touch.type == .pencil
-                role = routing.role(pencil: pencilTouched, onHandle: controller.isOnHandle(place))
-                if role == .ink { showPicker() } else { becomeFirstResponder() }
-            }
-            switch role {
-            // PencilKit has it.
-            case .ink: break
-            case .pan:
-                let last = touch.previousLocation(in: self)
-                controller.viewport.pan(by: Point(x: p.x - last.x, y: p.y - last.y))
-            case .tool: forward(phase, at: place, time: touch.timestamp)
+        func take(_ touches: Set<UITouch>, _ phase: TouchGuard.Phase) {
+            if phase == .down { ink.silenceHolds() }
+            answer(controller.touch(touches.map { TouchGuard.Touch($0, phase, in: self) }, settings: settings))
+            if phase == .down { inkViewport = controller.viewport }
+            waking?.cancel()
+            guard let wake = controller.touchWakeTime else { return }
+            waking = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(max(0, wake - ProcessInfo.processInfo.systemUptime)))
+                guard !Task.isCancelled, let self else { return }
+                answer(controller.wakeTouches(at: wake))
             }
         }
 
-        private func forward(_ phase: PointerWatcher.Phase, at place: Point, time: Double) {
-            switch phase {
-            case .down: controller.pointerDown(at: place, time: time)
-            case .moved: controller.pointerMoved(to: place, time: time)
-            case .up: controller.pointerUp(at: place, time: time)
-            case .cancelled:
-                controller.cancelTouch()
-                controller.pointerUp(at: place, time: time)
+        private func answer(_ requests: Set<TouchRequest>) {
+            for request in requests {
+                switch request {
+                case .showPens: showPicker()
+                case .takeFocus: becomeFirstResponder()
+                case .pinching: painter.pinched { [weak self] in self?.setNeedsDisplay() }
+                case .pencilUsed: DrawingSettings.notePencilUse(in: .standard)
+                case .dropFingerInk:
+                    // Once PencilKit has all the touches of this moment, or it would start again with the next.
+                    Task { [weak self] in
+                        guard let self, !controller.pencilIsInking else { return }
+                        ink.dropStroke()
+                    }
+                }
             }
         }
 
@@ -53,17 +48,22 @@
             controller.viewport.zoom(by: gesture.scale, at: Point(x: p.x, y: p.y))
             gesture.scale = 1
         }
+    }
 
-        @objc
-        func doubleTap(_ gesture: UITapGestureRecognizer) {
-            guard controller.tool == .select else { return }
-            let p = gesture.location(in: self)
-            let place = Point(x: p.x, y: p.y)
-            if pencilTouched, pencilDraws {
-                controller.pencilDoubleTap(at: place, time: Date.now.timeIntervalSince1970)
-            } else {
-                controller.doubleClick(at: place)
-            }
+    private extension TouchGuard.Touch {
+        @MainActor
+        init(_ touch: UITouch, _ phase: TouchGuard.Phase, in view: UIView) {
+            let place = touch.location(in: view)
+            let kind: TouchGuard.Kind =
+                switch touch.type {
+                case .pencil: .pencil
+                case .indirectPointer: .pointer
+                default: .finger
+                }
+            self.init(
+                id: Int(bitPattern: ObjectIdentifier(touch)), kind: kind, phase: phase,
+                place: Point(x: place.x, y: place.y), time: touch.timestamp, radius: touch.majorRadius,
+                taps: touch.tapCount)
         }
     }
 

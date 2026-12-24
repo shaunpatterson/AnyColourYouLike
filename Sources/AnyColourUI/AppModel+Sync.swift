@@ -13,8 +13,8 @@ extension AppModel {
     private func show(_ merged: Board, replacing old: Board) async -> SyncScreen.Answer {
         guard let editor, editor.board.id == merged.id else { return .notOpen }
         let store = await library.store(for: merged.id)
-        for case .picture(let picture) in merged.items.map(\.content) where images[picture.asset] == nil {
-            images[picture.asset] = (try? await store.asset(picture.asset)).flatMap(Exporter.decode)
+        for case .picture(let picture) in merged.items.map(\.content) where !images.contains(picture.asset) {
+            if let data = try? await store.asset(picture.asset) { images.add(data, as: picture.asset) }
         }
         guard editor === self.editor, editor.board == old else { return .changed }
         editor.integrate(merged)

@@ -207,7 +207,7 @@ public final class ArchiveSession {
         guard let model else { return }
         await model.flush()
         let export = LibraryExport(library) { [weak model] board, store in
-            await model?.pictures(for: board, in: store) ?? [:]
+            await model?.export(of: board, in: store) ?? BoardExport(board)
         }
         do {
             let report = try await open(try ChosenFolder(chosen, lastUse: nil)) { url in

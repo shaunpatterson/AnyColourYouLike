@@ -56,17 +56,16 @@ struct SyncPresentation: ViewModifier {
 #endif
 
 /// The menu bar's Sync menu.
-struct SyncItems: View {
+struct SyncItems: MenuContent {
     let syncing: SyncSession
 
-    var body: some View {
+    var entries: [MenuEntry] {
         if syncing.folderName != nil {
-            Text(syncing.status)
-            Button("Sync Now") { Task { await syncing.syncNow() } }.disabled(syncing.isSyncing)
-            Button("Stop Syncing") { syncing.stop() }
-            Divider()
+            syncing.status
+            MenuCommand("Sync Now") { Task { await syncing.syncNow() } }.disabled(syncing.isSyncing)
+            MenuCommand("Stop Syncing") { syncing.stop() }
         }
-        Button("Sync Settings…") { syncing.isShowingSettings = true }
+        MenuCommand("Sync Settings…") { syncing.isShowingSettings = true }
     }
 }
 

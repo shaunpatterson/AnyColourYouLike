@@ -3,16 +3,17 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Everything that is done with the whole library, for its menu and the menu bar.
-struct ArchiveItems: View {
+struct ArchiveItems: MenuContent {
     let archive: ArchiveSession
 
-    var body: some View {
-        Section {
-            Button("Export All…") { archive.isChoosingExportFolder = true }
+    var entries: [MenuEntry] {
+        MenuSection {
+            MenuCommand("Export All…") { archive.isChoosingExportFolder = true }
                 .disabled(archive.work.isRunning)
                 .accessibilityIdentifier("exportAll")
-            Button("Back Up Library…") { archive.panel = .backup }.accessibilityIdentifier("backUp")
-            Button("Restore from Backup…") { archive.panel = .restore }.accessibilityIdentifier("restoreBackup")
+            MenuCommand("Back Up Library…") { archive.panel = .backup }.accessibilityIdentifier("backUp")
+            MenuCommand("Restore from Backup…") { archive.panel = .restore }
+                .accessibilityIdentifier("restoreBackup")
         }
     }
 }

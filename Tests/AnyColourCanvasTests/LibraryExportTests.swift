@@ -25,7 +25,8 @@ struct LibraryExportTests {
     private func export(
         _ library: Library, to folder: ExportFolder, progress: @escaping ProgressReport = { _ in }
     ) async throws -> LibraryExport.Report {
-        try await LibraryExport(library) { _, _ in [:] }.run(into: folder.file("Chosen"), progress: progress)
+        try await LibraryExport(library) { board, _ in BoardExport(board) }.run(
+            into: folder.file("Chosen"), progress: progress)
     }
 
     @Test func everyBoardBecomesAPDFAndAPackageInTheLibrarysFolders() async throws {

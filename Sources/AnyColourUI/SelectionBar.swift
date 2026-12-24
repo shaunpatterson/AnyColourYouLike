@@ -6,6 +6,7 @@ struct SelectionBar: View {
     let controller: CanvasController
     /// Known once the bar has been laid out; until then it has no place.
     @State private var size: CGSize?
+    @AppStorage(DrawingSettings.writingHandKey) private var hand: WritingHand?
 
     private static let spacing = 4.0
     private var editor: Editor { controller.editor }
@@ -13,7 +14,7 @@ struct SelectionBar: View {
     var body: some View {
         if controller.tool == .select, controller.editingItem == nil, !controller.isDragging,
             controller.neatening == nil,
-            let frame = editor.selectionFrame
+            let frame = controller.selectionWithTitles
         {
             GeometryReader { canvas in
                 let centre = place(in: canvas.size, over: frame)
@@ -37,28 +38,16 @@ struct SelectionBar: View {
         let origin = viewport.toView(Point(x: frame.x, y: frame.y))
         let box = CGRect(
             x: origin.x, y: origin.y, width: frame.width * viewport.zoom, height: frame.height * viewport.zoom)
-        return SelectionBarPlacement(bar: size, canvas: canvas)
+        return SelectionBarPlacement(bar: size, canvas: canvas, hand: hand ?? DrawingSettings.handAtFirst)
             .centre(for: box, rotationHandle: controller.rotationHandle.map { CGPoint(x: $0.x, y: $0.y) })
     }
 
     private var bar: some View {
         HStack(spacing: Self.spacing) {
-            if let item = single {
-                if case .sticky(let note) = item.content {
-                    Button("Add Note Beside", systemImage: "note.text.badge.plus") { controller.addNote(beside: note) }
-                        .accessibilityIdentifier("quickNote")
-                }
-                if item.isMedia { playButton(item) }
-                TextLinkMenu(controller: controller)
-                if Self.canConnect(item.content) {
-                    Button("Add Connected Shape", systemImage: "arrow.right.square") {
-                        editor.addMindMapChild(of: item.id)
-                    }
-                    .accessibilityIdentifier("quickConnect")
-                }
-            }
+            if let item = single { buttons(for: item) }
             Button("Duplicate Selection", systemImage: "plus.square.on.square") { editor.duplicate() }
                 .accessibilityIdentifier("quickDuplicate")
+            if editor.canTidy { tidyButton }
             Button("Bring Selection to Front", systemImage: "square.3.layers.3d.top.filled") { editor.bringToFront() }
             Button(locked ? "Unlock Selection" : "Lock Selection", systemImage: locked ? "lock.fill" : "lock.open") {
                 editor.setLocked(!locked)
@@ -77,9 +66,35 @@ struct SelectionBar: View {
         .buttonStyle(IconButtonStyle())
     }
 
-    private func playButton(_ item: Item) -> some View {
-        Button("Play or Pause", systemImage: "playpause") { controller.activatedItem = item.id }
-            .accessibilityIdentifier("quickPlay")
+    /// What only makes sense for one item.
+    @ViewBuilder private func buttons(for item: Item) -> some View {
+        if case .sticky(let note) = item.content {
+            Button("Add Note Beside", systemImage: "note.text.badge.plus") { controller.addNote(beside: note) }
+                .accessibilityIdentifier("quickNote")
+        }
+        openButton(item)
+        TextLinkMenu(controller: controller)
+        if Self.canConnect(item.content) {
+            Button("Add Connected Shape", systemImage: "arrow.right.square") {
+                editor.addMindMapChild(of: item.id)
+            }
+            .accessibilityIdentifier("quickConnect")
+        }
+    }
+
+    @ViewBuilder private func openButton(_ item: Item) -> some View {
+        if item.isMedia {
+            Button("Play or Pause", systemImage: "playpause") { controller.activatedItem = item.id }
+                .accessibilityIdentifier("quickPlay")
+        }
+        if case .link = item.content {
+            ShowWebPageButton { controller.activatedItem = item.id }.accessibilityIdentifier("quickWebPage")
+        }
+    }
+
+    private var tidyButton: some View {
+        Button("Tidy Up", systemImage: "square.grid.2x2") { editor.tidyUp() }
+            .accessibilityIdentifier("quickTidy")
     }
 
     private var single: Item? {
@@ -88,7 +103,8 @@ struct SelectionBar: View {
 
     private static func canConnect(_ content: Item.Content) -> Bool {
         switch content {
-        case .shape, .sticky, .text: true
+        case .shape(let shape): shape.container != true
+        case .sticky, .text: true
         default: false
         }
     }

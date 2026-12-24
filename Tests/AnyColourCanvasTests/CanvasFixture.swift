@@ -69,12 +69,17 @@ public func scrawl(
         })
 }
 
+/// What `write` puts in the file it is given.
+func written(_ write: @Sendable (URL) async throws -> [ExportNote]) async throws -> Data {
+    let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: url) }
+    _ = try await write(url)
+    return try Data(contentsOf: url)
+}
+
 /// The board as an SVG file.
 func svgData(_ board: Board, images: [String: Data]) async throws -> Data {
-    let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).svg")
-    defer { try? FileManager.default.removeItem(at: url) }
-    _ = try await BoardExport(board).svg(to: url, files: images) { _ in }
-    return try Data(contentsOf: url)
+    try await written { try await BoardExport(board).svg(to: $0, files: images) { _ in } }
 }
 
 func ink(_ strokes: Stroke...) -> Item { Item(content: .ink(strokes)) }

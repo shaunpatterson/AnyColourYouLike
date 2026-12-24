@@ -19,6 +19,8 @@ extension BoardDriver {
         XCUIDevice.shared.orientation = .landscapeLeft
         Session.app = XCUIApplication()
         app.launchEnvironment["ANYCOLOUR_LIBRARY"] = "/tmp/anycolour-ui-\(UUID().uuidString)"
+        // Otherwise it follows the simulator's own Apple Pencil settings.
+        app.launchArguments = ["-fingerDraws", "<true/>"]
         app.launch()
     }
 

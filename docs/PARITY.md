@@ -2,7 +2,7 @@
 
 Against the feature IDs in [`market_research/data/features.csv`](../market_research/data/features.csv).
 
-**Read this first:** the shared code is tested on macOS. The iPad app builds and its 20 UI tests pass in an iPad (A16) simulator. Nothing has run on a physical iPad or with an Apple Pencil. "Unverified" below means no test exercises it.
+**Read this first:** the shared code is tested on macOS. The iPad app builds and its 24 UI tests pass in an iPad (A16) simulator. Nothing has run on a physical iPad or with an Apple Pencil. "Unverified" below means no test exercises it.
 
 - **Done:** works in the shared code.
 - **Partial:** works with the stated gap.
@@ -24,7 +24,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F015 | Drawing grouping and lasso | Done | Break apart and join drawings; the lasso also takes strokes out of a drawing |
 | F016 | Scribble | Partial | System text fields only (unverified) |
 | F017 to F019, F021 | Handwriting recognition, refine, maths, scratch-out | Partial | Convert to text, solve sums, scratch to erase; the Handwriting Gym learns one person's words; Neaten Handwriting evens baseline, slant, size and word spacing with a strength slider; synthetic ink only in tests |
-| F020 | Draw with finger toggle | Done | iPad, unverified. The Pencil also draws while Select or Pan is chosen, unless turned off |
+| F020 | Draw with finger toggle | Done | iPad, unverified. Starts as the system's Apple Pencil setting says. A resting hand is ignored and what it moved is put back; one-finger scrolling stops once a Pencil is used, unless turned back on |
 | F030 to F033 | Text, sticky notes, text in shapes, styles and lists | Done | Formatting on part of the text: bold, italic, underline, strikethrough, color, highlight, size, font and web links; bullets, numbers and checklists per line with indents, ticked by a tap on the canvas. Table cells have one style each; typing on iPad is unverified |
 | F040 | Shape library | Done | 337 shapes in 10 categories, searchable |
 | F041 | Shape handles | Done | Corner and side handles; Shift keeps the aspect on Mac |
@@ -53,7 +53,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F102 | Multi-select | Done | Marquee, lasso, Select All; Shift-click on Mac |
 | F103 to F106 | Align, distribute, group, order, lock, snapping and guides | Done | |
 | F110 to F116 | Collaboration | Partial | Nearby devices only, join with a code; not tried on two real devices |
-| F120 | Scenes | Done | |
+| F120 | Scenes | Done | A frame can be made a scene |
 | F121 | Scene export and print | Done | One page per scene |
 | F130 | Folders and subfolders | Done | |
 | F131 | Favourites, duplicate, sort, grid | Done | Grid with thumbnails when no board is open |
@@ -82,8 +82,8 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F204 | Voting and timer | Done | Vote counts and a countdown |
 | F207 | Nested boards | Done | Cards that open another board |
 | F208 | Version history | Done | Automatic and named versions, restore |
-| F205 | Web links and embeds | Partial | Link cards and links on any item; no live embed |
-| F206 | PDF import and annotation | Partial | Pages become images you can draw over |
+| F205 | Web links and embeds | Done | Link cards and links on any item; a card can show its live web page on the board, one at a time and only when asked; not tried on an iPad |
+| F206 | PDF import and annotation | Done | Choose pages, in a column or grid; sharp at any zoom; words found by Find and library search, scans included; export with annotations keeps the original text |
 | F209 | Offline | Done | Everything is local |
 | F210 | Privacy | Done | Locked boards are encrypted, with their history and tags; opened by Face ID, the passcode or a password. Names stay visible. Face ID and the keychain are not tried on a device |
 | F214, F216 | Other platforms, self-hosting | Missing | |
@@ -95,6 +95,11 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F301 | Data safety | Done | Flushed atomic saves and version history; power loss untested |
 | F302 | Sync and sharing reliability | Partial | Live nearby sharing, and folder sync tested for offline edits, conflicts, deletions, and late or damaged files; not yet tried on real devices |
 | F303 | Pricing | Done | Free, Apache-2.0 |
+| F304 | Frames | Done | Titled regions that hold items; nest, export alone, become scenes; not rotatable; not imported from other apps |
+| F305 | Tidy Up | Done | Row, column or grid in reading order; sticky notes stacked by color; loose lines stay put |
+| F306 | Find a Tool | Done | Every command, by its name or an everyday word, with where it lives |
+| F307 | Two-finger undo, three-finger redo | Done | iPad, unverified on a device. A note says what changed; can be turned off |
+| F308 | Left-handed layout | Done | iPad. Moves the pens, map, zoom, timer and selection bar; the tool strip stays across the top |
 
 ## Beyond the research list
 

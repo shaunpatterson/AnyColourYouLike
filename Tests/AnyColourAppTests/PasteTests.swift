@@ -53,10 +53,7 @@
     func document(pages: Int) async throws -> Data {
         var board = Board(title: "d")
         board.scenes = (0..<pages).map { BoardScene(name: "\($0)", rect: Rect(x: 0, y: 0, width: 100, height: 80)) }
-        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).pdf")
-        defer { try? FileManager.default.removeItem(at: url) }
-        _ = try await BoardExport(board).pdf(to: url) { _ in }
-        return try Data(contentsOf: url)
+        return try await pdfData(board, images: [:])
     }
 
     private let sticky = Sticky(frame: Rect(x: 0, y: 0, width: 100, height: 100), text: "mine")
@@ -105,8 +102,6 @@
                 return
             }
             #expect(photo.frame.width == 40 && photo.frame.height == 20 && model.images[photo.asset] != nil)
-            #expect(await paste(.pdf(try await document(pages: 2))).count == 2, "a PDF is a picture of each page")
-
             let attached = try #require(await paste(.file(Data("a,b".utf8), name: "t.csv")).first)
             guard case .file(let file) = attached.content else {
                 Issue.record("any other file is a file card")
@@ -118,6 +113,18 @@
                 return
             }
             #expect(model.error == nil)
+        }
+
+        @Test func aPastedPDFIsAPictureOfItsPage() async throws {
+            let root = temporaryRoot()
+            defer { try? FileManager.default.removeItem(at: root) }
+            let (model, editor) = try await openBoard(root)
+            await model.place([.pdf(try document(pages: 1))], at: Point(x: 70, y: 90))
+            guard case .picture(let page) = editor.board.items.first?.content else {
+                Issue.record("a PDF is a picture")
+                return
+            }
+            #expect(page.page == 1 && page.frame.width == 200 && page.frame.center == Point(x: 70, y: 90))
         }
 
         @Test func severalThingsSitSideBySideAndUndoTogether() async throws {
@@ -187,7 +194,7 @@
             let pasteboard = FakePasteboard()
             await model.copyAsImage(to: pasteboard)
             #expect(pasteboard.png == nil && model.error == "Select something first.")
-            #expect(await model.export(.pdf, selectionOnly: true) == nil)
+            #expect(await model.export(.pdf, of: .selection) == nil)
             model.error = nil
 
             let wanted = editor.insert(.sticky(sticky))
@@ -200,7 +207,7 @@
             // The note and its margin, at two pixels to the point.
             #expect(image.width == 296 && image.height == 296)
 
-            let pdf = try await exported(model, .pdf, selectionOnly: true)
+            let pdf = try await exported(model, .pdf, of: .selection)
             let parsed = try #require(CGDataProvider(data: pdf as CFData).flatMap(CGPDFDocument.init))
             #expect(parsed.numberOfPages == 1, "the board's scenes do not apply to a selection")
             #expect(parsed.page(at: 1)?.getBoxRect(.mediaBox).size == CGSize(width: 148, height: 148))

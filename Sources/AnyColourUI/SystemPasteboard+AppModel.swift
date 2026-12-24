@@ -49,7 +49,7 @@ extension AppModel {
     // MARK: Selection only
 
     func copyAsImage(to pasteboard: any SystemPasteboard) async {
-        guard let made = await export(.png, selectionOnly: true) else { return }
+        guard let made = await export(.png, of: .selection) else { return }
         defer { made.discard() }
         if let data = try? Data(contentsOf: made.url) { pasteboard.write(png: data) }
     }
@@ -68,7 +68,7 @@ extension AppModel {
         await attempt {
             var made: [Item.Content] = []
             for one in incoming.prefix(Incoming.itemLimit) {
-                made += try await contents(for: one, board: editor.board.id, styles: controller.styles)
+                made += try await contents(for: one, board: editor.board.id, styles: controller.styles, at: target)
             }
             guard self.editor === editor else { return }
             add(made, to: editor, from: target)
@@ -78,6 +78,8 @@ extension AppModel {
 
     private func add(_ made: [Item.Content], to editor: Editor, from target: Point) {
         var left: Double?
+        // A PDF may still be waiting for its pages to be chosen.
+        if made.isEmpty { return }
         let items = made.map { content in
             var item = Item(content: content, meta: ItemMeta(layer: editor.activeLayer))
             let size = item.frame
@@ -91,7 +93,7 @@ extension AppModel {
     }
 
     private func contents(
-        for incoming: Incoming, board: UUID, styles: InsertStyles
+        for incoming: Incoming, board: UUID, styles: InsertStyles, at point: Point
     ) async throws -> [Item.Content] {
         switch incoming {
         case .text(let text): [Self.writing(text, styles: styles)]
@@ -102,9 +104,9 @@ extension AppModel {
                         frame: Rect(x: 0, y: 0, width: 280, height: 64), url: url.absoluteString,
                         title: url.host() ?? url.absoluteString))
             ]
-        case .image(let data): try await media(data, named: "image", board: board)
-        case .pdf(let data): try await media(data, named: "document.pdf", board: board)
-        case .file(let data, let name): try await media(data, named: name, board: board)
+        case .image(let data): try await media(data, named: "image", board: board, at: point)
+        case .pdf(let data): try await media(data, named: "document.pdf", board: board, at: point)
+        case .file(let data, let name): try await media(data, named: name, board: board, at: point)
         }
     }
 
@@ -124,18 +126,20 @@ extension AppModel {
     }
 
     /// Pictures and PDF pages are shown; anything else is kept inside the board as a file card.
-    private func media(_ data: Data, named name: String, board: UUID) async throws -> [Item.Content] {
+    private func media(
+        _ data: Data, named name: String, board: UUID, at point: Point
+    ) async throws -> [Item.Content] {
         let store = await library.store(for: board)
-        var made: [Item.Content] = []
-        for page in PDFPages.render(data) ?? [data] {
-            guard let image = Exporter.decode(page), image.width > 0 else { continue }
-            let asset = try await store.addAsset(page)
+        if PDFFile.isPDF(data), let file = openPDF(data, keepingFile: true) {
+            return try await singlePage(of: file, data, board: board, at: point)
+        }
+        if let image = Exporter.decode(data), image.width > 0 {
+            let asset = try await store.addAsset(data)
             images[asset] = image
             let width = min(480, Double(image.width))
             let height = width * Double(image.height) / Double(image.width)
-            made.append(.picture(Picture(frame: Rect(x: 0, y: 0, width: width, height: height), asset: asset)))
+            return [.picture(Picture(frame: Rect(x: 0, y: 0, width: width, height: height), asset: asset))]
         }
-        if !made.isEmpty { return made }
         if let video = try await videoCard(data, named: name, board: board) { return [video] }
         let asset = try await store.addAsset(data)
         return [.file(FileCard(frame: Rect(x: 0, y: 0, width: 260, height: 56), asset: asset, name: name))]

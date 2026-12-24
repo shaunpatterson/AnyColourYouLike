@@ -1,4 +1,5 @@
 #if canImport(AppKit)
+    import AnyColourCanvas
     import AnyColourCore
     import AppKit
     import Foundation
@@ -119,7 +120,7 @@
             }
             #expect(try Data(contentsOf: url) == movie)
 
-            let svg = try await exported(model, .svg, selectionOnly: false)
+            let svg = try await exported(model, .svg, of: .board)
             #expect(String(bytes: svg, encoding: .utf8)?.contains("data:image/png") == true)
 
             // The poster is made again when the board is reopened, and when it goes missing.

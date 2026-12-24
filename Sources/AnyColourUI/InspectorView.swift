@@ -13,16 +13,10 @@ extension RGBA {
     }
 }
 
-/// Drawing choices that belong to the person, not to a board.
-enum DrawingSettings {
-    static let pencilDrawsKey = "pencilDraws"
-}
-
 struct InspectorView: View {
     let model: AppModel
     @Bindable var controller: CanvasController
     @Binding var fingerDraws: Bool
-    @AppStorage(DrawingSettings.pencilDrawsKey) private var pencilDraws = true
 
     private var editor: Editor { controller.editor }
 
@@ -33,12 +27,18 @@ struct InspectorView: View {
                 boardSection
                 drawingSection
             } else {
+                if items.count == 1, items[0].isContainer {
+                    FrameSection(model: model, editor: editor, item: items[0])
+                }
                 // Nothing here can change a locked item, so do not look as if it could.
                 styling(items).disabled(!items.contains(where: editor.board.isEditable))
                 Section("Arrange") { ArrangeItems(editor: editor) }
                 if items.contains(where: { $0.meta.cell != nil }) {
                     Button("Take Out of Table Cell") { editor.takeOutOfCells() }
                         .accessibilityIdentifier("takeOutOfCell")
+                }
+                if items.count == 1, case .link = items[0].content {
+                    ShowWebPageButton { model.showWebPage(on: items[0].id) }.accessibilityIdentifier("showWebPage")
                 }
                 if items.count == 1 { NotesSection(editor: editor, item: items[0]) }
             }
@@ -84,12 +84,7 @@ struct InspectorView: View {
             Toggle("Scratch to Erase", isOn: $controller.scratchesToErase)
                 .accessibilityIdentifier("scratchToErase")
             #if os(iOS)
-                Toggle(isOn: $pencilDraws) {
-                    Text("Always Draw with Apple Pencil")
-                    Text("The Pencil draws while Select or Pan is chosen. Fingers still select and move.")
-                }
-                .accessibilityIdentifier("pencilDraws")
-                Toggle("Draw with Finger", isOn: $fingerDraws)
+                TouchSettingsRows(fingerDraws: $fingerDraws)
             #endif
         }
     }
@@ -103,7 +98,7 @@ struct InspectorView: View {
             CellSection(model: model, controller: controller, id: items[0].id, table: table)
         }
         if !values.textStyles.isEmpty { TextSection(model: model, controller: controller, values: values) }
-        if values.shapes.count > 1 { combineSection }
+        if values.shapes.count(where: { $0.container != true }) > 1 { combineSection }
         if editor.canBreakApart || editor.canJoin { piecesSection }
         SmartSection(model: model, editor: editor)
         if items.count == 1, case .picture(let picture) = items[0].content {

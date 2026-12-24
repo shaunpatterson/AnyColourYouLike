@@ -88,6 +88,15 @@ enum CanvasSteps {
         }
         editor.select(board.items[1].id)
         await measure("move an item, no drawing", atMost: 60) { _ in editor.move(by: Point(x: 1, y: 0)) }
+        let frame = editor.addFrame(Rect(x: middle.x - 500, y: middle.y - 350, width: 1_000, height: 700))
+        editor.beginTransaction()
+        await measure("move a frame and what it holds", atMost: 60) { _ in
+            editor.move(by: Point(x: 1, y: 0))
+            screen.draw()
+        }
+        await measure("let go of the frame", atMost: 1) { _ in editor.endTransaction() }
+        editor.selection = [frame]
+        editor.removeFrames()
         editor.selectAll()
         await measure("move everything, no drawing", atMost: 20) { _ in editor.move(by: Point(x: 1, y: 0)) }
     }

@@ -2,7 +2,6 @@
     import AnyColourCanvas
     import AnyColourCore
     import CoreGraphics
-    import CoreText
     import Foundation
     import ImageIO
     import Testing
@@ -29,19 +28,6 @@
         try png(width: width, height: height) { context in
             context.setFillColor(gray: gray, alpha: 1)
             context.fill(CGRect(x: 0, y: 0, width: width, height: height))
-        }
-    }
-
-    /// Black words on white.
-    private func words(_ text: String) throws -> Data {
-        try png(width: 400, height: 120) { context in
-            context.setFillColor(gray: 1, alpha: 1)
-            context.fill(CGRect(x: 0, y: 0, width: 400, height: 120))
-            let font = CTFontCreateWithName("Helvetica" as CFString, 64, nil)
-            let attributed = NSAttributedString(
-                string: text, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font])
-            context.textPosition = CGPoint(x: 30, y: 36)
-            CTLineDraw(CTLineCreateWithAttributedString(attributed), context)
         }
     }
 
@@ -160,10 +146,6 @@
             let (id, original) = try await app.insert(try flat(256, 256, gray: 0.5))
             await app.model.apply(.removeBackground, to: id)
             #expect(app.model.error == "No subject was found to separate from the background.")
-            app.model.error = nil
-            await app.model.copyText(fromPicture: id)
-            #expect(app.model.error == "No text was found in that picture.")
-            #expect(try app.editor.board.items.count == 1)
 
             // The stored bytes go missing, as with a damaged board.
             app.model.error = nil
@@ -174,32 +156,6 @@
             await app.model.apply(.invert, to: id)
             #expect(app.model.error == "Could not adjust that picture.")
             #expect(try app.pictures.first?.picture == original)
-        }
-
-        @Test func wordsInAPictureBecomeATextBoxBesideIt() async throws {
-            let app = try await Fixture()
-            defer { app.remove() }
-            let (id, picture) = try await app.insert(try words("HELLO"))
-            await app.model.copyText(fromPicture: id)
-            let item = try #require(try app.editor.board.items.last)
-            guard case .text(let box) = item.content else {
-                Issue.record("no text box: \(app.model.error ?? "")")
-                return
-            }
-            #expect(box.text.uppercased() == "HELLO")
-            #expect(box.frame.minX > picture.frame.maxX && box.frame.minY == picture.frame.minY)
-            #expect(try app.editor.selection == [item.id])
-            try app.editor.undo()
-            #expect(try app.editor.board.items.count == 1)
-        }
-
-        @Test func onlyTheVisiblePartOfACroppedPictureIsRead() async throws {
-            let app = try await Fixture()
-            defer { app.remove() }
-            let (id, _) = try await app.insert(try words("HOT TEA"))
-            try app.editor.crop(id, to: Rect(x: 0, y: 0, width: 0.45, height: 1))
-            await app.model.copyText(fromPicture: id)
-            #expect(try app.editor.board.items.last?.text.uppercased() == "HOT")
         }
 
         @Test func scannedPagesLandInARowAsOneUndoStep() async throws {

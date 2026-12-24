@@ -30,7 +30,7 @@ public enum Exporter {
 
     @MainActor
     public static func png(
-        _ board: Board, rect: Rect? = nil, images: [String: CGImage] = [:], longestSide: Double? = nil
+        _ board: Board, rect: Rect? = nil, images: Artwork = [:], longestSide: Double? = nil
     ) throws -> Data {
         guard let area = rect ?? contentRect(board), area.width > 0, area.height > 0 else {
             throw Failure.nothingToExport
@@ -51,6 +51,7 @@ public enum Exporter {
         var renderer = BoardRenderer(images: images, scale: scale)
         renderer.shadowUnit = CGSize(width: scale, height: -scale)
         renderer.draw(plain, visible: area, in: context)
+        renderer.drawTitles(plain, in: context)
         let data = NSMutableData()
         guard let image = context.makeImage(),
             let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil)

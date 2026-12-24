@@ -10,6 +10,8 @@ package struct BoardIndex {
     private(set) var bounds: [Rect] = []
     /// `Item.extent` of every item, in board order. It holds everything drawn, and so everything that can be hit.
     package private(set) var extents: [Rect] = []
+    /// Where the frames are, back to front, which is asked for on every step of a drag.
+    private(set) var containers: [Int] = []
     private var positions: [UUID: Int] = [:]
     /// A damaged file may use one identifier twice.
     private var isUnique: Bool { positions.count == extents.count }
@@ -24,6 +26,7 @@ package struct BoardIndex {
 
     private mutating func place(_ items: [Item]) {
         positions = Dictionary(items.enumerated().map { ($1.id, $0) }) { first, _ in first }
+        containers = items.indices.filter { items[$0].isContainer }
     }
 
     // MARK: Looking up
@@ -47,6 +50,12 @@ package struct BoardIndex {
     /// Follows a change to one item that keeps its identifier.
     package mutating func replace(at i: Int, with item: Item) {
         (bounds[i], extents[i]) = (item.bounds, item.extent)
+        let listed = containers.firstIndex(of: i)
+        if item.isContainer, listed == nil {
+            containers = (containers + [i]).sorted()
+        } else if !item.isContainer, let listed {
+            containers.remove(at: listed)
+        }
     }
 
     /// Follows a change, returning the areas to draw again, or `nil` when that is everything.
@@ -101,6 +110,7 @@ package struct BoardIndex {
         extents.replaceSubrange(before, with: nextExtents)
         if before.isEmpty, end == 0 {
             for i in after where positions[new[i].id] == nil { positions[new[i].id] = i }
+            containers += after.filter { new[$0].isContainer }
         } else {
             place(new)
         }

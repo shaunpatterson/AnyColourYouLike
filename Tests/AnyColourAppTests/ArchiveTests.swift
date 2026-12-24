@@ -138,7 +138,7 @@ struct ArchiveTests {
         await desk.model.open(id)
         #expect(desk.model.editor?.board.items.count == 2 && desk.model.error == nil)
         for format in [ExportFormat.pdf, .png, .svg] {
-            let made = try #require(await desk.model.export(format, selectionOnly: false))
+            let made = try #require(await desk.model.export(format, of: .board))
             #expect(made.notes == [ExportNote.missingPictures(1).words])
             #expect(made.url.lastPathComponent.hasPrefix("Plans."))
             made.discard()
@@ -152,7 +152,7 @@ struct ArchiveTests {
         try await desk.model.library.setLocked(id, true)
         try await desk.model.library.noteEncryptionOffered(id)
         await desk.model.open(id)
-        let made = try #require(await desk.model.export(.pdf, selectionOnly: false))
+        let made = try #require(await desk.model.export(.pdf, of: .board))
         #expect(FileManager.default.fileExists(atPath: made.url.path))
         await desk.model.close()
         #expect(!FileManager.default.fileExists(atPath: made.url.path))
@@ -168,7 +168,7 @@ struct ArchiveTests {
         await desk.model.open(try #require(desk.model.boards.first).id)
         desk.model.editor?.insert(
             .shape(Shape(kind: .rectangle, frame: Rect(x: 16_276, y: 0, width: 60, height: 60))))
-        let made = try #require(await desk.model.export(.png, selectionOnly: false))
+        let made = try #require(await desk.model.export(.png, of: .board))
         defer { made.discard() }
         #expect(made.notes.count == 1 && made.notes.first?.contains("50") == true)
         #expect(!FileManager.default.fileExists(atPath: old.path), "nobody is still saving yesterday's file")

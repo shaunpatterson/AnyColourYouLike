@@ -4,7 +4,7 @@ import Foundation
 
 /// Draws a board a little at a time, away from the main thread but for the ink. However large the board, only one
 /// sheet of ink is in memory at once.
-struct PatientDrawing: Sendable {
+struct PatientDrawing {
     let renderer: BoardRenderer
     let scene: BoardRenderer.Scene
     let grid: PixelGrid

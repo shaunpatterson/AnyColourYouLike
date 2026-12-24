@@ -219,10 +219,6 @@ extension ShapeRecognizer {
 }
 
 private extension Rect {
-    var corners: [Point] {
-        [Point(x: minX, y: minY), Point(x: maxX, y: minY), Point(x: maxX, y: maxY), Point(x: minX, y: maxY)]
-    }
-
     /// The board position of a point given in unit coordinates of this rectangle.
     func at(_ unit: Point) -> Point { Point(x: x + unit.x * width, y: y + unit.y * height) }
 }

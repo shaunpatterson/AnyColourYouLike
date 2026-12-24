@@ -86,11 +86,7 @@ public extension AppModel {
 
     private func attach(_ session: CollaborationSession) {
         session.onAsset = { [weak self] name, data in
-            if let image = Exporter.decode(data) {
-                self?.images[name] = image
-            } else {
-                Task { await self?.loadPosters() }
-            }
+            if self?.images.add(data, as: name) == false { Task { await self?.loadPosters() } }
         }
         session.onProblem = { [weak self] problem in self?.error = problem }
         session.whenEnded { [weak self, weak session] in

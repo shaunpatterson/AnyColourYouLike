@@ -1,4 +1,5 @@
 #if canImport(AppKit)
+    import AnyColourCanvas
     import AnyColourCore
     import AppKit
     import Foundation
@@ -107,10 +108,18 @@
         }
     }
 
+    /// A board as the PDF an export makes of it.
+    func pdfData(_ board: Board, images: sending Artwork) async throws -> Data {
+        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).pdf")
+        defer { try? FileManager.default.removeItem(at: url) }
+        _ = try await BoardExport(board, images: images).pdf(to: url) { _ in }
+        return try Data(contentsOf: url)
+    }
+
     /// What exporting the open board writes.
     @MainActor
-    func exported(_ model: AppModel, _ format: ExportFormat, selectionOnly: Bool) async throws -> Data {
-        let file = try #require(await model.export(format, selectionOnly: selectionOnly))
+    func exported(_ model: AppModel, _ format: ExportFormat, of scope: ExportScope) async throws -> Data {
+        let file = try #require(await model.export(format, of: scope))
         defer { file.discard() }
         return try Data(contentsOf: file.url)
     }

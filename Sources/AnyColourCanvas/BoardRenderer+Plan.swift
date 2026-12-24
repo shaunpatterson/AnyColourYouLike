@@ -164,6 +164,6 @@ private extension BoardRenderer.Scene {
 private extension Item {
     var isPlainInk: Bool {
         guard case .ink = content else { return false }
-        return meta == ItemMeta()
+        return meta.isPlain
     }
 }

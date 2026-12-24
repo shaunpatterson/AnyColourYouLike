@@ -10,6 +10,8 @@
         let controller: CanvasController
         let fingerDraws: Bool
         @AppStorage(DrawingSettings.pencilDrawsKey) private var pencilDraws = true
+        @AppStorage(DrawingSettings.oneFingerScrollsKey) private var oneFingerScrolls = true
+        @AppStorage(DrawingSettings.tapsUndoKey) private var tapsUndo = true
 
         init(model: AppModel, controller: CanvasController, fingerDraws: Bool) {
             (self.model, self.controller, self.fingerDraws) = (model, controller, fingerDraws)
@@ -19,7 +21,10 @@
 
         func updateUIView(_ view: CanvasUIView, context _: Context) {
             view.controller = controller
-            view.update(fingerDraws: fingerDraws, pencilDraws: pencilDraws)
+            view.update(
+                TouchSettings(
+                    pencilDraws: pencilDraws, fingerDraws: fingerDraws, oneFingerScrolls: oneFingerScrolls,
+                    tapsUndo: tapsUndo))
         }
     }
 
@@ -27,20 +32,19 @@
     final class CanvasUIView: UIView, PKCanvasViewDelegate {
         let model: AppModel
         var controller: CanvasController
-        private(set) var fingerDraws = true
-        private(set) var pencilDraws = true
+        private(set) var settings = TouchSettings(
+            pencilDraws: true, fingerDraws: true, oneFingerScrolls: true, tapsUndo: true)
         /// The tool before the present one, for the Pencil's double tap.
         private(set) var previousTool: Tool?
         private var shownTool: Tool
         private var showsPicker = false
-        /// What the touch now on the canvas is doing.
-        var role = TouchRouting.Role.tool
-        /// Whether the latest touch was the Pencil's.
-        var pencilTouched = false
-        private let ink = CaptureCanvasView()
+        /// Looks again at a finger that is holding still.
+        var waking: Task<Void, Never>?
+        /// Where the board was when the latest touch landed. A stroke arrives after its touch has lifted, when the
+        /// board may already be on the move again.
+        var inkViewport: Viewport?
+        let ink = CaptureCanvasView()
         private lazy var palette = PenPalette(ink: ink)
-
-        private let hold = HoldWatcher()
 
         let itemElements = CanvasElementCache<CanvasItemElement>()
         let painter = CanvasPainter()
@@ -60,27 +64,27 @@
             ink.isHidden = true
             addSubview(MediaStage(model: model))
             addSubview(ink)
-            hold.cancelsTouchesInView = false
-            hold.delaysTouchesEnded = false
-            ink.addGestureRecognizer(hold)
             palette.onChange = { [weak self] pens in self?.controller.pens = pens }
 
-            addGestureRecognizer(PointerWatcher { [weak self] phase, touch in self?.pointer(phase, touch) })
+            isMultipleTouchEnabled = true
+            addGestureRecognizer(TouchWatcher { [weak self] touches, phase in self?.take(touches, phase) })
+            // For a trackpad or mouse wheel, which scroll and zoom without touches. Fingers are the guard's.
             let pan = UIPanGestureRecognizer(target: self, action: #selector(pan(_:)))
-            pan.minimumNumberOfTouches = 2
             pan.allowedScrollTypesMask = .all
-            addGestureRecognizer(pan)
-            addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(pinch(_:))))
-            let double = PairedTapRecognizer(target: self, action: #selector(doubleTap(_:)))
-            double.numberOfTapsRequired = 2
-            double.cancelsTouchesInView = false
-            addGestureRecognizer(double)
+            let pinch = UIPinchGestureRecognizer(target: self, action: #selector(pinch(_:)))
+            for gesture in [pan, pinch] {
+                gesture.allowedTouchTypes = []
+                addGestureRecognizer(gesture)
+            }
             addInteraction(UIDropInteraction(delegate: self))
             addInteraction(UIPencilInteraction(delegate: self))
         }
 
         // The menu bar and hardware keyboard send editing commands to the first responder.
         override var canBecomeFirstResponder: Bool { true }
+
+        /// The system's three-finger taps, pinches and swipes would undo, copy and paste as well.
+        override var editingInteractionConfiguration: UIEditingInteractionConfiguration { .none }
 
         override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
             switch action {
@@ -109,22 +113,22 @@
         override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
             guard let found = super.hitTest(point, with: event) else { return nil }
             let onHandle = controller.isOnHandle(Point(x: point.x, y: point.y))
-            return routing.role(pencil: true, onHandle: onHandle) == .ink ? found : self
+            return controller.routing(settings).role(pencil: true, onHandle: onHandle) == .ink ? found : self
         }
 
         private var isDarkCanvas: Bool {
             controller.editor.board.isDark(inDarkMode: traitCollection.userInterfaceStyle == .dark)
         }
 
-        func update(fingerDraws: Bool, pencilDraws: Bool) {
-            (self.fingerDraws, self.pencilDraws) = (fingerDraws, pencilDraws)
+        func update(_ settings: TouchSettings) {
+            self.settings = settings
             let tool = controller.tool
             if tool != shownTool { (previousTool, shownTool) = (shownTool, tool) }
             // The live stroke must look as it will once it is on the board.
             ink.overrideUserInterfaceStyle = isDarkCanvas ? .dark : .light
             let drawing = tool == .pen
-            ink.isHidden = routing.role(pencil: true, onHandle: false) != .ink
-            ink.drawingPolicy = drawing && fingerDraws ? .anyInput : .pencilOnly
+            ink.isHidden = controller.routing(settings).role(pencil: true, onHandle: false) != .ink
+            ink.drawingPolicy = drawing && settings.fingerDraws ? .anyInput : .pencilOnly
             let pens = controller.pens
             Task { palette.show(pens) }
             // SwiftUI is in the middle of an update here, and freezes if the focus moves before it is done.
@@ -181,7 +185,8 @@
         func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
             let strokes = canvasView.drawing.strokes
             guard !strokes.isEmpty else { return }
-            let viewport = controller.viewport
+            let viewport = inkViewport ?? controller.viewport
+            let held = controller.strokeWasHeld(at: ProcessInfo.processInfo.systemUptime)
             let toBoard = CGAffineTransform(scaleX: 1 / viewport.zoom, y: 1 / viewport.zoom)
                 .concatenating(CGAffineTransform(translationX: viewport.origin.x, y: viewport.origin.y))
             controller.editor.beginTransaction()
@@ -189,7 +194,7 @@
                 var stroke = Stroke(captured)
                 let t = captured.transform.concatenating(toBoard)
                 stroke.transform = .init(a: t.a, b: t.b, c: t.c, d: t.d, tx: t.tx, ty: t.ty)
-                controller.finishPencil(stroke, heldStill: hold.held)
+                controller.finishPencil(stroke, heldStill: held)
             }
             controller.editor.endTransaction()
             canvasView.drawing = PKDrawing()

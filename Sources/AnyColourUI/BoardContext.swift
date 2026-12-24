@@ -11,10 +11,10 @@ struct BoardContext {
 
     var editor: Editor { controller.editor }
 
-    /// Writes the board, or what is selected, to a file and asks where to put it.
-    func export(_ format: ExportFormat, selectionOnly: Bool) {
+    /// Writes the board, or part of it, to a file and asks where to put it.
+    func export(_ format: ExportFormat, of scope: ExportScope) {
         Task {
-            guard let made = await model.export(format, selectionOnly: selectionOnly) else { return }
+            guard let made = await model.export(format, of: scope) else { return }
             panels.exportType = format.type
             panels.exporting = made
         }

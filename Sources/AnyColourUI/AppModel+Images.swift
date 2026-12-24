@@ -11,15 +11,23 @@ public extension AppModel {
         guard let editor, let picture = editablePicture(id) else { return }
         do {
             let store = await library.store(for: editor.board.id)
-            let data = try await ImageEffects.apply(effect, to: try await store.asset(picture.asset))
+            if effect == .rotate, images.pdf(picture.asset) != nil {
+                turnPage(id)
+                return
+            }
+            let source =
+                if let page = try pageImage(of: picture) { page } else { try await store.asset(picture.asset) }
+            let data = try await ImageEffects.apply(effect, to: source)
             guard let image = Exporter.decode(data) else { throw ImageEffects.Failure.cannotRender }
             let asset = try await store.addAsset(data)
             // The board may have closed, or the picture changed, while this ran.
-            guard self.editor === editor, editablePicture(id)?.asset == picture.asset else { return }
+            guard self.editor === editor, let now = editablePicture(id), now.asset == picture.asset,
+                now.page == picture.page
+            else { return }
             images[asset] = image
             editor.update(id) { content in
                 guard case .picture(var next) = content else { return }
-                next.asset = asset
+                (next.asset, next.page) = (asset, nil)
                 if effect == .rotate { next.turnClockwise() }
                 content = .picture(next)
             }
@@ -35,44 +43,6 @@ public extension AppModel {
             case .picture(let picture) = item.content
         else { return nil }
         return picture
-    }
-
-    // MARK: Text in pictures
-
-    /// Puts the words in the visible part of a picture into a text box beside it.
-    func copyText(fromPicture id: UUID) async {
-        guard let editor, let item = editor.item(id), case .picture(let picture) = item.content,
-            let image = images[picture.asset]
-        else { return }
-        let crop = CGRect(
-            x: picture.crop.x * Double(image.width), y: picture.crop.y * Double(image.height),
-            width: picture.crop.width * Double(image.width), height: picture.crop.height * Double(image.height))
-        let text: String
-        do { text = try await Handwriting.recognize(image: image.cropping(to: crop) ?? image) } catch {
-            self.error = "Could not read that picture."
-            return
-        }
-        guard self.editor === editor else { return }
-        guard !text.isEmpty else {
-            error = "No text was found in that picture."
-            return
-        }
-        controller?.tool = .select
-        editor.insert(.text(Self.textBox(text, beside: editor.item(id)?.bounds ?? item.bounds)))
-    }
-
-    /// A box big enough for `text`, to the right of `area`.
-    private static func textBox(_ text: String, beside area: Rect) -> TextBox {
-        let style = TextStyle()
-        let letter = style.size * 0.56
-        let padding = 24.0
-        let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
-        let longest = Double(lines.map(\.count).max() ?? 0)
-        let width = min(480, max(160, longest * letter + padding))
-        let rows = lines.reduce(0.0) { $0 + max(1, (Double($1.count) * letter / (width - padding)).rounded(.up)) }
-        let frame = Rect(
-            x: area.x + area.width + padding, y: area.y, width: width, height: rows * style.size * 1.4 + 16)
-        return TextBox(frame: frame, text: text, style: style)
     }
 
     // MARK: Camera

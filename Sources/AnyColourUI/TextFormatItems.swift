@@ -41,49 +41,43 @@ extension CanvasController {
 }
 
 /// Bold, italic, underline and strikethrough, in the inspector and in the Format menu.
-struct TextStyleToggles: View {
+struct TextStyleToggles: MenuContent {
     let controller: CanvasController
     let values: SelectionValues
 
-    var body: some View {
-        SharedToggle("Bold", values.text(\.bold)) { on in controller.setTextStyle { $0.bold = on } }
+    var entries: [MenuEntry] {
+        toggle("Bold", values.text(\.bold)) { $0.bold = $1 }
             .keyboardShortcut("b")
-        SharedToggle("Italic", values.text(\.italic)) { on in controller.setTextStyle { $0.italic = on } }
+        toggle("Italic", values.text(\.italic)) { $0.italic = $1 }
             .keyboardShortcut("i")
-        SharedToggle("Underline", values.text { $0.underline == true }) { on in
-            controller.setTextStyle { $0.underline = on ? true : nil }
-        }
-        .keyboardShortcut("u")
-        SharedToggle("Strikethrough", values.text { $0.strikethrough == true }) { on in
-            controller.setTextStyle { $0.strikethrough = on ? true : nil }
-        }
-        .keyboardShortcut("x", modifiers: [.command, .shift])
+        toggle("Underline", values.text { $0.underline == true }) { $0.underline = $1 ? true : nil }
+            .keyboardShortcut("u")
+        toggle("Strikethrough", values.text { $0.strikethrough == true }) { $0.strikethrough = $1 ? true : nil }
+            .keyboardShortcut("x", modifiers: [.command, .shift])
+    }
+
+    private func toggle(
+        _ title: String, _ state: Shared<Bool>, set: @escaping (inout TextStyle, Bool) -> Void
+    ) -> MenuCommand {
+        MenuCommand(title) { controller.setTextStyle { set(&$0, state.value != true) } }.ticked(state)
     }
 }
 
-/// One of several choices in a menu, ticked when it is the one in use.
-private struct ChoiceItem: View {
-    let title: String
-    let chosen: Bool
-    let choose: () -> Void
-
-    var body: some View { Toggle(title, isOn: Binding(get: { chosen }, set: { _ in choose() })) }
-}
-
-struct FontItems: View {
+struct FontItems: MenuContent {
     let controller: CanvasController
     let values: SelectionValues
 
-    var body: some View {
-        ForEach([nil] + TextChoices.fonts, id: \.self) { font in
-            ChoiceItem(title: font ?? "System", chosen: values.text(\.font) == .one(font)) {
+    var entries: [MenuEntry] {
+        for font in [nil] + TextChoices.fonts {
+            MenuCommand(font ?? "System") {
                 controller.setTextStyle { $0.font = font }
             }
+            .ticked(values.text(\.font) == .one(font))
         }
     }
 }
 
-struct SizeItems: View {
+struct SizeItems: MenuContent {
     let controller: CanvasController
     let values: SelectionValues
     /// Only the menu bar listens for keys, so that nothing happens twice.
@@ -93,70 +87,72 @@ struct SizeItems: View {
         hasShortcuts ? KeyboardShortcut(key, modifiers: [.command, .shift]) : nil
     }
 
-    var body: some View {
-        Button("Bigger") { controller.resizeText(by: 1) }.keyboardShortcut(shortcut("."))
-        Button("Smaller") { controller.resizeText(by: -1) }.keyboardShortcut(shortcut(","))
-        Divider()
-        ForEach(TextChoices.commonSizes, id: \.self) { size in
-            ChoiceItem(title: "\(Int(size)) pt", chosen: values.text(\.size) == .one(size)) {
+    var entries: [MenuEntry] {
+        MenuCommand("Bigger") { controller.resizeText(by: 1) }.keyboardShortcut(shortcut("."))
+        MenuCommand("Smaller") { controller.resizeText(by: -1) }.keyboardShortcut(shortcut(","))
+        for size in TextChoices.commonSizes {
+            MenuCommand("\(Int(size)) pt") {
                 controller.setTextStyle { $0.size = size }
             }
+            .ticked(values.text(\.size) == .one(size))
         }
     }
 }
 
-struct TextColorItems: View {
+struct TextColorItems: MenuContent {
     let controller: CanvasController
     let values: SelectionValues
 
-    var body: some View {
-        ForEach(ColorSwatches.palette, id: \.name) { name, color in
-            ChoiceItem(title: name, chosen: values.text(\.color) == .one(color)) {
+    var entries: [MenuEntry] {
+        for (name, color) in ColorSwatches.palette {
+            MenuCommand(name) {
                 controller.setTextStyle { $0.color = color }
             }
+            .ticked(values.text(\.color) == .one(color))
         }
     }
 }
 
-struct HighlightItems: View {
+struct HighlightItems: MenuContent {
     let controller: CanvasController
     let values: SelectionValues
 
-    var body: some View {
-        ChoiceItem(title: "None", chosen: values.text(\.highlight) == .one(nil)) {
+    var entries: [MenuEntry] {
+        MenuCommand("None") {
             controller.setTextStyle { $0.highlight = nil }
         }
-        ForEach(TextChoices.highlights, id: \.name) { name, color in
-            ChoiceItem(title: name, chosen: values.text(\.highlight) == .one(color)) {
+        .ticked(values.text(\.highlight) == .one(nil))
+        for (name, color) in TextChoices.highlights {
+            MenuCommand(name) {
                 controller.setTextStyle { $0.highlight = color }
             }
+            .ticked(values.text(\.highlight) == .one(color))
         }
     }
 }
 
-struct ListItems: View {
+struct ListItems: MenuContent {
     let controller: CanvasController
     let values: SelectionValues
     var hasShortcuts = false
 
-    var body: some View {
-        ForEach(TextLine.List.allCases, id: \.self) { list in
-            ChoiceItem(title: TextChoices.name(of: list), chosen: values.lists == .one(list)) {
+    var entries: [MenuEntry] {
+        for list in TextLine.List.allCases {
+            MenuCommand(TextChoices.name(of: list)) {
                 controller.setList(list)
             }
+            .ticked(values.lists == .one(list))
             .keyboardShortcut(
                 hasShortcuts && list == .checklist ? KeyboardShortcut("l", modifiers: [.command, .shift]) : nil)
         }
-        Divider()
-        Button("Increase Indent") { controller.indentText(by: 1) }
-        Button("Decrease Indent") { controller.indentText(by: -1) }
+        MenuCommand("Increase Indent") { controller.indentText(by: 1) }
+        MenuCommand("Decrease Indent") { controller.indentText(by: -1) }
     }
 }
 
 /// Opens the addresses the selected text links to, which are named so that nobody is taken somewhere unexpected.
-struct TextLinkItems: View {
+struct TextLinkItems: MenuContent {
     let links: [URL]
-    @Environment(\.openURL) private var openURL
 
     /// Links come from board files too: only web addresses are offered.
     @MainActor
@@ -165,9 +161,9 @@ struct TextLinkItems: View {
         return controller.textLinks.compactMap(WebAddress.url).filter { seen.insert($0).inserted }
     }
 
-    var body: some View {
-        ForEach(links, id: \.self) { url in
-            Button("Open \(url.host() ?? url.absoluteString)") { openURL(url) }
+    var entries: [MenuEntry] {
+        for url in links {
+            MenuCommand("Open \(url.host() ?? url.absoluteString)") { WebAddress.open(url) }
         }
     }
 }
@@ -194,31 +190,44 @@ struct TextLinkMenu: View {
 }
 
 /// The Format menu.
-struct TextFormatItems: View {
+struct TextFormatItems: MenuContent {
     let board: BoardContext
 
     private var controller: CanvasController { board.controller }
 
-    var body: some View {
+    var entries: [MenuEntry] {
         let values = SelectionValues(controller)
-        Group {
-            TextStyleToggles(controller: controller, values: values)
-            Divider()
-            Menu("Text Style") {
+        MenuSection { TextStyleToggles(controller: controller, values: values) }
+            .disabled(values.textStyles.isEmpty)
+        MenuSection {
+            SubMenu("Text Style") {
                 TextStyleItems(model: board.model) { style in controller.setTextStyle { $0 = style } }
             }
-            Menu("Font") { FontItems(controller: controller, values: values) }
-            Menu("Size") { SizeItems(controller: controller, values: values, hasShortcuts: true) }
-            Menu("Text Color") { TextColorItems(controller: controller, values: values) }
-            Menu("Highlight") { HighlightItems(controller: controller, values: values) }
-            Menu("List") { ListItems(controller: controller, values: values, hasShortcuts: true) }
-            Divider()
+            SubMenu("Font") { FontItems(controller: controller, values: values) }
+            SubMenu("Size") { SizeItems(controller: controller, values: values, hasShortcuts: true) }
+            SubMenu("Text Color") { TextColorItems(controller: controller, values: values) }
+            SubMenu("Highlight") { HighlightItems(controller: controller, values: values) }
+            SubMenu("List") { ListItems(controller: controller, values: values, hasShortcuts: true) }
         }
         .disabled(values.textStyles.isEmpty)
-        Button("Add Link…") { board.panels.linkingText = true }
-            .keyboardShortcut("k")
-            .disabled(controller.typing?.canLink != true)
+        // The same keys find a tool when no words are chosen.
+        let canLink = controller.typing?.canLink == true
+        MenuCommand("Add Link…") { board.panels.linkingText = true }
+            .keyboardShortcut(canLink ? KeyboardShortcut("k") : nil)
+            .disabled(!canLink)
         let links = TextLinkItems.links(controller)
-        Menu("Open Link") { TextLinkItems(links: links) }.disabled(links.isEmpty)
+        SubMenu("Open Link") { TextLinkItems(links: links) }.disabled(links.isEmpty)
+    }
+}
+
+extension WebAddress {
+    /// Opens a page in the browser.
+    @MainActor
+    static func open(_ url: URL) {
+        #if canImport(UIKit)
+            UIApplication.shared.open(url)
+        #else
+            NSWorkspace.shared.open(url)
+        #endif
     }
 }

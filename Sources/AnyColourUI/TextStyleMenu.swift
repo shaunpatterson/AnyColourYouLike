@@ -2,20 +2,20 @@ import AnyColourCore
 import SwiftUI
 
 /// The styles on offer, for a menu.
-struct TextStyleItems: View {
+struct TextStyleItems: MenuContent {
     let model: AppModel
     let apply: (TextStyle) -> Void
 
-    var body: some View {
-        Section {
-            ForEach(TextStyleBook.builtIn, id: \.name) { name, style in
-                Button(name) { apply(style) }
+    var entries: [MenuEntry] {
+        MenuSection {
+            for (name, style) in TextStyleBook.builtIn {
+                MenuCommand(name) { apply(style) }
             }
         }
         if !model.textStyles.saved.isEmpty {
-            Section("My Styles") {
-                ForEach(model.textStyles.saved) { saved in
-                    Button(saved.name) { apply(saved.style) }
+            MenuSection("My Styles") {
+                for saved in model.textStyles.saved {
+                    MenuCommand(saved.name) { apply(saved.style) }
                 }
             }
         }

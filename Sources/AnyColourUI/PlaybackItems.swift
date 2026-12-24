@@ -2,12 +2,12 @@ import AnyColourCore
 import SwiftUI
 
 /// The menu bar's copy of the controls on a playing card. With nothing playing, it plays the selected card.
-struct PlaybackItems: View {
+struct PlaybackItems: MenuContent {
     let model: AppModel
 
-    var body: some View {
+    var entries: [MenuEntry] {
         let selected = model.selectedMedia
-        Button("Play or Pause") {
+        MenuCommand("Play or Pause") {
             if let playback = model.playback {
                 playback.toggle()
             } else {
@@ -15,10 +15,10 @@ struct PlaybackItems: View {
             }
         }
         .disabled(model.playback == nil && selected == nil)
-        Group {
-            Button("Mute or Unmute") { model.playback?.engine.isMuted.toggle() }
-            Button("Open Full Player") { model.playback?.expanded = true }.disabled(model.playback?.film == nil)
-            Button("Close Player") { model.stopPlayback() }
+        MenuSection {
+            MenuCommand("Mute or Unmute") { model.playback?.engine.isMuted.toggle() }
+            MenuCommand("Open Full Player") { model.playback?.expanded = true }.disabled(model.playback?.film == nil)
+            MenuCommand("Close Player") { model.stopPlayback() }
         }
         .disabled(model.playback == nil)
     }

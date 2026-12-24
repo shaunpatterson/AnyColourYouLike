@@ -39,45 +39,91 @@ enum ExportFormat: Sendable {
     func fileName(_ title: String) -> String { "\(FileName.safe(title, or: "Board")).\(ending)" }
 }
 
+/// How much of the open board to write.
+enum ExportScope: Sendable {
+    case board, selection
+    /// The frames in hand and what is in them, one page each, and nothing that lies outside or over them.
+    case frames
+    /// The pages of PDFs with what is drawn on them, and only the selected ones.
+    case pages, selectedPages
+}
+
+/// Why part of a board cannot be written, in words for the person.
+private struct NothingToExport: LocalizedError {
+    var errorDescription: String?
+}
+
 extension AppModel {
     // MARK: The open board
 
-    /// Writes the open board, or only what is selected, to a temporary file. `nil` when that failed or was cancelled.
+    /// Writes the open board or part of it to a temporary file. `nil` when that failed or was cancelled.
     /// The board can be changed meanwhile: the file shows it as it is now.
-    func export(_ format: ExportFormat, selectionOnly: Bool) async -> ExportedFile? {
+    func export(_ format: ExportFormat, of scope: ExportScope) async -> ExportedFile? {
         guard let editor else { return nil }
-        var board = editor.board
-        if selectionOnly {
-            guard !editor.selection.isEmpty else {
-                error = "Select something first."
-                return nil
-            }
-            (board.items, board.scenes) = (editor.selectedItems, [])
-        }
         do {
+            let (board, area) = try excerpt(scope, of: editor)
             let url = try scratch.makeExportFolder().appending(path: format.fileName(board.title))
-            let notes = try await write(board, as: format, to: url)
+            let pages = scope == .selectedPages ? editor.selection : nil
+            let notes: [ExportNote]
+            if scope == .pages || scope == .selectedPages {
+                let export = BoardExport(board, images: images)
+                notes = try await work.run(format.title, isQuiet: false) { progress in
+                    try await export.annotatedPDF(to: url, pages: pages, progress: progress)
+                }
+            } else {
+                notes = try await write(board, area, as: format, to: url)
+            }
             return ExportedFile(url, notes: notes.map(\.words))
         } catch is CancellationError {
             return nil
+        } catch Exporter.Failure.nothingToExport {
+            error = Self.words(forNothingIn: scope)
         } catch {
             self.error = Self.words(for: error)
-            return nil
+        }
+        return nil
+    }
+
+    /// The part of the board, and the area of it to show when that is not simply everything.
+    private func excerpt(_ scope: ExportScope, of editor: Editor) throws -> (Board, Rect?) {
+        switch scope {
+        case .board, .pages, .selectedPages: return (editor.board, nil)
+        case .selection:
+            guard !editor.selection.isEmpty else { throw NothingToExport(errorDescription: "Select something first.") }
+            var board = editor.board
+            (board.items, board.scenes) = (editor.selectedWithContents, [])
+            return (board, nil)
+        case .frames:
+            guard let (board, area) = editor.board.excerpt(of: editor.framesInHand) else {
+                throw NothingToExport(errorDescription: "Select a frame first.")
+            }
+            return (board, area)
         }
     }
 
-    private func write(_ board: Board, as format: ExportFormat, to url: URL) async throws -> [ExportNote] {
+    private static func words(forNothingIn scope: ExportScope) -> String {
+        switch scope {
+        case .board, .selection: "Nothing to export."
+        case .frames: "The frame could not be exported."
+        case .pages: "There are no PDF pages on this board."
+        case .selectedPages: "Select a PDF page first."
+        }
+    }
+
+    private func write(
+        _ board: Board, _ area: Rect?, as format: ExportFormat, to url: URL
+    ) async throws -> [ExportNote] {
         let export = BoardExport(board, images: images)
         var files: [String: Data] = [:]
         if format == .svg {
-            let store = await library.store(for: editor?.board.id ?? board.id)
+            let store = await library.store(for: board.id)
             for asset in board.assets { files[asset] = try? await store.asset(asset) }
             files.merge(posterFiles(for: board)) { _, poster in poster }
         }
         return try await work.run(format.title, isQuiet: false) { [files] progress in
             switch format {
             case .pdf: return try await export.pdf(to: url, progress: progress)
-            case .png: return try await export.png(to: url, progress: progress)
+            case .png: return try await export.png(of: area, to: url, progress: progress)
             case .svg: return try await export.svg(to: url, files: files, progress: progress)
             case .jsonCanvas:
                 try JSONCanvas.export(board).write(to: url, options: .atomic)
@@ -87,19 +133,22 @@ extension AppModel {
     }
 
     func printBoard() async {
-        guard let title = editor?.board.title, let made = await export(.pdf, selectionOnly: false) else { return }
+        guard let title = editor?.board.title, let made = await export(.pdf, of: .board) else { return }
         Printing.present(made.url, named: title)
     }
 
     // MARK: Any board
 
     /// The pictures of a board that can be read, by asset name, and a poster for each video. The others show as grey.
-    func pictures(for board: Board, in store: BoardStore) async -> [String: CGImage] {
-        var made: [String: CGImage] = [:]
-        for case .picture(let picture) in board.items.map(\.content) where made[picture.asset] == nil {
-            made[picture.asset] = (try? await store.asset(picture.asset)).flatMap(Exporter.decode)
-        }
-        return made.merging(await posters(for: board, in: store)) { picture, _ in picture }
+    func pictures(for board: Board, in store: BoardStore) async -> Artwork {
+        var made = await Artwork.of(board) { (try? await store.asset($0)) ?? Data() }
+        made.merge(await posters(for: board, in: store))
+        return made
+    }
+
+    /// A board that need not be open, ready to be written.
+    func export(of board: Board, in store: BoardStore) async -> BoardExport {
+        BoardExport(board, images: await pictures(for: board, in: store))
     }
 }
 

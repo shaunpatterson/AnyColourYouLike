@@ -18,26 +18,23 @@ public extension AppModel {
         return Rect(x: center.x - width / 2, y: center.y - height / 2, width: width, height: height)
     }
 
-    /// Places an image, or each page of a PDF, in the middle of the view.
+    /// Places an image in the middle of the view, or the pages of a PDF, once they are chosen if there are several.
     func insertFile(_ data: Data) async {
         guard let editor else { return }
-        let pages = PDFPages.render(data) ?? [data]
-        var offset = 0.0
+        if PDFFile.isPDF(data) {
+            if let file = openPDF(data, keepingFile: false) { await insert(file, data) }
+            return
+        }
         await attempt {
-            for page in pages {
-                guard let image = Exporter.decode(page) else {
-                    error = "That file is not an image or PDF."
-                    return
-                }
-                let asset = try await library.store(for: editor.board.id).addAsset(page)
-                images[asset] = image
-                let width = min(480, Double(image.width))
-                let height = width * Double(image.height) / Double(image.width)
-                var frame = centred(width: width, height: height)
-                frame.x += offset
-                offset += width + 24
-                editor.insert(.picture(Picture(frame: frame, asset: asset)))
+            guard let image = Exporter.decode(data) else {
+                error = "That file is not an image or PDF."
+                return
             }
+            let asset = try await library.store(for: editor.board.id).addAsset(data)
+            images[asset] = image
+            let width = min(480, Double(image.width))
+            let height = width * Double(image.height) / Double(image.width)
+            editor.insert(.picture(Picture(frame: centred(width: width, height: height), asset: asset)))
         }
         controller?.tool = .select
     }

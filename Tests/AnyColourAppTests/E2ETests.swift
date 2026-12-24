@@ -103,14 +103,17 @@
             let visible = try #require(app.model.visibleRect)
             controller.editor.addScene(named: "One", rect: visible)
             controller.editor.addScene(named: "Two", rect: visible)
-            let pdf = try await exported(app.model, .pdf, selectionOnly: false)
+            let pdf = try await exported(app.model, .pdf, of: .board)
             let provider = try #require(CGDataProvider(data: pdf as CFData))
             #expect(CGPDFDocument(provider)?.numberOfPages == 2)
-            #expect(try await exported(app.model, .png, selectionOnly: false).starts(with: [0x89, 0x50, 0x4E, 0x47]))
+            #expect(try await exported(app.model, .png, of: .board).starts(with: [0x89, 0x50, 0x4E, 0x47]))
 
-            // An exported PDF comes back onto a board as one picture per page.
+            // An exported PDF comes back onto a board as one picture per page, once its pages are chosen.
             await app.model.insertFile(pdf)
-            #expect(app.model.images.count == 1 || app.model.images.count == 2)
+            let asked = try #require(app.model.pdfs.waiting.first)
+            await app.model.add([1, 2], .grid, of: asked)
+            let pages = controller.editor.selectedItems.map(\.content)
+            #expect(pages.count == 2 && pages.allSatisfy { if case .picture = $0 { true } else { false } })
             #expect(app.model.error == nil)
             await app.close()
         }

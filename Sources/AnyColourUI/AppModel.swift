@@ -18,7 +18,7 @@ public final class AppModel {
     public private(set) var folders: [Folder] = []
     public private(set) var controller: CanvasController?
     /// Decoded pictures of the open board, by asset name.
-    public internal(set) var images: [String: CGImage] = [:]
+    public internal(set) var images: Artwork = [:]
     public var error: String?
     public var filter = LibraryFilter.all { didSet { Task { await refresh() } } }
     public var sort = BoardSort.modified { didSet { Task { await refresh() } } }
@@ -42,6 +42,10 @@ public final class AppModel {
     var textStyles: TextStyleBook
     /// The voice note or video playing on the board, if one is.
     var playback: MediaPlayback?
+    /// The web page showing on the board, if one is.
+    let web = WebStage()
+    /// PDFs waiting for their pages to be chosen, and what PDFs say.
+    let pdfs = PDFDesk()
     /// Keeps the library the same on the person's other devices.
     public let syncing: SyncSession
     /// Exports of the open board.
@@ -173,6 +177,8 @@ public final class AppModel {
 
     public func close() async {
         stopPlayback()
+        closeWebPage()
+        pdfs.waiting = []
         await finishRecording()
         controller?.finishNeatening()
         if let shared = collaboration?.editor, shared === editor { stopCollaboration() }
@@ -281,20 +287,5 @@ public final class AppModel {
         let isEncrypted = await library.info(id)?.encrypted == true
         await attempt { try await library.deletePermanently(id) }
         if isEncrypted { vault.keys.remove(id) }
-    }
-
-    public func createFolder(named name: String) async {
-        var parent: UUID?
-        if case .folder(let id) = filter { parent = id }
-        await attempt { try await library.createFolder(name: name, parent: parent) }
-    }
-
-    public func renameFolder(_ id: UUID, to name: String) async {
-        await attempt { try await library.renameFolder(id, to: name) }
-    }
-
-    public func deleteFolder(_ id: UUID) async {
-        if filter == .folder(id) { filter = .all }
-        await attempt { try await library.deleteFolder(id) }
     }
 }
