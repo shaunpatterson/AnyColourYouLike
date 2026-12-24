@@ -148,9 +148,17 @@ func chunkNameCannotLeaveTheBoard(name: String) async throws {
         try Data(text.replacing(#""width":10"#, with: #""width":1e308"#).utf8).write(to: manifest)
         await #expect(throws: DecodingError.self) { _ = try await BoardStore(url: url).load() }
     }
+    // Nor is one written, which would leave nothing that can be opened.
     try await withTemporaryBoard { url in
         let store = BoardStore(url: url)
-        try await store.save(Board(title: "Ink", items: [Item(content: .ink([stroke(x: 1e300)]))]))
-        await #expect(throws: DecodingError.self) { _ = try await store.load() }
+        let whole = layeredBoard()
+        try await store.save(whole)
+        let far = Rect(x: 1e300, y: 0, width: 10, height: 10)
+        for content in [Item.Content.ink([stroke(x: 1e300)]), .sticky(Sticky(frame: far))] {
+            await #expect(throws: DecodingError.self) {
+                try await store.save(Board(title: "Far", items: [Item(content: content)]))
+            }
+        }
+        #expect(try await BoardStore(url: url).load() == whole)
     }
 }

@@ -87,7 +87,10 @@ public actor BoardStore {
         mayCollect = false
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
-        try files.write(encoder.encode(manifest), to: BoardFiles.manifest, flush: F_FULLFSYNC)
+        let data = try encoder.encode(manifest)
+        // Better the board as it was than one that would be refused from now on.
+        try Self.requireBounded(data)
+        try files.write(data, to: BoardFiles.manifest, flush: F_FULLFSYNC)
     }
 
     /// Returns the chunk holding `strokes`, writing it unless it is already on disk.
@@ -96,6 +99,7 @@ public actor BoardStore {
             return old.chunk
         }
         let data = try encoder.encode(strokes)
+        try Self.requireBounded(data)
         let name = Self.hash(data)
         let path = Self.chunkPath(name)
         if try !files.exists(path) { try files.write(data, to: path, flush: F_BARRIERFSYNC) }
@@ -115,8 +119,10 @@ public actor BoardStore {
     }
 
     /// Sums of enormous numbers are no longer numbers, and a board with one of those in it cannot be saved.
+    package static func isBounded(_ data: Data) -> Bool { CollaborationCheck.numbersAreBounded(data) }
+
     static func requireBounded(_ data: Data) throws {
-        guard CollaborationCheck.numbersAreBounded(data) else {
+        guard isBounded(data) else {
             throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "A number is out of range"))
         }
     }
