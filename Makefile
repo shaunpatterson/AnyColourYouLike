@@ -1,7 +1,7 @@
 # Commands are the same locally, in git hooks and in CI.
 SWIFT_PATHS := Sources Tests App Package.swift
 
-.PHONY: setup format lint test coverage mutate bench bench-check fuzz habits check run app e2e-ipad
+.PHONY: setup format lint test coverage mutate bench bench-check fuzz ipad habits check run app e2e-ipad
 
 setup:
 	brew bundle
@@ -19,6 +19,11 @@ lint:
 	scripts/opengrep.sh test
 	scripts/opengrep.sh scan
 
+# The Mac build passes over whatever is only for iPadOS. This finds what does not compile there, without a simulator.
+ipad:
+	swift build --quiet --scratch-path .build/ipad --triple arm64-apple-ios26.0-simulator \
+	  --sdk "$$(xcrun --sdk iphonesimulator --show-sdk-path)" --target AnyColour
+
 test:
 	scripts/swift-test.sh
 
@@ -31,7 +36,8 @@ mutate:
 	scripts/mutate.py $(FILE) --sample $(or $(SAMPLE),0) $(if $(TESTS),--tests '$(TESTS)') $(if $(AGAIN),--again)
 
 bench:
-	swift run -c release anycolour-bench
+	swift build -c release --product anycolour-bench
+	. scripts/identity.sh && .build/release/anycolour-bench
 
 # Made-up files, messages and work in child processes: every target for MINUTES in all, or only TARGET.
 # SEED picks other cases. With TARGET, a SEED from a failure (its number, or the .case file) plays that case again.
@@ -40,12 +46,13 @@ fuzz:
 
 # Fails if a step that used to cost the same on any board now grows with it.
 bench-check:
-	swift run -c release anycolour-bench check
+	swift build -c release --product anycolour-bench
+	. scripts/identity.sh && .build/release/anycolour-bench check
 
 habits:
 	habit-hooks --branch origin/main
 
-check: lint habits coverage
+check: lint ipad habits coverage
 
 # The Mac app, for trying things without a simulator.
 MAC_BUILD := .build/mac

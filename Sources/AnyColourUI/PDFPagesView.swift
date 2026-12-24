@@ -82,7 +82,7 @@ struct PDFPagesView: View {
                 }
             }
         }
-        .frame(minWidth: Self.width, minHeight: Self.height)
+        .sheetSize(width: Self.width, height: Self.height)
     }
 
     private var pageSection: some View {

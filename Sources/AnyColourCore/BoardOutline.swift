@@ -4,7 +4,8 @@ import Foundation
 /// the order Tidy Up reads it in.
 ///
 /// Every item on show is in it exactly once, whatever state a file is in: also when frames hold each other, or lines
-/// go round in circles. A line is under the item it starts from; one attached to nothing is among the items.
+/// go round in circles. Only the writing on a note is not, because it is what the note says. A line is under the item
+/// it starts from; one attached to nothing is among the items.
 public struct BoardOutline: Sendable {
     public struct Row: Equatable, Identifiable, Sendable {
         public enum Kind: Sendable { case frame, group, item, line }
@@ -35,7 +36,7 @@ public struct BoardOutline: Sendable {
     }
 
     public let rows: [Row]
-    /// What drawings and pictures say, for those that have been read.
+    /// What drawings and pictures say, for those that have been read, and what is written on notes, by the note.
     public var words: [UUID: String] = [:]
     /// Items whose words are not to be given away, because a cover hides them.
     public internal(set) var hidden: Set<UUID> = []

@@ -71,6 +71,7 @@ public final class Editor {
         var next = board
         body(&next)
         ContainerLayout.carry(&next, since: board, index)
+        NoteLayout.pin(&next, since: board, index)
         followUp(&next)
         if transaction == nil { ContainerLayout.join(&next, since: board, index) }
         return next
@@ -147,6 +148,10 @@ public final class Editor {
 
     /// Adds a finished stroke. Consecutive strokes share one item, which keeps large boards fast.
     public func addStroke(_ stroke: Stroke, groupingLimit: Int = 32) {
+        if let note = NoteFinder(board).note(for: stroke) {
+            write(stroke, on: note, groupingLimit)
+            return
+        }
         change { board in
             if let last = board.items.last, !last.locked, last.group == nil, last.meta == home(for: stroke.bounds),
                 case .ink(var strokes) = last.content,
@@ -158,23 +163,6 @@ public final class Editor {
                 board.items.append(Item(content: .ink([stroke]), meta: ItemMeta(layer: activeLayer)))
             }
         }
-    }
-
-    /// Removes whole strokes touching `p`.
-    public func erase(at p: Point, radius: Double) {
-        var kept: [(position: Int, strokes: [Stroke])] = []
-        for i in index.positions(near: Rect(p, p).insetBy(-radius)) where board.isEditable(board.items[i]) {
-            guard case .ink(let strokes) = board.items[i].content else { continue }
-            let rest = strokes.filter { !$0.isHit(at: p, tolerance: radius) }
-            if rest.count != strokes.count { kept.append((i, rest)) }
-        }
-        if kept.isEmpty { return }
-        change { board in
-            for (i, strokes) in kept.reversed() {
-                if strokes.isEmpty { board.items.remove(at: i) } else { board.items[i].content = .ink(strokes) }
-            }
-        }
-        forgetMissing()
     }
 
     /// Replaces the content of one item.
@@ -256,11 +244,14 @@ public final class Editor {
         if !groups.isEmpty {
             for item in board.items where item.group.map(groups.contains) == true { ids.insert(item.id) }
         }
-        ids.subtract(contentsOfFrames(among: ids))
+        ids.subtract(contentsOfHolders(among: ids))
         if ids != selection { selection = ids }
     }
 
-    public func selectAll() { selection = Set(board.items.filter { board.isEditable($0) }.map(\.id)) }
+    public func selectAll() {
+        let all = Set(board.items.filter { board.isEditable($0) }.map(\.id))
+        selection = all.subtracting(writing(on: all))
+    }
 
     /// Front-most item under `p`.
     public func hit(_ p: Point, tolerance: Double) -> Item? {

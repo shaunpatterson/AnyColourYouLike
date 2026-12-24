@@ -8,6 +8,63 @@ import SwiftUI
 enum AppSteps {
     static func report(_ board: Board) async throws {
         print("\n\(board.title), whole app")
+        try await withApp(showing: board) { model, window in
+            guard let controller = model.controller, let canvas = canvas(in: window.contentView) else { return }
+            await drag(controller, canvas)
+            await measure("scroll", atMost: 60) { _ in
+                controller.viewport.pan(by: Point(x: -6, y: -4))
+                show()
+            }
+            await measure("save and settle", atMost: 1) { _ in
+                await model.flush()
+                await settle()
+            }
+        }
+    }
+
+    /// How busy the app keeps the processor: with nobody touching it, and for each stroke somebody writes. Counts every
+    /// thread, and so also what is saved, read and drawn behind their back.
+    static func reportQuiet(_ board: Board) async throws {
+        print("\n\(board.title), whole app")
+        try await withApp(showing: board) { model, _ in
+            guard let controller = model.controller else { return }
+            let still = 20.0
+            // What opening set off may finish first.
+            wait(5)
+            let idle = busy { wait(still) }
+            print(String(format: "  doing nothing     %6.2f%% of one core", idle / still * 100))
+
+            let strokes = 60
+            let middle = controller.viewport.toBoard(Point(x: 300, y: 300))
+            controller.tool = .pen
+            let writing = busy {
+                for i in 0..<strokes {
+                    let place = Point(x: middle.x + Double(i % 12) * 14, y: middle.y + Double(i / 12) * 24)
+                    controller.editor.addStroke(SampleBoards.stroke(originX: place.x, originY: place.y))
+                    wait(0.35)
+                }
+                wait(5)
+            }
+            print(String(format: "  writing a stroke  %6.2f ms of processor time", writing / Double(strokes) * 1_000))
+        }
+    }
+
+    /// Seconds of processor time, on all cores together.
+    private static func busy(_ work: () -> Void) -> Double {
+        let start = clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID)
+        work()
+        return Double(clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID) - start) / 1e9
+    }
+
+    /// Lets the app go about its business, asleep unless it has any.
+    private static func wait(_ seconds: Double) {
+        let end = Date(timeIntervalSinceNow: seconds)
+        while end.timeIntervalSinceNow > 0 { RunLoop.main.run(mode: .default, before: end) }
+    }
+
+    private static func withApp(
+        showing board: Board, _ steps: (AppModel, NSWindow) async throws -> Void
+    ) async throws {
         let root = FileManager.default.temporaryDirectory.appending(path: "bench-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
         let library = try Library(root: root)
@@ -29,16 +86,7 @@ enum AppSteps {
             show()
         }
         await settle()
-        guard let controller = model.controller, let canvas = canvas(in: window.contentView) else { return }
-        await drag(controller, canvas)
-        await measure("scroll", atMost: 60) { _ in
-            controller.viewport.pan(by: Point(x: -6, y: -4))
-            show()
-        }
-        await measure("save and settle", atMost: 1) { _ in
-            await model.flush()
-            await settle()
-        }
+        try await steps(model, window)
         await model.close()
         window.close()
     }

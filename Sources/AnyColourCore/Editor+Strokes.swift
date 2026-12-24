@@ -37,9 +37,10 @@ public extension Editor {
                 guard inside.contains(true), inside.contains(false) else { return [item] }
                 var rest = item
                 rest.content = .ink(zip(strokes, inside).filter { !$0.1 }.map(\.0))
-                let part = Item(
+                var part = Item(
                     content: .ink(zip(strokes, inside).filter(\.1).map(\.0)),
                     meta: ItemMeta(opacity: item.meta.opacity, layer: item.meta.layer))
+                part.meta.container = item.meta.container
                 taken.insert(part.id)
                 return [rest, part]
             }

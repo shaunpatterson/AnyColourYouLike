@@ -15,6 +15,16 @@ extension View {
     func hitTarget() -> some View {
         frame(minWidth: HitTarget.side, minHeight: HitTarget.side).contentShape(.rect)
     }
+
+    /// A Mac sheet is as big as its content asks; on iPad the window decides, and may be narrower than this, or
+    /// shorter while its keyboard is up. A least height would push the buttons of the sheet out of it.
+    func sheetSize(width: Double, height: Double) -> some View {
+        #if os(macOS)
+            frame(minWidth: width, minHeight: height)
+        #else
+            self
+        #endif
+    }
 }
 
 /// An icon in a bar floating over or above the canvas.

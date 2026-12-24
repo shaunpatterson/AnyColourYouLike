@@ -15,25 +15,15 @@ public struct RootView: View {
             LibraryView(model: model)
                 // Room for the words of the To Do list.
                 .navigationSplitViewColumnWidth(min: 220, ideal: 260)
+                #if os(iOS)
+                    .modifier(LibraryAudienceBar(model: model))
+                #endif
         } detail: {
             if let controller = model.controller {
                 BoardView(model: model, controller: controller, panels: BoardPanels())
                     .id(model.openID)
-            } else if model.showsToDos {
-                ToDoPage(model: model)
-            } else if !model.boards.isEmpty, model.filter != .recentlyDeleted {
-                BoardGrid(model: model)
             } else {
-                ContentUnavailableView {
-                    Label("No Board Open", systemImage: "square.on.square.dashed")
-                } actions: {
-                    Button("New Board") { Task { await model.askForNewBoard(in: .standard) } }
-                        .accessibilityIdentifier("emptyNewBoard")
-                    if model.filter == .all, model.query.isEmpty {
-                        Button("Start Here") { Task { await model.startHere() } }
-                            .accessibilityIdentifier("emptyStartHere")
-                    }
-                }
+                boards.safeAreaInset(edge: .top, spacing: 0) { AudienceBar(model: model) }
             }
         }
         .task { await model.refresh() }
@@ -41,6 +31,7 @@ public struct RootView: View {
         .modifier(VaultPresentation(model: model))
         .modifier(NewBoardPresentation(model: model))
         .modifier(ArchivePresentation(archive: model.archive))
+        .modifier(CopyPresentation(copies: model.copies))
         .modifier(LongTaskPresentation(tasks: [model.work, model.archive.work]))
         .modifier(UnsupportedDeviceNotice())
         .modifier(ToDoClockwork(model: model))
@@ -52,9 +43,16 @@ public struct RootView: View {
         .onChange(of: phase) { _, next in
             // The day may have changed since, or what the system's settings allow.
             if next == .active { model.toDos.follow() }
+            #if os(iOS)
+                // From now on, and not only once the task gets its turn.
+                let time = BackgroundTime("Saving")
+            #endif
             Task {
                 if next == .background { await model.closeIfLocked() }
                 await model.flush()
+                #if os(iOS)
+                    time.end()
+                #endif
             }
         }
         .alert(
@@ -64,6 +62,26 @@ public struct RootView: View {
             Button("OK") {}
         } message: {
             Text(model.error ?? "")
+        }
+    }
+
+    /// What there is to do with no board open.
+    @ViewBuilder private var boards: some View {
+        if model.showsToDos {
+            ToDoPage(model: model)
+        } else if !model.boards.isEmpty, model.filter != .recentlyDeleted {
+            BoardGrid(model: model)
+        } else {
+            ContentUnavailableView {
+                Label("No Board Open", systemImage: "square.on.square.dashed")
+            } actions: {
+                Button("New Board") { Task { await model.askForNewBoard(in: .standard) } }
+                    .accessibilityIdentifier("emptyNewBoard")
+                if model.filter == .all, model.query.isEmpty {
+                    Button("Start Here") { Task { await model.startHere() } }
+                        .accessibilityIdentifier("emptyStartHere")
+                }
+            }
         }
     }
 
@@ -100,7 +118,7 @@ struct ScenesView: View {
                 Button("Done") { dismiss() }
             }
         }
-        .frame(minWidth: 380, minHeight: 320)
+        .sheetSize(width: 380, height: 320)
     }
 
     private func row(_ scene: BoardScene) -> some View {

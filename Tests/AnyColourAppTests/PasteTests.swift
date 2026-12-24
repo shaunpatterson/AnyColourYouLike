@@ -2,6 +2,7 @@
     import AnyColourCanvas
     import AnyColourCore
     import AppKit
+    import PencilKit
     import Testing
     import UniformTypeIdentifiers
 
@@ -220,7 +221,7 @@
         }
 
         @Test func wordsAndAddressesAreToldApart() {
-            func read(_ text: String) -> Incoming? { .of(image: nil, pdf: nil, url: nil, text: text) }
+            func read(_ text: String) -> Incoming? { .of(ink: nil, image: nil, pdf: nil, url: nil, text: text) }
             #expect(read("  https://example.org/x \n") == URL(string: "https://example.org/x").map(Incoming.link))
             for words in ["javascript:alert(1)", "file:///etc/passwd", "see https://example.org", "http://"] {
                 #expect(read(words) == .text(words))
@@ -229,10 +230,49 @@
             #expect(read(String(repeating: "x", count: 20_000)) == .text(String(repeating: "x", count: 10_000)))
             let image = Data([1])
             let web = URL(string: "https://example.org/cat.png")
-            #expect(Incoming.of(image: image, pdf: nil, url: web, text: web?.absoluteString) == .image(image))
-            #expect(Incoming.of(image: image, pdf: nil, url: nil, text: "a cell") == .text("a cell"))
-            #expect(Incoming.of(image: nil, pdf: image, url: nil, text: nil) == .pdf(image))
-            #expect(Incoming.of(image: nil, pdf: nil, url: web, text: "A cat") == web.map(Incoming.link))
+            #expect(Incoming.of(ink: nil, image: image, pdf: nil, url: web, text: web?.absoluteString) == .image(image))
+            #expect(Incoming.of(ink: nil, image: image, pdf: nil, url: nil, text: "a cell") == .text("a cell"))
+            #expect(Incoming.of(ink: nil, image: nil, pdf: image, url: nil, text: nil) == .pdf(image))
+            #expect(Incoming.of(ink: nil, image: nil, pdf: nil, url: web, text: "A cat") == web.map(Incoming.link))
+        }
+
+        /// Notes and Freeform copy ink as a PencilKit drawing, with a picture of it for everyone else.
+        @Test func handwritingFromAnotherAppStaysHandwriting() async throws {
+            let root = temporaryRoot()
+            defer { try? FileManager.default.removeItem(at: root) }
+            let (model, editor) = try await openBoard(root)
+            var stroke = Stroke(
+                inkType: "com.apple.ink.pencil", color: RGBA(r: 0.8, g: 0.1, b: 0.2), createdAt: 1_700_000_000,
+                randomSeed: 7,
+                points: (0..<12).map {
+                    StrokePoint(
+                        x: Double($0) * 8, y: Double($0 % 3) * 5, timeOffset: Double($0) / 60, width: 5, height: 5,
+                        opacity: 1, force: 1, azimuth: 0, altitude: 1, secondaryScale: 1, threshold: 0)
+                })
+            stroke.transform.tx = 30
+            let copied = NSPasteboard(name: .init("acyl-\(UUID().uuidString)"))
+            defer { copied.releaseGlobally() }
+            let drawing = PKDrawing(strokes: [stroke.pkStroke, stroke.pkStroke])
+            copied.clearContents()
+            // This is how the other app writes it. Nothing here keeps ink like that.
+            // nosemgrep: acyl-no-pencilkit-blob
+            copied.setData(drawing.dataRepresentation(), forType: .init(Stroke.pasteboardType))
+            copied.setData(try picture(), forType: .png)
+
+            await model.paste(from: GeneralPasteboard(board: copied))
+            guard case .ink(let strokes) = editor.board.items.first?.content else {
+                Issue.record("\(editor.board.items)")
+                return
+            }
+            #expect(strokes.count == 2 && strokes[0].inkType == stroke.inkType && strokes[0].points.count == 12)
+            #expect(abs(strokes[0].color.r - 0.8) < 0.01 && abs(strokes[0].points[3].width - 5) < 0.1)
+            #expect(model.error == nil && editor.selection == [editor.board.items[0].id])
+
+            copied.clearContents()
+            copied.setData(Data("not ink".utf8), forType: .init(Stroke.pasteboardType))
+            copied.setData(try picture(), forType: .png)
+            await model.paste(from: GeneralPasteboard(board: copied))
+            #expect(editor.board.items.count == 2, "a picture is better than nothing")
         }
     }
 #endif

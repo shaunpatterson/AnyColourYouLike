@@ -37,6 +37,9 @@ struct ToolStrip: View {
 
     @ViewBuilder private func view(_ entry: ToolStripLayout.Entry, in layout: ToolStripLayout) -> some View {
         switch entry {
+        case .tool(let choice) where choice.tool == .eraser && current == .eraser:
+            // Its settings are where the finger already is.
+            menu(choice.title, choice.icon, id: "tool-\(choice.title)", active: true) { EraserItems(board: board) }
         case .tool(let choice): toolButton(choice)
         case .divider: Divider().frame(height: Self.dividerHeight)
         case .shapes:

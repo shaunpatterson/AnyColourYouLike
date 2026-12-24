@@ -38,21 +38,32 @@ public extension Board {
         }
     }
 
-    /// The board without its covers and anything they hide even part of, for files that can hold no half items.
+    /// The board without its covers and anything they hide even part of, for files that can hold no half items. A note
+    /// and what is written on it are one.
     var withoutCovered: Self {
-        var next = self
-        next.items = items.indices.filter { i in
-            let isUnder = items[(i + 1)...].contains { $0.isCover && $0.bounds.overlaps(items[i].bounds) }
-            return items[i].isCover || items[i].isContainer || !isUnder
-        }
-        .map { items[$0] }
-        return next
+        let under = Set(
+            items.indices.filter { i in
+                !items[i].isCover && !items[i].isContainer
+                    && items[(i + 1)...].contains { $0.isCover && $0.bounds.overlaps(items[i].bounds) }
+            })
+        return without(under, takingNotes: true)
     }
 
-    /// The board as if it had no covers.
-    var withoutCovers: Self {
+    /// The board as if it had no covers, nor anything written on them.
+    var withoutCovers: Self { without(Set(items.indices.filter { items[$0].isCover }), takingNotes: false) }
+
+    /// `takingNotes` says whether a note goes when some of its writing does.
+    private func without(_ places: Set<Int>, takingNotes: Bool) -> Self {
+        if places.isEmpty { return self }
+        var going = places
+        let writing = writing
+        for i in items.indices {
+            guard let own = writing[items[i].id] else { continue }
+            if takingNotes, !items[i].isCover, !going.isDisjoint(with: own) { going.insert(i) }
+            if going.contains(i) { going.formUnion(own) }
+        }
         var next = self
-        next.items.removeAll(where: \.isCover)
+        next.items = items.indices.filter { !going.contains($0) }.map { items[$0] }
         return next
     }
 
@@ -71,7 +82,8 @@ public extension Editor {
 
     /// Puts one cover over everything selected, and selects it.
     func coverSelection() {
-        guard let area = selectionFrame else { return }
+        guard let frame = selectionFrame else { return }
+        let area = writing(on: selection).compactMap(item).reduce(frame) { $0.union($1.bounds) }
         let box = area.insetBy(-Self.coverMargin)
         beginTransaction()
         let id = insert(.shape(Shape(kind: .roundedRectangle, frame: box, fill: Self.coverFill, stroke: nil)))
@@ -116,9 +128,16 @@ public extension CanvasController {
         editor.board.covers.first { cover in !isOpen(cover) && area.map(cover.bounds.intersects) ?? true }
     }
 
-    /// Open covers as they are drawn.
+    /// Open covers as they are drawn. What is written on one would be in the way of what it has shown.
     var openedCovers: [Item] {
-        openCovers.compactMap { id in editor.item(id).flatMap { $0.isCover ? $0.opened : nil } }
+        let open = openCovers.compactMap { id in editor.item(id).flatMap { $0.isCover ? $0 : nil } }
+        let writing = editor.writing(on: Set(open.map(\.id))).compactMap(editor.item)
+        return open.map(\.opened)
+            + writing.map { drawing in
+                var blank = drawing
+                blank.content = .ink([])
+                return blank
+            }
     }
 
     /// How much of an item is behind covers that are closed.
@@ -129,11 +148,18 @@ public extension CanvasController {
         let index = editor.index
         let closed = editor.board.covers.filter { !isOpen($0) }
             .compactMap { cover in index.position(of: cover.id).map { (place: $0, box: cover.bounds) } }
+        let writing = closed.isEmpty ? [:] : editor.board.writing
+        func hiding(at place: Int) -> Hiding {
+            let box = index.bounds[place]
+            let above = closed.filter { $0.place > place && $0.box.overlaps(box) }
+            if above.contains(where: { $0.box.contains(box) }) { return .all }
+            return above.isEmpty ? .nothing : .part
+        }
         return { item in
             guard !closed.isEmpty, !item.isContainer, let place = index.position(of: item.id) else { return .nothing }
-            let above = closed.filter { $0.place > place && $0.box.overlaps(item.bounds) }
-            if above.contains(where: { $0.box.contains(item.bounds) }) { return .all }
-            return above.isEmpty ? .nothing : .part
+            // A note says what is written on it, and what is hidden of that must not be said either.
+            let own = hiding(at: place)
+            return (writing[item.id] ?? []).allSatisfy { hiding(at: $0) == own } ? own : .part
         }
     }
 
@@ -158,7 +184,7 @@ public extension CanvasController {
 
     /// The cover on top at a point of the board, open or closed.
     internal func cover(at p: Point) -> Item? {
-        guard let item = item(at: p), item.isCover else { return nil }
+        guard let item = whole(at: p), item.isCover else { return nil }
         return item
     }
 
@@ -178,7 +204,7 @@ public extension CanvasController {
         }
         if case .passage(_, canTap: false) = drag { return }
         guard view.distance(to: downPoint) <= Self.tapSlop, !tapWord(at: view),
-            let item = item(at: viewport.toBoard(view))
+            let item = whole(at: viewport.toBoard(view))
         else { return }
         if item.isCover {
             toggleCover(item.id)

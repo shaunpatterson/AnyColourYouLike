@@ -92,6 +92,6 @@ struct DueDateSheet: View {
                 }
             }
         }
-        .frame(minWidth: 340, minHeight: 400)
+        .sheetSize(width: 340, height: 400)
     }
 }

@@ -103,8 +103,9 @@ public extension Editor {
     }
 
     func setLocked(_ locked: Bool) {
+        let chosen = selection.union(writing(on: selection))
         change { board in
-            for i in board.items.indices where selection.contains(board.items[i].id) {
+            for i in board.items.indices where chosen.contains(board.items[i].id) {
                 board.items[i].locked = locked
             }
         }
@@ -113,7 +114,14 @@ public extension Editor {
     func group() {
         guard selection.count > 1 else { return }
         let id = UUID()
-        updateSelected { $0.group = id }
+        // Writing goes with its note into the group, or leaves it for the group.
+        let chosen = selection
+        updateSelected { item in
+            guard let note = note(of: item) else { return item.group = id }
+            if chosen.contains(note.id) { return }
+            item.leaveHolder()
+            (item.meta.container, item.group) = (note.meta.container, id)
+        }
     }
 
     func ungroup() { updateSelected { $0.group = nil } }

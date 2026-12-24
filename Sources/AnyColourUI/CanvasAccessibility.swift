@@ -105,11 +105,13 @@ extension CanvasElement {
     private static func label(
         of item: Item, on board: Board, _ outline: BoardOutline, isPartlyCovered: Bool
     ) -> String {
-        let text = lines(of: item).joined(separator: ", ").trimmingCharacters(in: .whitespaces)
+        let typed = lines(of: item).joined(separator: ", ").trimmingCharacters(in: .whitespaces)
+        let written = outline.words[item.id] ?? ""
+        let text = typed.isEmpty || !item.isNote || written.isEmpty ? typed : "\(typed), \(written)"
         let route = item.isConnector ? outline.route(of: item.id) : outline.connections(of: item.id)
         let axes = item.plot.flatMap(BoardRenderer.graphScale)?.words ?? ""
         // Which of the words can be seen is not known, and one too many gives the answer away.
-        let said = isPartlyCovered ? "partly covered" : text.isEmpty ? outline.words[item.id] ?? "" : text
+        let said = isPartlyCovered ? "partly covered" : text.isEmpty ? written : text
         var parts = [item.isCover ? "Cover" : item.kindName, said, isPartlyCovered ? "" : axes, route].filter {
             !$0.isEmpty
         }

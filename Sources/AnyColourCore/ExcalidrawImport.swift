@@ -3,7 +3,7 @@ import Foundation
 /// Reads `.excalidraw` drawings.
 public enum Excalidraw {
     /// The drawing, with its pictures still to be stored. Arrows stay attached to the shapes they were bound to.
-    /// Frames are left out; so is any element that is deleted or malformed.
+    /// Elements that are deleted or malformed are left out.
     public static func drawing(from data: Data) throws -> ExcalidrawDrawing {
         try ImportLimit.check(data, limit: ImportLimit.bytesWithPictures)
         let file = try JSONDecoder().decode(File.self, from: data)
@@ -52,6 +52,8 @@ struct ExcalidrawElement: Decodable {
     var roundness: Roundness?
     /// Deepest first.
     var groupIds: [String]?
+    /// The frame it is in, and the title of a frame.
+    var frameId, name: String?
     var text, originalText, textAlign, containerId: String?
     var fontSize: Double?
     var fontFamily: Int?
@@ -68,6 +70,7 @@ struct ExcalidrawElement: Decodable {
     var scale: Lossy<[Double]>?
     var crop: Lossy<Crop>?
 
+    var isFrame: Bool { type == "frame" || type == "magicframe" }
     var isLinear: Bool { type == "arrow" || type == "line" }
     var canHoldText: Bool { ["rectangle", "ellipse", "diamond", "stickynote"].contains(type) || isLinear }
     var words: String { ImportLimit.text(originalText ?? text ?? "") }

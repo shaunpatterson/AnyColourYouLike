@@ -12,7 +12,7 @@ public final class CanvasController {
         case create(start: Point)
         case connect(start: Point, item: UUID?, arrow: Bool)
         case draw(Stroke)
-        case erase
+        case erase(last: Point)
         case lasso([Point])
         case laser
         case rotate(pivot: Point, last: Double)
@@ -110,9 +110,11 @@ public final class CanvasController {
     public var editingCell = 0
     /// The cell the dragged item will go into when it is let go.
     public internal(set) var dropCell: CellAnchor?
-    /// The frames the dragged items will be in when they are let go.
+    /// The frames, and for writing the notes, that the dragged items will be in when they are let go.
     public internal(set) var dropFrames: Set<UUID> = []
     var drag: Drag?
+    /// Writing on the note already selected, pressed for a second time. If this is a tap, it is picked by itself.
+    @ObservationIgnored var tappedWriting: UUID?
     var downPoint = Point.zero
     var lastMoveTime = 0.0
     /// What the Pencil has just written with Select or Pan chosen.
@@ -178,7 +180,7 @@ public final class CanvasController {
             marquee = Rect(start, p)
             editor.select(in: Rect(start, p))
         case .draw(let stroke): extend(stroke, to: view, time: time)
-        case .erase: editor.erase(at: p, radius: Self.hitSlop / viewport.zoom)
+        case .erase(let last): erase(from: last, to: p)
         case .create, .rotate, .end, .lasso, .laser, .tick, .cover, .passage: adjust(to: p)
         case .connect(let start, _, let arrow):
             liveStroke = nil
@@ -201,6 +203,11 @@ public final class CanvasController {
         lastMoveTime = time
     }
 
+    /// What the eraser covers, while it rubs out parts of strokes.
+    public internal(set) var eraserSpot: Rect?
+    /// Cuts strokes for the eraser. Without one it takes them whole.
+    @ObservationIgnored public var strokeCutter: StrokeCutter?
+
     /// The line being dragged out by the connector tool.
     public private(set) var connectorPreview: Connector?
 
@@ -210,6 +217,7 @@ public final class CanvasController {
             letGo()
             editor.endTransaction()
         }
+        pickTappedWriting(at: view)
         switch drag {
         case .create(let start): create(from: start, to: constrained(snapped(p), from: start))
         case .connect(let start, let item, let arrow):
@@ -228,38 +236,14 @@ public final class CanvasController {
 
     /// Forgets the drag and all that is shown while it lasts.
     func letGo() {
-        drag = nil
+        (drag, tappedWriting) = (nil, nil)
         marquee = nil
         liveStroke = nil
         connectorPreview = nil
         guides = (nil, nil)
         (lassoPath, laserTrail) = ([], [])
         (dropCell, dropFrames) = (nil, [])
-    }
-
-    public func doubleClick(at view: Point) {
-        if tapWord(at: view) { return }
-        // The first click has ticked it, which is all that is wanted.
-        if checkBox(at: viewport.toBoard(view)) != nil { return }
-        guard let item = item(at: viewport.toBoard(view)), !item.locked else {
-            create(.text(TextBox(frame: textFrame(at: viewport.toBoard(view)))), edit: true)
-            return
-        }
-        editor.select(item.id)
-        // Two taps have opened a cover and closed it again. This is how to pick it up, to change or delete it.
-        if item.isCover { return }
-        pickCell(at: viewport.toBoard(view))
-        open(item)
-    }
-
-    /// Opens an item for typing, or a card that stands for something else.
-    func open(_ item: Item) {
-        switch item.content {
-        case .shape(let shape) where shape.plot != nil: askForGraph(in: item.id)
-        case .shape, .sticky, .text, .link, .connector, .table: if !isReading { editingItem = item.id }
-        case .file, .board: activatedItem = item.id
-        case .ink, .picture: break
-        }
+        eraserSpot = nil
     }
 
     private func beginCreating(at p: Point) {
@@ -268,12 +252,6 @@ public final class CanvasController {
         } else {
             drag = .create(start: snapped(p))
         }
-    }
-
-    private func beginErasing(at p: Point) {
-        editor.beginTransaction()
-        editor.erase(at: p, radius: Self.hitSlop / viewport.zoom)
-        drag = .erase
     }
 
     // MARK: Ink

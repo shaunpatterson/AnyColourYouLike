@@ -14,6 +14,8 @@ struct ArchiveItems: MenuContent {
             MenuCommand("Back Up Library…") { archive.panel = .backup }.accessibilityIdentifier("backUp")
             MenuCommand("Restore from Backup…") { archive.panel = .restore }
                 .accessibilityIdentifier("restoreBackup")
+            MenuCommand("Where Your Boards Are…") { archive.model?.copies.isShown = true }
+                .accessibilityIdentifier("whereBoards")
         }
     }
 }
@@ -38,6 +40,14 @@ struct ArchivePresentation: ViewModifier {
                     if case .success(let url) = result { Task { await archive.exportAll(to: url) } }
                 }
                 .fileDialogConfirmationLabel("Export Here")
+            }
+            .background {
+                Color.clear.fileImporter(
+                    isPresented: $archive.isChoosingCopyFolder, allowedContentTypes: [.folder]
+                ) { result in
+                    if case .success(let url) = result { Task { await archive.keepCopies(in: url) } }
+                }
+                .fileDialogConfirmationLabel("Keep Copies Here")
             }
     }
 }
@@ -67,7 +77,7 @@ private struct BackupView: View {
                 }
             }
         }
-        .frame(minWidth: 420, minHeight: 480)
+        .sheetSize(width: 420, height: 480)
         .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.folder]) { result in
             if case .success(let url) = result { archive.choose(url) }
         }
@@ -99,7 +109,7 @@ private struct BackupView: View {
             }
             LabeledContent("Last Backup") {
                 if let last = settings.folder?.lastUse {
-                    Text(last.formatted(date: .abbreviated, time: .shortened))
+                    Text(last > .now ? CopyClock.unknown : last.formatted(date: .abbreviated, time: .shortened))
                 } else {
                     Text("Never")
                 }
@@ -141,7 +151,7 @@ private struct BackupView: View {
     }
 }
 
-private struct Warning: View {
+struct Warning: View {
     let text: String
 
     var body: some View {
@@ -182,7 +192,7 @@ private struct RestoreView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
         }
-        .frame(minWidth: 420, minHeight: 480)
+        .sheetSize(width: 420, height: 480)
         .task { await archive.browse() }
         .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.folder]) { result in
             if case .success(let url) = result { Task { await archive.browse(url) } }

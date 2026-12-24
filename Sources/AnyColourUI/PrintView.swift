@@ -43,7 +43,7 @@ struct PrintView: View {
                 }
             }
         }
-        .frame(minWidth: 420, minHeight: 560)
+        .sheetSize(width: 420, height: 560)
         .onAppear {
             if let paper = PaperSize.printable.first(where: { $0.name == usualPaper }) { session.paper = paper }
         }

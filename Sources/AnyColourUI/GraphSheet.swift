@@ -18,12 +18,13 @@ struct GraphSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                // First, so that what is wrong with a formula is in sight above the keyboard.
+                formulas
                 Section {
                     GraphPreview(session: session, board: controller.editor.board)
                 } footer: {
                     Text(session.summary).accessibilityIdentifier("graphSummary")
                 }
-                formulas
                 AxisSection(name: "x", axis: $session.x, shown: session.scale?.x)
                 AxisSection(name: "y", axis: $session.y, shown: session.scale?.y)
             }
@@ -41,7 +42,7 @@ struct GraphSheet: View {
                 }
             }
         }
-        .frame(minWidth: 440, minHeight: 620)
+        .sheetSize(width: 440, height: 620)
         .onAppear { if let first = session.rows.first, first.isBlank { typing = first.id } }
     }
 

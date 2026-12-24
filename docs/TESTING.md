@@ -24,6 +24,17 @@ Library Options → Handwriting Gym. This has only been tried with made-up writi
 - Format → Always Draw with Apple Pencil off: the Pencil should then select like a finger.
 - Double-tap and squeeze with each choice in Settings → Apple Pencil. Neither should ever change the board. Check that the tool does not change twice while the pen palette is showing.
 
+## Writing on sticky notes
+- Put 20 notes on a board, write a few words on each at your normal speed, and drag them all somewhere else: every word should come along. Letters may hang over the edge a little.
+- Draw arrows past the notes, from one note to another, and a circle round one. Move the notes: the arrows and the circle must stay.
+- Tap some writing: its note is selected. Tap it again: the writing is, alone. Try it with a finger and with the Pencil. Is it clear what is selected?
+- Drag the writing off the note, and move the note. Drop it on another note, which is outlined before you let go, and move that.
+- Make the note larger and smaller by each corner, and turn it. The writing keeps its size and its distance from the corner at the top left.
+- Rub out a word on a note, undo, and lay another note over it: the other note should hide the writing too.
+- A board from before this version: move a note, and its writing stays. Select both, choose Format → Arrange → Attach to Note, and move it again. Detach from Note frees it.
+- Share a board live. One person writes on a note without stopping while the other drags it around: on both devices the writing should end up on the note.
+- Find a word written on a note, and look for it in the outline: both should lead to the note. With VoiceOver, the note should say it.
+
 ## A hand on the screen
 None of this has met a real hand. The numbers that decide are guesses, all in `TouchLimits` in `Sources/AnyColourCore/TouchGuard.swift`. Note what went wrong and whether it was too eager or too cautious.
 
@@ -101,6 +112,11 @@ Only the Mac has been tested, by a program that presses keys. What decides is wh
 - Library Options → Sync…, choose the same iCloud Drive folder on two devices. Edit one board on both while offline, then reconnect: both edits should be there.
 - Try it again after restarting an iPad, and with Low Data Mode on.
 
+## Eraser and pasted ink
+- Tap Erase, then tap it again: its settings should open. Choose Part of a Stroke and rub out one letter of a joined word with the Pencil, then with a finger. The rest must not change, not even at the cut.
+- With Highlighter Only, rub over highlighted writing: only the yellow should go.
+- Copy some handwriting in Notes, and in Freeform, and paste it here: it should be ink that the eraser and the lasso can work on, in the same colors.
+
 ## Covers
 - Write an answer by hand and circle it, choose Cover, and touch the cover with a finger, then with the Pencil: it should open, and a second touch should close it. Neither should leave a mark.
 - Double-tap a cover: it should be selected, so that it can be moved or deleted.
@@ -131,6 +147,18 @@ Only the Mac has been tested, by a program that presses keys. What decides is wh
 - Export All My Shapes…, send the file to another person with AirDrop, and open it there: the shapes should be in their My Shapes, and opening it again should add nothing.
 - Find a Tool, and type the name of a shape.
 - VoiceOver: a shape says its name, and "Options for …" comes after it.
+
+## Where your boards are
+- With three boards and no backup, the library should suggest a folder once. Not Now should hide it for a month.
+- Choose Folder there, and pick one in iCloud Drive: a backup should be made at once, and the line at the foot of the library should say when.
+- Do the same with a folder on a USB drive, pull the drive out, and tap the line, then Back Up Now: it should say that the drive is not connected, and still say so after the app is restarted. Try a full drive, and a folder on a server with Wi-Fi off.
+- Choose a folder in On My iPad: the page should say that the copy could be lost along with the iPad.
+- In Airplane Mode, sync with a folder in iCloud Drive that another device has just changed: the line should say how many files it waits for.
+- Lock a board: the line should count it as only on this iPad.
+- Library Options → Sync…, and choose a folder that another device already uses: before anything happens it should say how many boards are in it. Stop syncing, delete a board on the other device, and start again: no board should go missing here.
+- Leave Where Your Boards Are open for a few minutes: the ages should change.
+- VoiceOver, and the largest text size: the line and the suggestion should be read whole, and nothing should be cut off.
+- Ask five people, "If this iPad broke now, what would you lose?"
 
 ## Exports and backups
 - Export a board with thousands of strokes as PDF, then as PNG, and go on drawing meanwhile: a bar with Cancel should appear after a second, drawing should stay smooth, and the app should not be closed for using too much memory. Try Cancel half-way.
@@ -163,3 +191,10 @@ Only the Mac has been tested, by a program that presses keys. What decides is wh
 - Join the iPad to a TV or monitor, by cable and by AirPlay. The other screen should show the board alone, without tools or selection, and follow as you scroll and zoom.
 - Turn Audience View off under More: the other screen should mirror the iPad. Turn it on again.
 - Present scenes and use the laser pointer: both should show on the other screen. Close the board: it should mirror again.
+- With a second screen joined, a bar above the board should offer Follow Me, Hold and Whole Page, also while presenting and in Reading View. It should go when the screen is unplugged. Look at it with the largest text size and in the narrowest window, with the list of boards showing too.
+- Tap Hold, then scroll, write, open a cover, close the board and open another: the other screen should not change, not even for a moment. Tap Follow Me: it should show what you see now.
+- While holding, pull the cable out and put it back, and drop AirPlay and join again, on a screen of another size too: the same picture should come back, never the iPad's own screen.
+- Hold a locked board and go to the Home Screen: the other screen should turn black, and the bar should say Blank when you come back.
+- Whole Page on a board with two pages: the screen should show one page with black around it, however you scroll. Go to the other page and tap Show in the bar.
+- Hold with a video playing and with the laser pointer down: the other screen should show a still picture.
+- Draw on a full board for some minutes while holding, on a large 4K screen: drawing should be as smooth as with no screen joined.

@@ -52,6 +52,11 @@ public extension BoardOutline {
             }
             Self.sort(rich, into: &entry)
         }
+        if item.isNote {
+            // What is written on it by hand comes after what was typed.
+            let written = Self.lines(words[item.id] ?? "")
+            if entry.points.isEmpty { entry.head += written } else { entry.points += written }
+        }
         return entry
     }
 

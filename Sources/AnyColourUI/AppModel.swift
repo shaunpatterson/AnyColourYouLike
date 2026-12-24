@@ -49,6 +49,8 @@ public final class AppModel {
     var favoritePens: FavoritePens
     /// Text styles kept for every board.
     var textStyles: TextStyleBook
+    /// Where each board was left.
+    @ObservationIgnored var places: BoardPlaces
     /// The person's own shapes, by name.
     var myShapes: [MyShape] = []
     /// The voice note or video playing on the board, if one is.
@@ -63,6 +65,8 @@ public final class AppModel {
     let work = LongTask()
     /// Backups, and exports of the whole library.
     let archive: ArchiveSession
+    /// Where the boards are, and how old the copies.
+    let copies: CopySession
     /// What is still to be done on all the boards.
     let toDos: ToDoSession
     /// Choosing what a new board starts with.
@@ -83,8 +87,15 @@ public final class AppModel {
     let inkText = InkText()
     /// What has been learnt of the owner's handwriting.
     let writing: WritingCoach
-    private var saving: Task<Void, Never>?
-    private var savedRevision = 0
+    @ObservationIgnored var saving: Task<Void, Never>?
+    @ObservationIgnored var savedRevision = 0
+    /// How saves are spaced out. Shorter in tests.
+    @ObservationIgnored var pace = SavePace()
+    /// `nil` until the open board has been saved once.
+    @ObservationIgnored var lastSave: ContinuousClock.Instant?
+    /// The wait for a pause, which ends early when somebody needs the save.
+    @ObservationIgnored var resting: Task<Void, Never>?
+    @ObservationIgnored var isSavingNow = false
     /// Small renderings of boards, remembered until the board changes.
     var thumbnails: [UUID: (modified: Date, image: CGImage?)] = [:]
     /// Small renderings of the person's own shapes, by the file they are in.
@@ -106,16 +117,19 @@ public final class AppModel {
         scratch = Scratch(for: root)
         textStyles = Self.textStyles(in: root)
         favoritePens = Self.favoritePens(in: root)
+        places = Self.places(in: root)
         syncing = SyncSession(library: library, directory: root.appending(path: "Sync"))
         writing = WritingCoach(url: root.appending(path: "Handwriting.json"))
         inkText.recognize = { [writing] in try await writing.text($0) }
         writing.onLearning = { [inkText] in inkText.forget() }
         archive = ArchiveSession(library: library, directory: root.appending(path: "Backup"))
+        copies = CopySession(file: root.appending(path: "copies.json"))
         toDos = ToDoSession(
             library: library,
             reminders: ReminderSession(settings: root.appending(path: "reminders.json"), center: SystemReminders()))
         syncing.model = self
         archive.model = self
+        copies.model = self
         toDos.model = self
         library.purgedEncrypted.forEach(keys.remove)
         warnOfReadable(library.foundReadable)
@@ -130,6 +144,7 @@ public final class AppModel {
     }
 
     public func refresh() async {
+        await checkHeldPicture()
         await showShapes()
         folders = await library.folders
         openInfo = if let id = editor?.board.id { await library.info(id) } else { nil }
@@ -147,6 +162,7 @@ public final class AppModel {
             }
         }
         boards = list
+        await copies.follow()
         toDos.follow()
     }
 
@@ -182,17 +198,17 @@ public final class AppModel {
             let store = await library.store(for: id)
             let info = await library.info(id)
             images = await pictures(for: board, in: store)
-            savedRevision = 0
+            (savedRevision, lastSave) = (0, nil)
             let opened = CanvasController(editor: Editor(board: board))
-            if let area = Exporter.contentRect(board) {
-                opened.viewport.show(area, viewWidth: viewSize.width, viewHeight: viewSize.height)
-                opened.viewport.zoom = min(1, opened.viewport.zoom)
-            }
+            enter(board, in: opened)
             opened.checkBoxFinder = BoardRenderer.checkBox(in:at:reach:)
+            opened.strokeCutter = Stroke.cutter
             (opened.styles, opened.pens) = (savedStyles(), savedPens())
             (controller, openID, openInfo) = (opened, board.id, info)
             watch(opened.editor)
             rememberPens(of: opened)
+            // Another board has other pages.
+            if audience.mode == .wholePage { showAudience(.wholePage) }
         }
         // Not opened after all, so sync may have it back.
         if controller == nil { await close() }
@@ -222,43 +238,5 @@ public final class AppModel {
             await library.release(id)
         }
         if !released.isEmpty { archive.boardClosed() }
-    }
-
-    /// Saves after every change. Changes made while a save runs are picked up by the next pass.
-    private func watch(_ editor: Editor) {
-        withObservationTracking {
-            _ = editor.revision
-        } onChange: { [weak self, id = ObjectIdentifier(editor)] in
-            Task { @MainActor in
-                guard let self, let editor = self.editor, ObjectIdentifier(editor) == id else { return }
-                self.startSaving()
-                self.watch(editor)
-            }
-        }
-    }
-
-    private func startSaving() {
-        guard saving == nil else { return }
-        saving = Task {
-            while let editor, editor.revision != savedRevision {
-                let revision = editor.revision
-                do {
-                    try await library.save(editor.board)
-                } catch {
-                    self.error = "Could not save: \(Self.words(for: error))"
-                    break
-                }
-                savedRevision = revision
-                syncing.schedule()
-            }
-            saving = nil
-            await refresh()
-        }
-    }
-
-    /// Returns once everything changed so far is on disk.
-    public func flush() async {
-        startSaving()
-        await saving?.value
     }
 }

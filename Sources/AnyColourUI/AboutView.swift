@@ -67,7 +67,7 @@ struct AboutSheet: View {
             AboutView()
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
-        .frame(minWidth: 360, minHeight: 420)
+        .sheetSize(width: 360, height: 420)
     }
 }
 

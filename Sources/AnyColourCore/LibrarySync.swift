@@ -9,6 +9,10 @@ public struct SyncReport: Equatable, Sendable {
     public var problems: [String] = []
     /// Locked boards that this device no longer puts in the folder, but others may still have there.
     public var exposed: Set<UUID> = []
+    /// Boards of this device that are in the folder.
+    public var sent: Set<UUID> = []
+    /// How many boards there are in the folder, from every device, without those in Recently Deleted.
+    public var inFolder = 0
 }
 
 /// The board on screen has an editor, which has to take in changes itself.
@@ -58,6 +62,8 @@ public actor LibrarySync {
         var published: [String] = []
         /// Assets that were named by an index of this device and may still be in the folder.
         var shared: Set<String> = []
+        /// Since sync was turned on, until the devices in the folder have been heard.
+        var isBeginning: Bool?
 
         /// What was remembered, if there is anything and it makes sense.
         static func read(_ data: Data?) -> Self? {
@@ -112,19 +118,29 @@ public actor LibrarySync {
     /// Exchanges changes with whatever other devices have left in the `chosen` folder. Save open boards first.
     /// Fails without having changed anything if the folder cannot be reached.
     public func sync(with chosen: URL, screen: SyncScreen) async throws -> SyncReport {
+        try await alone {
+            let folder = try SyncFolder(in: chosen)
+            if try await twin(in: folder) != nil {
+                (state.device, state.published) = (UUID(), [])
+                try saveState()
+            }
+            let (others, isComplete) = try await indexes(in: folder)
+            await captureAll()
+            try await reconcile(with: others)
+            await mergeBoards(from: others, in: folder, screen: screen)
+            await mergeShapes(from: others, in: folder)
+            try await publish(to: folder, others: others.map(\.index), isComplete: isComplete)
+            return report
+        }
+    }
+
+    /// Does `work` with a report of its own, one at a time.
+    func alone<T: Sendable>(_ work: () async throws -> T) async throws -> T {
         guard !isRunning else { throw SyncError.busy }
         isRunning = true
         defer { isRunning = false }
         report = SyncReport(date: library.now())
-        let folder = try SyncFolder(in: chosen)
-        try await checkIdentity(in: folder)
-        let (others, isComplete) = try await indexes(in: folder)
-        await captureAll()
-        try await reconcile(with: others)
-        await mergeBoards(from: others, in: folder, screen: screen)
-        await mergeShapes(from: others, in: folder)
-        try await publish(to: folder, others: isComplete ? others.map(\.index) : nil)
-        return report
+        return try await work()
     }
 
     // MARK: Other devices
@@ -135,17 +151,17 @@ public actor LibrarySync {
     }
 
     /// If somebody else has written this device's index, the library was copied to another device, sync memory
-    /// and all. The two have to be told apart, or each would take the other's changes for its own.
-    private func checkIdentity(in folder: SyncFolder) async throws {
-        guard case .data(let data) = try await folder.read(path(Self.index)), (try? SyncFile.index(in: data)) != nil,
+    /// and all. The two have to be told apart, or each would take the other's changes for its own. Returns the index
+    /// of the other.
+    func twin(in folder: SyncFolder) async throws -> SyncIndex? {
+        guard case .data(let data) = try await folder.read(path(Self.index)),
             !state.published.contains(BoardStore.hash(data))
-        else { return }
-        (state.device, state.published) = (UUID(), [])
-        try saveState()
+        else { return nil }
+        return try? SyncFile.index(in: data)
     }
 
     /// The other devices' indexes, and whether that is all of them.
-    private func indexes(in folder: SyncFolder) async throws -> (others: [Other], isComplete: Bool) {
+    func indexes(in folder: SyncFolder) async throws -> (others: [Other], isComplete: Bool) {
         var others: [Other] = []
         var isComplete = true
         let names = try await folder.list(Self.devices).keys.compactMap(UUID.init(uuidString:))
@@ -168,11 +184,16 @@ public actor LibrarySync {
     private func reconcile(with others: [Other]) async throws {
         let locks = state.boards.mapValues(\.locked)
         // A library whose list was lost still has its boards. Only one that is really gone was deleted.
-        let gone = Set(locks.keys.filter { !FileManager.default.fileExists(atPath: library.packageURL(for: $0).path) })
+        let gone = Set(locks.keys.filter { !isHere($0) })
         let hidden = Set(state.catalog.boards.keys.filter(isEncrypted))
         let (old, device, date) = (state.catalog, state.device, library.now())
+        let offered = state.isBeginning == true ? Self.boards(offeredBy: others.map(\.index), knowing: old) : []
         let (catalog, purged) = try await library.updateIndex { index, held in
             var catalog = old
+            // Deleted here while sync was off, but not by those who still have it.
+            for i in index.boards.indices where offered.contains(index.boards[i].id) {
+                index.boards[i].deleted = nil
+            }
             let listed = Set(index.boards.map(\.id))
             catalog.record(index, locks: locks, gone: gone.subtracting(listed), by: device)
             let mine = catalog
@@ -182,7 +203,7 @@ public actor LibrarySync {
             catalog.spare(hidden, by: device, at: date)
             return (catalog, catalog.apply(to: &index, after: mine, held: held))
         }
-        state.catalog = catalog
+        (state.catalog, state.isBeginning) = (catalog, nil)
         for id in purged { await library.discard(id) }
         for id in gone.union(purged) {
             state.boards[id] = nil

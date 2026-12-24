@@ -110,7 +110,8 @@ extension CanvasController {
 
     /// Selects and takes hold of what is at `p`, or starts a selection box.
     func select(at p: Point, extending: Bool) {
-        if let item = item(at: p) {
+        if let (item, writing) = pick(at: p) {
+            tappedWriting = extending ? nil : writing
             if extending {
                 editor.select(item.id, extending: true)
             } else if !editor.selection.contains(item.id) {
@@ -191,6 +192,7 @@ extension CanvasController {
 
     /// Abandons what the system took the touch from, say to zoom: nothing is ticked, split or left selected.
     public func cancelTouch() {
+        tappedWriting = nil
         if case .tick = drag { drag = nil }
         guard case .lasso = drag else { return }
         drag = nil
@@ -252,7 +254,7 @@ extension CanvasController {
     }
 
     func attachable(at p: Point) -> UUID? {
-        item(at: p).flatMap { $0.takesLines ? $0.id : nil }
+        whole(at: p).flatMap { $0.takesLines ? $0.id : nil }
     }
 
     func connect(_ start: Point, item: UUID?, to end: Point, arrow: Bool) {

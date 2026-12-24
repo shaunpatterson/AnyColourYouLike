@@ -52,6 +52,12 @@ repos:
         entry: habit-hooks
         language: system
         pass_filenames: false
+      - id: ipad
+        name: Compile for iPad
+        entry: make ipad
+        language: system
+        pass_filenames: false
+        stages: [pre-push]
       - id: tests
         name: tests and coverage
         entry: scripts/coverage.sh

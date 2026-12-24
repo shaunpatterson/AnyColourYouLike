@@ -1,3 +1,5 @@
+import AnyColourCanvas
+import AnyColourCore
 import Foundation
 import UniformTypeIdentifiers
 
@@ -19,7 +21,7 @@ extension Incoming {
 
 /// The forms one dropped thing is offered in, each already being loaded.
 private struct Offer: Sendable {
-    private let image, pdf, file: AsyncStream<Data?>
+    private let ink, image, pdf, file: AsyncStream<Data?>
     private let url: AsyncStream<URL?>
     private let text: AsyncStream<String?>
     /// Set when the thing is a file.
@@ -30,9 +32,10 @@ private struct Offer: Sendable {
         let types = provider.registeredContentTypes
         let kind = types.first { $0.conforms(to: .data) && !$0.conforms(to: .url) }
         name = provider.suggestedName.map { Self.filename($0, kind) }
-        image = Self.data(provider, .image)
-        pdf = Self.data(provider, .pdf)
-        file = Self.data(provider, name == nil ? nil : kind)
+        ink = Self.data(provider, Stroke.pasteboardType)
+        image = Self.data(provider, UTType.image.identifier)
+        pdf = Self.data(provider, UTType.pdf.identifier)
+        file = Self.data(provider, name == nil ? nil : kind?.identifier)
         url = Self.url(provider)
         text = Self.string(provider)
     }
@@ -40,10 +43,13 @@ private struct Offer: Sendable {
     func value() async -> Incoming? {
         let link = await Self.first(url)
         if let link, link.isFileURL { return Incoming.file(at: link) }
+        if let strokes = await Self.first(ink).map(Stroke.strokes(fromPencilKit:)), !strokes.isEmpty {
+            return .ink(strokes)
+        }
         // A named thing with no address is a file, even when its bytes are words.
         if let name, link == nil, let data = await Self.first(file) { return .file(data, name: name) }
         return await Incoming.of(
-            image: Self.first(image), pdf: Self.first(pdf), url: link, text: Self.first(text))
+            ink: nil, image: Self.first(image), pdf: Self.first(pdf), url: link, text: Self.first(text))
     }
 
     private static func filename(_ name: String, _ type: UTType?) -> String {
@@ -59,13 +65,13 @@ private struct Offer: Sendable {
     }
 
     @MainActor
-    private static func data(_ provider: NSItemProvider, _ type: UTType?) -> AsyncStream<Data?> {
+    private static func data(_ provider: NSItemProvider, _ type: String?) -> AsyncStream<Data?> {
         let (stream, continuation) = AsyncStream<Data?>.makeStream()
-        guard let type, provider.hasItemConformingToTypeIdentifier(type.identifier) else {
+        guard let type, provider.hasItemConformingToTypeIdentifier(type) else {
             continuation.finish()
             return stream
         }
-        _ = provider.loadDataRepresentation(forTypeIdentifier: type.identifier) { data, _ in
+        _ = provider.loadDataRepresentation(forTypeIdentifier: type) { data, _ in
             continuation.yield(data.flatMap { $0.count <= Incoming.byteLimit ? $0 : nil })
             continuation.finish()
         }

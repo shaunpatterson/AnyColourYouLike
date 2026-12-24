@@ -37,10 +37,11 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 - PencilKit pens, pencil, marker, fountain pen, crayon and watercolor
 - Up to eight favorite pens, one touch away on every board
 - Draw and hold for lines, arrows, rectangles, ellipses, triangles, diamonds and stars
-- Scratch out to erase
+- Scratch out to erase, or use the eraser on whole strokes, on part of one, or on highlighter only
 - Handwriting to text, and it solves your sums
 - Neaten Handwriting: your own hand, evened out, with a strength slider
 - Handwriting Gym: copy phrases, mark what it misreads, and it learns your hand, on your device
+- Write on a sticky note and it stays there: move, copy, turn or delete the note and the writing goes too
 - Lasso part of a drawing, break apart, join, fill
 
 </td>
@@ -56,7 +57,7 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 - Pages with their real size, and lined, grid or Cornell paper
 - 14 templates and keyboard-friendly mind maps
 - A Start Here board that ticks itself, and a short tool strip until you want every tool
-- Reading View that nothing can change, and an Audience View for a second screen
+- Reading View that nothing can change, and an Audience View for a second screen that follows you, stands still while you look something up, or shows the whole page
 - Find a Tool (Command-K): type what you want to do, in your own words
 - To Do: due dates on checklist lines, and everything unfinished on every board in one list
 - Graphs of functions: type `y = sin(x)/x` or `x^2 + y^2 = 9`, up to six on the same axes
@@ -84,6 +85,7 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 - Folders, tags, favorites and thumbnails
 - Search typed text, handwriting and the words in pictures
 - Version history and Recently Deleted
+- A line that always says where your boards are and how old the last copy is
 - Boards that link to boards
 - Locked boards are encrypted, and open with Face ID or a password
 
@@ -99,7 +101,8 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 - Voice notes and video that play on the board, and any file as a card
 - Crop, adjust, filter and remove backgrounds
 - Paste, drag and drop, or open files from other apps
-- Import Excalidraw, with its images, and JSON Canvas
+- Handwriting copied in Notes or Freeform stays handwriting
+- Import Excalidraw, with its images and frames, and JSON Canvas
 - Paste a Mermaid flowchart, as chatbots write them, and get shapes and lines you can move
 
 </td>

@@ -61,7 +61,7 @@ struct VaultSheet: View {
             .navigationTitle(title)
             .toolbar { buttons }
         }
-        .frame(minWidth: 420, minHeight: request.isNew ? 460 : 240)
+        .sheetSize(width: 420, height: request.isNew ? 460 : 240)
         .interactiveDismissDisabled(vault.isWorking)
         .onAppear { isTyping = true }
     }

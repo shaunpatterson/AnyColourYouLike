@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 swift build -c release --product anycolour-fuzz
 fuzz=.build/release/anycolour-fuzz
+. scripts/identity.sh
 if [[ -n "${TARGET:-}" && -n "${SEED:-}" ]]; then
   exec "$fuzz" replay "$TARGET" "$SEED"
 fi

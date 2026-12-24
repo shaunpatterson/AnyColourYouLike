@@ -11,7 +11,11 @@ import Testing
             var dice = Dice(seed)
             let board = OutlineBoards.wild(&dice)
             let outline = BoardOutline(board)
-            let shown = board.visibleItems.map(\.id)
+            // What is written on a note is some of what the note says.
+            let notes = Set(board.visibleItems.filter(\.isNote).map(\.id))
+            let written = board.visibleItems.filter { $0.canBeOnNote && $0.meta.container.map(notes.contains) == true }
+            let homes = Dictionary(uniqueKeysWithValues: written.map { ($0.id, $0.meta.container ?? $0.id) })
+            let shown = board.visibleItems.map(\.id).filter { homes[$0] == nil }
             let listed = outline.rows.filter { $0.kind != .group }.map(\.id)
             #expect(listed.count == shown.count && Set(listed) == Set(shown), "seed \(seed)")
             #expect(Set(outline.rows.map(\.id)).count == outline.rows.count, "seed \(seed)")
@@ -21,7 +25,7 @@ import Testing
             }
             for line in outline.rows where line.kind == .line {
                 guard case .connector(let ends) = outline.item(line.id)?.content else { continue }
-                let targets = [ends.start.item, ends.end.item].compactMap(\.self)
+                let targets = [ends.start.item, ends.end.item].compactMap { id in id.map { homes[$0] ?? $0 } }
                     .filter { outline.row($0).map { $0.kind != .line } == true }
                 #expect(targets.isEmpty || line.parent.map(targets.contains) == true, "seed \(seed)")
             }

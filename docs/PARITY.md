@@ -2,7 +2,7 @@
 
 Against the feature IDs in [`market_research/data/features.csv`](../market_research/data/features.csv).
 
-**Read this first:** the shared code is tested on macOS. The iPad app builds and its 36 UI tests pass in an iPad (A16) simulator. Nothing has run on a physical iPad or with an Apple Pencil. "Unverified" below means no test exercises it.
+**Read this first:** the shared code is tested on macOS. The iPad app builds and its 39 UI tests pass in an iPad (A16) simulator. Nothing has run on a physical iPad or with an Apple Pencil. "Unverified" below means no test exercises it.
 
 - **Done:** works in the shared code.
 - **Partial:** works with the stated gap.
@@ -114,6 +114,12 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F320 | Graphs of functions | Done | Up to six typed formulas on the same axes, among them circles and other equations in x and y, with an automatic or chosen range; drawn as lines at any zoom and in PDF and SVG. No sliders, inequalities, polar or parametric curves, and nothing to trace along a curve. Older versions show a box with the formulas in it. Not tried with VoiceOver or an iPad keyboard, nor with real handwriting |
 | F321 | My Shapes | Done | Keep anything selected but PDF pages, videos and files under a name, with pictures up to 2 MB; use, rename and delete it in the Shape Library; synced, in backups, and given away as an `.acylshapes` file. A deletion on one device holds on all. Added by a tap, not by dragging. Not tried on a device |
 | F322 | Mermaid flowcharts | Done | Paste, drop or import `.mmd`: nodes, arrows, labels, colors and nested subgraphs become shapes, attached lines and frames, laid out in layers. Copy as Mermaid turns them back. Other kinds of Mermaid diagram are pasted as text; `click` and `linkStyle` are passed over |
+| F323 | Where your boards are | Done | A line at the foot of the library says where the copies are and how old, or why there is no new one; a page behind it has the rest. Suggests a backup folder at three boards or after a week, twice at most. Says what syncing with a folder will do before it starts, and turning sync on, off and on again never removes a board. Whether iCloud Drive has sent a file on cannot be seen. Drives, servers and iCloud Drive are not tried on an iPad, and nobody has been asked yet what they think they would lose |
+| F326 | Handwriting that stays with its note | Done | A stroke that starts on a sticky note, with four fifths of its length on it, goes wherever the note does, and is found and listed with it. Tap once for the note, again for the writing; drag it off to free it. Older boards change only with Attach to Note. Not on shapes, pictures or tables. An older version of the app shows the writing in place, but moves the note alone. Not tried with a real Pencil |
+| F327 | Erasing | Done | Whole strokes, or only what the eraser touches, in three widths; highlighter only if wanted. What is rubbed out is stored as a mask, so the rest keeps its texture |
+| F328 | A board opens where you left it | Done | Place and zoom, on each device by itself. Shows everything when nothing is left there |
+| F329 | Paste handwriting as ink | Done | From apps that copy PencilKit ink, such as Notes and Freeform. Tested with ink put on the Mac pasteboard by a test, not with those apps |
+| F331 | Hold the second screen, or show the whole page | Done | Follow Me, Hold and Whole Page, in a bar above the board while a second screen or the Audience View window is there. A held picture is let go when its board is locked or deleted, and when a locked board closes. Whole Page keeps to one frame or page until you turn it. Tested with the Mac window; not tried with a real second screen |
 
 ## Beyond the research list
 

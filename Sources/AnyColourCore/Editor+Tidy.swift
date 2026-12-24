@@ -113,7 +113,7 @@ public extension Editor {
             scope.frame = frame
             items = board.visibleItems.filter { $0.meta.container == frame.id }
         } else {
-            let held = board.contents(of: Set(selected.filter(\.isContainer).map(\.id)))
+            let held = contentsOfHolders(among: selection)
             items = selected.filter { !held.contains($0.id) }
         }
         var groups: Set<UUID> = []

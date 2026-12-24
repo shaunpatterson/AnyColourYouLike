@@ -12,7 +12,21 @@ public final class SyncSession {
     private static let firstRetry = Duration.seconds(15)
     private static let doublings = 4
 
-    private var choice: ChosenFolder?
+    /// A folder that already has boards in it, before anything is synced with it.
+    struct Offer: Equatable {
+        var folder: ChosenFolder
+        var survey: SyncSurvey
+    }
+
+    private(set) var choice: ChosenFolder?
+    /// Seeing what is in a folder, which may be on a slow server.
+    private(set) var isLooking = false
+    /// Waiting for the person to agree.
+    private(set) var offer: Offer?
+    /// Turned off since the app started.
+    private(set) var hasStopped = false
+    /// How many boards the folder has, from every device, once that is known.
+    private(set) var inFolder: Int?
     private(set) var isSyncing = false
     /// Files still on their way from other devices.
     private(set) var waiting = 0
@@ -46,21 +60,65 @@ public final class SyncSession {
         }
     }
 
-    /// Starts syncing with a folder from the system's folder picker.
-    func choose(_ folder: URL) async {
-        do {
-            try remember(ChosenFolder(folder, lastUse: nil))
-            retries = 0
-            await syncNow()
-        } catch {
+    /// Looks at a folder from the system's folder picker, and starts at once unless there are boards in it.
+    func consider(_ url: URL) async {
+        (offer, isLooking) = (nil, true)
+        await attempt {
+            let folder = try ChosenFolder(url)
+            let survey = try await self.survey(folder)
+            self.isLooking = false
+            if survey == SyncSurvey() {
+                try await self.start(with: folder)
+            } else {
+                self.offer = Offer(folder: folder, survey: survey)
+            }
+        }
+        isLooking = false
+    }
+
+    func accept() async {
+        guard let offer else { return }
+        self.offer = nil
+        await attempt { try await self.start(with: offer.folder) }
+    }
+
+    func decline() { offer = nil }
+
+    /// Starts syncing with a folder, whatever is in it.
+    func choose(_ url: URL) async { await attempt { try await self.start(with: ChosenFolder(url)) } }
+
+    private func attempt(_ work: () async throws -> Void) async {
+        do { try await work() } catch {
             problem = "That folder cannot be used: \(error.localizedDescription)"
         }
+    }
+
+    private func survey(_ folder: ChosenFolder) async throws -> SyncSurvey {
+        try await paused { [engine] in
+            let (url, _) = try await folder.resolve()
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            return try await engine.survey(url)
+        }
+        .get()
+    }
+
+    private func start(with folder: ChosenFolder) async throws {
+        try await paused {
+            try await self.engine.begin()
+            try self.remember(folder)
+            (self.problem, self.hasStopped, self.inFolder, self.retries) = (nil, false, nil, 0)
+        }
+        .get()
+        await syncNow()
     }
 
     /// The boards stay here, and the folder stays as it is for the other devices.
     func stop() {
         scheduled?.cancel()
+        hasStopped = choice != nil
         (scheduled, choice, problem, notes, waiting, needsAnother) = (nil, nil, nil, [], 0, false)
+        (offer, inFolder) = (nil, nil)
         try? FileManager.default.removeItem(at: settings)
     }
 
@@ -87,11 +145,11 @@ public final class SyncSession {
     }
 
     /// Does `work` while no sync is running. One asked for meanwhile waits.
-    func paused(_ work: @escaping @MainActor () async throws -> Void) async -> Result<Void, any Error> {
+    func paused<T: Sendable>(_ work: @escaping @MainActor () async throws -> T) async -> Result<T, any Error> {
         while let running { await running.value }
         let pause = Task { @MainActor in
             defer { running = nil }
-            try await work()
+            return try await work()
         }
         running = Task { _ = await pause.result }
         let result = await pause.result
@@ -123,15 +181,20 @@ public final class SyncSession {
             let report = try await engine.sync(with: folder, screen: model.syncScreen)
             // Turned off, or given another folder, in the meantime.
             guard var current = choice, current == started else { return }
-            if isStale { current = try ChosenFolder(folder, lastUse: nil) }
-            current.lastUse = report.date
+            if isStale { current = try current.chosenAgain(at: folder) }
+            (current.lastUse, current.boards, current.trouble) = (report.date, report.sent, nil)
             try remember(current)
             (problem, notes, waiting) = (nil, report.problems, report.waiting)
-            exposed = report.exposed
+            (exposed, inFolder) = (report.exposed, report.inFolder)
             lookAgain()
         } catch {
             let cause = error as? WriteError == .unavailable ? SyncError.folderUnavailable : error
-            if choice != nil { problem = cause.localizedDescription }
+            if var current = choice, current == started {
+                problem = cause.localizedDescription
+                current.trouble = CopyTrouble(cause, in: current.place)
+                // Not being able to write that down either changes nothing: the problem is shown.
+                try? remember(current)
+            }
         }
         await model.showSynced()
     }

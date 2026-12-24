@@ -54,10 +54,12 @@ public extension Editor {
     /// Takes the selection out of its cells, leaving it where it is.
     func takeOutOfCells() { updateSelected { $0.meta.cell = nil } }
 
-    /// The selection, and whatever sits in selected frames and in the cells of selected tables.
+    /// The selection, and whatever is written on selected notes and sits in selected frames and in the cells of
+    /// selected tables.
     internal var selectionWithContents: Set<UUID> {
         // Most items hold nothing, and finding out what others hold takes a look at the whole board.
-        selectedItems.contains(where: \.canHold) ? selection.union(board.contents(of: selection)) : selection
+        selectedItems.contains(where: \.canHold)
+            ? selection.union(board.contents(of: selection)) : selection.union(writing(on: selection))
     }
 
     // MARK: Table changes

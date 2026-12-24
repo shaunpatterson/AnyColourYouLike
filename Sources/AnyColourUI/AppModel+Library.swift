@@ -96,6 +96,7 @@ public extension AppModel {
         let isEncrypted = await library.info(id)?.encrypted == true
         await attempt { try await library.deletePermanently(id) }
         if isEncrypted { vault.keys.remove(id) }
+        forgetPlace(on: id)
     }
 
     // MARK: Folders and tags

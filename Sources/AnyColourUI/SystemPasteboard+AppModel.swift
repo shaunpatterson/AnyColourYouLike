@@ -55,11 +55,16 @@ extension AppModel {
     }
 
     /// The selected flowchart as text for Mermaid, without what covers hide.
-    func copyAsMermaid(to pasteboard: any SystemPasteboard) {
+    func copyAsMermaid(to pasteboard: any SystemPasteboard) async {
         guard let editor else { return }
         let hidden = controller?.outline.hidden ?? []
         let items = editor.selectedWithContents.filter { !hidden.contains($0.id) && !$0.isCover }
-        if let chart = MermaidFlowchart(describing: items) {
+        var writing: [UUID: String] = [:]
+        let notes = Set(items.filter(\.isNote).map(\.id))
+        for note in editor.board.unread where notes.contains(note.id) {
+            writing[note.id] = await inkText.read(note) { _ in nil }
+        }
+        if let chart = MermaidFlowchart(describing: items, writing: writing) {
             pasteboard.write(text: chart.text)
         } else {
             error = "Select shapes or notes that are joined by lines."
@@ -114,6 +119,7 @@ extension AppModel {
     ) async throws -> [Item.Content] {
         switch incoming {
         case .text(let text): [styles.writing(text)]
+        case .ink(let strokes): [.ink(strokes)]
         case .link(let url):
             [
                 .link(

@@ -63,8 +63,8 @@ extension Editor {
             next.meta.cell = item.meta.cell.flatMap { cell in
                 ids[cell.table].map { CellAnchor(table: $0, row: cell.row, column: cell.column) }
             }
-            // A copy made without its frame lands in the frame it is dropped on.
-            next.meta.container = item.meta.container.map { ids[$0] ?? $0 }
+            // A copy made without its frame or note lands in the one it is dropped on.
+            next.meta.container = item.meta.container.flatMap { ids[$0] ?? (item.isInk ? nil : $0) }
             // A note copied with the page it quotes goes with that copy, and alone still quotes the same page.
             if let page = item.meta.source.flatMap({ ids[$0.item] }) { next.meta.source?.item = page }
             next.frame = next.frame.offsetBy(offset)

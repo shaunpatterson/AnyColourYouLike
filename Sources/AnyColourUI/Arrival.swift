@@ -53,7 +53,9 @@ package enum Arrival: Sendable {
                 .first { $0.lowercased().hasPrefix("url=") }.map { String($0.dropFirst("url=".count)) }
         default: return nil
         }
-        guard case .link(let url) = Incoming.of(image: nil, pdf: nil, url: nil, text: address) else { return nil }
+        guard case .link(let url) = Incoming.of(ink: nil, image: nil, pdf: nil, url: nil, text: address) else {
+            return nil
+        }
         return url
     }
 }

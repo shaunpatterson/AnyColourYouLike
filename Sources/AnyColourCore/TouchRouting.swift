@@ -125,12 +125,12 @@ public extension CanvasController {
             editor.toggleCheck(line: box.line, of: box.item)
         } else if let cover = cover(at: first) {
             toggleCover(cover.id)
-        } else if let item = item(at: first) {
+        } else if let (item, writing) = pick(at: first) {
             let before = (tool: tool, selection: editor.selection)
             tool = .select
             // The second tap of a pair must not disturb the text it has just opened.
-            guard !editor.selection.contains(item.id) else { return }
-            editor.select(item.id)
+            guard !editor.selection.contains(writing ?? item.id) else { return }
+            editor.select(writing ?? item.id)
             guard !heldStill else { return }
             lastTap = SelectingTap(
                 stroke: stroke, writing: RecentWriting(area: Rect(first, first), end: stroke.createdAt),

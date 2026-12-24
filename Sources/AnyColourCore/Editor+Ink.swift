@@ -10,11 +10,14 @@ public extension Editor {
         guard ScratchOut.isScratch(stroke, minimumSize: minimumSize) else { return false }
         let scribble = Scribble(stroke.boardPoints, margin: 0.15 * minimumSize)
         let before = revision
+        // What is written on a note goes with it.
+        let notes = Set(board.items.filter { $0.isNote && board.isEditable($0) && scribble.covers($0) }.map(\.id))
+        let doomed = writing(on: notes)
         change { board in
             board.items = board.items.compactMap { item in
                 guard board.isEditable(item) else { return item }
                 guard case .ink(let strokes) = item.content else { return scribble.covers(item) ? nil : item }
-                let kept = strokes.filter { !scribble.covers($0.boardPoints) }
+                let kept = doomed.contains(item.id) ? [] : strokes.filter { !scribble.covers($0.boardPoints) }
                 if kept.count == strokes.count { return item }
                 var next = item
                 next.content = .ink(kept)
@@ -74,6 +77,11 @@ public extension Editor {
         result.meta.comment = comments.isEmpty ? nil : comments.joined(separator: "\n")
         result.meta.votes = votes == 0 ? nil : votes
         result.meta.link = result.meta.link ?? parts.lazy.compactMap(\.meta.link).first
+        // Only part of it was on that note.
+        if let note = note(of: result), parts.contains(where: { $0.meta.container != note.id }) {
+            result.leaveHolder()
+            result.meta.container = note.meta.container
+        }
         let merged = Set(parts.map(\.id))
         change { board in
             board.items = board.items.compactMap { item in
@@ -183,6 +191,7 @@ private extension Item {
             if index > 0 {
                 piece.id = UUID()
                 piece.meta = ItemMeta(opacity: meta.opacity, layer: meta.layer)
+                if isInk { piece.meta.container = meta.container }
                 if case .shape(var shape) = piece.content {
                     shape.text = ""
                     piece.content = .shape(shape)

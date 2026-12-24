@@ -41,12 +41,29 @@ struct AnyColourShortcuts: AppShortcutsProvider {
             return configuration
         }
     }
+#else
+    /// Quitting waits for what was changed last to be saved.
+    @MainActor
+    final class AppDelegate: NSObject, NSApplicationDelegate {
+        static weak var model: AppModel?
+
+        func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+            guard let model = Self.model else { return .terminateNow }
+            Task {
+                await model.close()
+                sender.reply(toApplicationShouldTerminate: true)
+            }
+            return .terminateLater
+        }
+    }
 #endif
 
 @main
 struct AnyColourApp: App {
     #if canImport(UIKit)
         @UIApplicationDelegateAdaptor private var delegate: AppDelegate
+    #else
+        @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     #endif
     @State private var model: AppModel
 
@@ -57,6 +74,8 @@ struct AnyColourApp: App {
             shared.noteLaunch(in: .standard)
             #if canImport(UIKit)
                 AudienceSceneDelegate.model = shared
+            #else
+                AppDelegate.model = shared
             #endif
             // Shortcuts work on the same library and open board as the windows.
             AppDependencyManager.shared.add(dependency: shared)

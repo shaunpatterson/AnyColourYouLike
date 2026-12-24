@@ -16,6 +16,7 @@ struct LibraryView: View {
 
     var body: some View {
         List {
+            if model.copies.isSuggesting { CopySuggestion(model: model) }
             Section("Library") {
                 filterRow("All Boards", "square.grid.2x2", .all)
                 filterRow("Favorites", "star", .favorites)
@@ -44,6 +45,7 @@ struct LibraryView: View {
             }
         }
         .searchable(text: $model.query, prompt: "Search boards")
+        .safeAreaInset(edge: .bottom, spacing: 0) { CopyLineButton(copies: model.copies) }
         .fileImporter(isPresented: $importingBoard, allowedContentTypes: [.folder, .package]) { result in
             if case .success(let url) = result { Task { await model.importBoard(from: url) } }
         }
