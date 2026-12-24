@@ -132,7 +132,7 @@ To try it on a Mac without an iPad: `make run`.
 make setup     # tools (Homebrew), OpenGrep, habit-hooks, git hooks
 make check     # lint, rules, tests and the coverage floor
 make e2e-ipad  # XCUITests in an iPad simulator
-make bench     # redraw and save cost on large boards
+make bench     # time scrolling, zooming, dragging, drawing, undo, saving and opening on large boards
 ```
 
 | Path | What is there |
