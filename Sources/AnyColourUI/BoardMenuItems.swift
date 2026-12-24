@@ -32,6 +32,7 @@ struct BoardEditItems: View {
                 .disabled(nothingSelected)
             Button("Duplicate") { model.editor?.duplicate() }.keyboardShortcut("d")
                 .disabled(nothingSelected)
+            NeatenButton(controller: model.controller)
         }
     }
 }

@@ -44,7 +44,7 @@ public struct BoardRenderer {
             let item = darkened ? Self.adapted(stored) : stored
             let opacity = item.meta.opacity ?? 1
             if case .ink(let strokes) = item.content, opacity >= 1, item.meta == ItemMeta() {
-                run += strokes.filter { $0.bounds.intersects(visible) }
+                run += strokes.filter { $0.inkBounds.intersects(visible) }
                 continue
             }
             drawInk(run, visible: visible, in: context)
@@ -78,7 +78,7 @@ public struct BoardRenderer {
     @MainActor
     private func drawInk(_ strokes: [Stroke], visible: Rect, in context: CGContext) {
         guard let first = strokes.first else { return }
-        let bounds = strokes.dropFirst().reduce(first.bounds) { $0.union($1.bounds) }
+        let bounds = strokes.dropFirst().reduce(first.inkBounds) { $0.union($1.inkBounds) }
         let x = max(bounds.minX, visible.minX)
         let y = max(bounds.minY, visible.minY)
         let rect = CGRect(

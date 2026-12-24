@@ -67,10 +67,7 @@ struct InspectorView: View {
 
     private var drawingSection: some View {
         Section("Drawing") {
-            ColorSwatches("Ink Color", .one(controller.inkColor)) { controller.inkColor = $0 }
-            ValueSlider(
-                title: "Width", text: controller.inkWidth.formatted(.number.precision(.fractionLength(0))) + " pt",
-                value: $controller.inkWidth, range: 1...40)
+            PenControls(controller: controller)
             Toggle("Draw and Hold for Shapes", isOn: $controller.snapsToShapes)
             Toggle("Scratch to Erase", isOn: $controller.scratchesToErase)
                 .accessibilityIdentifier("scratchToErase")

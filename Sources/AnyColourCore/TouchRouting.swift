@@ -86,6 +86,7 @@ public extension CanvasController {
     /// Takes in a stroke the Pencil has finished. With Select or Pan chosen, a tap picks the item under it
     /// or clears the selection; anything else is ink. So is a tap in the middle of writing, unless it is held.
     func finishPencil(_ stroke: Stroke, heldStill: Bool) {
+        finishNeatening()
         let points = stroke.boardPoints
         guard tool != .pen, let first = points.first else {
             commit(stroke, heldStill: heldStill)

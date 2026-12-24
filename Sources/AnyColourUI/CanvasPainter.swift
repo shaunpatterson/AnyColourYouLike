@@ -31,8 +31,11 @@ enum CanvasPainter {
 
     /// The board with whatever is being drawn on top.
     static func boardBeingDrawn(_ controller: CanvasController) -> Board {
-        var board = controller.editor.board
-        if let stroke = controller.liveStroke { board.items.append(Item(content: .ink([stroke]))) }
+        var board = controller.shownBoard
+        if let stroke = controller.liveStroke {
+            let layer = controller.editor.activeLayer
+            board.items.append(Item(content: .ink([stroke]), meta: ItemMeta(layer: layer)))
+        }
         if let connector = controller.connectorPreview { board.items.append(Item(content: .connector(connector))) }
         return board
     }

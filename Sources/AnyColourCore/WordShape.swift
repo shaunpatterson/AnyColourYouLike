@@ -119,20 +119,17 @@ public struct WrittenLine: Sendable {
     static func split(_ strokes: [Stroke], into count: Int) -> [[Stroke]]? {
         let spans = strokes.enumerated()
             .compactMap { index, stroke in
-                Rect(around: stroke.placedPoints).map { (index: index, start: $0.minX, end: $0.maxX) }
+                Rect(around: stroke.placedPoints).map { (index: index, reach: $0.minX...$0.maxX) }
             }
-            .sorted { $0.start < $1.start }
-        guard count > 0, let first = spans.first else { return nil }
-        var reach = first.end
-        var gaps: [(at: Double, width: Double)] = []
-        for span in spans.dropFirst() {
-            if span.start > reach { gaps.append((span.start, span.start - reach)) }
-            reach = max(reach, span.end)
-        }
+            .sorted { $0.reach.lowerBound < $1.reach.lowerBound }
+        guard count > 0, !spans.isEmpty else { return nil }
+        let gaps = InkGap.between(spans.map(\.reach))
         guard gaps.count >= count - 1 else { return nil }
         let cuts = gaps.sorted { $0.width > $1.width }.prefix(count - 1).map(\.at).sorted()
         var words = [[(Int, Stroke)]](repeating: [], count: count)
-        for span in spans { words[cuts.count { $0 <= span.start }].append((span.index, strokes[span.index])) }
+        for span in spans {
+            words[cuts.count { $0 <= span.reach.lowerBound }].append((span.index, strokes[span.index]))
+        }
         // Back into the order they were written.
         return words.map { word in word.sorted { $0.0 < $1.0 }.map(\.1) }
     }
