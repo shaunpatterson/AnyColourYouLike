@@ -72,7 +72,7 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 - Search typed text, handwriting and the words in pictures
 - Version history and Recently Deleted
 - Boards that link to boards
-- Face ID lock for private boards
+- Locked boards are encrypted, and open with Face ID or a password
 
 </td>
 </tr>
