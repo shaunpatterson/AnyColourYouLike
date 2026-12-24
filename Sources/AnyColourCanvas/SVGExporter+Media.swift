@@ -4,35 +4,6 @@ import ImageIO
 import UniformTypeIdentifiers
 
 extension SVGWriter {
-    mutating func draw(_ strokes: [Stroke]) {
-        for stroke in strokes { draw(stroke) }
-    }
-
-    private mutating func draw(_ stroke: Stroke) {
-        let points = stroke.boardPoints
-        guard let first = points.first else { return }
-        var clip = ""
-        let t = stroke.transform
-        // A partly erased stroke: the mask is in the stroke's own coordinates.
-        if let mask = stroke.mask {
-            let matrix = [t.a, t.b, t.c, t.d, t.tx, t.ty].map { String($0) }.joined(separator: " ")
-            let rule = mask.evenOdd ? "evenodd" : "nonzero"
-            clip = self.clip(
-                "<path d=\"\(Self.data(mask.elements))\" transform=\"matrix(\(matrix))\" clip-rule=\"\(rule)\"/>")
-        }
-        var path = "M\(Self.number(first.x)) \(Self.number(first.y))"
-        for point in points.dropFirst() { path += "L\(Self.number(point.x)) \(Self.number(point.y))" }
-        // A single point is a dot, which needs a segment for its round cap to show.
-        if points.count == 1 { path += "l0 0" }
-        let count = Double(points.count)
-        let width = stroke.points.reduce(0) { $0 + $1.width } / count * abs(t.a * t.d - t.b * t.c).squareRoot()
-        var color = stroke.color
-        color.a *= min(1, stroke.points.reduce(0) { $0 + $1.opacity } / count)
-        if stroke.inkType.hasSuffix(".marker") { color.a *= 0.5 }
-        body += "<path d=\"\(path)\" fill=\"none\"\(Self.paint("stroke", color))"
-        body += " stroke-width=\"\(Self.number(width))\" stroke-linecap=\"round\" stroke-linejoin=\"round\"\(clip)/>"
-    }
-
     mutating func draw(_ picture: Picture) {
         let frame = picture.frame
         var clip = ""
@@ -53,8 +24,7 @@ extension SVGWriter {
         // The nested viewport in unit coordinates is the crop.
         body += "<g\(clip)><g transform=\"translate(\(x) \(y)) scale(\(flip)) translate(\(-frame.midX) "
         body += "\(-frame.midY))\"><svg\(Self.geometry(frame)) viewBox=\"\(box)\" preserveAspectRatio=\"none\">"
-        body += "<image width=\"1\" height=\"1\" preserveAspectRatio=\"none\" style=\"image-orientation:none\""
-        body += " href=\""
+        body += "<image width=\"1\" height=\"1\" preserveAspectRatio=\"none\" href=\""
         body += uri
         body += "\"/></svg></g></g>"
     }
@@ -69,25 +39,51 @@ extension SVGWriter {
 
     /// Longest side in pixels of the image that stands for a PDF page, which SVG cannot hold.
     private static let pageSide = 2_048
+    /// Of photos written anew.
+    private static let quality = 0.9
 
-    /// Formats every viewer reads are embedded as stored; others, such as HEIC, become PNG.
+    /// Formats every browser reads are embedded as stored, but for the place a photo was taken. Others, such as HEIC,
+    /// and photos that lie on their side are written anew.
     private static func dataURI(_ data: Data, page: Int) -> String? {
-        if let file = try? PDFFile(data) { return file.bitmap(ofPage: page, longest: pageSide).flatMap(pngURI) }
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-            let identifier = CGImageSourceGetType(source) as String?, let type = UTType(identifier)
-        else { return nil }
-        if [UTType.png, .jpeg, .gif, .webP].contains(type), let mime = type.preferredMIMEType {
-            return "data:\(mime);base64,\(data.base64EncodedString())"
+        if let file = try? PDFFile(data) {
+            return file.bitmap(ofPage: page, longest: pageSide).flatMap { encoded($0, as: .png) }
         }
-        return CGImageSourceCreateImageAtIndex(source, 0, nil).flatMap(pngURI)
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+            let identifier = CGImageSourceGetType(source), let type = UTType(identifier as String)
+        else { return nil }
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] ?? [:]
+        let isUpright = (properties[kCGImagePropertyOrientation] as? Int ?? 1) == 1
+        if isUpright, [UTType.png, .jpeg, .gif, .webP].contains(type) {
+            if properties[kCGImagePropertyGPSDictionary] == nil { return uri(data, type) }
+            if let clean = placeless(source, identifier) { return uri(clean, type) }
+        }
+        return Exporter.decode(data).flatMap { encoded($0, as: $0.isOpaque ? .jpeg : .png) }
     }
 
-    private static func pngURI(_ image: CGImage) -> String? {
-        let png = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(png, UTType.png.identifier as CFString, 1, nil)
-        else { return nil }
-        CGImageDestinationAddImage(destination, image, nil)
-        guard CGImageDestinationFinalize(destination) else { return nil }
-        return "data:image/png;base64,\((png as Data).base64EncodedString())"
+    private static func uri(_ data: Data, _ type: UTType) -> String? {
+        type.preferredMIMEType.map { "data:\($0);base64,\(data.base64EncodedString())" }
     }
+
+    /// The same file without the place, its picture untouched.
+    private static func placeless(_ source: CGImageSource, _ type: CFString) -> Data? {
+        let data = NSMutableData()
+        let options = [kCGImageMetadataShouldExcludeGPS: true] as CFDictionary
+        guard let destination = CGImageDestinationCreateWithData(data, type, 1, nil),
+            CGImageDestinationCopyImageSource(destination, source, options, nil)
+        else { return nil }
+        return data as Data
+    }
+
+    private static func encoded(_ image: CGImage, as type: UTType) -> String? {
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil)
+        else { return nil }
+        CGImageDestinationAddImage(
+            destination, image, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
+        return CGImageDestinationFinalize(destination) ? uri(data as Data, type) : nil
+    }
+}
+
+private extension CGImage {
+    var isOpaque: Bool { [.none, .noneSkipFirst, .noneSkipLast].contains(alphaInfo) }
 }

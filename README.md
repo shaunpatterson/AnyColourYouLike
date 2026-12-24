@@ -111,6 +111,7 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 <td valign="top">
 
 ### 📤 Take them out
+- One web page that anyone can open, on any computer or phone, without this app and without a network: they move about, zoom, search, follow links and play your recordings
 - PNG, PDF, SVG and JSON Canvas, the outline as Markdown, and a flowchart as Mermaid
 - Print one sheet for each page, or a poster over many, at its real size
 - Export just the selection

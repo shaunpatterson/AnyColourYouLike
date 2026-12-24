@@ -17,6 +17,9 @@ final class CoverQuestion {
         return await withCheckedContinuation { answer = $0 }
     }
 
+    /// The same for `board`, without asking when there is nothing to ask.
+    func choice(for board: Board) async -> CoverChoice? { board.hasCovers ? await ask() : .covered }
+
     func reply(_ choice: CoverChoice?) {
         isAsking = false
         answer?.resume(returning: choice)

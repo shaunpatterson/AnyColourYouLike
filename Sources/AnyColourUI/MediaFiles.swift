@@ -54,6 +54,14 @@ enum MediaFiles {
         return try? await generator.image(at: .zero).image
     }
 
+    /// What a browser calls the sound or video in a file with this name; `nil` for anything else.
+    static func webType(of name: String) -> String? {
+        // Voice notes have no extension, and are recorded so.
+        if isVoiceNote(name) { return "audio/mp4" }
+        guard MediaKind(fileName: name) != nil else { return nil }
+        return UTType(filenameExtension: URL(filePath: name).pathExtension)?.preferredMIMEType
+    }
+
     static func player(for data: Data) -> AVAudioPlayer? { try? AVAudioPlayer(data: data) }
 
     /// How long a recording lasts; `nil` when there is no sound in `data`.

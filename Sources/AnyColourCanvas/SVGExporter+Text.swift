@@ -25,7 +25,7 @@ extension SVGWriter {
         }
         let box = frame.insetBy(Self.textInset)
         guard !string.isEmpty, box.width > 0, box.height > 0 else { return }
-        let lines = Self.lines(string, style, in: box)
+        let lines = Self.lines(string, style, width: box.width)
         guard !lines.isEmpty else { return }
         let (x, anchor) =
             switch style.alignment {
@@ -33,8 +33,8 @@ extension SVGWriter {
             case .center: (box.midX, "middle")
             case .trailing: (box.maxX, "end")
             }
-        var top = box.minY
-        if centred { top += max(0, box.height - lines.reduce(0) { $0 + $1.height }) / 2 }
+        // Text that is too tall spills over, as in `BoardRenderer.drawText`.
+        var top = centred ? box.midY - lines.reduce(0) { $0 + $1.height } / 2 : box.minY
         body += "<text\(Self.attributes(style)) text-anchor=\"\(anchor)\" xml:space=\"preserve\">"
         for line in lines {
             if !line.words.isEmpty {
@@ -59,8 +59,7 @@ extension SVGWriter {
         return result
     }
 
-    /// The lines that fit in the box; like the screen, the rest is cut off.
-    private static func lines(_ string: String, _ style: TextStyle, in box: Rect) -> [Line] {
+    private static func lines(_ string: String, _ style: TextStyle, width: Double) -> [Line] {
         let attributed = BoardRenderer.attributed(string, style)
         let typesetter = CTTypesetterCreateWithAttributedString(attributed)
         // Includes the list markers. The typesetter counts in UTF-16.
@@ -69,17 +68,14 @@ extension SVGWriter {
         var result: [Line] = []
         var start = 0
         var index = shown.startIndex
-        var used = 0.0
         while start < length {
-            let count = max(1, CTTypesetterSuggestLineBreak(typesetter, start, box.width))
+            let count = max(1, CTTypesetterSuggestLineBreak(typesetter, start, width))
             let line = CTTypesetterCreateLine(typesetter, CFRange(location: start, length: count))
             var ascent: CGFloat = 0
             var descent: CGFloat = 0
             var leading: CGFloat = 0
             _ = CTLineGetTypographicBounds(line, &ascent, &descent, &leading)
             let height = ascent + descent + leading
-            used += height
-            guard used <= box.height + 1 else { break }
             let end = shown.index(index, offsetBy: count, limitedBy: shown.endIndex) ?? shown.endIndex
             var words = String(Substring(shown[index..<end]))
             while words.last?.isWhitespace == true { words.removeLast() }

@@ -14,11 +14,7 @@ extension AppModel {
             return nil
         }
         do {
-            var covers = CoverChoice.covered
-            if board.hasCovers {
-                guard let choice = await coverQuestion.ask() else { return nil }
-                covers = choice
-            }
+            guard let covers = await coverQuestion.choice(for: board) else { return nil }
             let url = try scratch.makeExportFolder().appending(path: ExportFormat.pdf.fileName(board.title))
             let export = BoardExport(board, images: images, covers: covers)
             let notes = try await work.run("Preparing \(sheets.count == 1 ? "Page" : "Pages")…", isQuiet: false) {

@@ -1,7 +1,9 @@
 import AnyColourCore
 import CoreGraphics
 import Foundation
+import ImageIO
 import Testing
+import UniformTypeIdentifiers
 
 @testable import AnyColourCanvas
 
@@ -83,8 +85,8 @@ private func box(_ x: Double, _ y: Double) -> Rect { Rect(x: x, y: y, width: 160
     #expect(svg.all("image").first?["href"]?.hasPrefix("data:image/png;base64,iVBOR") == true)
     #expect(svg.all("polyline").first?["stroke-dasharray"] == "8 6")
     #expect(svg.all("path").contains { $0["d"]?.hasPrefix("M200 300L") == true }, "no arrowhead at the end")
-    let ink = svg.all("path").first { $0["d"] == "M10 205L40 205L70 205" }
-    #expect(ink?["stroke-width"] == "6")
+    let ink = svg.all("path").first { $0["d"] == "M10 205Q40 205 55 205L70 205" }
+    #expect(ink?["stroke-width"] == "8", "as wide as PencilKit draws a point of 6")
     #expect(ink?["stroke"] == "#ed4236")
     #expect(svg.all("a").first?["href"] == "https://example.com/?a=1&b=2")
     let area = try #require(Exporter.contentRect(board))
@@ -112,7 +114,7 @@ private func box(_ x: Double, _ y: Double) -> Rect { Rect(x: x, y: y, width: 160
 }
 
 @MainActor
-@Test func longTextWrapsInsideItsBoxAndDamagedContentStillExports() async throws {
+@Test func longTextWrapsAndSpillsOverAsOnTheBoardAndDamagedContentStillExports() async throws {
     var table = Table(frame: box(0, 200), rows: 1, columns: 1)
     table.rows = .max
     let words = Array(repeating: "wrap", count: 30).joined(separator: " ")
@@ -124,9 +126,9 @@ private func box(_ x: Double, _ y: Double) -> Rect { Rect(x: x, y: y, width: 160
         ])
     let svg = try await Parsed(svgData(board, images: ["gone": Data("not a picture".utf8)]))
 
-    let lines = svg.all("tspan")
-    #expect(lines.count > 1)
-    #expect(lines.allSatisfy { (Double($0["y"] ?? "") ?? .infinity) < 90 }, "text spills out of the sticky")
+    let lines = svg.all("tspan").compactMap { Double($0["y"] ?? "") }
+    #expect(lines.count > 1 && (lines.last ?? 0) > 90, "a note too small for its text hides none of it")
+    #expect(svg.words.components(separatedBy: "wrap").count == 31)
     #expect(svg.all("image").isEmpty)
 }
 
@@ -147,4 +149,39 @@ private func box(_ x: Double, _ y: Double) -> Rect { Rect(x: x, y: y, width: 160
 @MainActor
 @Test func anEmptyBoardHasNothingToExport() async {
     await #expect(throws: Exporter.Failure.self) { try await svgData(Board(title: "empty"), images: [:]) }
+}
+
+/// A photo as a phone takes it: red above blue, lying on its side, with the place it was taken.
+private func photo(orientation: Int) throws -> Data {
+    let picture = try Raster(width: 40, height: 40) { context in
+        context.setFillColor(CGColor(srgbRed: 0, green: 0, blue: 1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: 40, height: 20))
+        context.setFillColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1))
+        context.fill(CGRect(x: 0, y: 20, width: 40, height: 20))
+    }
+    let data = NSMutableData()
+    let image = try #require(picture.png.flatMap(Exporter.decode))
+    let file = try #require(CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil))
+    let place = [kCGImagePropertyGPSLatitude: 48.85, kCGImagePropertyGPSLatitudeRef: "N"] as [CFString: Any]
+    let properties =
+        [kCGImagePropertyOrientation: orientation, kCGImagePropertyGPSDictionary: place] as [CFString: Any]
+    CGImageDestinationAddImage(file, image, properties as CFDictionary)
+    try #require(CGImageDestinationFinalize(file))
+    return data as Data
+}
+
+@Test(arguments: [1, 6, 3])
+func photosStandUpAndDoNotSayWhereTheyWereTaken(_ orientation: Int) async throws {
+    let stored = try photo(orientation: orientation)
+    let picture = Picture(frame: Rect(x: 0, y: 0, width: 40, height: 40), asset: "a")
+    let svg = try await svgData(Board(title: "t", items: [Item(content: .picture(picture))]), images: ["a": stored])
+    let href = try #require(try await Parsed(svg).all("image").first?["href"])
+    let data = try #require(href.split(separator: ",").last.flatMap { Data(base64Encoded: String($0)) })
+    let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))
+    let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
+    #expect(
+        properties[kCGImagePropertyGPSDictionary] == nil && (properties[kCGImagePropertyOrientation] as? Int ?? 1) == 1)
+    let shown = try Raster(try #require(CGImageSourceCreateImageAtIndex(source, 0, nil)))
+    let board = try Raster(try #require(Exporter.decode(stored)))
+    #expect(shown.share(unlike: board, by: 40) < 0.1, "the same way up as on the board")
 }

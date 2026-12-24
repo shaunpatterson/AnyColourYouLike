@@ -57,9 +57,7 @@ extension BoardRenderer {
         let setter = CTFramesetterCreateWithAttributedString(string)
         var box = frame.insetBy(Self.textInset).cgRect
         guard box.width > 0, box.height > 0 else { return }
-        let fitted = CTFramesetterSuggestFrameSizeWithConstraints(
-            setter, CFRange(), nil, CGSize(width: box.width, height: .greatestFiniteMagnitude), nil
-        ).height.rounded(.up)
+        let fitted = Self.height(setter, width: box.width)
         // Core Text drops any line that does not fit, so a short box would show nothing at all: text
         // that is too tall spills over instead, evenly when centred and downwards otherwise.
         if centred {
@@ -74,6 +72,19 @@ extension BoardRenderer {
         let path = CGPath(rect: CGRect(origin: .zero, size: box.size), transform: nil)
         CTFrameDraw(CTFramesetterCreateFrame(setter, CFRange(), path, nil), context)
         context.restoreGState()
+    }
+
+    private static func height(_ setter: CTFramesetter, width: Double) -> Double {
+        CTFramesetterSuggestFrameSizeWithConstraints(
+            setter, CFRange(), nil, CGSize(width: width, height: .greatestFiniteMagnitude), nil
+        ).height.rounded(.up)
+    }
+
+    /// Whether text that looks the same throughout stays inside its box.
+    static func fits(_ text: String, _ style: TextStyle, in frame: Rect) -> Bool {
+        let box = frame.insetBy(textInset)
+        guard !text.isEmpty, box.width > 0, box.height > 0 else { return true }
+        return height(CTFramesetterCreateWithAttributedString(attributed(text, style)), width: box.width) <= box.height
     }
 
     public static func font(for style: TextStyle) -> CTFont {

@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 
 /// Which panel is open over the board.
 enum BoardSheet: String, Identifiable {
-    case scenes, templates, shapes, history, print
+    case scenes, templates, shapes, history, print, webPage
     var id: String { rawValue }
 }
 
@@ -20,6 +20,8 @@ final class BoardPanels {
     var sheet: BoardSheet?
     /// What to print once the sheet that chose it is gone, because the system's panel cannot open while it closes.
     var printing: PrintSession?
+    /// The page the sheet is about, and what was chosen for it once that is gone.
+    var webPage: WebPageSession?
     var importing: FileImport?
     var exporting: ExportedFile?
     var exportType = UTType.pdf
@@ -42,6 +44,9 @@ final class BoardPanels {
     var choosing: OutlineChoice?
     /// Goes up to hand the keys to the canvas.
     var canvasFocus = 0
+
+    /// Asks where to put a file.
+    func save(_ file: ExportedFile, as type: UTType) { (exportType, exporting) = (type, file) }
 
     /// Whether a panel over the board is being typed in, when a letter is not a shortcut.
     var isTyping: Bool {
@@ -121,13 +126,14 @@ struct BoardView: View {
                 InspectorView(model: model, controller: controller, fingerDraws: $fingerDraws)
             }
         }
-        .sheet(item: $panels.sheet, onDismiss: printChosen) { sheet in
+        .sheet(item: $panels.sheet, onDismiss: context.sheetClosed) { sheet in
             switch sheet {
             case .scenes: ScenesView(model: model, editor: editor)
             case .templates: TemplateGallery(model: model)
             case .shapes: ShapeLibrarySheet(model: model, editor: editor)
             case .history: HistoryView(model: model)
             case .print: PrintView(model: model, editor: editor) { panels.printing = $0 }
+            case .webPage: if let page = panels.webPage { WebPageSheet(session: page) }
             }
         }
         .sheet(item: $controller.dueRequest) { DueDateSheet(controller: controller, request: $0) }
@@ -195,15 +201,6 @@ struct BoardView: View {
             UndoNoteView(model: model, controller: controller).padding(.top, panels.finding ? 64 : 0)
         }
         .modifier(MediaPresentation(model: model, controller: controller))
-    }
-
-    private func printChosen() {
-        guard let session = panels.printing else { return }
-        panels.printing = nil
-        Task {
-            guard let file = await model.printedFile(session) else { return }
-            Printing.present(file, named: editor.title, on: session.paper)
-        }
     }
 
     /// Whether an optional panel is showing; dismissing it clears it.

@@ -29,6 +29,8 @@ extension SVGWriter {
 
     /// A video is shown by its poster, when one was supplied as the file's picture.
     private mutating func draw(_ file: FileCard) {
+        if let clip = clips[file.asset] { body += "<g data-clip=\"\(clip)\" data-name=\"\(Self.escape(file.name))\">" }
+        defer { if clips[file.asset] != nil { body += "</g>" } }
         let picture = Picture(frame: file.frame, asset: file.asset)
         guard !uri(for: picture).isEmpty else {
             card(file.frame, "📄 \(file.name)", tint: .black)
@@ -51,7 +53,10 @@ extension SVGWriter {
     /// Makes what `content` draws a link, when the address is safe to follow.
     mutating func linked(to address: String, _ content: (inout Self) -> Void) {
         let href = Self.webLink(address)
-        if let href { body += "<a href=\"\(Self.escape(href))\">" }
+        if let href {
+            let isPage = opensWindows && !href.lowercased().hasPrefix("mailto")
+            body += "<a href=\"\(Self.escape(href))\"\(isPage ? " target=\"_blank\" rel=\"noopener noreferrer\"" : "")>"
+        }
         content(&self)
         if href != nil { body += "</a>" }
     }

@@ -67,11 +67,7 @@ extension AppModel {
         guard let editor else { return nil }
         do {
             let (board, area) = try excerpt(scope, of: editor)
-            var covers = CoverChoice.covered
-            if board.hasCovers {
-                guard let choice = await coverQuestion.ask() else { return nil }
-                covers = choice
-            }
+            guard let covers = await coverQuestion.choice(for: board) else { return nil }
             let url = try scratch.makeExportFolder().appending(path: format.fileName(board.title))
             let pages = scope == .selectedPages ? editor.selection : nil
             let notes: [ExportNote]
@@ -91,18 +87,21 @@ extension AppModel {
                 notes = try await write(board, area, as: format, covers, to: url)
             }
             return ExportedFile(url, notes: notes.map(\.words))
-        } catch is CancellationError {
-            return nil
-        } catch Exporter.Failure.nothingToExport {
-            error = Self.words(forNothingIn: scope)
         } catch {
-            self.error = Self.words(for: error)
+            say(error, about: scope)
+            return nil
         }
-        return nil
+    }
+
+    /// Tells why there is no file, unless the person called it off.
+    func say(_ failure: any Error, about scope: ExportScope) {
+        if failure is CancellationError { return }
+        let isEmpty = failure as? Exporter.Failure == .nothingToExport
+        error = isEmpty ? Self.words(forNothingIn: scope) : Self.words(for: failure)
     }
 
     /// The part of the board, and the area of it to show when that is not simply everything.
-    private func excerpt(_ scope: ExportScope, of editor: Editor) throws -> (Board, Rect?) {
+    func excerpt(_ scope: ExportScope, of editor: Editor) throws -> (Board, Rect?) {
         switch scope {
         case .board, .pages, .selectedPages: return (editor.board, nil)
         case .selection:
@@ -131,12 +130,7 @@ extension AppModel {
         _ board: Board, _ area: Rect?, as format: ExportFormat, _ covers: CoverChoice, to url: URL
     ) async throws -> [ExportNote] {
         let export = BoardExport(board, images: images, covers: covers)
-        var files: [String: Data] = [:]
-        if format == .svg {
-            let store = await library.store(for: board.id)
-            for asset in board.assets { files[asset] = try? await store.asset(asset) }
-            files.merge(posterFiles(for: board)) { _, poster in poster }
-        }
+        let files = format == .svg ? await pictureFiles(for: board) : [:]
         if format == .markdown { await readHandwriting() }
         // These formats have no half items.
         let plain = covers == .covered ? board.withoutCovered : board.withoutCovers
@@ -154,6 +148,16 @@ extension AppModel {
             }
             return []
         }
+    }
+
+    /// The pictures of the open board as they are stored, and a poster for each video, for files that hold them whole.
+    func pictureFiles(for board: Board) async -> [String: Data] {
+        let store = await library.store(for: board.id)
+        var files = posterFiles(for: board)
+        for case .picture(let picture) in board.items.map(\.content) where files[picture.asset] == nil {
+            files[picture.asset] = try? await store.asset(picture.asset)
+        }
+        return files
     }
 
     // MARK: Any board

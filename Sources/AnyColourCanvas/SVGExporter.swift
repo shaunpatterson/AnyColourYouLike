@@ -10,31 +10,40 @@ public extension BoardExport {
         to url: URL, files: [String: Data], progress: @escaping ProgressReport
     ) async throws -> [ExportNote] {
         let area = try contentArea()
-        let items = board.visibleItems
         var writer = SVGWriter(images: files.merging(made) { _, new in new })
         try await StagedFile.make(url) { staged in
             let sink = try FileSink(staged)
             try sink.write(SVGWriter.head(area, background: board.background))
-            for (index, item) in items.enumerated() {
-                try Task.checkCancellation()
-                try autoreleasepool {
-                    writer.add(board.captioned(item))
-                    try writer.flush(to: sink)
-                }
-                progress(Double(index + 1) / Double(items.count))
-            }
-            writer.titles(board)
-            try writer.flush(to: sink)
+            try write(to: sink, with: &writer, progress: progress)
             try sink.write(SVGWriter.tail)
             try sink.finish()
         }
-        return writer.unreadable == 0 ? [] : [.missingPictures(writer.unreadable)]
+        return writer.notes
+    }
+
+    /// Everything on the board, back to front.
+    internal func write(to sink: FileSink, with writer: inout SVGWriter, progress: ProgressReport) throws {
+        let items = board.visibleItems
+        for (index, item) in items.enumerated() {
+            try Task.checkCancellation()
+            try autoreleasepool {
+                writer.add(board.captioned(item))
+                try writer.flush(to: sink)
+            }
+            progress(Double(index + 1) / Double(items.count))
+        }
+        writer.titles(board)
+        try writer.flush(to: sink)
     }
 }
 
 /// Builds the document as text, an item at a time.
 struct SVGWriter {
     static let tail = "</svg>\n"
+    static let shadow = """
+        <defs><filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">\
+        <feDropShadow dx="0" dy="3" stdDeviation="4" flood-opacity="0.25"/></filter></defs>
+        """
 
     let images: [String: Data]
     /// What has not been written to the file yet.
@@ -43,11 +52,18 @@ struct SVGWriter {
     var latest: (key: String, uri: String)?
     /// Pictures shown as grey.
     var unreadable = 0
+    /// The numbers of the sounds and videos that can be played where this is shown, by asset name.
+    var clips: [String: Int] = [:]
+    /// Whether web links open beside what they are on.
+    var opensWindows = false
     private var clipCount = 0
 
     init(images: [String: Data]) {
         self.images = images
     }
+
+    /// What to tell the person about the file.
+    var notes: [ExportNote] { unreadable == 0 ? [] : [.missingPictures(unreadable)] }
 
     static func head(_ area: Rect, background: RGBA) -> String {
         let box = [area.x, area.y, area.width, area.height].map(number).joined(separator: " ")
@@ -55,8 +71,7 @@ struct SVGWriter {
         return """
             <?xml version="1.0" encoding="UTF-8"?>
             <svg xmlns="http://www.w3.org/2000/svg" \(size) viewBox="\(box)">
-            <defs><filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">\
-            <feDropShadow dx="0" dy="3" stdDeviation="4" flood-opacity="0.25"/></filter></defs>
+            \(shadow)
             <rect\(geometry(area))\(paint("fill", background))/>
 
             """
@@ -69,12 +84,7 @@ struct SVGWriter {
     }
 
     mutating func add(_ item: Item) {
-        var attributes = ""
-        if item.rotation != 0, !item.isInk {
-            let centre = item.frame.center
-            let turn = [item.rotation * 180 / .pi, centre.x, centre.y].map(Self.number).joined(separator: " ")
-            attributes += " transform=\"rotate(\(turn))\""
-        }
+        var attributes = Self.turn(item)
         if let opacity = item.meta.opacity, opacity < 1 {
             attributes += " opacity=\"\(Self.number(max(0, opacity)))\""
         }
@@ -82,6 +92,13 @@ struct SVGWriter {
         draw(item.content)
         body += "</g>\n"
         badges(item)
+    }
+
+    static func turn(_ item: Item) -> String {
+        guard item.rotation != 0, !item.isInk else { return "" }
+        let centre = item.frame.center
+        let turn = [item.rotation * 180 / .pi, centre.x, centre.y].map(number).joined(separator: " ")
+        return " transform=\"rotate(\(turn))\""
     }
 
     /// Starts a clip path holding `path`, and returns the attribute that applies it.

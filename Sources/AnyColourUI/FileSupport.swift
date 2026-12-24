@@ -16,7 +16,7 @@ extension UTType {
 
 /// A temporary file handed to the system save panel. It is never read into memory whole.
 struct ExportedFile: FileDocument {
-    static var readableContentTypes: [UTType] { [.pdf, .png, .svg, .json, .jsonCanvas, .markdown, .shapeSet] }
+    static var readableContentTypes: [UTType] { [.pdf, .png, .svg, .html, .json, .jsonCanvas, .markdown, .shapeSet] }
 
     let url: URL
     /// What to tell the person once it is saved.

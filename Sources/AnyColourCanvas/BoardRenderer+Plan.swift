@@ -180,12 +180,14 @@ private extension BoardRenderer.Scene {
     }
 }
 
-private extension Item {
+extension Item {
     /// Frames are see-through but for a tint, and pages of paper have none.
     var isPage: Bool {
         if isContainer, case .shape(let shape) = content { shape.fill == nil } else { false }
     }
+}
 
+private extension Item {
     var isPlainInk: Bool {
         guard case .ink = content else { return false }
         return meta.isPlain
