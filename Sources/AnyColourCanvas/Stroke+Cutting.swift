@@ -18,7 +18,10 @@ public extension Stroke {
         let trace = line.copy(
             strokingWithWidth: 2 * mark.radius, lineCap: .round, lineJoin: .round, miterLimit: 1,
             transform: toBoard.inverted())
-        let left = shown.subtracting(trace)
+        let visible = shown
+        // Whatever was there has been rubbed out before.
+        if mask != nil, !visible.intersects(trace) { return self }
+        let left = visible.subtracting(trace)
         var rest = self
         rest.mask = Mask(evenOdd: false, elements: left.elements)
         return left.isEmpty || !rest.isVisible ? nil : rest

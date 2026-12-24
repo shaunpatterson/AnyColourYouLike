@@ -74,6 +74,30 @@ struct EraserTests {
         #expect(!gone.isVisible)
     }
 
+    @Test func anEnlargedLineIsTakenByItsEdge() {
+        var large = line(0)
+        large.transform = .init(a: 0, b: 10, c: -10, d: 0, tx: 0, ty: 0)
+        #expect(large.isHit(at: Point(x: 18, y: 600), tolerance: 1), "it is 40 wide")
+        #expect(!large.isHit(at: Point(x: 23, y: 600), tolerance: 1))
+    }
+
+    /// A quick line has its points far apart, and close up the eraser is small.
+    @Test func whatIsLeftBetweenPointsFarApartIsFound() {
+        func box(_ from: Double, _ to: Double) -> Stroke.Mask {
+            .init(
+                evenOdd: false,
+                elements: [
+                    .move(x: from, y: 0), .line(x: to, y: 0), .line(x: to, y: 200), .line(x: from, y: 200), .close,
+                ])
+        }
+        var quick = line(100, mask: box(0, 200))
+        quick.points = [quick.points[0], quick.points[12]]
+        #expect(quick.isHit(at: Point(x: 45, y: 100), tolerance: 1))
+        quick.mask = box(40, 50)
+        #expect(quick.isVisible && quick.isHit(at: Point(x: 45, y: 100), tolerance: 1))
+        #expect(!quick.isHit(at: Point(x: 75, y: 100), tolerance: 1))
+    }
+
     @Test func aHoleIsNotPartOfAnEvenOddMask() {
         func square(_ from: Double, _ to: Double) -> [PathElement] {
             [.move(x: from, y: from), .line(x: to, y: from), .line(x: to, y: to), .line(x: from, y: to), .close]

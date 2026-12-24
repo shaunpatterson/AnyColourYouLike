@@ -78,7 +78,10 @@ private extension CurveTracer {
             isOpen = Array(repeating: true, count: count)
             var level = 0
             while level < CurveTracer.levels, refine() { level += 1 }
-            return tracer.visible(joined()).map(tracer.thinned)
+            let seen = tracer.visible(joined())
+            // More would be more of the same color, and take long to draw.
+            let isBand = Double(seen.reduce(0) { $0 + $1.count }) > 4 * tracer.width
+            return isBand ? tracer.banded(seen.map(tracer.thinned)) : seen
         }
 
         /// Puts a sample into every gap that needs one. All at once or none, so that what is too much to draw is drawn
@@ -221,10 +224,29 @@ private extension CurveTracer {
         return result
     }
 
-    /// In every point across, only where a line is highest and lowest: the rest of a band is more of the same color,
-    /// and takes long to draw.
+    /// Lines that begin and end within the same point across, as thousands of those of `tan(1000000x)` do, become a
+    /// single one there, from the highest place to the lowest.
+    func banded(_ lines: [[Point]]) -> [[Point]] {
+        var result: [[Point]] = []
+        // Where the last line is, if it is all within one point.
+        var last: Double?
+        for line in lines {
+            let column = line[0].x.rounded(.down)
+            guard line[line.count - 1].x.rounded(.down) == column else {
+                result.append(line)
+                last = nil
+                continue
+            }
+            let heights = (line + (last == column ? result.removeLast() : [])).map(\.y)
+            let x = min(column + 0.5, width)
+            result.append([Point(x: x, y: heights.min() ?? 0), Point(x: x, y: heights.max() ?? 0)])
+            last = column
+        }
+        return result
+    }
+
+    /// In every point across, only where a line is highest and lowest.
     func thinned(_ line: [Point]) -> [Point] {
-        guard Double(line.count) > 4 * width else { return line }
         var result: [Point] = []
         var start = 0
         while start < line.count {

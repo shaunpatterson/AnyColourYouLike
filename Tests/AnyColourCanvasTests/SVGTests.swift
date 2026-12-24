@@ -185,3 +185,11 @@ func photosStandUpAndDoNotSayWhereTheyWereTaken(_ orientation: Int) async throws
     let board = try Raster(try #require(Exporter.decode(stored)))
     #expect(shown.share(unlike: board, by: 40) < 0.1, "the same way up as on the board")
 }
+
+/// Browsers would pass over the whole list of fonts otherwise.
+@MainActor
+@Test func aFontWithAQuoteInItsNameLeavesTheOthersToFallBackOn() async throws {
+    let words = TextBox(frame: box(0, 0), text: "a", style: TextStyle(font: "Kid's \\ \"Hand\""))
+    let svg = try await Parsed(svgData(Board(title: "t", items: [Item(content: .text(words))]), images: [:]))
+    #expect(svg.all("text")[0]["font-family"] == "'Kids  Hand', -apple-system, Helvetica, Arial, sans-serif")
+}

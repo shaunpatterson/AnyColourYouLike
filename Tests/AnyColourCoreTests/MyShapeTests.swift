@@ -108,6 +108,13 @@ private final class Desk {
         #expect(try await library.shapes.contents(of: shape).pictures == [logo: Data("logo".utf8)])
     }
 
+    @Test func aNameCutShortAtASpaceIsStillThereAfterARelaunch() async throws {
+        let desk = Desk()
+        let name = String(repeating: "a", count: 99)
+        try await desk.library().keep("\(name) and more")
+        #expect(try await desk.library().shapeNames() == [name])
+    }
+
     @Test func namesCanBeChangedAndDeletedShapesLeaveNothing() async throws {
         let desk = Desk()
         let shelf = try desk.library().shapes

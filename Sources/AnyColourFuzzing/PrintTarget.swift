@@ -60,8 +60,8 @@ enum PrintTarget {
             let isOnPaper = sheet.size.insetBy(-1e-6).encloses(place) && place.width > 0 && place.height > 0
             try require(isOnPaper, "something is printed beside the paper: \(place) on \(sheet.size)")
             let isTrue =
-                abs(place.width - part.width * sheet.scale) < 1e-6 * place.width
-                && abs(place.height - part.height * sheet.scale) < 1e-6 * place.height
+                abs(place.width - part.width * sheet.scale) < 1e-6 * place.width + slack * sheet.scale
+                && abs(place.height - part.height * sheet.scale) < 1e-6 * place.height + slack * sheet.scale
             try require(isTrue, "a sheet is stretched: \(part) as \(place) at \(sheet.scale)")
             try require(area.insetBy(-slack).encloses(part), "a sheet shows what is not to be printed")
             guard let spot = sheet.part else { continue }

@@ -123,6 +123,6 @@ public struct PrintSheet: Equatable, Sendable {
 
 private extension Rect {
     var isUsable: Bool {
-        [x, y, width, height].allSatisfy { abs($0) < 1e9 } && width > 0 && height > 0
+        [x, y, width, height].allSatisfy { abs($0) < 1e9 } && maxX > x && maxY > y
     }
 }

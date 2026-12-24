@@ -79,7 +79,7 @@ final class PageCheck: NSObject, XMLParserDelegate {
             held.insert(id)
             if attributes["type"] != "text/plain" { note("the web page has another script") }
         }
-        if let clip = attributes["data-clip"] { played.insert("clip\(clip)") }
+        if let clip = attributes["data-clip"] { played.insert("media\(clip)") }
     }
 
     func parser(_: XMLParser, didEndElement _: String, namespaceURI _: String?, qualifiedName _: String?) {

@@ -71,9 +71,10 @@ enum GraphTarget {
         for p in lines.joined() {
             let x = across.from + p.x / width * (across.to - across.from)
             let y = up.to - p.y / height * (up.to - up.from)
-            let steepest = abs(slope) * (across.to - across.from) + up.to - up.from
-            let slack = 1e-6 * (steepest + abs(up.to) + abs(up.from))
-            try require(abs(slope * x + start - y) <= slack, "a line passes through \(x), \(y)")
+            // How far beside the line that is, in points.
+            let (rise, run) = (height / (up.to - up.from), width / (across.to - across.from))
+            let away = abs(slope * x + start - y) * rise / hypot(1, slope * rise / run)
+            try require(away < 0.05, "a line passes through \(x), \(y), \(away) points beside it")
         }
         let middle = slope * (across.from + across.to) / 2 + start
         let shows = middle >= up.from && middle <= up.to

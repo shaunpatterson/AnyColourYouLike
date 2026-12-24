@@ -47,7 +47,7 @@ enum EraserTarget {
 
     private static func mark(on stroke: Stroke, _ choices: Choices) -> EraserMark {
         let radius = choices.pick([5, 12, 28, 0.6, 1_000])
-        let start = choices.once(in: 10) ? choices.point() : choices.pick(stroke.boardPoints)
+        let start = choices.once(in: 10) ? choices.point() : choices.pick(spots(on: stroke)).onBoard
         let step = Point(x: choices.number(-60...60), y: choices.number(-60...60))
         return EraserMark(from: start, to: choices.once(in: 3) ? start : start + step, radius: radius)
     }
@@ -67,11 +67,18 @@ enum EraserTarget {
             guard let there, let still else { continue }
             try require(there || !still, "rubbing out added ink")
             let away = distance(from: spot.onBoard, toSegment: mark.from, mark.to)
-            if away < mark.radius * 0.95 { try require(!still, "ink stays under the eraser, \(place(spot))") }
+            // How far the edge of a line reaches is only looked at closely while it is as wide in every direction.
+            if away < mark.radius * 0.95, spot.isMiddle || isUniform(before.transform) {
+                try require(!still, "ink stays under the eraser, \(place(spot))")
+            }
             if away > mark.radius * 1.05, spot.isMiddle {
                 try require(still || !there, "ink went beside the eraser")
             }
         }
+    }
+
+    private static func isUniform(_ t: Stroke.Transform) -> Bool {
+        abs(hypot(t.a, t.b) - hypot(t.c, t.d)) < 1e-9 && abs(t.a * t.c + t.b * t.d) < 1e-9
     }
 
     private static func place(_ spot: Spot) -> String { spot.isMiddle ? "in the middle of a line" : "at its edge" }
@@ -132,18 +139,26 @@ enum EraserTarget {
         let area = before.bounds.insetBy(-20)
         guard area.width < 1_000, area.height < 1_000 else { return }
         let (old, new) = (try Raster(before, area), try Raster(after, area))
-        // As much as PencilKit and the smooth edge of the cut may differ.
-        let slack = 40
-        for y in 0..<min(old.height, new.height) {
-            for x in 0..<min(old.width, new.width) {
-                let (was, isNow) = (old[x, y], new[x, y])
-                try require(isNow >= was - slack, "a line is darker at \(x), \(y) after rubbing out: \(was), \(isNow)")
+        // PencilKit draws the edges of a cut line up to a point, here two pixels, beside where they were, and its two
+        // ends a little longer.
+        let (slack, ends) = (40, [before.boardPoints.first, before.boardPoints.last].compactMap(\.self))
+        let t = before.transform
+        let width = before.points.reduce(0) { max($0, $1.width) } * max(hypot(t.a, t.b), hypot(t.c, t.d))
+        for y in 2..<max(2, min(old.height, new.height) - 2) {
+            for x in 2..<max(2, min(old.width, new.width) - 2) {
+                let (was, isNow) = (old.around(x, y), new[x, y])
+                if (was.darkest - slack...was.lightest + slack).contains(isNow) { continue }
                 let p = Point(
                     x: area.x + (Double(x) + 0.5) / Double(old.width) * area.width,
                     y: area.y + (Double(y) + 0.5) / Double(old.height) * area.height)
-                guard distance(from: p, toSegment: mark.from, mark.to) > mark.radius + 3 else { continue }
-                // A last speck may go with the rest.
-                try require(after == nil || isNow <= was + slack, "ink beside the eraser went: \(was), \(isNow)")
+                if isNow < was.darkest {
+                    let isEnd = ends.contains { $0.distance(to: p) < width + 2 }
+                    try require(isEnd, "ink was added at \(x), \(y): \(was), \(isNow)")
+                } else {
+                    let isBeside = distance(from: p, toSegment: mark.from, mark.to) > mark.radius + 3
+                    // A last speck may go with the rest.
+                    try require(!isBeside || after == nil, "ink beside the eraser went at \(x), \(y): \(was), \(isNow)")
+                }
             }
         }
     }
@@ -172,5 +187,16 @@ enum EraserTarget {
         }
 
         subscript(x: Int, y: Int) -> Int { Int(bytes[y * width + x]) }
+
+        func around(_ x: Int, _ y: Int) -> (darkest: Int, lightest: Int) {
+            var (darkest, lightest) = (255, 0)
+            for row in y - 2...y + 2 {
+                for column in x - 2...x + 2 {
+                    darkest = min(darkest, self[column, row])
+                    lightest = max(lightest, self[column, row])
+                }
+            }
+            return (darkest, lightest)
+        }
     }
 }

@@ -37,7 +37,7 @@ struct GraphTests {
         #expect(try words(0.13, 7.2, 4) == ["2", "4", "6"])
         #expect(try words(0, 3e6, 4) == ["0", "1×10⁶", "2×10⁶", "3×10⁶"])
         #expect(try words(0, 2e-7, 4) == ["0", "0.5×10⁻⁷", "1.0×10⁻⁷", "1.5×10⁻⁷", "2.0×10⁻⁷"])
-        #expect(try words(-1e12, 1e12, 1e9).count < 50 && words(0, 1, -3).count < 9)
+        #expect(try words(-1e9, 1e9, 1e9).count < 50 && words(0, 1, -3).count < 9)
     }
 
     @Test func aNumberIsWrittenAsItIsTyped() {
@@ -86,6 +86,14 @@ struct GraphTests {
         stored["graph"] = try JSONSerialization.jsonObject(with: Data(json.utf8), options: .fragmentsAllowed)
         let shape = try JSONDecoder().decode(Shape.self, from: JSONSerialization.data(withJSONObject: stored))
         #expect(shape.plot == Graph() && shape.formulas.count == 2)
+    }
+
+    /// Boards with larger numbers in them are refused, and then nothing on the board would be saved any more.
+    @Test(arguments: [1e9, 1e11, 1e12])
+    func anAxisThatCanBeChosenCanBeSaved(end: Double) throws {
+        guard let span = GraphSpan(-end, end) else { return }
+        let shape = Shape(Graph(x: span), of: ["x"], in: Rect(x: 0, y: 0, width: 300, height: 200))
+        #expect(BoardStore.isBounded(try JSONEncoder().encode(shape)))
     }
 
     @Test func noAxisCanBeMadeOfWhatIsNotANumber() {

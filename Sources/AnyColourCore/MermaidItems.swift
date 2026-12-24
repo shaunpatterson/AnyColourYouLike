@@ -51,8 +51,10 @@ private struct MermaidMaker {
         }
         for (i, group) in chart.groups.enumerated() { frames[i].meta.container = group.parent.map { frames[$0].id } }
         for (i, node) in chart.nodes.enumerated() { shapes[i].meta.container = node.group.map { frames[$0].id } }
-        // A subgraph with nothing in it has nothing to show.
-        let shown = frames.enumerated().filter { !parts[$0.offset].isEmpty }.map(\.element)
+        // A subgraph with nothing in it has nothing to show, unless a line leads there.
+        let joined = Set(lines.flatMap(\.joined))
+        let shown = frames.enumerated().filter { !parts[$0.offset].isEmpty || joined.contains($0.element.id) }
+            .map(\.element)
         return shown + lines + shapes
     }
 

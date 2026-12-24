@@ -175,7 +175,7 @@ extension WebPage {
 
             const player = get("player");
             function play(card) {
-                const source = get("clip" + card.dataset.clip);
+                const source = get("media" + card.dataset.clip);
                 const text = source.textContent;
                 const parts = [];
                 for (let i = 0; i < text.length; i += 1 << 20) {

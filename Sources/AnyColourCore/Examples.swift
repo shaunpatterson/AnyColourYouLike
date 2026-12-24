@@ -45,7 +45,7 @@ public struct Examples: Sendable {
     }
 }
 
-private extension Item {
+extension Item {
     /// What a line is joined to.
     var joined: [UUID] {
         guard case .connector(let line) = content else { return [] }
