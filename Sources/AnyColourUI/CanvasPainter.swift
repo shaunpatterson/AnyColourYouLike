@@ -48,7 +48,7 @@ package final class CanvasPainter {
 
     /// A second screen, and the part of the board it shows, as large as fits.
     struct Audience {
-        let area: Rect
+        let area: AudienceArea
         /// In points.
         let size: CGSize
         let pixelScale: Double
@@ -57,7 +57,7 @@ package final class CanvasPainter {
 
     /// Draws what an audience sees: the board and what is being drawn, but none of the marks that help with editing.
     func paint(_ controller: CanvasController, images: Artwork, for audience: Audience, in context: CGContext) {
-        let (area, size) = (audience.area, audience.size)
+        let (area, size) = (audience.area.rect, audience.size)
         guard area.width > 0, area.height > 0 else { return }
         let zoom = min(size.width / area.width, size.height / area.height)
         let middle = area.center
@@ -69,8 +69,13 @@ package final class CanvasPainter {
         (frame.images, frame.dark, frame.extras) = (
             images, audience.dark, controller.openedCovers + Self.beingDrawn(controller)
         )
-        let viewport = cache.draw(frame, in: context)
         context.saveGState()
+        if audience.area.isCut {
+            let (width, height) = (area.width * zoom, area.height * zoom)
+            context.clip(
+                to: CGRect(x: (size.width - width) / 2, y: (size.height - height) / 2, width: width, height: height))
+        }
+        let viewport = cache.draw(frame, in: context)
         Self.enterBoard(viewport, in: context)
         BoardRenderer(dark: audience.dark).drawTitles(
             of: controller.frames, on: controller.editor.board.background, unit: 1 / zoom, in: context)

@@ -119,6 +119,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F327 | Erasing | Done | Whole strokes, or only what the eraser touches, in three widths; highlighter only if wanted. What is rubbed out is stored as a mask, so the rest keeps its texture |
 | F328 | A board opens where you left it | Done | Place and zoom, on each device by itself. Shows everything when nothing is left there |
 | F329 | Paste handwriting as ink | Done | From apps that copy PencilKit ink, such as Notes and Freeform. Tested with ink put on the Mac pasteboard by a test, not with those apps |
+| F331 | Hold the second screen, or show the whole page | Done | Follow Me, Hold and Whole Page, in a bar above the board while a second screen or the Audience View window is there. A held picture is let go when its board is locked or deleted, and when a locked board closes. Whole Page keeps to one frame or page until you turn it. Tested with the Mac window; not tried with a real second screen |
 
 ## Beyond the research list
 

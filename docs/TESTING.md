@@ -191,3 +191,10 @@ Only the Mac has been tested, by a program that presses keys. What decides is wh
 - Join the iPad to a TV or monitor, by cable and by AirPlay. The other screen should show the board alone, without tools or selection, and follow as you scroll and zoom.
 - Turn Audience View off under More: the other screen should mirror the iPad. Turn it on again.
 - Present scenes and use the laser pointer: both should show on the other screen. Close the board: it should mirror again.
+- With a second screen joined, a bar above the board should offer Follow Me, Hold and Whole Page, also while presenting and in Reading View. It should go when the screen is unplugged. Look at it with the largest text size and in the narrowest window, with the list of boards showing too.
+- Tap Hold, then scroll, write, open a cover, close the board and open another: the other screen should not change, not even for a moment. Tap Follow Me: it should show what you see now.
+- While holding, pull the cable out and put it back, and drop AirPlay and join again, on a screen of another size too: the same picture should come back, never the iPad's own screen.
+- Hold a locked board and go to the Home Screen: the other screen should turn black, and the bar should say Blank when you come back.
+- Whole Page on a board with two pages: the screen should show one page with black around it, however you scroll. Go to the other page and tap Show in the bar.
+- Hold with a video playing and with the laser pointer down: the other screen should show a still picture.
+- Draw on a full board for some minutes while holding, on a large 4K screen: drawing should be as smooth as with no screen joined.

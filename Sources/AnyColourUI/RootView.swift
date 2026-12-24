@@ -15,25 +15,15 @@ public struct RootView: View {
             LibraryView(model: model)
                 // Room for the words of the To Do list.
                 .navigationSplitViewColumnWidth(min: 220, ideal: 260)
+                #if os(iOS)
+                    .modifier(LibraryAudienceBar(model: model))
+                #endif
         } detail: {
             if let controller = model.controller {
                 BoardView(model: model, controller: controller, panels: BoardPanels())
                     .id(model.openID)
-            } else if model.showsToDos {
-                ToDoPage(model: model)
-            } else if !model.boards.isEmpty, model.filter != .recentlyDeleted {
-                BoardGrid(model: model)
             } else {
-                ContentUnavailableView {
-                    Label("No Board Open", systemImage: "square.on.square.dashed")
-                } actions: {
-                    Button("New Board") { Task { await model.newBoard() } }
-                        .accessibilityIdentifier("emptyNewBoard")
-                    if model.filter == .all, model.query.isEmpty {
-                        Button("Start Here") { Task { await model.startHere() } }
-                            .accessibilityIdentifier("emptyStartHere")
-                    }
-                }
+                boards.safeAreaInset(edge: .top, spacing: 0) { AudienceBar(model: model) }
             }
         }
         .task { await model.refresh() }
@@ -71,6 +61,26 @@ public struct RootView: View {
             Button("OK") {}
         } message: {
             Text(model.error ?? "")
+        }
+    }
+
+    /// What there is to do with no board open.
+    @ViewBuilder private var boards: some View {
+        if model.showsToDos {
+            ToDoPage(model: model)
+        } else if !model.boards.isEmpty, model.filter != .recentlyDeleted {
+            BoardGrid(model: model)
+        } else {
+            ContentUnavailableView {
+                Label("No Board Open", systemImage: "square.on.square.dashed")
+            } actions: {
+                Button("New Board") { Task { await model.newBoard() } }
+                    .accessibilityIdentifier("emptyNewBoard")
+                if model.filter == .all, model.query.isEmpty {
+                    Button("Start Here") { Task { await model.startHere() } }
+                        .accessibilityIdentifier("emptyStartHere")
+                }
+            }
         }
     }
 
