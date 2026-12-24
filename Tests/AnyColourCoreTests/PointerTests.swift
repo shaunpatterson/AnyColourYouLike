@@ -140,7 +140,8 @@ struct DraggingTests {
     }
 
     @Test(arguments: [
-        Tool.select, .hand, .pen, .eraser, .shape(.star), .sticky, .text, .connector(arrow: true), .lasso, .laser,
+        Tool.select, .hand, .pen, .eraser, .shape(.star), .sticky, .text, .frame, .connector(arrow: true), .lasso,
+        .laser,
     ])
     func whatIsShownWhileDraggingGoesWhenItEnds(tool: Tool) {
         let c = controller([box(0, 0)])
@@ -155,7 +156,7 @@ struct DraggingTests {
         for x in [220.0, 240, 260] { c.pointerMoved(to: at(x, 230), time: 0.1) }
         let position: Int? =
             switch tool {
-            case .select, .shape, .sticky, .text: 0
+            case .select, .shape, .sticky, .text, .frame: 0
             case .pen: 1
             case .connector: 2
             case .lasso: 3
