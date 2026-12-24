@@ -210,7 +210,19 @@ private struct OutlineNameField: View {
             selection = TextSelection(range: text.startIndex..<text.endIndex)
             focus.wrappedValue = .name
         }
-        .onChange(of: focus.wrappedValue) { old, now in if old == .name, now != .name { session.endRenaming() } }
+        .onChange(of: focus.wrappedValue) { old, now in if old == .name, now != .name { leave(for: now) } }
         .onDisappear { if !isCancelled { session.rename(id, to: text) } }
+    }
+
+    private func leave(for next: OutlineField?) {
+        #if os(iOS)
+            // The list takes the focus once it has selected a new row, which is the one being named. Touching another
+            // row ends the naming by itself.
+            if next == .rows, session.renaming == id {
+                focus.wrappedValue = .name
+                return
+            }
+        #endif
+        session.endRenaming()
     }
 }
