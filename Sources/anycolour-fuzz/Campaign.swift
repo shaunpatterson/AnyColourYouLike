@@ -71,7 +71,7 @@ actor Campaign {
         print("\n\(name) \(failure.name): \(failure.complaint)\n  make fuzz TARGET=\(name) SEED=\(failure.name)")
         let drawn = try await Child.run(["draw", name, "\(failure.name)"])
         guard let again = drawn.fatal ?? drawn.failures.first, again.signature == failure.signature else {
-            print("  It did not happen again on its own.")
+            print("  It did not happen again on its own, or not in the same place.")
             return
         }
         let best = try await Shrinking.shrink(name, failure.signature, drawn)
