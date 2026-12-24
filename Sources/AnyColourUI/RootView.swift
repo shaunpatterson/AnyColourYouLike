@@ -30,6 +30,7 @@ public struct RootView: View {
         }
         .task { await model.refresh() }
         .modifier(SyncPresentation(syncing: model.syncing))
+        .modifier(VaultPresentation(model: model))
         .modifier(ArchivePresentation(archive: model.archive))
         .modifier(LongTaskPresentation(tasks: [model.work, model.archive.work]))
         .modifier(UnsupportedDeviceNotice())
@@ -39,8 +40,8 @@ public struct RootView: View {
         #endif
         .onChange(of: phase) { _, next in
             Task {
-                await model.flush()
                 if next == .background { await model.closeIfLocked() }
+                await model.flush()
             }
         }
         .alert(

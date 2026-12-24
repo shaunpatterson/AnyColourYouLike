@@ -34,8 +34,8 @@ extension AppModel {
         guard !drawn.isEmpty else { return request }
         var board = editor.board
         (board.items, board.scenes, board.showsGrid) = (drawn, [], false)
-        let url = URL.temporaryDirectory.appending(path: "sketch-\(UUID().uuidString).png")
-        guard let png = try? Exporter.png(board, images: images, longestSide: Self.sketchSide),
+        guard let url = try? scratch.makeFolder().appending(path: "sketch.png"),
+            let png = try? Exporter.png(board, images: images, longestSide: Self.sketchSide),
             (try? png.write(to: url, options: .atomic)) != nil
         else { return request }
         request.sketch = url

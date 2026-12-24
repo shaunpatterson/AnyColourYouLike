@@ -60,9 +60,8 @@ public extension Library {
         try FileNames.makeFolder("Any Colour You Like Export \(FileNames.stamp(now()))", in: chosen)
     }
 
-    /// Copies a board as last saved, without its history.
+    /// Copies a board as last saved, without its history: all of it, or nothing.
     nonisolated func copyPackage(of id: UUID, to url: URL) async throws {
-        let files = try await store(for: id).files(in: packageURL(for: id), history: false)
-        try await StagedFile.make(url) { try files.copy(to: $0) { _ in } }
+        try await StagedFile.make(url) { try await copy(id, to: $0) }
     }
 }

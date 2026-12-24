@@ -56,6 +56,14 @@ struct PenItems: View {
     let board: BoardContext
 
     var body: some View {
+        let model = board.model
+        Button("Add to Favorites") { model.changeFavoritePens { $0.add(board.controller.pens) } }
+            .disabled(!model.favoritePens.canAdd(board.controller.pens))
+        ForEach(Array(model.favoritePens.all.enumerated()), id: \.element.id) { index, favorite in
+            Button("Favorite \(index + 1): \(favorite.title)") { board.controller.pickUp(favorite) }
+                .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .control)
+        }
+        Divider()
         ForEach(PenKind.allCases, id: \.self) { kind in
             Toggle(
                 kind.title,

@@ -83,7 +83,7 @@ extension LibraryBackup {
     /// Deletes a folder with nothing left in it but what the system or an interrupted write put there.
     private static func removeFolder(_ url: URL) {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: url.path)) ?? []
-        if names.allSatisfy({ $0 == ".DS_Store" || DurableFile.isTemporary($0) }) {
+        if names.allSatisfy({ $0 == ".DS_Store" || DurableFile.isLeftover($0) }) {
             for name in names { unlink(url.appending(path: name).path) }
         }
         rmdir(url.path)

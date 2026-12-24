@@ -38,11 +38,11 @@ enum MediaFiles {
     private static let posterSide = 960.0
 
     /// The first frame of a video, the right way up; `nil` when `data` is not a video that can be read.
-    static func poster(of data: Data, named name: String) async -> CGImage? {
+    static func poster(of data: Data, named name: String, in scratch: Scratch) async -> CGImage? {
         // AVFoundation tells the container from the extension, so it needs a file that has one.
-        let url = URL.temporaryDirectory.appending(path: "poster-\(UUID().uuidString)")
-            .appendingPathExtension(URL(filePath: name).pathExtension)
-        defer { try? FileManager.default.removeItem(at: url) }
+        guard let folder = try? scratch.makeFolder() else { return nil }
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appending(path: "poster").appendingPathExtension(URL(filePath: name).pathExtension)
         guard (try? data.write(to: url, options: .atomic)) != nil else { return nil }
         let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
         generator.appliesPreferredTrackTransform = true

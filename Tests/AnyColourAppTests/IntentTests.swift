@@ -75,8 +75,7 @@
 
             // Locked: refused even while the owner has it open.
             await model.open(board)
-            model.authenticate = { _ in true }
-            await model.setLocked(board, true)
+            try await model.encryptForTest(board)
             await #expect(throws: IntentFailure.locked) { _ = try await add.perform() }
             await #expect(throws: IntentFailure.locked) { _ = try await export.perform() }
             #expect(model.editor?.board.items.count == 3)

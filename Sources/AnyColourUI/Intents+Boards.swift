@@ -76,7 +76,7 @@ extension AppModel {
             pictures = await self.pictures(for: board, in: await library.store(for: id))
         }
         guard !board.items.isEmpty || !board.scenes.isEmpty else { throw IntentFailure.emptyBoard }
-        let url = try ExportFormat.pdf.temporaryFile(named: info.title)
+        let url = try scratch.makeExportFolder().appending(path: ExportFormat.pdf.fileName(info.title))
         // The system shows its own progress for a shortcut.
         _ = try await BoardExport(board, images: pictures).pdf(to: url) { _ in }
         return url

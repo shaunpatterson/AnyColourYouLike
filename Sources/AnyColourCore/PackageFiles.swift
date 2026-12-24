@@ -87,12 +87,6 @@ struct PackageFiles: Sendable {
 }
 
 extension BoardStore {
-    /// The board's files between one save and the next.
-    func files(in package: URL, history: Bool) throws -> PackageFiles {
-        var files = try PackageFiles(in: package)
-        guard !history else { return files }
-        let needed = Set(Self.objects(usedBy: try readManifest()).map { "objects/\($0)" })
-        files.parts = files.parts.filter(needed.contains)
-        return files
-    }
+    /// The board's files between one save and the next, encrypted or not.
+    func contentsForBackup() throws -> PackageFiles { try PackageFiles(in: files.package) }
 }

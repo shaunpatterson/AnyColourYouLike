@@ -35,20 +35,8 @@ enum ExportFormat: Sendable {
         }
     }
 
-    /// A place for a file in a folder of its own, so that it can have any name. The system is slow to clear up
-    /// temporary files, so those nobody can still be saving or printing go now.
-    func temporaryFile(named title: String) throws -> URL {
-        let files = FileManager.default
-        let exports = URL.temporaryDirectory.appending(path: "Exports", directoryHint: .isDirectory)
-        let anHourAgo = Date(timeIntervalSinceNow: -3_600)
-        for old in (try? files.contentsOfDirectory(at: exports, includingPropertiesForKeys: [.creationDateKey])) ?? [] {
-            let made = try? old.resourceValues(forKeys: [.creationDateKey]).creationDate
-            if let made, made < anHourAgo { try? files.removeItem(at: old) }
-        }
-        let folder = exports.appending(path: UUID().uuidString, directoryHint: .isDirectory)
-        try files.createDirectory(at: folder, withIntermediateDirectories: true)
-        return folder.appending(path: "\(FileName.safe(title, or: "Board")).\(ending)")
-    }
+    /// The name of a file for a board called `title`.
+    func fileName(_ title: String) -> String { "\(FileName.safe(title, or: "Board")).\(ending)" }
 }
 
 extension AppModel {
@@ -67,13 +55,13 @@ extension AppModel {
             (board.items, board.scenes) = (editor.selectedItems, [])
         }
         do {
-            let url = try format.temporaryFile(named: board.title)
+            let url = try scratch.makeExportFolder().appending(path: format.fileName(board.title))
             let notes = try await write(board, as: format, to: url)
             return ExportedFile(url, notes: notes.map(\.words))
         } catch is CancellationError {
             return nil
         } catch {
-            self.error = error.localizedDescription
+            self.error = Self.words(for: error)
             return nil
         }
     }

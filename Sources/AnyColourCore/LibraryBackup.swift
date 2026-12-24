@@ -8,7 +8,7 @@ public struct LibraryBackup: Sendable {
         public var maker: UUID
         /// How many backups to keep.
         public var keep: Int
-        /// Locked boards can be read by anyone who can open the folder.
+        /// Boards that are locked but not encrypted can be read by anyone who can open the folder.
         public var includesLocked: Bool
 
         public init(maker: UUID, keep: Int, includesLocked: Bool) {
@@ -36,9 +36,12 @@ public struct LibraryBackup: Sendable {
         let (all, folders) = await library.listing()
         let date = library.now()
         let (url, name) = try Self.makeFolder(for: date, in: chosen)
-        let boards = all.filter { options.includesLocked || $0.locked != true }
+        func isExposed(_ info: BoardInfo) -> Bool {
+            !options.includesLocked && info.locked == true && info.encrypted != true
+        }
+        let boards = all.filter { !isExposed($0) }
         var record = BackupRecord(maker: options.maker, name: name, date: date, boards: boards, folders: folders)
-        record.leftOut = all.filter { !options.includesLocked && $0.locked == true }
+        record.leftOut = all.filter(isExposed)
             .map { LeftOutBoard(title: $0.title, reason: .locked) }
         do {
             try record.write(in: url)
@@ -113,7 +116,22 @@ public struct LibraryBackup: Sendable {
             }
             // The app has to be able to open it too, or it is of no use to anyone.
             let copy = backup.appending(path: BackupRecord.package(of: info.id))
-            guard let board = try? await BoardStore(url: copy).load() else { return .damaged }
+            let store = BoardStore(url: copy)
+            if BoardFiles.isEncrypted(copy) {
+                guard (try? BoardVault(contentsOf: BoardFiles(copy).vaultURL)) != nil,
+                    sums[BoardFiles.manifest + BoardSeal.suffix] != nil
+                else { return .damaged }
+                // Nobody can look further into a locked board, but that it is the same can still be told.
+                guard let key = await library.key(of: info.id) else { return .copied(isMissingFiles: false) }
+                guard (try? await store.unlock(with: key)) != nil, let board = try? await store.load() else {
+                    return .damaged
+                }
+                for asset in Set(board.assets) where (try? await store.asset(asset)) == nil {
+                    return .copied(isMissingFiles: true)
+                }
+                return .copied(isMissingFiles: false)
+            }
+            guard let board = try? await store.load() else { return .damaged }
             return .copied(isMissingFiles: board.assets.contains { sums["objects/\($0).bin"] != $0 })
         }
         return await library.has(info.id) ? .damaged : .gone
@@ -122,7 +140,7 @@ public struct LibraryBackup: Sendable {
     /// What the board is made of now, and the checksum of each file; `nil` when it cannot be read.
     private func read(_ id: UUID) async throws -> (PackageFiles, sums: [String: String])? {
         let package = library.packageURL(for: id)
-        guard let files = try? await library.store(for: id).files(in: package, history: true) else { return nil }
+        guard let files = try? await library.store(for: id).contentsForBackup() else { return nil }
         var sums = files.head.mapValues(BoardStore.hash)
         for part in files.parts {
             try Task.checkCancellation()

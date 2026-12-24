@@ -15,6 +15,7 @@ struct CollaborationPatch {
         field(\.background, old, new, &result)
         field(\.showsGrid, old, new, &result)
         field(\.paper, old, new, &result)
+        field(\.appearance, old, new, &result)
         return result
     }
 

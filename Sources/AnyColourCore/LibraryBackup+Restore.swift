@@ -24,6 +24,9 @@ extension LibraryBackup {
 
     /// Adds copies of some boards, with their versions, in a folder of their own. Boards that are in the library
     /// already stay as they are. Cards that lead from one of the boards to another lead to its copy.
+    ///
+    /// Encrypted boards stay encrypted, and open with the password they had. Nothing in them can be changed until
+    /// then, so `BoardStore.settle` does the rest, and their cards go on leading to the originals.
     @concurrent
     public func restore(
         _ backup: Backup, boards wanted: Set<UUID>, progress: @escaping ProgressReport
@@ -40,12 +43,18 @@ extension LibraryBackup {
                 progress((Double(index) + $0) / Double(boards.count))
             }
             try Task.checkCancellation()
-            guard isWhole, let title = await Self.prepare(staged, as: id, among: copies) else {
+            let isEncrypted = BoardFiles.isEncrypted(staged)
+            let title =
+                isEncrypted
+                ? Self.title(ofEncrypted: info, at: staged) : await Self.prepare(staged, as: id, among: copies)
+            guard isWhole, let title else {
                 report.damaged.append(info.title)
                 continue
             }
             var copy = info
             (copy.id, copy.title, copy.deleted) = (id, title, nil)
+            (copy.encrypted, copy.encryptionOffered, copy.isUnsettled) = (nil, nil, nil)
+            if isEncrypted { (copy.locked, copy.encrypted, copy.isUnsettled, copy.tags) = (true, true, true, nil) }
             copy.folder = try await folders.place(info.folder)
             do { try await library.adopt(staged, as: copy) } catch { throw WriteError(error) }
             report.restored += 1
@@ -82,6 +91,11 @@ extension LibraryBackup {
             progress(Double(index + 1) / Double(list.files.count))
         }
         return true
+    }
+
+    private static func title(ofEncrypted info: BoardInfo, at package: URL) -> String? {
+        guard (try? BoardVault(contentsOf: BoardFiles(package).vaultURL)) != nil else { return nil }
+        return String(info.title.prefix(nameLimit))
     }
 
     /// Gives a copy its own identity and proves that it opens. Returns the board's title, or `nil` if it does not.
@@ -147,6 +161,6 @@ extension Library {
             try? FileManager.default.removeItem(at: target)
             throw error
         }
-        try setTags(info.id, info.tags ?? [])
+        if info.encrypted != true { try setTags(info.id, info.tags ?? []) }
     }
 }

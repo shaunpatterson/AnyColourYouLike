@@ -76,6 +76,7 @@ struct BoardView: View {
                 .overlay(alignment: .top) {
                     if panels.finding { FindBar(model: model, editor: editor) { panels.finding = false } }
                 }
+                .overlay(alignment: .leading) { PenShelf(model: model, controller: controller) }
                 .overlay(alignment: .topTrailing) { TimerChip(model: model) }
                 .overlay(alignment: .bottom) { PresentationBar(model: model) }
                 .overlay(alignment: .bottomTrailing) { ZoomMenu(model: model, controller: controller) }
@@ -128,7 +129,11 @@ struct BoardView: View {
         }
         .quickLookPreview($preview)
         .modifier(ImageCreation(model: model, request: $panels.creatingImage))
-        .fileMover(isPresented: presence(\.sending), file: panels.sending) { _ in panels.sending = nil }
+        .fileMover(isPresented: presence(\.sending), file: panels.sending) { _ in
+            model.scratch.removeOutgoing()
+        } onCancellation: {
+            model.scratch.removeOutgoing()
+        }
         .onChange(of: controller.activatedItem) { open(controller.activatedItem) }
     }
 

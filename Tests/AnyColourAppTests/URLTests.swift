@@ -92,9 +92,8 @@
             let model = try AppModel(root: root)
             await model.handle(try #require(URL(string: "anycolour://new?title=Secret")))
             let secret = try #require(model.editor?.board.id)
-            model.authenticate = { _ in true }
-            await model.setLocked(secret, true)
-            model.authenticate = { _ in false }
+            let keys = try await model.encryptForTest(secret)
+            keys.set(refuses: true)
 
             // Open on screen already: adding to it still needs the owner.
             await model.handle(try #require(URL(string: "anycolour://note?text=spy")))
@@ -106,7 +105,7 @@
             await model.handle(try #require(URL(string: "anycolour://note?text=spy")))
             #expect(model.editor?.board.title == "Notes", "a locked board is passed over")
 
-            model.authenticate = { _ in true }
+            keys.set(refuses: false)
             await model.open(secret)
             #expect(model.editor?.board.items.isEmpty == true)
         }

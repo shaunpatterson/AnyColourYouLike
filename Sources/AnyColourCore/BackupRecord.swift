@@ -92,7 +92,7 @@ public struct Backup: Identifiable, Sendable {
     public var missingFiles: [String] { record.missingFiles }
     /// Whether it was finished, rather than stopped part-way.
     public var isFinished: Bool { record.state == .finished }
-    /// Finished, with every board but those that are locked.
+    /// Finished, with every board but those that are locked and not encrypted.
     public var isComplete: Bool { isFinished && !leftOut.contains { $0.reason == .damaged } }
 
     /// Whether the folder still has the name it was made with.

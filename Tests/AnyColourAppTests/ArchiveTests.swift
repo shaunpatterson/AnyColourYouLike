@@ -82,7 +82,7 @@ struct ArchiveTests {
     @Test func lockedBoardsAreNamedAndOnlyTheOwnerCanIncludeThem() async throws {
         let desk = try await Desk()
         desk.model.authenticate = { _ in true }
-        await desk.model.setLocked(try #require(desk.model.boards.first).id, true)
+        try await desk.model.library.setLocked(try #require(desk.model.boards.first).id, true)
         desk.archive.choose(desk.folder)
         await desk.archive.backUp()
         #expect(desk.archive.remarks == ["“Plans” is locked, so it was left out."])
@@ -118,7 +118,7 @@ struct ArchiveTests {
         let desk = try await Desk()
         try await desk.board("Diary")
         desk.model.authenticate = { _ in true }
-        await desk.model.setLocked(try #require(desk.model.boards.first { $0.title == "Diary" }).id, true)
+        try await desk.model.library.setLocked(try #require(desk.model.boards.first { $0.title == "Diary" }).id, true)
         await desk.archive.exportAll(to: desk.folder)
         let notice = try #require(desk.archive.work.notice)
         #expect(notice.title == "1 Board Exported" && notice.message.contains("“Diary” is locked"))

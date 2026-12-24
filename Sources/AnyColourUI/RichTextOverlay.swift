@@ -44,7 +44,7 @@ struct RichTextOverlay: View {
 
     var body: some View {
         if let item = controller.editor.item(session.item) {
-            let dark = colorScheme == .dark && controller.editor.board.background == .white
+            let dark = controller.editor.board.isDark(inDarkMode: colorScheme == .dark)
             let look = TextLook(item, zoom: controller.viewport.zoom, dark: dark)
             let origin = controller.viewport.toView(Point(x: item.frame.x, y: item.frame.y))
             let box = CGRect(
