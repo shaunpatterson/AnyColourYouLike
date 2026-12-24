@@ -103,6 +103,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F308 | Left-handed layout | Done | iPad. Moves the pens, map, zoom, timer and selection bar; the tool strip stays across the top |
 | F310 | Reading View | Done | Hides the tools and lets nothing change; a tap opens cards |
 | F311 | Audience View | Done | The board alone on a second screen or in a Mac window, following the presenter or the scene; playing videos and live web pages do not show there. Not tried with a real second screen |
+| F312 | Drawing to scale | Partial | Units and scales such as 1:50, typed sizes and angles, sizes shown while drawing, lengths on lines, paper ruled in round numbers; no set squares or protractor beyond the PencilKit ruler |
 
 ## Beyond the research list
 

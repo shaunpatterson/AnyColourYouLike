@@ -130,6 +130,26 @@ final class BuildingUITests: XCTestCase, BoardDriver {
         expectCanvas("0 items")
     }
 
+    func testATypedSizeInTheBoardsOwnUnits() {
+        tap("emptyNewBoard")
+        tap("tool-Rectangle")
+        drag(from: (0.2, 0.3), to: (0.4, 0.5))
+        point(0.6, 0.8).tap()
+        tap("format")
+        reveal("boardUnits")
+        tap("boardUnits")
+        button("Centimeters (cm)")
+        point(0.3, 0.4).tap()
+        reveal("size-Width")
+        let width = element("size-Width")
+        width.tap()
+        width.typeText(XCUIKeyboardKey.delete.rawValue + String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12))
+        width.typeText("50 mm\n")
+        let done = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '5 cm'"), object: width)
+        XCTAssertEqual(XCTWaiter.wait(for: [done], timeout: 10), .completed, "\(String(describing: width.value))")
+        keep("scale")
+    }
+
     /// Someone who knows what they want, but not where it is.
     func testFindingAToolByAnEverydayWord() {
         tap("emptyNewBoard")

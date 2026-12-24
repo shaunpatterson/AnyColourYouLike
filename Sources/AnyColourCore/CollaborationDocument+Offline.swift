@@ -80,6 +80,7 @@ private struct OfflineJoin {
         note(mine.showsGrid, other.showsGrid)
         note(mine.paper, other.paper)
         note(mine.appearance, other.appearance)
+        note(mine.scale, other.scale)
         mine.join(other)
     }
 

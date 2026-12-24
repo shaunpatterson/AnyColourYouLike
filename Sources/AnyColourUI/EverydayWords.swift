@@ -31,7 +31,8 @@ enum EverydayWords {
         "Zoom to Selection": "closer",
         "Show Format Inspector": "color settings style panel properties",
         "Paper and Board Settings…":
-            "background grid lines dots ruled canvas color dark light mode appearance snap finger pencil",
+            "background grid lines dots ruled canvas color dark light mode appearance snap finger pencil "
+            + "units scale ruler measure centimeters inches",
     ]
 
     private static let inserting = [

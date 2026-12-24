@@ -24,7 +24,6 @@ public final class CanvasController {
     /// Sizes in view points; divided by zoom to get board units.
     static let hitSlop = 6.0
     static let handleSlop = 14.0
-    static let gridSpacing = 20.0
     static let tapSlop = 4.0
     /// Seconds the pointer must rest at the end of a stroke to ask for a shape.
     public static let holdTime = 0.5
