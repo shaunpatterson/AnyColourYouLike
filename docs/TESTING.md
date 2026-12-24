@@ -32,7 +32,7 @@ Library Options → Handwriting Gym. This has only been tried with made-up writi
 - Remove Background on a real photo.
 - Drag an image from Photos or Safari onto the canvas; paste text copied in another app.
 
-- Files → an image, PDF or `.excalidraw` file → Share → Any Colour. It should land on the open board.
+- Files → an image, PDF or `.excalidraw` file → Share → Any Colour You Like. It should land on the open board.
 - Play a video on its card, then pan and zoom. Scrub with a finger, and try sound with the silent switch on.
 
 ## Text
@@ -54,7 +54,7 @@ Library Options → Handwriting Gym. This has only been tried with made-up writi
 
 ## System
 - Lock a board and reopen it with Face ID.
-- Find "Any Colour" actions in the Shortcuts app. Open `anycolour://note?text=hello` from Safari.
+- Find "Any Colour You Like" actions in the Shortcuts app. Open `anycolour://note?text=hello` from Safari.
 - Assistant → Brainstorm (needs Apple Intelligence switched on).
 - VoiceOver: swipe through the items on a board.
 

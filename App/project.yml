@@ -3,6 +3,7 @@ name: AnyColour
 options:
   deploymentTarget:
     iOS: "26.0"
+    macOS: "26.0"
 packages:
   AnyColourPackage:
     path: ..
@@ -21,7 +22,12 @@ targets:
         product: AnyColourUI
     info:
       path: Info.plist # generated; XcodeGen's own version numbers must give way to the settings below
-      properties:
+      properties: &properties
+        # What the system calls the app: the app switcher, the menu bar, the Home Screen, Siri and Shortcuts.
+        CFBundleName: Any Colour You Like
+        CFBundleDisplayName: Any Colour You Like
+        INAlternativeAppNames:
+          - INAlternativeAppName: Any Colour
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleURLTypes:
@@ -29,7 +35,7 @@ targets:
             CFBundleURLSchemes: [anycolour]
         # What the app is offered for in other apps' share sheets and Open In.
         CFBundleDocumentTypes:
-          - CFBundleTypeName: Any Colour Board
+          - CFBundleTypeName: Any Colour You Like Board
             LSItemContentTypes: [io.github.shaunpatterson.anycolour.board]
             LSHandlerRank: Owner
             CFBundleTypeRole: Editor
@@ -55,7 +61,7 @@ targets:
         LSSupportsOpeningDocumentsInPlace: false
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: io.github.shaunpatterson.anycolour.board
-            UTTypeDescription: Any Colour Board
+            UTTypeDescription: Any Colour You Like Board
             UTTypeConformsTo: [com.apple.package]
             UTTypeTagSpecification:
               public.filename-extension: [anycolour]
@@ -77,12 +83,13 @@ targets:
         NSBonjourServices: [_anycolour._tcp]
     settings:
       base:
+        PRODUCT_NAME: Any Colour You Like # Xcode copies it over CFBundleName
+        PRODUCT_MODULE_NAME: AnyColour
         PRODUCT_BUNDLE_IDENTIFIER: io.github.shaunpatterson.anycolour
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: true
         CURRENT_PROJECT_VERSION: 1
         MARKETING_VERSION: "0.1"
-        INFOPLIST_KEY_CFBundleDisplayName: Any Colour
         INFOPLIST_KEY_NSCameraUsageDescription: Scan documents and take photos to put on your boards.
         INFOPLIST_KEY_NSFaceIDUsageDescription: Unlock your locked boards.
         INFOPLIST_KEY_NSMicrophoneUsageDescription: Record voice notes to put on your boards.
@@ -91,6 +98,32 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: >-
           UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown
           UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+  # The Mac app. `swift run AnyColourMac` runs the same code, but without a bundle it has no proper name or icon.
+  AnyColourDesktop:
+    type: application
+    platform: macOS
+    sources: [../Sources/AnyColour, AppIcon.icon]
+    dependencies:
+      - package: AnyColourPackage
+        product: AnyColourUI
+    info:
+      path: Info-Mac.plist
+      properties:
+        <<: *properties
+        # A Mac opens the file itself. It is only read, and its contents copied.
+        LSSupportsOpeningDocumentsInPlace: true
+        NSMicrophoneUsageDescription: Record voice notes to put on your boards.
+        NSFaceIDUsageDescription: Unlock your locked boards.
+        LSApplicationCategoryType: public.app-category.productivity
+    settings:
+      base:
+        PRODUCT_NAME: Any Colour You Like
+        PRODUCT_MODULE_NAME: AnyColourDesktop
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.shaunpatterson.anycolour
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_IDENTITY: "-" # runs on the Mac it was built on; no Apple account needed
+        CURRENT_PROJECT_VERSION: 1
+        MARKETING_VERSION: "0.1"
   AnyColourUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -108,3 +141,7 @@ schemes:
         AnyColourUITests: [test]
     test:
       targets: [AnyColourUITests]
+  AnyColourDesktop:
+    build:
+      targets:
+        AnyColourDesktop: all
