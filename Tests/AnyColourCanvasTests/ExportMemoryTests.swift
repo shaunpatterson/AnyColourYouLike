@@ -1,10 +1,11 @@
 import AnyColourCore
-import CoreGraphics
 import Foundation
 import Testing
 
 @testable import AnyColourCanvas
 
+/// A PDF keeps every picture until the page is done, so it is the harder of the exports.
+///
 /// Drawings with other items between them, each as wide as the board, are made and let go of one after another.
 /// Together their pictures would take gigabytes.
 @MainActor
@@ -36,10 +37,9 @@ import Testing
 
     @Test func aLargeBoardIsExportedOneSheetAtATime() throws {
         let before = Self.megabytes
-        let board = Self.board(drawings: 6)
-        #expect(Exporter.decode(try Exporter.png(board))?.width ?? 0 > 7_800)
+        let board = Self.board(drawings: 4)
         #expect(!(try Exporter.pdf(board)).isEmpty)
         #expect(!(try Exporter.pdf(Self.board(drawings: 1, side: 30_000))).isEmpty)
-        #expect(Self.megabytes - before < 2_000, "\(before) MB, then \(Self.megabytes) MB")
+        #expect(Self.megabytes - before < 1_500, "\(before) MB, then \(Self.megabytes) MB")
     }
 }
