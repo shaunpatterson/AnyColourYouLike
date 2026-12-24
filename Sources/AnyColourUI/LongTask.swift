@@ -23,6 +23,8 @@ public final class LongTask {
     /// Whether it has gone on long enough to be worth showing.
     private(set) var isShown = false
     var notice: Notice?
+    /// Passes the time before it is shown. Replaced in tests.
+    @ObservationIgnored var wait: @MainActor () async throws -> Void = { try await Task.sleep(for: patience) }
     @ObservationIgnored private var stop: () -> Void = {
         // Nothing is running.
     }
@@ -42,7 +44,9 @@ public final class LongTask {
         let task = Task { try await work { steps.report($0) } }
         stop = { task.cancel() }
         let waiting = Task {
-            try await Task.sleep(for: Self.patience)
+            try await wait()
+            // It may have been over just as the work ended.
+            try Task.checkCancellation()
             isShown = !isQuiet
         }
         defer {

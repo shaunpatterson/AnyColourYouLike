@@ -43,7 +43,7 @@ public extension BoardExport {
             try Self.encode(pixels, width: width, height: height, to: staged)
         }
         progress(1)
-        return missing(from: artwork) + (scale < 1 ? [.reduced(scale)] : []) + (lost > 0 ? [.missingInk] : [])
+        return missing(from: artwork) + (scale < 1 ? [.reduced(scale)] : []) + note(lost: lost)
     }
 
     private static func encode(_ pixels: URL, width: Int, height: Int, to url: URL) throws {

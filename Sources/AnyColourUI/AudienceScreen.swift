@@ -133,6 +133,9 @@ final class AudienceScreen: NSObject {
             made.title = "Audience View"
             made.isReleasedWhenClosed = false
             made.collectionBehavior = [.fullScreenPrimary]
+            // The animation of closing holds a thread until the display has shown it, which one that has just been
+            // unplugged may never do.
+            made.animationBehavior = .none
             made.contentView = NSHostingView(rootView: AudienceView(model: model))
             made.delegate = self
             if other == nil { made.center() }

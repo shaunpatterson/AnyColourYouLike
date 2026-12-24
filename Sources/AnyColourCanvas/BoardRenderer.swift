@@ -38,14 +38,16 @@ public struct BoardRenderer {
         (self.images, self.scale, self.editing, self.dark) = (images, scale, editing, dark)
     }
 
-    /// Draws `visible` once, for export.
+    /// Draws `visible` once, for export. Returns whether all of the ink could be drawn.
     @MainActor
-    public func draw(_ board: Board, visible: Rect, in context: CGContext) {
+    @discardableResult
+    public func draw(_ board: Board, visible: Rect, in context: CGContext) -> Bool {
         let grid = PixelGrid(scale: scale, offset: Point(x: visible.x * scale, y: visible.y * scale))
         let area = grid.pixels(touching: visible)
         let tiles = InkTiles(grid: grid, once: area)
         let plan = plan(Scene(board: board, index: BoardIndex(board.items)), area: area, tiles: tiles)
         draw(plan, over: visible, in: context)
+        return !tiles.lacksInk
     }
 
     package static func turn(_ context: CGContext, for item: Item) {

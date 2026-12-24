@@ -27,10 +27,7 @@
         init() async throws {
             model = try AppModel(root: root)
             keys = model.useMemoryKeys()
-            screen = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 320, height: 180), styleMask: [.borderless], backing: .buffered,
-                defer: false)
-            screen.isReleasedWhenClosed = false
+            screen = .forTest(320, 180, [.borderless])
             screen.appearance = NSAppearance(named: .aqua)
             model.viewSize = CGSize(width: 640, height: 360)
             await model.newBoard()

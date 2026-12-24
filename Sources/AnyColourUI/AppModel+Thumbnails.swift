@@ -25,7 +25,10 @@ extension AppModel {
         var image: CGImage?
         if let board = try? await library.open(info.id) {
             let pictures = await pictures(for: board, in: await library.store(for: info.id))
-            image = (try? Exporter.png(board, images: pictures, longestSide: 320)).flatMap(Exporter.decode)
+            do { image = Exporter.decode(try Exporter.png(board, images: pictures, longestSide: 320)) } catch {
+                // Whoever asks next may get one with all of the ink.
+                if error as? Exporter.Failure == .missingInk { return nil }
+            }
         }
         // It may have been locked while it was being drawn.
         if await library.info(info.id)?.locked == true { return nil }

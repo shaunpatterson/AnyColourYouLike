@@ -7,13 +7,14 @@ import UniformTypeIdentifiers
 /// Small pictures of boards, and reading pictures from files. `BoardExport` writes whole boards.
 public enum Exporter {
     public enum Failure: Error, Equatable, LocalizedError {
-        case nothingToExport, cannotWrite, tooFarApart
+        case nothingToExport, cannotWrite, tooFarApart, missingInk
 
         public var errorDescription: String? {
             switch self {
             case .nothingToExport: "Nothing to export."
             case .cannotWrite: "The file could not be made."
             case .tooFarApart: "The items are too far apart to fit in one picture."
+            case .missingInk: "Some ink could not be drawn."
             }
         }
     }
@@ -50,7 +51,7 @@ public enum Exporter {
         plain.showsGrid = false
         var renderer = BoardRenderer(images: images, scale: scale)
         renderer.shadowUnit = CGSize(width: scale, height: -scale)
-        renderer.draw(plain, visible: area, in: context)
+        guard renderer.draw(plain, visible: area, in: context) else { throw Failure.missingInk }
         renderer.drawTitles(plain, in: context)
         let data = NSMutableData()
         guard let image = context.makeImage(),

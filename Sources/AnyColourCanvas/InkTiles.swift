@@ -42,6 +42,8 @@ final class InkTiles {
     private var tiles: [Key: Tile] = [:]
     private var bytes = 0
     private var clock = 0
+    /// Whether ink had to be left out of what was asked for last. It is not remembered as having no picture.
+    private(set) var lacksInk = false
 
     /// Remembers ink in squares of `side` pixels, up to `byteLimit`.
     init(grid: PixelGrid, side: Int, byteLimit: Int, space: CGColorSpace) {
@@ -63,6 +65,7 @@ final class InkTiles {
     /// Pictures that together show the ink in `area`, for each run.
     func pieces(of runs: [InkRun], in area: PixelRect) -> [[Piece]] {
         clock += 1
+        lacksInk = false
         var missing: [InkBatch.Run] = []
         let found = runs.map { run in
             let wanted = members(of: run, in: area)
@@ -80,6 +83,9 @@ final class InkTiles {
                 tile.piece = piece
                 keep(tile, for: key)
             }
+            guard SpareThread.shared.isMissing else { continue }
+            lacksInk = true
+            for key in batch.keys { tiles[key] = nil }
         }
         defer { trim() }
         return found.map { wanted in wanted.compactMap { key, source in piece(key, for: source) } }
