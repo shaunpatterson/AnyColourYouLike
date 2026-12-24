@@ -9,7 +9,7 @@
     /// Reading the real Mac pasteboard, on a private one.
     @MainActor
     struct MacPasteboardTests {
-        @Test func readsWhatOtherAppsPutThere() throws {
+        @Test func readsWhatOtherAppsPutThere() async throws {
             let board = NSPasteboard.withUniqueName()
             defer { board.releaseGlobally() }
             let root = temporaryRoot()
@@ -34,7 +34,7 @@
                 return
             }
             #expect(bytes.starts(with: [0x89, 0x50]), "stored as PNG")
-            let pdf = try document(pages: 1)
+            let pdf = try await document(pages: 1)
             #expect(read([.pdf: pdf]) == [.pdf(pdf)])
 
             let file = root.appending(path: "notes.txt")

@@ -42,6 +42,10 @@ public final class AppModel {
     var playback: MediaPlayback?
     /// Keeps the library the same on the person's other devices.
     public let syncing: SyncSession
+    /// Exports of the open board.
+    let work = LongTask()
+    /// Backups, and exports of the whole library.
+    let archive: ArchiveSession
     /// Boards being opened or on screen, which sync leaves alone or changes through the editor.
     private var held: [UUID] = []
     /// Files opened from other apps, on their way in.
@@ -73,7 +77,9 @@ public final class AppModel {
         writing = WritingCoach(url: root.appending(path: "Handwriting.json"))
         inkText.recognize = { [writing] in try await writing.text($0) }
         writing.onLearning = { [inkText] in inkText.forget() }
+        archive = ArchiveSession(library: library, directory: root.appending(path: "Backup"))
         syncing.model = self
+        archive.model = self
     }
 
     /// `ANYCOLOUR_LIBRARY` points tests at a throwaway directory.
@@ -118,11 +124,7 @@ public final class AppModel {
         await attempt {
             let board = try await library.open(id)
             let store = await library.store(for: id)
-            var loaded: [String: CGImage] = [:]
-            for case .picture(let picture) in board.items.map(\.content) {
-                loaded[picture.asset] = Exporter.decode(try await store.asset(picture.asset))
-            }
-            images = loaded.merging(await posters(for: board, in: store)) { picture, _ in picture }
+            images = await pictures(for: board, in: store)
             savedRevision = 0
             let opened = CanvasController(editor: Editor(board: board))
             if let area = Exporter.contentRect(board) {
@@ -151,6 +153,7 @@ public final class AppModel {
         let released = held
         held = []
         for id in released { await library.release(id) }
+        if !released.isEmpty { archive.boardClosed() }
     }
 
     /// Saves after every change. Changes made while a save runs are picked up by the next pass.
@@ -264,12 +267,7 @@ public final class AppModel {
         }
         var image: CGImage?
         if let board = try? await library.open(info.id) {
-            let store = await library.store(for: info.id)
-            var pictures: [String: CGImage] = [:]
-            for case .picture(let picture) in board.items.map(\.content) {
-                pictures[picture.asset] = (try? await store.asset(picture.asset)).flatMap(Exporter.decode)
-            }
-            pictures.merge(await posters(for: board, in: store)) { picture, _ in picture }
+            let pictures = await pictures(for: board, in: await library.store(for: info.id))
             image = (try? Exporter.png(board, images: pictures, longestSide: 320)).flatMap(Exporter.decode)
         }
         thumbnails[info.id] = (info.modified, image)

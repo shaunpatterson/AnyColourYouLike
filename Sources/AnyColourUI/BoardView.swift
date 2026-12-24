@@ -114,7 +114,10 @@ struct BoardView: View {
         .fileExporter(
             isPresented: presence(\.exporting), document: panels.exporting, contentType: panels.exportType,
             defaultFilename: editor.title
-        ) { _ in panels.exporting = nil }
+        ) { result in
+            if case .success = result { model.work.note(panels.exporting?.notes ?? []) }
+            panels.exporting = nil
+        }
         .alert("Add Link", isPresented: $panels.addingLink) {
             TextField("Web address", text: $address)
             Button("Add") {

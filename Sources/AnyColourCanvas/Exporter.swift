@@ -4,13 +4,23 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-/// Writes boards to files other apps can open.
+/// Small pictures of boards, and reading pictures from files. `BoardExport` writes whole boards.
 public enum Exporter {
-    public enum Failure: Error { case nothingToExport, cannotWrite }
+    public enum Failure: Error, Equatable, LocalizedError {
+        case nothingToExport, cannotWrite, tooFarApart
+
+        public var errorDescription: String? {
+            switch self {
+            case .nothingToExport: "Nothing to export."
+            case .cannotWrite: "The file could not be made."
+            case .tooFarApart: "The items are too far apart to fit in one picture."
+            }
+        }
+    }
 
     private static let margin = 24.0
     /// Longest side of an exported PNG, to bound memory.
-    private static let pixelLimit = 8_192.0
+    static let pixelLimit = 8_192.0
 
     /// The area covering every item, with a margin.
     public static func contentRect(_ board: Board) -> Rect? {
@@ -38,38 +48,15 @@ public enum Exporter {
         context.translateBy(x: -area.x, y: -area.y)
         var plain = board
         plain.showsGrid = false
-        BoardRenderer(images: images, scale: scale).draw(plain, visible: area, in: context)
+        var renderer = BoardRenderer(images: images, scale: scale)
+        renderer.shadowUnit = CGSize(width: scale, height: -scale)
+        renderer.draw(plain, visible: area, in: context)
         let data = NSMutableData()
         guard let image = context.makeImage(),
             let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil)
         else { throw Failure.cannotWrite }
         CGImageDestinationAddImage(destination, image, nil)
         guard CGImageDestinationFinalize(destination) else { throw Failure.cannotWrite }
-        return data as Data
-    }
-
-    /// One page per scene, or a single page of everything when there are no scenes.
-    @MainActor
-    public static func pdf(_ board: Board, images: [String: CGImage] = [:]) throws -> Data {
-        let pages = board.scenes.isEmpty ? [contentRect(board)].compactMap(\.self) : board.scenes.map(\.rect)
-        guard !pages.isEmpty else { throw Failure.nothingToExport }
-        let data = NSMutableData()
-        guard let consumer = CGDataConsumer(data: data), let context = CGContext(consumer: consumer, mediaBox: nil, nil)
-        else { throw Failure.cannotWrite }
-        var plain = board
-        plain.showsGrid = false
-        for page in pages {
-            var box = CGRect(x: 0, y: 0, width: page.width, height: page.height)
-            let boxData = Data(bytes: &box, count: MemoryLayout<CGRect>.size)
-            context.beginPDFPage([kCGPDFContextMediaBox: boxData] as CFDictionary)
-            context.translateBy(x: 0, y: page.height)
-            context.scaleBy(x: 1, y: -1)
-            context.translateBy(x: -page.x, y: -page.y)
-            context.clip(to: page.cgRect)
-            BoardRenderer(images: images, scale: 2).draw(plain, visible: page, in: context)
-            context.endPDFPage()
-        }
-        context.closePDF()
         return data as Data
     }
 

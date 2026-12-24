@@ -30,6 +30,8 @@ public struct RootView: View {
         }
         .task { await model.refresh() }
         .modifier(SyncPresentation(syncing: model.syncing))
+        .modifier(ArchivePresentation(archive: model.archive))
+        .modifier(LongTaskPresentation(tasks: [model.work, model.archive.work]))
         .modifier(UnsupportedDeviceNotice())
         #if os(iOS)
             // An open board gets the whole screen; the library is one tap away.

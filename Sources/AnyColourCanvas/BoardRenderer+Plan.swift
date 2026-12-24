@@ -33,12 +33,20 @@ extension BoardRenderer {
 
     @MainActor
     func plan(_ scene: Scene, area: PixelRect, tiles: InkTiles) -> Plan {
+        var (plan, runs) = outline(scene, over: area, covering: tiles.coverage(of: area), on: tiles.grid)
+        plan.fill(with: runs, from: tiles, in: area)
+        return plan
+    }
+
+    /// The steps that show `area`, the ones for ink still without pictures, and the ink each of those shows.
+    func outline(
+        _ scene: Scene, over area: PixelRect, covering: PixelRect, on grid: PixelGrid
+    ) -> (plan: Plan, runs: [[InkRun]]) {
         let board = scene.board
         let darkened = dark && board.background == .white
-        var plan = Plan(
-            board: board, canvas: darkened ? Self.darkBackground : board.background, grid: tiles.grid)
-        let visible = tiles.grid.board(area).insetBy(-shadowReach)
-        let covered = tiles.grid.board(tiles.coverage(of: area))
+        var plan = Plan(board: board, canvas: darkened ? Self.darkBackground : board.background, grid: grid)
+        let visible = grid.board(area).insetBy(-shadowReach)
+        let covered = grid.board(covering)
         var runs: [InkRun] = []
         // The last drawing added to the last run, while more may still join it.
         var last: Int?
@@ -62,8 +70,7 @@ extension BoardRenderer {
             }
             last = item.isPlainInk ? i : nil
         }
-        plan.fill(with: runs.map(\.separated), from: tiles, in: area)
-        return plan
+        return (plan, runs.map(\.separated))
     }
 
     /// Draws the part of a plan that is in `area` of the board. The caller clips to it.
@@ -71,12 +78,14 @@ extension BoardRenderer {
         context.setFillColor(plan.canvas.cgColor)
         context.fill(area.cgRect)
         if plan.board.showsGrid { drawPaper(plan.board.paper ?? .dots, area, on: plan.canvas, in: context) }
-        for step in plan.steps {
-            switch step {
-            case .ink(let pieces): draw(pieces, plan.grid, in: context)
-            case .item(let item): drawWhole(item, in: context) { draw(item, in: context) }
-            case .marked(let item, let pieces): drawWhole(item, in: context) { draw(pieces, plan.grid, in: context) }
-            }
+        for step in plan.steps { draw(step, plan.grid, in: context) }
+    }
+
+    func draw(_ step: Plan.Step, _ grid: PixelGrid, in context: CGContext) {
+        switch step {
+        case .ink(let pieces): draw(pieces, grid, in: context)
+        case .item(let item): drawWhole(item, in: context) { draw(item, in: context) }
+        case .marked(let item, let pieces): drawWhole(item, in: context) { draw(pieces, grid, in: context) }
         }
     }
 

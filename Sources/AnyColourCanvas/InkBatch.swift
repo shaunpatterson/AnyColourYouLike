@@ -66,12 +66,9 @@ struct InkBatch {
             moved.transform.ty -= corner.y / grid.scale
             return moved
         }
-        // It rounds outwards too: an edge that rounding has put a hair past its pixel would add another.
-        let hair = 0.005
-        let frame = CGRect(
-            x: hair / grid.scale, y: hair / grid.scale, width: (Double(area.width) - 2 * hair) / grid.scale,
-            height: (Double(area.height) - 2 * hair) / grid.scale)
-        guard let sheet = InkRenderer.image(InkRenderer.drawing(strokes), in: frame, scale: grid.scale) else { return }
+        guard let sheet = InkRenderer.sheet(strokes, width: area.width, height: area.height, scale: grid.scale) else {
+            return
+        }
         for run in runs {
             for (key, place) in run.places {
                 let part = CGRect(

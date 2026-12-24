@@ -119,7 +119,7 @@
             }
             #expect(try Data(contentsOf: url) == movie)
 
-            let svg = try #require(await model.exportSVG())
+            let svg = try await exported(model, .svg, selectionOnly: false)
             #expect(String(bytes: svg, encoding: .utf8)?.contains("data:image/png") == true)
 
             // The poster is made again when the board is reopened, and when it goes missing.

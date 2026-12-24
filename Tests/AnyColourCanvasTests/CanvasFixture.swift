@@ -69,6 +69,14 @@ public func scrawl(
         })
 }
 
+/// The board as an SVG file.
+func svgData(_ board: Board, images: [String: Data]) async throws -> Data {
+    let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).svg")
+    defer { try? FileManager.default.removeItem(at: url) }
+    _ = try await BoardExport(board).svg(to: url, files: images) { _ in }
+    return try Data(contentsOf: url)
+}
+
 func ink(_ strokes: Stroke...) -> Item { Item(content: .ink(strokes)) }
 
 public func box(_ x: Double, _ y: Double, _ color: RGBA, _ text: String = "") -> Item {

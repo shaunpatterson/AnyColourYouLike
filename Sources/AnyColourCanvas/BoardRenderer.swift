@@ -14,7 +14,7 @@ public extension RGBA {
 }
 
 /// Draws a board into a context whose y axis points down. Used for the screen and for export.
-public struct BoardRenderer {
+public struct BoardRenderer: Sendable {
     static let arrowLength = 12.0
 
     public var images: [String: CGImage]

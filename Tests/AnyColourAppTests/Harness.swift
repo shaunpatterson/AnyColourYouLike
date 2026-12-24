@@ -99,6 +99,14 @@
         }
     }
 
+    /// What exporting the open board writes.
+    @MainActor
+    func exported(_ model: AppModel, _ format: ExportFormat, selectionOnly: Bool) async throws -> Data {
+        let file = try #require(await model.export(format, selectionOnly: selectionOnly))
+        defer { file.discard() }
+        return try Data(contentsOf: file.url)
+    }
+
     func temporaryRoot() -> URL {
         FileManager.default.temporaryDirectory.appending(path: "e2e-\(UUID().uuidString)")
     }

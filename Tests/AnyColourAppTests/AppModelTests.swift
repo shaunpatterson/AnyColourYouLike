@@ -45,9 +45,9 @@
             let root = temporaryRoot()
             defer { try? FileManager.default.removeItem(at: root) }
             let model = try AppModel(root: root)
-            #expect(model.exportPDF() == nil && model.visibleRect == nil)
+            #expect(await model.export(.pdf, selectionOnly: false) == nil && model.visibleRect == nil)
             await model.newBoard()
-            #expect(model.exportPNG() == nil)
+            #expect(await model.export(.png, selectionOnly: false) == nil)
             #expect(model.error == "Nothing to export.")
             model.error = nil
 
@@ -68,7 +68,7 @@
             #expect(model.editor?.board.items.allSatisfy { shown.contains($0.frame.center) } == true)
 
             // Pictures, settings and order survive closing and reopening.
-            await model.insertFile(try #require(model.exportPNG()))
+            await model.insertFile(try await exported(model, .png, selectionOnly: false))
             let board = try #require(model.editor?.board)
             await model.close()
             model.sort = .title

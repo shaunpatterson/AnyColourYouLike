@@ -2,41 +2,68 @@ import AnyColourCore
 import CoreGraphics
 import Foundation
 
-/// Writes boards as SVG: vectors and real text, with pictures embedded.
-public enum SVGExporter {
-    /// The visible items. `images` maps asset names to the stored picture bytes; missing ones show as grey.
-    public static func svg(_ board: Board, images: [String: Data] = [:]) throws -> Data {
-        guard let area = Exporter.contentRect(board) else { throw Exporter.Failure.nothingToExport }
-        var writer = SVGWriter(images: images)
-        for item in board.visibleItems { writer.add(item) }
-        return Data(writer.document(area, background: board.background).utf8)
+public extension BoardExport {
+    /// The visible items as SVG: vectors and real text, with pictures embedded. `files` maps asset names to the
+    /// stored picture bytes; missing ones show as grey.
+    @concurrent
+    func svg(
+        to url: URL, files: [String: Data], progress: @escaping ProgressReport
+    ) async throws -> [ExportNote] {
+        let area = try contentArea()
+        let items = board.visibleItems
+        var writer = SVGWriter(images: files)
+        try await StagedFile.make(url) { staged in
+            let sink = try FileSink(staged)
+            try sink.write(SVGWriter.head(area, background: board.background))
+            for (index, item) in items.enumerated() {
+                try Task.checkCancellation()
+                try autoreleasepool {
+                    writer.add(item)
+                    try writer.flush(to: sink)
+                }
+                progress(Double(index + 1) / Double(items.count))
+            }
+            try sink.write(SVGWriter.tail)
+            try sink.finish()
+        }
+        return writer.unreadable == 0 ? [] : [.missingPictures(writer.unreadable)]
     }
 }
 
-/// Builds the document as text.
+/// Builds the document as text, an item at a time.
 struct SVGWriter {
+    static let tail = "</svg>\n"
+
     let images: [String: Data]
+    /// What has not been written to the file yet.
     var body = ""
-    /// Data URIs already made, so a repeated picture is only encoded once. Empty when unreadable.
-    var uris: [String: String] = [:]
+    /// The last data URI made, so a picture drawn in two steps is only encoded once. Empty when unreadable.
+    var latest: (asset: String, uri: String)?
+    /// Pictures shown as grey.
+    var unreadable = 0
     private var clipCount = 0
 
     init(images: [String: Data]) {
         self.images = images
     }
 
-    func document(_ area: Rect, background: RGBA) -> String {
-        let box = [area.x, area.y, area.width, area.height].map(Self.number).joined(separator: " ")
-        let size = "width=\"\(Self.number(area.width))\" height=\"\(Self.number(area.height))\""
+    static func head(_ area: Rect, background: RGBA) -> String {
+        let box = [area.x, area.y, area.width, area.height].map(number).joined(separator: " ")
+        let size = "width=\"\(number(area.width))\" height=\"\(number(area.height))\""
         return """
             <?xml version="1.0" encoding="UTF-8"?>
             <svg xmlns="http://www.w3.org/2000/svg" \(size) viewBox="\(box)">
             <defs><filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">\
             <feDropShadow dx="0" dy="3" stdDeviation="4" flood-opacity="0.25"/></filter></defs>
-            <rect\(Self.geometry(area))\(Self.paint("fill", background))/>
-            \(body)</svg>
+            <rect\(geometry(area))\(paint("fill", background))/>
 
             """
+    }
+
+    mutating func flush(to sink: FileSink) throws {
+        try sink.write(body)
+        latest = nil
+        body.removeAll(keepingCapacity: body.utf8.count < 1 << 20)
     }
 
     mutating func add(_ item: Item) {

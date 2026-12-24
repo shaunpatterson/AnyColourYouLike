@@ -27,7 +27,7 @@ struct BoardEditItems: View {
 
     var body: some View {
         Section {
-            Button("Copy as Image") { model.copyAsImage(to: GeneralPasteboard()) }
+            Button("Copy as Image") { Task { await model.copyAsImage(to: GeneralPasteboard()) } }
                 .keyboardShortcut("c", modifiers: [.command, .shift])
                 .disabled(nothingSelected)
             Button("Duplicate") { model.editor?.duplicate() }.keyboardShortcut("d")
@@ -44,14 +44,14 @@ struct ExportItems: View {
 
     var body: some View {
         Section {
-            Button("Export PDF…") { board.export(.pdf, model.exportPDF()) }
-            Button("Export PNG…") { board.export(.png, model.exportPNG()) }
-            Button("Export SVG…") { Task { board.export(.svg, await model.exportSVG()) } }
-            Button("Export JSON Canvas…") { board.export(.jsonCanvas, model.exportJSONCanvas()) }
+            Button("Export PDF…") { board.export(.pdf, selectionOnly: false) }
+            Button("Export PNG…") { board.export(.png, selectionOnly: false) }
+            Button("Export SVG…") { board.export(.svg, selectionOnly: false) }
+            Button("Export JSON Canvas…") { board.export(.jsonCanvas, selectionOnly: false) }
         }
         Section {
-            Button("Export Selection as PDF…") { board.export(.pdf, model.selectionPDF()) }
-            Button("Export Selection as PNG…") { board.export(.png, model.selectionPNG()) }
+            Button("Export Selection as PDF…") { board.export(.pdf, selectionOnly: true) }
+            Button("Export Selection as PNG…") { board.export(.png, selectionOnly: true) }
         }
         .disabled(board.editor.selection.isEmpty)
         Button("Send a Copy…") { Task { board.panels.sending = await model.copyForSharing() } }
@@ -62,13 +62,9 @@ struct PrintButton: View {
     let model: AppModel
 
     var body: some View {
-        Button("Print…") {
-            if let editor = model.editor, let data = model.exportPDF() {
-                Printing.present(data, named: editor.board.title)
-            }
-        }
-        .keyboardShortcut("p")
-        .accessibilityIdentifier("print")
+        Button("Print…") { Task { await model.printBoard() } }
+            .keyboardShortcut("p")
+            .accessibilityIdentifier("print")
     }
 }
 

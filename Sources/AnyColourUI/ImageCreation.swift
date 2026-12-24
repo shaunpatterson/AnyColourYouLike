@@ -17,6 +17,9 @@ struct ImageRequest: Equatable {
 }
 
 extension AppModel {
+    /// Pixels. Image Playground only takes the gist of a sketch.
+    private static let sketchSide = 2_048.0
+
     /// Words come from selected notes, and a sketch from selected drawings and pictures. Nothing selected starts blank.
     func imageRequest() -> ImageRequest {
         guard let editor else { return ImageRequest() }
@@ -32,7 +35,8 @@ extension AppModel {
         var board = editor.board
         (board.items, board.scenes, board.showsGrid) = (drawn, [], false)
         let url = URL.temporaryDirectory.appending(path: "sketch-\(UUID().uuidString).png")
-        guard let png = try? Exporter.png(board, images: images), (try? png.write(to: url, options: .atomic)) != nil
+        guard let png = try? Exporter.png(board, images: images, longestSide: Self.sketchSide),
+            (try? png.write(to: url, options: .atomic)) != nil
         else { return request }
         request.sketch = url
         return request
