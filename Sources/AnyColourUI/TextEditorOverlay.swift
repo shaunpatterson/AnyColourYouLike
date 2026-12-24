@@ -19,15 +19,19 @@ struct TextEditorOverlay: View {
 
     /// Return may come before SwiftUI has said that the last letters were typed.
     private func finishLabel() {
-        controller.type(text.filter { !$0.isNewline }, cell: 0)
+        // Without the line break that asked for this, but with any that were there.
+        let hadBreak = item.text.contains(where: \.isNewline)
+        controller.type(!hasNewBreak ? text : hadBreak ? item.text : text.filter { !$0.isNewline }, cell: 0)
         controller.finishLabel()
     }
 
-    private var isLabel: Bool { if case .connector = item.content { true } else { false } }
+    private var hasNewBreak: Bool { text.count(where: \.isNewline) > item.text.count(where: \.isNewline) }
+
+    private var isLabel: Bool { controller.isLabelling }
 
     /// The item, or the cell of it being typed into.
     private var place: Rect {
-        if case .connector(let line) = item.content {
+        if isLabel, case .connector(let line) = item.content {
             // On the line, where the words will be.
             let (middle, unit) = (line.middle, controller.unit)
             return Rect(x: middle.x - 90 * unit, y: middle.y - 14 * unit, width: 0, height: 0)
@@ -49,7 +53,7 @@ struct TextEditorOverlay: View {
             controller.type(text, cell: cell)
             // A title is one line, so Return ends it, also where the field would start a new one.
             if item.isContainer, text.contains(where: \.isNewline) { controller.editingItem = nil }
-            if isLabel, text.contains(where: \.isNewline) { finishLabel() }
+            if isLabel, hasNewBreak { finishLabel() }
         }
         .onSubmit { nextCell() }
         .onChange(of: controller.wordsForField) { insertWords() }

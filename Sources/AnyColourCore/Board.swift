@@ -56,10 +56,12 @@ public struct ItemMeta: Codable, Equatable, Sendable {
     /// Says that the picture or video was made smaller.
     public internal(set) var smaller: SmallerCopy?
     /// What it is in a knowledge map, and the theme that gave it its look.
-    public internal(set) var part: MapPart?
+    public internal(set) var mapPart: MapPart?
+    /// Which part of a sequence diagram it is.
+    public internal(set) var part: SequencePart?
 
     enum CodingKeys: String, CodingKey {
-        case opacity, link, layer, votes, comment, cover, cell, container, source, smaller, part
+        case opacity, link, layer, votes, comment, cover, cell, container, source, smaller, part, mapPart
     }
 
     public init(

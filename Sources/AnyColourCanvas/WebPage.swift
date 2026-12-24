@@ -67,7 +67,7 @@ struct WebPage {
 
     private var title: String {
         let words = SVGWriter.escape(board.title)
-        return words.isEmpty ? "Board" : words
+        return words.allSatisfy(\.isWhitespace) ? "Board" : words
     }
 
     private func color(of color: RGBA) -> String {
@@ -120,7 +120,7 @@ public struct WebClip: Sendable {
 
     /// Written where a browser reads past it, until it is asked for.
     func write(as number: Int, to sink: FileSink) throws {
-        try sink.write("<script type=\"text/plain\" id=\"clip\(number)\" data-type=\"\(SVGWriter.escape(type))\">")
+        try sink.write("<script type=\"text/plain\" id=\"media\(number)\" data-type=\"\(SVGWriter.escape(type))\">")
         for start in stride(from: data.startIndex, to: data.endIndex, by: Self.step) {
             try Task.checkCancellation()
             let part = data[start..<min(start + Self.step, data.endIndex)]
@@ -157,7 +157,7 @@ public extension BoardExport {
         let playable = Set(fileCards.map(\.asset)).filter { clips[$0] != nil }.sorted()
         let numbers = Dictionary(uniqueKeysWithValues: zip(playable, 1...))
         var writer = SVGWriter(images: files.merging(made) { _, new in new })
-        (writer.clips, writer.opensWindows) = (numbers, true)
+        (writer.clips, writer.opensWindows, writer.canvas) = (numbers, true, board.background)
         let drawing = playable.isEmpty ? 1 : 0.5
         try await StagedFile.make(url) { staged in
             let sink = try FileSink(staged)

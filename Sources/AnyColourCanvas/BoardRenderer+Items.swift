@@ -21,7 +21,8 @@ extension BoardRenderer {
         case .file(let file) where images[file.asset] != nil:
             draw(Picture(frame: file.frame, asset: file.asset), in: context)
             drawPlayBadge(on: file.frame, in: context)
-        case .connector(let connector): draw(connector, showsText: showsText, in: context)
+        case .connector(let connector):
+            draw(connector, isOnMap: item.meta.mapPart != nil, showsText: showsText, in: context)
         case .table(let table): draw(table, showsText: showsText, in: context)
         case .link, .file, .board: drawCard(for: item.content, in: context)
         case .ink: break
@@ -135,7 +136,7 @@ extension BoardRenderer {
         }
     }
 
-    private func draw(_ connector: Connector, showsText: Bool, in context: CGContext) {
+    private func draw(_ connector: Connector, isOnMap: Bool, showsText: Bool, in context: CGContext) {
         let points = connector.polyline.map { CGPoint(x: $0.x, y: $0.y) }
         context.setStrokeColor(connector.color.cgColor)
         context.setFillColor(connector.color.cgColor)
@@ -146,10 +147,12 @@ extension BoardRenderer {
         let line = Item(content: .connector(connector)).frame.cgRect
         Self.setDash(connector.dash, width: connector.lineWidth, along: line, in: context)
         context.addLines(
-            between: ArrowHead.shaft(of: connector, connector.polyline).map { CGPoint(x: $0.x, y: $0.y) })
+            between: (isOnMap ? ArrowHead.shaft(of: connector, connector.polyline) : connector.polyline).map {
+                CGPoint(x: $0.x, y: $0.y)
+            })
         context.strokePath()
         context.restoreGState()
-        let length = ArrowHead.length(connector.lineWidth)
+        let length = ArrowHead.length(connector.lineWidth, isOnMap: isOnMap)
         func head(at tip: CGPoint, from previous: CGPoint) {
             let angle = atan2(tip.y - previous.y, tip.x - previous.x)
             context.move(to: tip)
@@ -159,22 +162,25 @@ extension BoardRenderer {
             }
             context.fillPath()
         }
-        if connector.end.arrow { head(at: points[points.count - 1], from: points[points.count - 2]) }
-        if connector.start.arrow { head(at: points[0], from: points[1]) }
-        if showsText, let label = connector.label { draw(label: label, at: connector.middle, in: context) }
+        let hasOwnTip = connector.tip != nil && connector.tip != .filled
+        if hasOwnTip { draw(tipsOf: connector, in: context) }
+        if !hasOwnTip, connector.end.arrow { head(at: points[points.count - 1], from: points[points.count - 2]) }
+        if !hasOwnTip, connector.start.arrow { head(at: points[0], from: points[1]) }
+        if connector.labelBeside == true {
+            if showsText { draw(beside: connector, in: context) }
+        } else if showsText, let label = connector.label {
+            draw(LabelPlate(label, at: connector.middle, onMap: isOnMap ? canvas : nil), in: context)
+        }
     }
 
-    private func draw(label: String, at middle: Point, in context: CGContext) {
-        let plate = LabelPlate(label, at: middle)
-        context.setFillColor(canvas.cgColor)
+    private func draw(_ plate: LabelPlate, in context: CGContext) {
+        context.setFillColor(plate.color.cgColor)
         context.addPath(
             CGPath(
                 roundedRect: plate.ground.cgRect, cornerWidth: plate.corner, cornerHeight: plate.corner, transform: nil)
         )
         context.fillPath()
-        var style = LabelPlate.style
-        style.color = LabelPlate.ink(on: canvas)
-        drawText(label, style, in: plate.words, centred: true, context: context)
+        drawText(plate.label, plate.style, in: plate.words, centred: true, context: context)
     }
 
     private func draw(_ table: Table, showsText: Bool, in context: CGContext) {

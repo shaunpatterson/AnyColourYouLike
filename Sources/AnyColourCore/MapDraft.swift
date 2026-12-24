@@ -34,7 +34,7 @@ public struct MapDraft: Sendable {
             let key = words.lowercased()
             used[key, default: 0] += 1
             let tag = words.isEmpty || (counts[key] ?? 1) > 1 ? used[key].map(String.init) : nil
-            return KnowledgeText.Node(name: KnowledgeText.Name(words, tag), kind: node.meta.part?.node)
+            return KnowledgeText.Node(name: KnowledgeText.Name(words, tag), kind: node.meta.mapPart?.node)
         }
     }
 
@@ -85,7 +85,7 @@ public struct MapDraft: Sendable {
                 item.growToFit()
             }
             if (before.kind ?? .item) != (node.kind ?? .item) {
-                (item.meta.part?.look ?? look).dress(&item, as: node.kind ?? .item)
+                (item.meta.mapPart?.look ?? look).dress(&item, as: node.kind ?? .item)
             }
             return item
         }
@@ -156,7 +156,7 @@ public struct MapDraft: Sendable {
                 isTurned ? (new.arrow, new.backArrow) : (new.backArrow, new.arrow)
         }
         item.content = .connector(line)
-        if old.kind != new.kind { (item.meta.part?.look ?? look).dress(&item, as: new.kind) }
+        if old.kind != new.kind { (item.meta.mapPart?.look ?? look).dress(&item, as: new.kind) }
     }
 
     private func make(_ fact: KnowledgeText.Fact, _ ids: [UUID], _ look: MapTheme) -> Item {
@@ -180,7 +180,7 @@ private extension KnowledgeText {
 extension Item {
     /// Makes a round node larger if its words have outgrown it. One that somebody made large stays so.
     mutating func growToFit() {
-        guard let part = meta.part, isRound else { return }
+        guard let part = meta.mapPart, isRound else { return }
         let (size, box) = (part.look.diameter(for: text, part.node), frame)
         let (width, height) = (max(box.width, size), max(box.height, size))
         frame = Rect(x: box.midX - width / 2, y: box.midY - height / 2, width: width, height: height)

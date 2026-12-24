@@ -104,6 +104,8 @@ public final class CanvasController {
     @ObservationIgnored var endsTyping = false
     /// What to select once the words of a line are typed.
     @ObservationIgnored var afterLabel: UUID?
+    /// Set when somebody wants to make or change a sequence diagram.
+    public var sequenceRequest: SequenceRequest?
     /// Words for the plain field being typed in, which only that field knows where to put.
     public var wordsForField: String?
     /// Finds the checklist line whose box is within reach of a point of the board. Only drawing knows where they are.

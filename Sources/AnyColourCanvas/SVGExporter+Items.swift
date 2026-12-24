@@ -4,16 +4,16 @@ import Foundation
 
 /// Mirrors `BoardRenderer`, element for element.
 extension SVGWriter {
-    mutating func draw(_ content: Item.Content) {
-        switch content {
+    mutating func draw(_ item: Item) {
+        switch item.content {
         case .ink(let strokes): draw(strokes)
         case .shape(let shape): draw(shape)
         case .sticky(let sticky): draw(sticky)
         case .text(let box): text(box.text, box.style, box.formatting, in: box.frame, centred: false)
         case .picture(let picture): draw(picture)
-        case .connector(let connector): draw(connector)
+        case .connector(let connector): draw(connector, isOnMap: item.meta.mapPart != nil)
         case .table(let table): draw(table)
-        case .link, .file, .board: drawCard(for: content)
+        case .link, .file, .board: drawCard(for: item.content)
         }
     }
 
@@ -104,20 +104,26 @@ extension SVGWriter {
         text(words, TextStyle(size: 14, color: tint), in: frame, centred: false)
     }
 
-    private mutating func draw(_ connector: Connector) {
+    private mutating func draw(_ connector: Connector, isOnMap: Bool) {
         let points = connector.polyline
         let width = connector.lineWidth
-        let line = ArrowHead.shaft(of: connector, points).map { "\(Self.number($0.x)),\(Self.number($0.y))" }
-            .joined(separator: " ")
+        let shaft = isOnMap ? ArrowHead.shaft(of: connector, points) : points
+        let line = shaft.map { "\(Self.number($0.x)),\(Self.number($0.y))" }.joined(separator: " ")
         body += "<polyline points=\"\(line)\" fill=\"none\"\(Self.paint("stroke", connector.color))"
         body += " stroke-width=\"\(Self.number(width))\" stroke-linecap=\"round\" stroke-linejoin=\"round\""
         body += "\(Self.dash(connector.dash, width: width, along: Item(content: .connector(connector)).frame.cgRect))/>"
-        let length = ArrowHead.length(width)
-        if connector.end.arrow {
+        let length = ArrowHead.length(width, isOnMap: isOnMap)
+        let hasOwnTip = connector.tip != nil && connector.tip != .filled
+        if hasOwnTip { draw(tipsOf: connector) }
+        if !hasOwnTip, connector.end.arrow {
             arrowhead(at: points[points.count - 1], from: points[points.count - 2], length, connector.color)
         }
-        if connector.start.arrow { arrowhead(at: points[0], from: points[1], length, connector.color) }
-        if let label = connector.label, !label.isEmpty { draw(label: label, at: connector.middle) }
+        if !hasOwnTip, connector.start.arrow { arrowhead(at: points[0], from: points[1], length, connector.color) }
+        if connector.labelBeside == true {
+            draw(beside: connector)
+        } else if let label = connector.label, !label.isEmpty {
+            draw(LabelPlate(label, at: connector.middle, onMap: isOnMap ? canvas : nil))
+        }
     }
 
     private mutating func arrowhead(at tip: Point, from previous: Point, _ length: Double, _ color: RGBA) {
@@ -130,13 +136,10 @@ extension SVGWriter {
         body += "\(Self.paint("fill", color))/>"
     }
 
-    private mutating func draw(label: String, at middle: Point) {
-        let plate = LabelPlate(label, at: middle)
+    private mutating func draw(_ plate: LabelPlate) {
         body += "<rect\(Self.geometry(plate.ground)) rx=\"\(Self.number(plate.corner))\""
-        body += "\(Self.paint("fill", canvas))/>"
-        var style = LabelPlate.style
-        style.color = LabelPlate.ink(on: canvas)
-        text(label, style, in: plate.words, centred: true)
+        body += "\(Self.paint("fill", plate.color))/>"
+        text(plate.label, plate.style, in: plate.words, centred: true)
     }
 
     private mutating func draw(_ table: Table) {

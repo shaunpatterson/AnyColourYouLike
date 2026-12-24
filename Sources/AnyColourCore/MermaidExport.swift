@@ -70,26 +70,20 @@ public extension MermaidFlowchart {
     private func write(_ group: Int?, indent: String, to lines: inout [String]) {
         for node in nodes where node.group == group {
             let (open, close) = MermaidScanner.brackets(for: node.shape)
-            lines.append("\(indent)\(node.id)\(open)\(Self.quoted(node.text))\(close)")
+            lines.append("\(indent)\(node.id)\(open)\(MermaidScanner.quoted(node.text))\(close)")
         }
         for (i, inner) in groups.enumerated() where inner.parent == group {
-            lines.append("\(indent)subgraph \(inner.id)[\(Self.quoted(inner.title))]")
+            lines.append("\(indent)subgraph \(inner.id)[\(MermaidScanner.quoted(inner.title))]")
             write(i, indent: indent + "    ", to: &lines)
             lines.append("\(indent)end")
         }
-    }
-
-    private static func quoted(_ words: String) -> String {
-        let safe = words.replacingOccurrences(of: "#", with: "#35;").replacingOccurrences(of: "\"", with: "#quot;")
-            .replacingOccurrences(of: "\n", with: "<br/>")
-        return "\"\(safe)\""
     }
 
     private static func sign(_ edge: Edge) -> String {
         let (start, end) = (edge.startArrow ? "<" : "", edge.endArrow ? ">" : "")
         let middle =
             edge.isDotted ? "-.-" : edge.isThick ? (edge.endArrow ? "==" : "===") : edge.endArrow ? "--" : "---"
-        let words = edge.text.isEmpty ? "" : "|\(quoted(edge.text))|"
+        let words = edge.text.isEmpty ? "" : "|\(MermaidScanner.quoted(edge.text))|"
         return "\(start)\(middle)\(end)\(words)"
     }
 }

@@ -19,7 +19,7 @@ public struct GraphScale: Equatable, Sendable {
         } else if equations.isEmpty || equations.contains(where: { !$0.isFunction }) {
             // A circle should be round.
             let reach = x.size * min(max(height / width, 0.01), 100) / 2
-            y = GraphSpan(-reach, reach) ?? .usual
+            y = GraphSpan(fitting: -reach, reach) ?? .usual
         } else {
             y = Self.fitted(equations, over: x)
         }
@@ -51,7 +51,7 @@ public struct GraphScale: Equatable, Sendable {
         let line = step(over: high - low + 2 * room, atMost: 8)
         let bottom = low == 0 ? 0 : ((low - room) / line).rounded(.down) * line
         let top = high == 0 ? 0 : ((high + room) / line).rounded(.up) * line
-        return GraphSpan(bottom, top) ?? .usual
+        return GraphSpan(fitting: bottom, top) ?? .usual
     }
 
     // MARK: Numbers along an axis

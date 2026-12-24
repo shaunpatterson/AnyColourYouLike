@@ -12,7 +12,7 @@ public struct KnowledgeMap: Sendable {
 
     /// The theme that most of it has. `nil` when nothing has one.
     public var theme: MapTheme? {
-        let parts = (nodes + lines).compactMap(\.meta.part)
+        let parts = (nodes + lines).compactMap(\.meta.mapPart)
         let counts = Dictionary(grouping: parts, by: \.theme).mapValues(\.count)
         return counts.max { ($0.value, $1.key) < ($1.value, $0.key) }.flatMap { MapTheme.named($0.key) }
     }
@@ -85,7 +85,7 @@ public struct KnowledgeMap: Sendable {
         var degrees: [UUID: Int] = [:]
         for ends in lines.compactMap(\.ends) { for id in [ends.from, ends.to] { degrees[id, default: 0] += 1 } }
         for i in nodes.indices where nodes[i].isRound && !isFixed(nodes[i]) {
-            guard let part = nodes[i].meta.part else { continue }
+            guard let part = nodes[i].meta.mapPart else { continue }
             let usual = part.look.diameter(for: nodes[i].text, part.node)
             let size = usual * (1 + min(0.7, 0.12 * Double(max(0, (degrees[nodes[i].id] ?? 0) - 2))))
             let middle = nodes[i].frame.center
@@ -111,15 +111,16 @@ public struct KnowledgeMap: Sendable {
     }
 
     mutating func dress(as theme: MapTheme) {
-        for i in nodes.indices { theme.dress(&nodes[i], as: nodes[i].meta.part?.node ?? .item) }
+        for i in nodes.indices { theme.dress(&nodes[i], as: nodes[i].meta.mapPart?.node ?? .item) }
         for i in lines.indices { theme.dress(&lines[i], as: lines[i].lineKind) }
     }
 }
 
 extension Item {
-    /// Whether it can be a node, with a name of its own.
+    /// Whether it can be a node, with a name of its own. The parts of a sequence diagram have places of their own.
     public var canBeNode: Bool {
-        switch content {
+        if meta.part != nil { return false }
+        return switch content {
         case .shape(let shape): shape.container != true && shape.graph == nil && meta.cell == nil
         case .sticky, .text: meta.cell == nil
         default: false
@@ -133,9 +134,12 @@ extension Item {
         return (from, to)
     }
 
+    /// Whether it is a line that can have a kind.
+    public var canBeMapLine: Bool { isConnector && meta.part == nil }
+
     /// The kind it has, or the one that it looks like.
     var lineKind: LineKind {
-        if let part = meta.part { return part.line }
+        if let part = meta.mapPart { return part.line }
         guard case .connector(let line) = content else { return .solid }
         return line.lineWidth >= 4 ? .strong : line.dash == .dashed || line.dash == .dotted ? .dashed : .solid
     }

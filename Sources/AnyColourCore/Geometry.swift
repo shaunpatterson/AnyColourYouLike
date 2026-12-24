@@ -125,6 +125,7 @@ public extension Connector {
     var polyline: [Point] {
         let a = start.point
         let b = end.point
+        if let loop { return [a, Point(x: a.x + loop, y: a.y), Point(x: a.x + loop, y: b.y), b] }
         if let bend { return bend.curve(from: a, to: b) }
         switch route {
         case .straight: return [a, b]

@@ -153,8 +153,8 @@ extension MapTheme {
     /// Gives an item the look of a kind. What it was made larger or smaller by, it stays.
     func dress(_ item: inout Item, as kind: NodeKind) {
         let look = node(kind)
-        let old = item.meta.part.map { $0.look.diameter(for: item.text, $0.node) }
-        item.meta.part = MapPart(self, kind)
+        let old = item.meta.mapPart.map { $0.look.diameter(for: item.text, $0.node) }
+        item.meta.mapPart = MapPart(self, kind)
         item.content.restyleText { style in
             (style.size, style.bold, style.color) = (look.text.size, look.text.bold, look.text.color)
         }
@@ -179,7 +179,7 @@ extension MapTheme {
         let look = self.line(kind)
         (line.color, line.lineWidth, line.dash) = (look.color, look.width, look.dash)
         item.content = .connector(line)
-        item.meta.part = MapPart(self, kind)
+        item.meta.mapPart = MapPart(self, kind)
     }
 
     /// A new node with its middle at `center`.
@@ -189,7 +189,7 @@ extension MapTheme {
             kind: .ellipse, frame: Rect(x: center.x - size / 2, y: center.y - size / 2, width: size, height: size),
             fill: look.fill, stroke: look.edge, lineWidth: look.edgeWidth, text: words, textStyle: look.text)
         var item = Item(id: id, content: .shape(shape))
-        item.meta.part = MapPart(self, kind)
+        item.meta.mapPart = MapPart(self, kind)
         return item
     }
 

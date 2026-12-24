@@ -194,6 +194,9 @@ extension Choices {
         line.dash = maybe { pick(LineDash.self) }
         line.label = maybe(words)
         line.showsLength = maybe { true }
+        line.labelBeside = maybe { true }
+        line.loop = once(in: 4) ? number(-200...200) : nil
+        line.tip = maybe { pick(Connector.Tip.self) }
         return line
     }
 

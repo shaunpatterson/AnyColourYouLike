@@ -41,6 +41,27 @@ struct BoardPlacesTests {
         #expect(places.viewport(for: boards[1], viewWidth: 800, viewHeight: 600) != nil)
     }
 
+    /// Files with enormous numbers in them are taken for damaged.
+    @Test func aPlaceFarBeyondEverythingDoesNotLoseTheOthers() throws {
+        let board = Board(title: "t", items: [Item(content: sharedBox(0, "a"))])
+        var places = BoardPlaces()
+        leave(&places, board, Viewport())
+        leave(&places, Board(title: "far"), Viewport(origin: Point(x: 1e12, y: 0)))
+        let read = try #require(KeptFile.read(BoardPlaces.self, from: try JSONEncoder().encode(places)))
+        #expect(read.viewport(for: board, viewWidth: 800, viewHeight: 600) == Viewport())
+    }
+
+    @Test func aDamagedCountDoesNotLoseThePlacesLater() throws {
+        let board = Board(title: "t", items: [Item(content: sharedBox(0, "a"))])
+        var places = BoardPlaces()
+        leave(&places, board, Viewport())
+        let text = try #require(String(bytes: try JSONEncoder().encode(places), encoding: .utf8))
+        let odd = text.replacingOccurrences(of: "\"turn\":1", with: "\"turn\":9999999999")
+        places = try #require(KeptFile.read(BoardPlaces.self, from: Data(odd.utf8)))
+        leave(&places, Board(title: "other"), Viewport())
+        #expect(KeptFile.read(BoardPlaces.self, from: try JSONEncoder().encode(places)) == places)
+    }
+
     @Test func damagedPlacesAreNotGoneTo() throws {
         let board = Board(title: "t", items: [Item(content: sharedBox(0, "a"))])
         var places = BoardPlaces()

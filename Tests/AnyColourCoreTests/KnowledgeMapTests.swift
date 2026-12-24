@@ -62,14 +62,19 @@ import Testing
         }
     }
 
+    func theSameTextAlwaysMakesTheSamePicture() {
+        let made = (0..<6).map { _ in lines(typed(KnowledgeFixture.relations)).map(\.polyline) }
+        #expect(made.allSatisfy { $0 == made[0] })
+    }
+
     @Test func aNewThemeKeepsWhatEverythingIs() throws {
         let c = typed("Main: Record\nRecord => Chunk\nChunk -- Entity\nDetail: Entity")
         let before = c.editor.board
-        let kinds = before.items.map(\.meta.part?.kind)
+        let kinds = before.items.map(\.meta.mapPart?.kind)
         c.editor.selection = [try node(c, "Record").id]
         c.editor.setMapTheme(.sketch)
-        #expect(c.editor.board.items.map(\.meta.part?.kind) == kinds, "one node stands for all that is joined to it")
-        #expect(c.editor.board.items.allSatisfy { $0.meta.part?.theme == "sketch" })
+        #expect(c.editor.board.items.map(\.meta.mapPart?.kind) == kinds, "one node stands for all that is joined to it")
+        #expect(c.editor.board.items.allSatisfy { $0.meta.mapPart?.theme == "sketch" })
         let record = try shape(node(c, "Record"))
         #expect(record.fill == MapTheme.sketch.node(.main).fill && record.frame.width == 144 && record.textStyle.bold)
         #expect(lines(c).map(\.lineWidth).max() == 5 && lines(c).contains { $0.dash == .dashed })
@@ -102,7 +107,7 @@ import Testing
         let line = try #require(c.editor.board.items.isEmpty ? nil : c.editor.board.items[0])
         c.editor.selection = [line.id]
         c.editor.setLineKind(.dashed)
-        #expect(lines(c)[0].dash == .dashed && c.editor.item(line.id)?.meta.part?.line == .dashed)
+        #expect(lines(c)[0].dash == .dashed && c.editor.item(line.id)?.meta.mapPart?.line == .dashed)
     }
 
     // MARK: Arrange
@@ -168,7 +173,7 @@ import Testing
         for item in old.items where !item.isConnector && item.id != chunk.id { #expect(c.editor.item(item.id) == item) }
         let part = try #require(c.editor.item(chunk.id))
         #expect(try part.text == "Part" && part.frame == chunk.frame && shape(part).fill == .purple)
-        #expect(try node(c, "Entity").meta.part?.node == .main)
+        #expect(try node(c, "Entity").meta.mapPart?.node == .main)
         c.editor.undo()
         #expect(c.editor.board == old)
 
@@ -190,12 +195,12 @@ import Testing
     }
 
     @Test func aPartFromANewerVersionIsKept() throws {
-        let json = #"{"part":{"theme":"neon","kind":"group"},"votes":2}"#
+        let json = #"{"mapPart":{"theme":"neon","kind":"group"},"votes":2}"#
         let meta = try JSONDecoder().decode(ItemMeta.self, from: Data(json.utf8))
-        #expect(meta.part?.node == .item && meta.part?.look == .earth && meta.part?.theme == "neon")
+        #expect(meta.mapPart?.node == .item && meta.mapPart?.look == .earth && meta.mapPart?.theme == "neon")
         #expect(try JSONDecoder().decode(ItemMeta.self, from: JSONEncoder().encode(meta)) == meta)
-        let odd = try JSONDecoder().decode(ItemMeta.self, from: Data(#"{"part":7,"votes":2}"#.utf8))
-        #expect(odd.part == nil && odd.votes == 2)
+        let odd = try JSONDecoder().decode(ItemMeta.self, from: Data(#"{"mapPart":7,"votes":2}"#.utf8))
+        #expect(odd.mapPart == nil && odd.votes == 2)
         for share in ["1e300", "\"x\"", "{}"] {
             let bend = try JSONDecoder().decode([LineBend].self, from: Data("[\(share)]".utf8))
             #expect(abs(bend[0].share) <= 1)

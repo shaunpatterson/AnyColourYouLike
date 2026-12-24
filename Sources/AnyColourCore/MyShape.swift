@@ -13,7 +13,8 @@ public struct MyShape: Hashable, Sendable, Identifiable {
 
     /// A name as it is kept: on one line, and not too long. `nil` when nothing is left of it.
     public static func tidied(_ name: String) -> String? {
-        let words = name.split(whereSeparator: \.isWhitespace).joined(separator: " ").prefix(nameLimit)
+        // Trimmed at the end once more, as it may have been cut between two words.
+        let words = name.split(whereSeparator: \.isWhitespace).joined(separator: " ").prefix(nameLimit).trimmed
         return words.isEmpty || words.utf8.count > nameSize ? nil : String(words)
     }
 
@@ -36,11 +37,14 @@ struct ShapeCatalog: Codable, Equatable, Sendable {
         var renames: Int?
         var file: String?
 
-        /// `nil` if nothing honest could have written it.
+        /// `nil` if nothing honest could have written it. Earlier versions could leave a space at the end of a name.
         var sound: Self? {
             guard let file else { return .deleted }
-            return BoardStore.isObjectName(file) && MyShape.tidied(name) == name
-                && (0...Self.renameLimit).contains(renames ?? 0) ? self : nil
+            guard BoardStore.isObjectName(file), let tidied = MyShape.tidied(name),
+                name == tidied || name == tidied + " ",
+                (0...Self.renameLimit).contains(renames ?? 0)
+            else { return nil }
+            return Self(name: tidied, renames: renames, file: file)
         }
 
         mutating func rename(to next: String) {

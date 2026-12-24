@@ -81,7 +81,7 @@ public extension CanvasController {
         else { return nil }
         editingItem = nil
         tool = .select
-        guard source.meta.part != nil else {
+        guard source.meta.mapPart != nil else {
             let made = editor.addMindMapChild(of: id)
             editingItem = made
             return made
@@ -120,7 +120,7 @@ public extension CanvasController {
 
     /// Like what others of its kind lead to, or else like the source.
     private func newNode(from source: Item, _ model: Board.Habit?, at center: Point, id: UUID) -> Item {
-        if let part = source.meta.part {
+        if let part = source.meta.mapPart {
             var node = part.look.makeNode("", model?.target ?? part.node.next, at: center, id: id)
             node.meta.layer = source.meta.layer
             return node
@@ -143,7 +143,7 @@ public extension CanvasController {
         if way != .zero { start.point = source.edge(from: start.point, toward: way) }
         (start.arrow, end.arrow) = (model?.startArrow ?? false, model?.endArrow ?? true)
         var line: Item
-        if let part = source.meta.part {
+        if let part = source.meta.mapPart {
             line = part.look.makeLine(model?.line ?? .solid, from: start, to: end, id: id)
         } else {
             line = Item(id: id, content: .connector(styles.connector(from: start, to: end, color: .black)))
@@ -181,7 +181,7 @@ struct NodeNaming {
 
 public extension CanvasController {
     /// Whether Return ends the typing, as in the name of a node.
-    var isNaming: Bool { editingItem.flatMap(editor.item)?.meta.part != nil }
+    var isNaming: Bool { editingItem.flatMap(editor.item)?.meta.mapPart != nil }
 
     /// Return or Tab in the name of a node. A node that was just drawn out of another goes on to the words of its line.
     /// `false` when the key is a letter like any other.
@@ -193,6 +193,13 @@ public extension CanvasController {
             (editingItem, afterLabel) = (next.line, id)
         }
         return true
+    }
+
+    /// Whether Return ends the typing in the words of a line: on a map, and of a line just drawn with a plus. In those
+    /// of any other line it does what it always did.
+    var isLabelling: Bool {
+        guard let item = editingItem.flatMap(editor.item), item.isConnector else { return false }
+        return item.meta.mapPart != nil || afterLabel != nil
     }
 
     /// Return in the words of a line, after which its new node is selected, to go on from there.
@@ -214,9 +221,9 @@ extension Board {
 
     /// What was last drawn from this node, or else from one of the same kind and theme.
     func habit(of source: Item) -> Habit? {
-        guard let part = source.meta.part else { return nil }
+        guard let part = source.meta.mapPart else { return nil }
         var kinds: [UUID: MapPart] = [:]
-        for item in items where !item.isConnector { kinds[item.id] = item.meta.part }
+        for item in items where !item.isConnector { kinds[item.id] = item.meta.mapPart }
         var found: Habit?
         for item in items.reversed() {
             guard let ends = item.ends, kinds[ends.from] == part, let target = kinds[ends.to],

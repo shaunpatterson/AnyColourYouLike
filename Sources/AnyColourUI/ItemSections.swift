@@ -153,7 +153,7 @@ struct SmartSection: View {
 
     /// A node of a knowledge map leads to another node, and anything else to a box of a mind map.
     private func addChild(to id: UUID) {
-        if editor.item(id)?.meta.part == nil {
+        if editor.item(id)?.meta.mapPart == nil {
             editor.addMindMapChild(of: id)
         } else {
             model.controller?.addConnectedNode(to: id)

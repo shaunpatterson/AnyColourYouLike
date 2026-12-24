@@ -40,8 +40,10 @@ struct LineRouting {
             groups[pair, default: []].append(line)
         }
         var bends: [UUID: LineBend?] = [:]
-        for pair in order {
-            let group = groups[pair] ?? []
+        for key in order {
+            let group = groups[key] ?? []
+            // Seen along the first line, as which identifier is the lower one is chance.
+            let pair = [group[0].from, group[0].to]
             guard let a = boxes[pair[0]]?.center, let b = boxes[pair[1]]?.center else { continue }
             guard group.count > 1 else {
                 let costs = Self.detours.map { ($0, cost(of: $0, group[0], from: a, to: b, besides: pair)) }

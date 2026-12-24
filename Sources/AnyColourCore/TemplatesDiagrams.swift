@@ -58,3 +58,7 @@ extension TemplateBuilder {
         b.heading(Rect(x: 180, y: 188, width: 120, height: 32), "Both", size: 17)
     }
 }
+
+extension TemplateBuilder {
+    static func sequence(_ b: inout TemplateBuilder) { b.diagram(.example) }
+}

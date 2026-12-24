@@ -11,6 +11,7 @@ public extension BoardExport {
     ) async throws -> [ExportNote] {
         let area = try contentArea()
         var writer = SVGWriter(images: files.merging(made) { _, new in new })
+        writer.canvas = board.background
         try await StagedFile.make(url) { staged in
             let sink = try FileSink(staged)
             try sink.write(SVGWriter.head(area, background: board.background))
@@ -23,7 +24,6 @@ public extension BoardExport {
 
     /// Everything on the board, back to front.
     internal func write(to sink: FileSink, with writer: inout SVGWriter, progress: ProgressReport) throws {
-        writer.canvas = board.background
         let items = board.visibleItems
         for (index, item) in items.enumerated() {
             try Task.checkCancellation()
@@ -51,14 +51,14 @@ struct SVGWriter {
     var body = ""
     /// The last data URI made, so a picture drawn in two steps is only encoded once. Empty when unreadable.
     var latest: (key: String, uri: String)?
-    /// What the board is drawn on, for the words of lines to stand on.
-    var canvas = RGBA.white
     /// Pictures shown as grey.
     var unreadable = 0
     /// The numbers of the sounds and videos that can be played where this is shown, by asset name.
     var clips: [String: Int] = [:]
     /// Whether web links open beside what they are on.
     var opensWindows = false
+    /// What the board is drawn on.
+    var canvas = RGBA.white
     private var clipCount = 0
 
     init(images: [String: Data]) {
@@ -92,7 +92,7 @@ struct SVGWriter {
             attributes += " opacity=\"\(Self.number(max(0, opacity)))\""
         }
         body += "<g\(attributes)>"
-        draw(item.content)
+        draw(item)
         body += "</g>\n"
         badges(item)
     }

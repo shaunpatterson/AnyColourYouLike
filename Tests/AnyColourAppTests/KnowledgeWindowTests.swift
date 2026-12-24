@@ -84,7 +84,7 @@
                 try await app.until("it can be added") { inSheet("mapDone")?.isEnabled == true }
                 inSheet("mapDone")?.press()
                 try await app.until("the map is on the board") { controller.editor.board.items.count == 8 }
-                #expect(controller.editor.board.items.allSatisfy { $0.meta.part?.theme == "midnight" })
+                #expect(controller.editor.board.items.allSatisfy { $0.meta.mapPart?.theme == "midnight" })
                 try await app.until("the sheet is gone") { app.window.attachedSheet == nil }
             }
         }
@@ -101,7 +101,7 @@
                 #expect(controller.mapRequest?.draft.isNew == true)
                 try type("A -> B", controller)
                 try command("knowledge map sketch").command.run()
-                #expect(controller.editor.board.items.allSatisfy { $0.meta.part?.theme == "sketch" })
+                #expect(controller.editor.board.items.allSatisfy { $0.meta.mapPart?.theme == "sketch" })
                 try command("edit triples").command.run()
                 #expect(controller.mapRequest?.draft.text.written == "A -> B")
             }
@@ -111,7 +111,7 @@
             let screen = try await Screen { InspectorView(model: $0, controller: $1, fingerDraws: .constant(true)) }
             try type("A -> B", #require(screen.model.controller))
             try await screen.control("mapTheme-Candy").press()
-            #expect(screen.editor.board.items.allSatisfy { $0.meta.part?.theme == "candy" })
+            #expect(screen.editor.board.items.allSatisfy { $0.meta.mapPart?.theme == "candy" })
             await screen.close()
         }
     }

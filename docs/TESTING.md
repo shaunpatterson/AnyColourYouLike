@@ -165,6 +165,19 @@ Only the Mac has been tested, by a program that presses keys. What decides is wh
 - Turn on Dark Mode: the card should turn dark, with every curve easy to see.
 - VoiceOver: the graph should be read with its formulas and ranges, and have Edit Graph among its actions.
 
+## Sequence diagrams
+- Insert → Sequence Diagram…: type `Browser, Server`, Return, then `Log in`, Return, `Welcome`, Return. That should be a request and a reply, with nothing chosen from a menu. Is it clear without help what to do next?
+- On an iPad, drag a step by its handle past another, into a block and out of it. The end of a block can be dragged too, to take in more steps. Type with the keyboard on screen: the line you type in must stay in sight.
+- With a keyboard, Option-Command with the up and down arrows moves the step you are typing in.
+- Block → If: add a step, Add “Otherwise”, another step, then Go On After It.
+- In Split View at a third of the screen, Steps and Text take turns, and words go below their arrow. Nothing should be cut off.
+- Type nonsense in a line of the text: it should say which line and what to do, and Add should be gray.
+- Add the diagram, move one note, color one arrow, then double-tap the diagram: the builder says what you did by hand. Add a step at the top and tap Done: your changes should still be there. Open it again and choose Put Everything Back in Place.
+- Put a sticky note beside an arrow in the diagram, and add a step above it: the note should go along.
+- Ask a chatbot for a Mermaid sequence diagram and paste it. Copy As → Mermaid, and paste that at mermaid.live.
+- VoiceOver: an arrow should be read with who says it to whom, and have Edit Sequence Diagram among its actions. In the builder, Move Up and Move Down should be among the actions of a step.
+- Turn on Dark Mode, and try each of the Colors.
+
 ## Pages and printing
 - Insert → New Page → A4 (or Letter, whichever your printer holds). Put a line on it whose length the inspector gives as 100 mm, print it, and measure: 100 mm, give or take one.
 - Print the same page with the other paper chosen in the panel of the system: nothing may be cut off.

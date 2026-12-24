@@ -61,6 +61,8 @@ public actor Library {
     nonisolated public let hadBoards: Bool
     /// Told how far encrypting or decrypting a board has come. For tests.
     var watcher: BoardStore.Watcher = { _ in }
+    /// The same for those outside this module, who need not know which step it is.
+    package func onStep(_ body: @escaping @Sendable () -> Void) { watcher = { _ in body() } }
 
     @preconcurrency
     public init(root: URL, now: @escaping @Sendable () -> Date = { Date() }) throws {

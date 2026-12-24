@@ -32,7 +32,7 @@ import Testing
         let (c, record) = controller()
         drag(c, to: Point(x: 300, y: 150))
         let made = try #require(c.editingItem.flatMap(c.editor.item))
-        #expect(made.meta.part?.node == .item && made.frame.center == Point(x: 300, y: 150))
+        #expect(made.meta.mapPart?.node == .item && made.frame.center == Point(x: 300, y: 150))
         #expect(line(c)?.start.item == record && line(c)?.end.item == made.id && line(c)?.end.arrow == true)
         #expect(c.linkPreview.isEmpty && c.editor.board.items.count == 3)
 
@@ -58,7 +58,7 @@ import Testing
         c.editor.setLineKind(.dashed)
         c.editor.selection = [record]
         drag(c, to: Point(x: 0, y: 300), handle: 0)
-        #expect(c.editor.selectedItems.first?.meta.part?.node == .faded && line(c)?.dash == .dashed)
+        #expect(c.editor.selectedItems.first?.meta.mapPart?.node == .faded && line(c)?.dash == .dashed)
     }
 
     @Test func lettingGoOnANodeJoinsTheTwoAndAsksForTheWords() {

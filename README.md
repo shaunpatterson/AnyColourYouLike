@@ -56,7 +56,7 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 - Frames that hold what you put in them, and Tidy Up
 - Pages with their real size, and lined, grid or Cornell paper
 - New boards that start from a lesson, a week, a meeting, a trip, a game map and more, with examples you clear in one tap
-- 19 templates and keyboard-friendly mind maps
+- 20 templates and keyboard-friendly mind maps
 - A Start Here board that ticks itself, and a short tool strip until you want every tool
 - Reading View that nothing can change, and an Audience View for a second screen that follows you, stands still while you look something up, or shows the whole page
 - Find a Tool (Command-K): type what you want to do, in your own words
@@ -64,6 +64,7 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 - To Do: due dates on checklist lines, and everything unfinished on every board in one list
 - Knowledge maps: type facts such as `Record -> Chunk`, or drag new nodes out of old ones; the map sets itself out, in five themes
 - Graphs of functions: type `y = sin(x)/x` or `x^2 + y^2 = 9`, up to six on the same axes
+- Sequence diagrams: say who takes part and what happens between them, step by step, and open them again to change them
 - Draw to scale: real units, typed sizes, and lines that show their length
 - Covers: hide an answer until you touch it, and leave it out of what you export
 - Outline: the board as a searchable list, where you can add, re-order and connect things without dragging
@@ -107,14 +108,14 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 - Paste, drag and drop, or open files from other apps
 - Handwriting copied in Notes or Freeform stays handwriting
 - Import Excalidraw, with its images and frames, and JSON Canvas
-- Paste a Mermaid flowchart, as chatbots write them, and get shapes and lines you can move
+- Paste a Mermaid flowchart or sequence diagram, as chatbots write them, and get shapes and lines you can move
 
 </td>
 <td valign="top">
 
 ### 📤 Take them out
 - One web page that anyone can open, on any computer or phone, without this app and without a network: they move about, zoom, search, follow links and play your recordings
-- PNG, PDF, SVG and JSON Canvas, the outline as Markdown, and a flowchart as Mermaid
+- PNG, PDF, SVG and JSON Canvas, the outline as Markdown, and a flowchart or sequence diagram as Mermaid
 - Print one sheet for each page, or a poster over many, at its real size
 - Export just the selection
 - Send a whole board to someone else

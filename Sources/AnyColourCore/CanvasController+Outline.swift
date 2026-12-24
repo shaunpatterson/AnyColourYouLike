@@ -46,7 +46,7 @@ public extension CanvasController {
     }
 
     /// Where something of `size` with a title has room.
-    private func clearCorner(for size: Rect, in view: Rect?) -> Point {
+    internal func clearCorner(for size: Rect, in view: Rect?) -> Point {
         let around = editor.outline.row(selected: editor.selection).flatMap { editor.outermost($0.id) }
         let box = around.flatMap { editor.unit(ofRow: $0)?.box } ?? editor.selectionFrame
         let start =

@@ -33,7 +33,10 @@ struct InspectorView: View {
                 if items.count == 1, let shape = items[0].plot {
                     GraphSection(controller: controller, item: items[0], shape: shape)
                 }
-                if items.contains(where: { $0.meta.part != nil }) { MapSection(controller: controller) }
+                if items.contains(where: { $0.meta.mapPart != nil }) { MapSection(controller: controller) }
+                if let diagram = editor.selectedSequence {
+                    SequenceSection(controller: controller, frame: diagram)
+                }
                 // Nothing here can change a locked item, so do not look as if it could.
                 styling(items).disabled(!items.contains(where: editor.board.isEditable))
                 SizeSection(editor: editor, items: items).disabled(!items.contains(where: editor.board.isEditable))

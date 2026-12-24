@@ -25,7 +25,12 @@ extension CanvasController {
         let p = viewport.toBoard(view)
         // The first click has ticked it, which is all that is wanted.
         if checkBox(at: p) != nil { return }
-        guard let found = item(at: p), !found.locked else {
+        let target = item(at: p)
+        if cover(at: p) == nil, let diagram = sequence(at: p, on: target) {
+            if askForSequence(in: target?.id ?? diagram) { editor.select(diagram) }
+            return
+        }
+        guard let found = target, !found.locked else {
             create(.text(TextBox(frame: textFrame(at: p))), edit: true)
             return
         }
@@ -41,6 +46,7 @@ extension CanvasController {
 
     /// Opens an item for typing, or a card that stands for something else.
     func open(_ item: Item) {
+        if item.meta.part != nil, askForSequence(in: item.id) { return }
         switch item.content {
         case .shape(let shape) where shape.plot != nil: askForGraph(in: item.id)
         case .shape, .sticky, .text, .link, .connector, .table: if !isReading { editingItem = item.id }

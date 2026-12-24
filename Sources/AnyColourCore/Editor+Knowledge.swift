@@ -8,7 +8,7 @@ public extension Editor {
         KnowledgeMap(
             board,
             around: selection.isEmpty
-                ? Set(board.visibleItems.filter { $0.meta.part != nil && $0.canBeNode }.map(\.id)) : selection)
+                ? Set(board.visibleItems.filter { $0.meta.mapPart != nil && $0.canBeNode }.map(\.id)) : selection)
     }
 
     /// Sets the map out anew, around the place where it is. What is locked stays, and nothing is put on top of it.
@@ -34,14 +34,14 @@ public extension Editor {
     func setNodeKind(_ kind: NodeKind) {
         let look = knowledgeMap.theme ?? .earth
         updateSelected { item in
-            if item.canBeNode { (item.meta.part?.look ?? look).dress(&item, as: kind) }
+            if item.canBeNode { (item.meta.mapPart?.look ?? look).dress(&item, as: kind) }
         }
     }
 
     func setLineKind(_ kind: LineKind) {
         let look = knowledgeMap.theme ?? .earth
         updateSelected { item in
-            if item.isConnector { (item.meta.part?.look ?? look).dress(&item, as: kind) }
+            if item.canBeMapLine { (item.meta.mapPart?.look ?? look).dress(&item, as: kind) }
         }
     }
 

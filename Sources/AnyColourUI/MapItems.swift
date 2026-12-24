@@ -32,7 +32,7 @@ struct MapItems: MenuContent {
     var entries: [MenuEntry] {
         let items = editor.selectedItems
         let nodes = items.filter(\.canBeNode)
-        let lines = items.filter { if case .connector = $0.content { true } else { false } }
+        let lines = items.filter(\.canBeMapLine)
         MenuSection {
             MenuCommand("Add Connected Node") { if let id = nodes.first?.id { controller.addConnectedNode(to: id) } }
                 .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
@@ -65,10 +65,10 @@ struct MapItems: MenuContent {
         .disabled(lines.isEmpty)
     }
 
-    private var hasMap: Bool { editor.board.items.contains { $0.meta.part != nil } }
+    private var hasMap: Bool { editor.board.items.contains { $0.meta.mapPart != nil } }
 
     private func state<Kind: Equatable>(_ items: [Item], _ kind: Kind, _ read: (MapPart) -> Kind) -> Shared<Bool> {
-        Shared(items.map { $0.meta.part.map(read) == kind })
+        Shared(items.map { $0.meta.mapPart.map(read) == kind })
     }
 }
 
@@ -81,7 +81,7 @@ struct MapSection: View {
     var body: some View {
         Section("Knowledge Map") {
             ScrollView(.horizontal) {
-                MapThemePicker(chosen: editor.selectedItems.first { $0.meta.part != nil }?.meta.part?.look) {
+                MapThemePicker(chosen: editor.selectedItems.first { $0.meta.mapPart != nil }?.meta.mapPart?.look) {
                     editor.setMapTheme($0)
                 }
             }

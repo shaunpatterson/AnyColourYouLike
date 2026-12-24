@@ -75,6 +75,8 @@ public enum Templates {
         BoardTemplate("timeline", "Timeline", "Dates in a row, and what happens on them", TemplateBuilder.timeline),
         BoardTemplate("habit-tracker", "Habit Tracker", "Tick off each day of the week", TemplateBuilder.habitTracker),
         BoardTemplate("flowchart", "Flowchart", "Steps, and the choices between them", TemplateBuilder.flowchart),
+        BoardTemplate(
+            "sequence", "Sequence Diagram", "Who says what to whom, and in which order", TemplateBuilder.sequence),
         BoardTemplate("venn", "Venn Diagram", "What two things share", TemplateBuilder.venn),
         BoardTemplate("swot", "SWOT Analysis", "Strengths, weaknesses, chances and risks", TemplateBuilder.swot),
         BoardTemplate(
