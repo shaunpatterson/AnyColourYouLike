@@ -41,6 +41,7 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 - Handwriting to text, and it solves your sums
 - Neaten Handwriting: your own hand, evened out, with a strength slider
 - Handwriting Gym: copy phrases, mark what it misreads, and it learns your hand, on your device
+- Write on a sticky note and it stays there: move, copy, turn or delete the note and the writing goes too
 - Lasso part of a drawing, break apart, join, fill
 
 </td>

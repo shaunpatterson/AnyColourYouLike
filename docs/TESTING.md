@@ -24,6 +24,17 @@ Library Options → Handwriting Gym. This has only been tried with made-up writi
 - Format → Always Draw with Apple Pencil off: the Pencil should then select like a finger.
 - Double-tap and squeeze with each choice in Settings → Apple Pencil. Neither should ever change the board. Check that the tool does not change twice while the pen palette is showing.
 
+## Writing on sticky notes
+- Put 20 notes on a board, write a few words on each at your normal speed, and drag them all somewhere else: every word should come along. Letters may hang over the edge a little.
+- Draw arrows past the notes, from one note to another, and a circle round one. Move the notes: the arrows and the circle must stay.
+- Tap some writing: its note is selected. Tap it again: the writing is, alone. Try it with a finger and with the Pencil. Is it clear what is selected?
+- Drag the writing off the note, and move the note. Drop it on another note, which is outlined before you let go, and move that.
+- Make the note larger and smaller by each corner, and turn it. The writing keeps its size and its distance from the corner at the top left.
+- Rub out a word on a note, undo, and lay another note over it: the other note should hide the writing too.
+- A board from before this version: move a note, and its writing stays. Select both, choose Format → Arrange → Attach to Note, and move it again. Detach from Note frees it.
+- Share a board live. One person writes on a note without stopping while the other drags it around: on both devices the writing should end up on the note.
+- Find a word written on a note, and look for it in the outline: both should lead to the note. With VoiceOver, the note should say it.
+
 ## A hand on the screen
 None of this has met a real hand. The numbers that decide are guesses, all in `TouchLimits` in `Sources/AnyColourCore/TouchGuard.swift`. Note what went wrong and whether it was too eager or too cautious.
 
