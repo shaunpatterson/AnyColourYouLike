@@ -79,7 +79,11 @@ public struct BoardScale: Codable, Equatable, Sendable {
         (length / step).formatted(.number.locale(locale).precision(.fractionLength(0...digits)))
     }
 
-    /// The length on the board of what somebody typed: "2.5", "250 cm" or "8 ft 2 in". `nil` if it is not a length.
+    /// No board is anywhere near this long, and past it neither other devices nor board files take a number.
+    private static let longest = 1e7
+
+    /// The length on the board of what somebody typed: "2.5", "250 cm" or "8 ft 2 in". `nil` if it is not a length,
+    /// or not one that fits on a board.
     public func length(_ typed: String, locale: Locale = .current) -> Double? {
         var total = 0.0
         var rest = Substring(typed.lowercased().trimmingCharacters(in: .whitespaces))
@@ -94,7 +98,7 @@ public struct BoardScale: Codable, Equatable, Sendable {
             else { return nil }
             total += value * given.points / ratio
         }
-        return total > 0 ? total : nil
+        return total > 0 && total <= Self.longest ? total : nil
     }
 
     // MARK: Paper
@@ -165,6 +169,8 @@ public extension Editor {
     /// Puts the end of a line so far from its start, in whatever direction it goes or, given `angle`, in that one:
     /// degrees, anticlockwise from the right as in geometry. An end attached to something stays with it.
     func setLine(_ id: UUID, length: Double?, angle: Double?) {
+        // "nan" and "∞" are read as numbers too.
+        guard angle?.isFinite != false else { return }
         update(id) { content in
             guard case .connector(var line) = content, line.end.item == nil else { return }
             let along = line.end.point - line.start.point

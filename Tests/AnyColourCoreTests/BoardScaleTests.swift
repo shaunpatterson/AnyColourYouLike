@@ -122,6 +122,15 @@ struct MeasuringTests {
         #expect(editor.board == before)
     }
 
+    @Test func whatIsTypedNeverMakesABoardThatCannotBeKept() {
+        #expect(BoardScale(unit: .meters, ratio: 0.001).length("9999", locale: Locale(identifier: "en_US")) == nil)
+        let id = editor.insert(
+            .connector(Connector(start: .init(point: .zero), end: .init(point: Point(x: 30, y: 0)))))
+        let before = editor.board
+        for angle in [Double.nan, .infinity] { editor.setLine(id, length: nil, angle: angle) }
+        #expect(editor.board == before)
+    }
+
     @Test func aLineSaysHowLongItIsAndFollowsWhenItChanges() {
         editor.setScale(BoardScale(unit: .inches))
         var line = Connector(start: .init(point: Point(x: 0, y: 0)), end: .init(point: Point(x: 144, y: 0)))
