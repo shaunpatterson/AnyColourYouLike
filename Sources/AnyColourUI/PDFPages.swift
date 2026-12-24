@@ -3,13 +3,13 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-enum PDFPages {
+package enum PDFPages {
     private static let pageLimit = 50
     /// Longest side of a page in pixels: a small file can claim to be a page of any size.
     private static let sideLimit = 8_192.0
 
     /// Each page as PNG bytes, or `nil` when the data is not a PDF.
-    static func render(_ data: Data) -> [Data]? {
+    package static func render(_ data: Data) -> [Data]? {
         guard data.starts(with: Data("%PDF".utf8)), let provider = CGDataProvider(data: data as CFData),
             let document = CGPDFDocument(provider), document.numberOfPages > 0
         else { return nil }

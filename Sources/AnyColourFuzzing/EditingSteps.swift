@@ -1,0 +1,239 @@
+import AnyColourCanvas
+import AnyColourCore
+import Foundation
+
+/// The things that can be done to a board from a menu, a panel or the keyboard.
+@MainActor
+enum EditingSteps {
+    typealias Step = (name: String, run: @MainActor (Editor, Choices) -> Void)
+
+    /// Does one of them, returning its name.
+    @discardableResult
+    static func take(on editor: Editor, _ choices: Choices) -> String {
+        if choices.below(3) == 1 { select(on: editor, choices) }
+        let step = choices.pick(all)
+        choices.note("\(step.name), \(editor.selection.count) of \(editor.board.items.count) selected")
+        step.run(editor, choices)
+        return step.name
+    }
+
+    static func select(on editor: Editor, _ choices: Choices) {
+        if choices.once(in: 4) {
+            editor.selectAll()
+        } else {
+            editor.selection = Set(editor.board.items.map(\.id).filter { _ in choices.once(in: 3) })
+        }
+    }
+
+    static let all = items + arranging + styling + tables + ink + layers + board
+
+    private static let items: [Step] = [
+        ("insert", { $0.insert($1.content(among: $0.board.items, assets: [])) }),
+        (
+            "copy and paste",
+            { editor, _ in
+                editor.copy()
+                editor.paste()
+            }
+        ),
+        (
+            "cut and paste",
+            { editor, _ in
+                editor.cut()
+                editor.paste()
+            }
+        ),
+        ("duplicate", { editor, _ in editor.duplicate() }), ("delete", { editor, _ in editor.delete() }),
+        ("undo", { editor, _ in editor.undo() }), ("redo", { editor, _ in editor.redo() }),
+        ("start of a drag", { editor, _ in editor.beginTransaction() }),
+        ("end of a drag", { editor, _ in editor.endTransaction() }),
+        ("group", { editor, _ in editor.group() }), ("ungroup", { editor, _ in editor.ungroup() }),
+        ("lock", { $0.setLocked($1.once(in: 2)) }),
+        ("template", { $0.insert($1.pick(Templates.all), at: $1.point()) }),
+        ("notes", { _ = $0.addStickies([$1.words(), $1.words(), "third"], centredOn: $1.point()) }),
+        ("mind map child", { editor, choices in one(editor, choices).map { _ = editor.addMindMapChild(of: $0) } }),
+        ("mind map sibling", { editor, choices in one(editor, choices).map { _ = editor.addMindMapSibling(of: $0) } }),
+        ("tidy mind map", { editor, choices in one(editor, choices).map(editor.tidyMindMap) }),
+    ]
+
+    private static let arranging: [Step] = [
+        ("move", { $0.move(by: $1.point()) }), ("resize", { $0.resize(to: $1.rect()) }),
+        ("set the frame", { $0.setFrame($1.rect()) }), ("rotate", { $0.rotate(by: $1.number(-4...4)) }),
+        ("turn back", { editor, _ in editor.resetRotation() }), ("match sizes", { editor, _ in editor.matchSize() }),
+        ("align", { $0.align($1.pick(Editor.Alignment.self)) }),
+        ("distribute", { $0.distribute($1.pick(Editor.Axis.self)) }),
+        ("flip", { $0.flip($1.pick(Editor.Axis.self)) }), ("to front", { editor, _ in editor.bringToFront() }),
+        ("to back", { editor, _ in editor.sendToBack() }), ("forward", { editor, _ in editor.bringForward() }),
+        ("backward", { editor, _ in editor.sendBackward() }),
+        ("combine", { $0.combine($1.pick(ShapeOperation.self)) }),
+        (
+            "crop",
+            { editor, choices in
+                let part = Rect(x: choices.number(-1...2), y: 0.3, width: choices.number(-1...2), height: 0.5)
+                one(editor, choices).map { editor.crop($0, to: part) }
+            }
+        ),
+    ]
+
+    private static let styling: [Step] = [
+        ("colour", { $0.setColor($1.color()) }), ("line colour", { $0.setStrokeColor($1.maybe($1.color)) }),
+        (
+            "copy and paste style",
+            { editor, choices in
+                editor.copyStyle()
+                select(on: editor, choices)
+                editor.pasteStyle()
+            }
+        ),
+        (
+            "text style",
+            { editor, choices in
+                let style = choices.style()
+                editor.setTextStyle { (text: inout TextStyle) in
+                    (text.size, text.bold, text.list) = (style.size, style.bold, style.list)
+                }
+            }
+        ),
+        ("list", { $0.setList($1.pick(TextLine.List.self)) }), ("indent", { $0.indentText(by: $1.below(5) - 2) }),
+        ("opacity", { $0.setOpacity($1.number(-1...2)) }), ("vote", { $0.vote($1.below(5) - 2) }),
+        ("clear votes", { editor, _ in editor.clearVotes() }),
+        ("link", { $0.setLink($1.pick(["", "example.com", "x"])) }),
+        ("comment", { editor, choices in one(editor, choices).map { editor.setComment(choices.words(), of: $0) } }),
+        (
+            "text",
+            { editor, choices in
+                one(editor, choices).map { editor.setText(choices.words(), of: $0, cell: choices.below(6)) }
+            }
+        ),
+        (
+            "format text",
+            { editor, choices in
+                one(editor, choices).map { editor.updateText(of: $0) { text in choices.format(&text) } }
+            }
+        ),
+        (
+            "line width",
+            { editor, choices in
+                let width = choices.number(0...30)
+                editor.setShapeStyle { $0.lineWidth = width }
+                editor.setLineStyle { $0.lineWidth = width }
+            }
+        ),
+    ]
+
+    private static let tables: [Step] = [
+        ("insert table", { $0.insert(.table($1.table())) }),
+        ("put in cell", { editor, choices in choices.cell(on: editor.board).map(editor.put) }),
+        ("take out of cells", { editor, _ in editor.takeOutOfCells() }),
+        (
+            "insert row",
+            { editor, choices in
+                choices.cell(on: editor.board).map { editor.insertRow(at: $0.row, in: $0.table) }
+            }
+        ),
+        (
+            "insert column",
+            { editor, choices in
+                choices.cell(on: editor.board).map { editor.insertColumn(at: $0.column + 1, in: $0.table) }
+            }
+        ),
+        (
+            "remove row",
+            { editor, choices in
+                choices.cell(on: editor.board).map { editor.removeRow($0.row, from: $0.table) }
+            }
+        ),
+        (
+            "remove column",
+            { editor, choices in
+                choices.cell(on: editor.board).map { editor.removeColumn($0.column, from: $0.table) }
+            }
+        ),
+        (
+            "resize table",
+            { editor, choices in
+                let (rows, columns) = (choices.below(6), choices.below(6))
+                choices.cell(on: editor.board).map {
+                    editor.updateTable($0.table) { $0.resize(rows: rows, columns: columns) }
+                }
+            }
+        ),
+        (
+            "cell sizes",
+            { editor, choices in
+                let size = choices.number(-10...400)
+                choices.cell(on: editor.board).map { cell in
+                    editor.updateTable(cell.table) { table in
+                        table.setWidth(size, ofColumn: cell.column)
+                        table.setHeight(size, ofRow: cell.row)
+                    }
+                }
+            }
+        ),
+        (
+            "even out",
+            { editor, choices in
+                choices.cell(on: editor.board).map { editor.updateTable($0.table) { $0.evenOut() } }
+            }
+        ),
+    ]
+
+    private static let ink: [Step] = [
+        ("write", { $0.addStroke($1.stroke()) }),
+        ("erase", { $0.erase(at: $1.point(), radius: $1.number(1...300)) }),
+        ("break apart", { editor, _ in editor.breakApart() }), ("join", { editor, _ in editor.joinInk() }),
+        ("fill", { $0.fill($1.color()) }), ("scratch out", { $0.scratchOut($1.stroke(), minimumSize: 1) }),
+        ("lasso", { editor, choices in editor.finishLasso(choices.several(upTo: 8) { _ in choices.point() }) }),
+    ]
+
+    private static let layers: [Step] = [
+        ("add layer", { $0.addLayer(named: $1.words()) }),
+        ("remove layer", { editor, choices in layer(editor, choices).map(editor.removeLayer) }),
+        (
+            "hide layer",
+            { editor, choices in
+                layer(editor, choices).map { editor.setLayer($0, hidden: choices.once(in: 2)) }
+            }
+        ),
+        (
+            "lock layer",
+            { editor, choices in
+                layer(editor, choices).map { editor.setLayer($0, locked: choices.once(in: 2)) }
+            }
+        ),
+        (
+            "move to layer",
+            { editor, choices in
+                editor.moveSelection(toLayer: choices.once(in: 3) ? nil : layer(editor, choices))
+            }
+        ),
+    ]
+
+    private static let board: [Step] = [
+        ("rename", { $0.rename($1.words()) }), ("background", { $0.setBackground($1.color()) }),
+        ("paper", { $0.setPaper($1.pick(Paper.self)) }), ("grid", { $0.setShowsGrid($1.once(in: 2)) }),
+        ("add scene", { $0.addScene(named: $1.words(), rect: $1.rect()) }),
+        (
+            "move scene",
+            { editor, choices in
+                guard !editor.board.scenes.isEmpty else { return }
+                editor.moveScene(choices.pick(editor.board.scenes).id, by: choices.below(5) - 2)
+            }
+        ),
+        (
+            "remove scene",
+            { editor, choices in
+                guard !editor.board.scenes.isEmpty else { return }
+                editor.removeScene(choices.pick(editor.board.scenes).id)
+            }
+        ),
+    ]
+
+    private static func one(_ editor: Editor, _ choices: Choices) -> UUID? {
+        editor.board.items.isEmpty ? nil : choices.pick(editor.board.items).id
+    }
+
+    private static func layer(_ editor: Editor, _ choices: Choices) -> UUID? {
+        editor.board.layers.isEmpty ? nil : choices.pick(editor.board.layers).id
+    }
+}

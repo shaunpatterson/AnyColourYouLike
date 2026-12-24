@@ -2,17 +2,17 @@ import AnyColourCore
 import Foundation
 
 /// An `anycolour://` link. Anyone can send one, so only these three forms, within bounds, are read.
-enum BoardLink: Equatable, Sendable {
+package enum BoardLink: Equatable, Sendable {
     case new(title: String)
     case open(title: String)
     case note(text: String)
 
     static let scheme = "anycolour"
-    static let titleLimit = 200
-    static let noteLimit = 4_000
+    package static let titleLimit = 200
+    package static let noteLimit = 4_000
     private static let urlLimit = 40_000
 
-    init?(_ url: URL) {
+    package init?(_ url: URL) {
         guard url.absoluteString.utf8.count <= Self.urlLimit,
             let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
             parts.scheme?.lowercased() == Self.scheme, parts.user == nil, parts.password == nil, parts.port == nil,

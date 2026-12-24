@@ -3,13 +3,13 @@ import CoreGraphics
 import Foundation
 
 /// A drawing from another whiteboard, read but not yet on a board.
-struct ImportedDrawing: Sendable {
+package struct ImportedDrawing: Sendable {
     /// Complete items, from a format that holds no pictures.
-    var items: [Item] = []
+    package var items: [Item] = []
     /// A drawing whose pictures must be stored with the board first.
-    var excalidraw: ExcalidrawDrawing?
+    package var excalidraw: ExcalidrawDrawing?
 
-    init(_ data: Data, fileExtension: String) throws {
+    package init(_ data: Data, fileExtension: String) throws {
         if fileExtension.lowercased() == "excalidraw" {
             excalidraw = try Excalidraw.drawing(from: data)
         } else {
@@ -18,7 +18,7 @@ struct ImportedDrawing: Sendable {
     }
 
     /// Whether there is nothing in it, not even a picture that cannot be read.
-    var isEmpty: Bool {
+    package var isEmpty: Bool {
         guard let excalidraw else { return items.isEmpty }
         let (known, skipped) = excalidraw.items()
         return known.isEmpty && skipped == 0

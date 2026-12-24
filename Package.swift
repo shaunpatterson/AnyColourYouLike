@@ -32,6 +32,12 @@ let package = Package(
         .executableTarget(
             name: "anycolour-bench", dependencies: ["AnyColourCore", "AnyColourCanvas", "AnyColourUI"],
             swiftSettings: strict),
+        // Makes up input for everything that reads bytes from outside; `make fuzz` runs it for as long as wanted.
+        .target(
+            name: "AnyColourFuzzing", dependencies: ["AnyColourCore", "AnyColourCanvas", "AnyColourUI"],
+            swiftSettings: strict),
+        .executableTarget(name: "anycolour-fuzz", dependencies: ["AnyColourFuzzing"], swiftSettings: strict),
+        .testTarget(name: "AnyColourFuzzTests", dependencies: ["AnyColourFuzzing"], swiftSettings: strict),
         .testTarget(name: "AnyColourCoreTests", dependencies: ["AnyColourCore"], swiftSettings: strict),
         .testTarget(
             name: "AnyColourCanvasTests", dependencies: ["AnyColourCore", "AnyColourCanvas"], swiftSettings: strict),

@@ -1,0 +1,73 @@
+import AnyColourCore
+import Foundation
+
+/// What has to be true of every board, wherever it came from.
+@MainActor
+enum Checks {
+    /// Numbers that are not finite cannot be written to a file, so from then on nothing would be saved.
+    static func canBeKept(_ board: Board, _ moment: String) throws {
+        for item in board.items {
+            let (frame, bounds) = (item.frame, item.bounds)
+            let sum = abs(frame.x) + abs(frame.y) + abs(frame.width) + abs(frame.height)
+            try require(sum.isFinite, "a frame is not finite \(moment): \(kind(item)) \(frame)")
+            let turned = abs(bounds.x) + abs(bounds.y) + abs(bounds.width) + abs(bounds.height)
+            try require(turned.isFinite, "the box of a turned item is not finite \(moment): \(kind(item)) \(bounds)")
+            try require(item.rotation.isFinite, "a rotation is not finite \(moment)")
+        }
+        do { _ = try PackageFiles(board, assets: [:]) } catch { throw Broken("cannot be written \(moment): \(error)") }
+    }
+
+    /// What follows from a change has been done, so doing it again changes nothing.
+    static func isSettled(_ editor: Editor, _ moment: String) throws {
+        let (before, revision) = (editor.board, editor.revision)
+        editor.change { _ in }
+        try require(editor.revision == revision, "not settled \(moment): \(difference(before, editor.board))")
+    }
+
+    /// The index says where the items are now.
+    static func isIndexed(_ editor: Editor, _ moment: String) throws {
+        let items = editor.board.items
+        let index = editor.index
+        for (i, item) in items.enumerated() where index.position(of: item.id) == i {
+            try require(index.extents[i] == item.extent, "the index has an item in the wrong place \(moment)")
+        }
+        try require(index.extents.count == items.count, "the index has lost count \(moment)")
+    }
+
+    /// Mostly without going to the disk, which would allow only a few cases a second.
+    static func survivesSaving(_ board: Board, _ choices: Choices, in folder: URL) async throws {
+        let place = folder.appending(path: UUID().uuidString)
+        let usesDisk = choices.once(in: 100)
+        let files: PackageFiles
+        do {
+            files = try PackageFiles(board, assets: [:])
+            if usesDisk { try await BoardStore(url: place).save(board) }
+        } catch { throw Broken("cannot be saved: \(error)") }
+        let loaded: Board
+        do { loaded = usesDisk ? try await BoardStore(url: place).load() : try files.board() } catch {
+            throw Broken("cannot be opened again: \(error)")
+        }
+        try require(loaded == board, "saving changed the board: \(difference(board, loaded))")
+    }
+
+    static func kind(_ item: Item) -> String { String(describing: item.content).prefix { $0 != "(" }.description }
+
+    /// The first thing that is not the same, in few words.
+    static func difference(_ a: Board, _ b: Board) -> String {
+        if a.items.map(\.id) != b.items.map(\.id) {
+            return "the items or their order, \(a.items.count) and \(b.items.count)"
+        }
+        for (x, y) in zip(a.items, b.items) where x != y {
+            let parts = [
+                x.frame == y.frame ? "" : "frame \(x.frame) \(y.frame)", x.meta == y.meta ? "" : "meta",
+                x.rotation == y.rotation ? "" : "rotation \(x.rotation) \(y.rotation)",
+                x.group == y.group ? "" : "group",
+                x.content == y.content ? "" : "content",
+            ]
+            return "\(kind(x)): \(parts.filter { !$0.isEmpty }.joined(separator: ", "))"
+        }
+        if a.layers != b.layers { return "layers" }
+        if a.scenes != b.scenes { return "scenes" }
+        return a.title == b.title ? "background, grid or paper" : "title"
+    }
+}
