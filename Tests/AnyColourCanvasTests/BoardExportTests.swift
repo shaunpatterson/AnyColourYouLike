@@ -145,10 +145,13 @@ struct BoardExportTests {
         }
         let board = Board(title: "t", items: items)
         await #expect(throws: CancellationError.self) {
-            try await kind.write(board, images: [:], to: folder.file("a")) { fraction in
-                #expect(fraction < 0.9, "it went on regardless")
-                if fraction > 0.3 { withUnsafeCurrentTask { $0?.cancel() } }
-            }
+            // In a task of its own, as a test that cancels itself counts for nothing.
+            try await Task {
+                try await kind.write(board, images: [:], to: folder.file("a")) { fraction in
+                    #expect(fraction < 0.9, "it went on regardless")
+                    if fraction > 0.3 { withUnsafeCurrentTask { $0?.cancel() } }
+                }
+            }.value
         }
         #expect(try folder.names.isEmpty)
     }

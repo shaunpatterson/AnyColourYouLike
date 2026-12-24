@@ -44,7 +44,7 @@
 #endif
 
 #if canImport(AppKit)
-    @MainActor
+    @MainActor @Suite(.oneWindow)
     struct OverlayTests {
         @Test func lassoAndLaserShowOnScreenWhileDragging() async throws {
             let root = temporaryRoot()

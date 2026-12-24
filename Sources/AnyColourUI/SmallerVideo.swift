@@ -51,7 +51,7 @@ struct SmallerVideo {
     }
 
     /// Writes the smaller video to `url`. Returns whether it is all there.
-    func export(to url: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> Bool {
+    func write(to url: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> Bool {
         guard let session = AVAssetExportSession(asset: asset, presetName: Self.preset) else { return false }
         let states = session.states(updateInterval: 0.2)
         let watching = Task {

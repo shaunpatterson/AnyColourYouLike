@@ -69,7 +69,7 @@
     }
 
     @MainActor
-    @Suite(.serialized)
+    @Suite(.oneWindow, .serialized)
     struct PassageWindowTests {
         @Test
         func wordsArePickedWithTheMouseMarkedNotedAndFoundAgain() async throws {

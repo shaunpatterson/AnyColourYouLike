@@ -6,7 +6,7 @@
 
     @testable import AnyColourUI
 
-    @MainActor @Suite(.serialized)
+    @MainActor @Suite(.oneWindow, .serialized)
     struct PenShelfTests {
         @Test func aPenIsKeptAndPickedUpAgainOnOneTouch() async throws {
             let screen = try await Screen { PenShelf(model: $0, controller: $1) }

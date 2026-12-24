@@ -6,7 +6,7 @@
 
     @testable import AnyColourUI
 
-    @MainActor @Suite(.serialized)
+    @MainActor @Suite(.oneWindow, .serialized)
     struct InspectorWindowTests {
         private func inspector() async throws -> Screen {
             try await Screen { InspectorView(model: $0, controller: $1, fingerDraws: .constant(true)) }
@@ -95,7 +95,7 @@
         }
     }
 
-    @MainActor @Suite(.serialized)
+    @MainActor @Suite(.oneWindow, .serialized)
     struct ToolStripWindowTests {
         /// The window is 320 points wide, so most tools are in menus.
         @Test func theStripFoldsAndSaysWhichToolIsChosen() async throws {

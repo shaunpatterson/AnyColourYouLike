@@ -51,7 +51,7 @@
     }
 
     @MainActor
-    @Suite
+    @Suite(.oneWindow)
     struct PlaybackTests {
         @Test
         func onlyOnePlaysAtATime() async throws {

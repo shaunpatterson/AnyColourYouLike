@@ -42,7 +42,7 @@
     }
 
     @MainActor
-    @Suite(.serialized)
+    @Suite(.oneWindow, .serialized)
     struct WebVisitTests {
         @Test
         func nothingLoadsUntilAskedEachTimeTheBoardOpens() async throws {
@@ -104,7 +104,9 @@
             app.model.web.load = { view, url in view.loadHTMLString(page, baseURL: url) }
             app.model.showWebPage(on: app.card)
             let visit = try #require(app.model.web.visit)
-            for await loading in Observations({ visit.isLoading }).dropFirst() where !loading { break }
+            try await eventually("the page is there") {
+                !visit.view.isLoading && !visit.isLoading && visit.view.url != nil
+            }
             return visit
         }
 

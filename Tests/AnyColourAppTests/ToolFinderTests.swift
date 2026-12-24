@@ -6,7 +6,7 @@
 
     @testable import AnyColourUI
 
-    @MainActor @Suite(.serialized)
+    @MainActor @Suite(.oneWindow, .serialized)
     struct ToolFinderTests {
         /// Commands only an iPad has.
         private static let onlyOnIPad: Set = ["Photo…", "Take Photo", "Scan Documents"]

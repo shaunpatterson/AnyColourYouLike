@@ -105,10 +105,14 @@ struct BackupTests {
         for title in ["A", "B", "C"] { try await fixture.board(title, title) }
         try await fixture.backUp()
         let before = try fixture.names()
+        fixture.clock.pass(BackupFixture.day)
         await #expect(throws: CancellationError.self) {
-            try await fixture.backUp { fraction in
-                if fraction > 0.4 { withUnsafeCurrentTask { $0?.cancel() } }
-            }
+            // In a task of its own, as a test that cancels itself counts for nothing.
+            _ = try await Task { [engine = fixture.engine, folder = fixture.folder, options = fixture.options] in
+                try await engine.make(in: folder, options) { fraction in
+                    if fraction > 0.4 { withUnsafeCurrentTask { $0?.cancel() } }
+                }
+            }.value
         }
         #expect(try fixture.names() == before)
     }

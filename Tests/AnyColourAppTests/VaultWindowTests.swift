@@ -6,7 +6,7 @@
 
     @testable import AnyColourUI
 
-    @MainActor
+    @MainActor @Suite(.oneWindow)
     struct VaultWindowTests {
         @Test func thePasswordSheetComesAndGoes() async throws {
             let harness = try Harness(root: temporaryRoot())

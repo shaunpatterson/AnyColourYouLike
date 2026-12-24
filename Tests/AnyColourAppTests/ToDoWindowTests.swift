@@ -7,7 +7,7 @@
 
     @testable import AnyColourUI
 
-    @MainActor @Suite(.serialized)
+    @MainActor @Suite(.oneWindow, .serialized)
     struct ToDoWindowTests {
         private let tomorrow = DueDate(.now, hasTime: false, in: .current).adding(days: 1)
 

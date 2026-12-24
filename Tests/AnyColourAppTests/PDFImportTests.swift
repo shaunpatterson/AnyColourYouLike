@@ -57,7 +57,7 @@
     }
 
     @MainActor
-    @Suite
+    @Suite(.oneWindow)
     struct PDFImportTests {
         @Test
         func theChosenPagesArriveTogetherFromOneFile() async throws {
@@ -260,10 +260,6 @@
             let harness = try Harness(root: root)
             await harness.model.newBoard()
             _ = try await harness.canvas()
-            // SwiftUI describes its controls only once assistive technology has asked for them.
-            NSApplication.shared.perform(
-                NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: kCFBooleanTrue,
-                with: "AXEnhancedUserInterface")
             await harness.model.insertFile(try await document(["one", "two"]))
             func find(_ name: String, under control: Control) -> Control? {
                 control.names.contains(name)

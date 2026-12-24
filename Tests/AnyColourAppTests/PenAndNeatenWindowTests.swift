@@ -6,7 +6,7 @@
 
     @testable import AnyColourUI
 
-    @MainActor @Suite(.serialized)
+    @MainActor @Suite(.oneWindow, .serialized)
     struct PenWindowTests {
         private func snapshot(_ view: NSView) throws -> [UInt8] {
             let bitmap = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
@@ -79,7 +79,7 @@
         }
     }
 
-    @MainActor @Suite(.serialized)
+    @MainActor @Suite(.oneWindow, .serialized)
     struct NeatenWindowTests {
         /// Five upright strokes of a pen, one of them written lower.
         private let writing = (0..<5).map { i in

@@ -26,7 +26,7 @@
         }
     }
 
-    @MainActor
+    @MainActor @Suite(.oneWindow)
     struct ConnectedItemWindowTests {
         @Test func draggingALineToEmptyCanvasOffersItemsAtItsEnd() async throws {
             let root = temporaryRoot()

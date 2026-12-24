@@ -5,7 +5,7 @@
 
     @testable import AnyColourUI
 
-    @MainActor @Suite(.serialized)
+    @MainActor @Suite(.oneWindow, .serialized)
     struct SecondScreenTests {
         @Test func aHeldPictureStandsStillWhateverThePresenterDoes() async throws {
             let room = try await Classroom()

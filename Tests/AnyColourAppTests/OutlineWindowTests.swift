@@ -82,7 +82,7 @@
         ]
     }
 
-    @MainActor @Suite(.serialized)
+    @MainActor @Suite(.oneWindow, .serialized)
     final class OutlineWindowTests {
         private let root = temporaryRoot()
 

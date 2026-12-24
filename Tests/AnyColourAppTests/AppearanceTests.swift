@@ -5,7 +5,7 @@
 
     @testable import AnyColourUI
 
-    @MainActor @Suite(.serialized)
+    @MainActor @Suite(.oneWindow, .serialized)
     struct AppearanceTests {
         @Test func aBoardKeepsItsOwnAppearanceWhateverTheSystemDoes() async throws {
             let app = try Harness(root: temporaryRoot())

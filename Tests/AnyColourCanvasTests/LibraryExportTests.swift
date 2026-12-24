@@ -5,8 +5,8 @@ import Testing
 
 @testable import AnyColourCanvas
 
-struct LibraryExportTests {
-    private let files = FileManager.default
+struct LibraryExportTests: Sendable {
+    private var files: FileManager { .default }
 
     /// A library with a board in every kind of place.
     private func library(in folder: ExportFolder) async throws -> Library {
@@ -65,9 +65,12 @@ struct LibraryExportTests {
         let folder = try ExportFolder()
         let library = try await library(in: folder)
         await #expect(throws: CancellationError.self) {
-            _ = try await export(library, to: folder) { fraction in
-                if fraction > 0.5 { withUnsafeCurrentTask { $0?.cancel() } }
-            }
+            // In a task of its own, as a test that cancels itself counts for nothing.
+            _ = try await Task {
+                try await export(library, to: folder) { fraction in
+                    if fraction > 0.5 { withUnsafeCurrentTask { $0?.cancel() } }
+                }
+            }.value
         }
         let made = try #require(try files.contentsOfDirectory(atPath: folder.file("Chosen").path).first)
         let top = folder.file("Chosen/\(made)")

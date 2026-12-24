@@ -6,7 +6,7 @@
 
     @testable import AnyColourUI
 
-    @MainActor @Suite(.serialized)
+    @MainActor @Suite(.oneWindow, .serialized)
     struct CanvasAccessibilityWindowTests {
         @Test func theCanvasInAWindowOffersEveryItemToVoiceOver() async throws {
             let root = temporaryRoot()

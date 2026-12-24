@@ -7,7 +7,7 @@
 
     @testable import AnyColourUI
 
-    @MainActor @Suite(.serialized)
+    @MainActor @Suite(.oneWindow, .serialized)
     struct NewBoardTests {
         private func withModel(_ body: (AppModel) async throws -> Void) async throws {
             let root = temporaryRoot()

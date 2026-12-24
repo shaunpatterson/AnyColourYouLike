@@ -226,7 +226,7 @@ struct SyncOfferTests {
 #if canImport(AppKit)
     import AppKit
 
-    @MainActor
+    @MainActor @Suite(.oneWindow)
     struct WhereBoardsWindowTests {
         @Test func thePageOpensAndLeadsOn() async throws {
             let root = temporaryRoot()

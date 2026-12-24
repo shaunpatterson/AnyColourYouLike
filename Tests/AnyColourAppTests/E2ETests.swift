@@ -7,7 +7,7 @@
 
     @testable import AnyColourUI
 
-    @MainActor @Suite(.serialized)
+    @MainActor @Suite(.oneWindow, .serialized)
     struct EndToEndTests {
         @Test
         func drawnInkIsStillThereAfterRelaunch() async throws {

@@ -134,7 +134,9 @@ struct SmallerMaker: Sendable {
         }
         return try await withVideo(file) { video, folder in
             let url = folder.appending(path: "smaller").appendingPathExtension("tmp")
-            guard try await video.export(to: url, progress: progress) else { return nil }
+            // A scratch file, read back below and never the board's own, so a killed write loses nothing.
+            // nosemgrep: acyl-board-writes-are-atomic
+            guard try await video.write(to: url, progress: progress) else { return nil }
             // Mapped, so that it need not all be in memory. It stays readable after the file is gone.
             return try Data(contentsOf: url, options: .mappedIfSafe)
         }

@@ -7,7 +7,7 @@
 
     @testable import AnyColourUI
 
-    @MainActor @Suite(.serialized)
+    @MainActor @Suite(.oneWindow, .serialized)
     struct GraphWindowTests {
         /// Nothing is typed here: a field with the focus would take the keyboard from tests that run at the same time.
         @Test func aDoubleClickOpensTheFormulasAndASenselessOneCannotBeKept() async throws {

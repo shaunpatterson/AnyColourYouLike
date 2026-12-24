@@ -189,7 +189,8 @@
                 withUnsafeCurrentTask { $0?.cancel() }
                 return nil
             }
-            await shop.storage.makeSmaller()
+            // In a task of its own, as a test that cancels itself counts for nothing.
+            await Task { await shop.storage.makeSmaller() }.value
             #expect(shop.storage.result == "Nothing was changed.")
             #expect(try shop.editor.board == board)
             #expect(await shop.size() == size)

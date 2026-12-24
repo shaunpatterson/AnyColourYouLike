@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 @testable import AnyColourCanvas
 
 /// A folder that goes away with the test.
-final class ExportFolder {
+final class ExportFolder: Sendable {
     let url = FileManager.default.temporaryDirectory.appending(path: "export-\(UUID().uuidString)")
     /// Everything in it, hidden files too.
     var names: [String] {

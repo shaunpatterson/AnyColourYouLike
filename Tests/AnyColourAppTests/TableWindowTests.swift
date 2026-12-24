@@ -6,7 +6,7 @@
 
     @testable import AnyColourUI
 
-    @MainActor @Suite(.serialized)
+    @MainActor @Suite(.oneWindow, .serialized)
     struct TableWindowTests {
         private func inspector() async throws -> Screen {
             try await Screen { InspectorView(model: $0, controller: $1, fingerDraws: .constant(true)) }

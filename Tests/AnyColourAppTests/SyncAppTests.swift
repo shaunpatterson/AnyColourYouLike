@@ -39,7 +39,7 @@ private func box(_ x: Double) -> Item.Content {
     .shape(Shape(kind: .rectangle, frame: Rect(x: x, y: 0, width: 60, height: 60)))
 }
 
-@MainActor
+@MainActor @Suite(.oneWindow)
 struct SyncAppTests {
     @Test func theBoardOnScreenTakesInChangesAndUndoLeavesThemAlone() async throws {
         let desk = try Desk()

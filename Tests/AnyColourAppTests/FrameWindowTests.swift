@@ -7,7 +7,7 @@
 
     @testable import AnyColourUI
 
-    @MainActor @Suite(.serialized)
+    @MainActor @Suite(.oneWindow, .serialized)
     final class FrameWindowTests {
         private let root = temporaryRoot()
 

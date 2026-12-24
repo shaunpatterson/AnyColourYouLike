@@ -207,7 +207,7 @@ struct LongTaskTests {
 #if canImport(AppKit)
     import AppKit
 
-    @MainActor
+    @MainActor @Suite(.oneWindow)
     struct ArchiveWindowTests {
         @Test func theSheetsOpenOverTheWindow() async throws {
             let root = temporaryRoot()

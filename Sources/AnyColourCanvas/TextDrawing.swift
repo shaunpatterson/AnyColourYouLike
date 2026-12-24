@@ -21,16 +21,23 @@ private final class Fonts: Sendable {
     private static let limit = 256
     static let shared = Fonts()
     private let made = Mutex<[Key: Made]>([:])
+    /// Held while a font is made. The system asks another process for it and waits, and that one has been seen to
+    /// answer nobody when every thread asked at once.
+    private let making = Mutex(())
 
     func font(_ style: TextStyle, _ traits: CTFontSymbolicTraits, make: () -> CTFont) -> CTFont {
         let key = Key(family: style.font, size: style.size, traits: traits.rawValue)
         if let known = made.withLock({ $0[key] }) { return known.font }
-        let new = Made(font: make())
-        made.withLock { made in
-            if made.count == Self.limit { made = [:] }
-            made[key] = new
-        }
-        return new.font
+        return making.withLock { _ in
+            // Another thread may have made it meanwhile.
+            if let known = made.withLock({ $0[key] }) { return known }
+            let new = Made(font: make())
+            made.withLock { made in
+                if made.count == Self.limit { made = [:] }
+                made[key] = new
+            }
+            return new
+        }.font
     }
 }
 

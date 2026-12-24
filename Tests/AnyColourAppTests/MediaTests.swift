@@ -23,7 +23,7 @@
     }
 
     @MainActor
-    @Suite
+    @Suite(.oneWindow)
     struct MediaTests {
         @Test
         func clockAndNames() {

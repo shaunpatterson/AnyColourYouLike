@@ -6,6 +6,7 @@
 
     @testable import AnyColourUI
 
+    @Suite(.oneWindow)
     struct HandPlacementTests {
         private static let canvas = CGSize(width: 800, height: 600)
 
@@ -35,7 +36,7 @@
         }
     }
 
-    @MainActor @Suite(.serialized)
+    @MainActor @Suite(.oneWindow, .serialized)
     struct HandLayoutWindowTests {
         private let defaults: UserDefaults
         private let suite = "hand-\(UUID().uuidString)"

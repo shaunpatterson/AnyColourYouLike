@@ -67,7 +67,7 @@
         return layout.lines.map { CTLineGetStringRange($0.line).location }
     }
 
-    @MainActor @Suite(.serialized)
+    @MainActor @Suite(.oneWindow, .serialized)
     struct RichTextWindowTests {
         @Test func typingAndFormattingInPlace() async throws {
             let desk = try await Desk("one")
@@ -220,7 +220,7 @@
         }
     }
 
-    @MainActor @Suite(.serialized)
+    @MainActor @Suite(.oneWindow, .serialized)
     struct RichTextControlTests {
         @Test func theBarFormatsWhatIsSelected() async throws {
             let screen = try await Screen { TextFormatBar(controller: $1, panels: BoardPanels()) }

@@ -189,7 +189,7 @@
     ///
     /// The question for a name is only tried on the iPad: the field of an alert takes the keys from every window of the
     /// process, and so from the tests of the outline that type into another one meanwhile.
-    @MainActor @Suite(.serialized)
+    @MainActor @Suite(.oneWindow, .serialized)
     struct MyShapeWindowTests {
         @Test func aShapeIsPickedFromTheSheetWithOneTouch() async throws {
             let panels = BoardPanels()

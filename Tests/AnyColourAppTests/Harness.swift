@@ -31,7 +31,7 @@
         let window: NSWindow
 
         init(root: URL) throws {
-            _ = NSApplication.shared
+            askForControls()
             model = try AppModel(root: root)
             window = NSWindow(
                 contentRect: NSRect(x: 0, y: 0, width: 1_200, height: 800), styleMask: [.titled],
