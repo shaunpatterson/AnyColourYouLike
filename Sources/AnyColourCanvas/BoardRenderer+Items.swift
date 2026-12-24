@@ -28,13 +28,19 @@ extension BoardRenderer {
     }
 
     private func draw(_ sticky: Sticky, showsText: Bool, in context: CGContext) {
-        context.setShadow(offset: CGSize(width: 0, height: 3), blur: 8, color: CGColor(gray: 0, alpha: 0.25))
+        setShadow(drop: 3, blur: 8, strength: 0.25, in: context)
         context.setFillColor(sticky.color.cgColor)
         context.fill(sticky.frame.cgRect)
         context.setShadow(offset: .zero, blur: 0, color: nil)
         guard showsText else { return }
         drawText(
             sticky.text, sticky.textStyle, sticky.formatting, in: sticky.frame, centred: false, context: context)
+    }
+
+    private func setShadow(drop: Double, blur: Double, strength: Double, in context: CGContext) {
+        context.setShadow(
+            offset: CGSize(width: 0, height: drop * shadowUnit.height), blur: blur * abs(shadowUnit.width),
+            color: CGColor(gray: 0, alpha: strength))
     }
 
     private func drawCard(for content: Item.Content, in context: CGContext) {
@@ -67,7 +73,7 @@ extension BoardRenderer {
     private func draw(_ shape: Shape, showsText: Bool, in context: CGContext) {
         context.saveGState()
         if shape.shadow == true {
-            context.setShadow(offset: CGSize(width: 0, height: 4), blur: 10, color: CGColor(gray: 0, alpha: 0.3))
+            setShadow(drop: 4, blur: 10, strength: 0.3, in: context)
         }
         if let fill = shape.fill {
             context.addPath(shape.cgPath)

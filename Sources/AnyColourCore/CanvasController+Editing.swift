@@ -138,23 +138,32 @@ extension CanvasController {
         let limit = Self.hitSlop / viewport.zoom
         var best = (x: limit, y: limit)
         var shift = Point.zero
-        for item in editor.board.items where !editor.selection.contains(item.id) {
-            let other = item.bounds
+        var found: (x: Double?, y: Double?) = (nil, nil)
+        let box = target
+        var moving = editor.selectedPositions[...]
+        for (i, other) in editor.index.bounds.enumerated() {
+            if i == moving.first {
+                moving.removeFirst()
+                continue
+            }
+            // Too far away on both axes for any edge or centre to be close.
+            if box.isApart(from: other, by: limit) { continue }
             for a in [other.minX, other.midX, other.maxX] {
-                for b in [target.minX, target.midX, target.maxX] where abs(a - b) < best.x {
+                for b in [box.minX, box.midX, box.maxX] where abs(a - b) < best.x {
                     best.x = abs(a - b)
                     shift.x = a - b
-                    guides.x = a
+                    found.x = a
                 }
             }
             for a in [other.minY, other.midY, other.maxY] {
-                for b in [target.minY, target.midY, target.maxY] where abs(a - b) < best.y {
+                for b in [box.minY, box.midY, box.maxY] where abs(a - b) < best.y {
                     best.y = abs(a - b)
                     shift.y = a - b
-                    guides.y = a
+                    found.y = a
                 }
             }
         }
+        guides = found
         target = target.offsetBy(shift)
     }
 

@@ -13,15 +13,24 @@ struct AssistantMenu: View {
             if let reason {
                 Section { Text(reason) }
             }
-            actions.disabled(reason != nil || session.working != nil)
+            AssistantActions(model: model, editor: editor, session: session)
+                .disabled(reason != nil || session.working != nil)
             if session.working != nil {
                 Button("Stop") { session.cancel() }
             }
         }
         .accessibilityIdentifier("assistant")
     }
+}
 
-    @ViewBuilder private var actions: some View {
+/// What the assistant can do with the board. Apart from the menu, so that a change to the board does not make the
+/// menu ask the system again whether the model is there.
+private struct AssistantActions: View {
+    let model: AppModel
+    let editor: Editor
+    let session: AssistantSession
+
+    var body: some View {
         Button("Brainstorm…", systemImage: "square.grid.2x2") { session.asking = .brainstorm }
         Button("Mind Map…", systemImage: "point.3.connected.trianglepath.dotted") { session.asking = .mindMap }
         Button("Summarise Board", systemImage: "text.alignleft") {

@@ -2,6 +2,37 @@ import AnyColourCore
 import CoreGraphics
 import CoreText
 import Foundation
+import Synchronization
+
+/// Fonts already made. Making one measures its letters, which takes longer than drawing the text.
+private final class Fonts: Sendable {
+    private struct Key: Hashable {
+        var family: String?
+        var size: Double
+        var traits: UInt32
+    }
+
+    /// Core Text fonts never change, and may be used from any thread.
+    private struct Made: @unchecked Sendable {
+        var font: CTFont
+    }
+
+    /// Far more than a board's few styles; dragging the size of some text passes through many.
+    private static let limit = 256
+    static let shared = Fonts()
+    private let made = Mutex<[Key: Made]>([:])
+
+    func font(_ style: TextStyle, _ traits: CTFontSymbolicTraits, make: () -> CTFont) -> CTFont {
+        let key = Key(family: style.font, size: style.size, traits: traits.rawValue)
+        if let known = made.withLock({ $0[key] }) { return known.font }
+        let new = Made(font: make())
+        made.withLock { made in
+            if made.count == Self.limit { made = [:] }
+            made[key] = new
+        }
+        return new.font
+    }
+}
 
 extension BoardRenderer {
     /// Clear space inside the edges of an item.
@@ -46,6 +77,13 @@ extension BoardRenderer {
     }
 
     public static func font(for style: TextStyle) -> CTFont {
+        var traits: CTFontSymbolicTraits = []
+        if style.bold { traits.insert(.traitBold) }
+        if style.italic { traits.insert(.traitItalic) }
+        return Fonts.shared.font(style, traits) { makeFont(style, traits) }
+    }
+
+    private static func makeFont(_ style: TextStyle, _ traits: CTFontSymbolicTraits) -> CTFont {
         var font =
             CTFontCreateUIFontForLanguage(.system, style.size, nil)
             ?? CTFontCreateWithName("Helvetica" as CFString, style.size, nil)
@@ -53,9 +91,6 @@ extension BoardRenderer {
             let descriptor = CTFontDescriptorCreateWithAttributes([kCTFontFamilyNameAttribute: family] as CFDictionary)
             font = CTFontCreateWithFontDescriptor(descriptor, style.size, nil)
         }
-        var traits: CTFontSymbolicTraits = []
-        if style.bold { traits.insert(.traitBold) }
-        if style.italic { traits.insert(.traitItalic) }
         return CTFontCreateCopyWithSymbolicTraits(font, style.size, nil, traits, traits) ?? font
     }
 

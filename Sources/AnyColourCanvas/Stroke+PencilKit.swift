@@ -45,7 +45,9 @@ public extension Stroke {
             })
     }
 
-    var pkStroke: PKStroke {
+    var pkStroke: PKStroke { pkStroke(with: pkInk) }
+
+    internal var pkInk: PKInk {
         let components = [color.r, color.g, color.b, color.a].map { CGFloat($0) }
         guard let cg = CGColor(colorSpace: extendedSRGB, components: components) else {
             preconditionFailure("four components always make an extended sRGB colour")
@@ -56,7 +58,10 @@ public extension Stroke {
             let platformColor = PlatformColor(cgColor: cg) ?? .black
         #endif
         // An ink from a newer OS draws as a pen; the stored stroke keeps its real type.
-        let ink = PKInk(PKInk.InkType(rawValue: inkType) ?? .pen, color: platformColor)
+        return PKInk(PKInk.InkType(rawValue: inkType) ?? .pen, color: platformColor)
+    }
+
+    internal func pkStroke(with ink: PKInk) -> PKStroke {
         let path = PKStrokePath(
             controlPoints: points.map { p in
                 PKStrokePoint(

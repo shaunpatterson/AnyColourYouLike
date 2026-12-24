@@ -30,7 +30,8 @@ let package = Package(
         .executableTarget(
             name: "AnyColourMac", dependencies: ["AnyColourUI"], path: "Sources/AnyColour", swiftSettings: strict),
         .executableTarget(
-            name: "anycolour-bench", dependencies: ["AnyColourCore", "AnyColourCanvas"], swiftSettings: strict),
+            name: "anycolour-bench", dependencies: ["AnyColourCore", "AnyColourCanvas", "AnyColourUI"],
+            swiftSettings: strict),
         .testTarget(name: "AnyColourCoreTests", dependencies: ["AnyColourCore"], swiftSettings: strict),
         .testTarget(
             name: "AnyColourCanvasTests", dependencies: ["AnyColourCore", "AnyColourCanvas"], swiftSettings: strict),

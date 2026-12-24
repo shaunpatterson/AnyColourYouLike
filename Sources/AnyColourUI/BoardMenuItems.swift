@@ -117,7 +117,7 @@ struct InsertItems: View {
         Button("Link…", systemImage: "link") { board.panels.addingLink = true }
         Button("Template…", systemImage: "square.grid.2x2") { board.panels.sheet = .templates }
         Menu("Link to Board", systemImage: "rectangle.on.rectangle") {
-            ForEach(model.boards.filter { $0.id != board.editor.board.id && $0.deleted == nil }) { info in
+            ForEach(model.boards.filter { !model.isOpen($0.id) && $0.deleted == nil }) { info in
                 Button(info.title) { model.insertBoardLink(info) }
             }
         }
