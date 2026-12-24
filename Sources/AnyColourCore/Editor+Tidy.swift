@@ -1,7 +1,7 @@
 import Foundation
 
 /// What Tidy Up moves as one: an item, a group, or a frame with what is in it.
-private struct TidyUnit {
+struct TidyUnit {
     var ids: Set<UUID>
     var box: Rect
     /// Set when it is a single sticky note.
@@ -75,6 +75,13 @@ public extension Editor {
     }
 
     private func move(_ places: [(unit: TidyUnit, corner: Point)], in frame: Item?) {
+        change(Self.placing(places, in: frame))
+    }
+
+    /// Moves units so that their corners are where they should be, and gives the frame they are in room for them.
+    internal static func placing(
+        _ places: [(unit: TidyUnit, corner: Point)], in frame: Item?
+    ) -> (inout Board) -> Void {
         var shifts: [UUID: Point] = [:]
         var room = frame?.frame
         for (unit, corner) in places {
@@ -88,7 +95,7 @@ public extension Editor {
                 room = Rect(Point(x: now.x, y: now.y), far)
             }
         }
-        change { board in
+        return { [shifts, room] board in
             for i in board.items.indices {
                 let item = board.items[i]
                 if let shift = shifts[item.id] { board.items[i].frame = item.frame.offsetBy(shift) }
@@ -118,14 +125,8 @@ public extension Editor {
         return scope
     }
 
-    private func unit(_ items: [Item]) -> TidyUnit {
-        let boxes = items.map { item in
-            // Leaves room for the title.
-            item.isContainer
-                ? Rect(
-                    x: item.frame.x, y: item.frame.y - FrameTitle.room, width: item.frame.width,
-                    height: item.frame.height + FrameTitle.room) : item.bounds
-        }
+    internal func unit(_ items: [Item]) -> TidyUnit {
+        let boxes = items.map { TidyLayout.room(for: $0, $0.bounds) }
         var note: RGBA?
         if items.count == 1, case .sticky(let sticky) = items[0].content { note = sticky.color }
         return TidyUnit(

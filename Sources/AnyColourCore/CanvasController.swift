@@ -113,6 +113,8 @@ public final class CanvasController {
     @ObservationIgnored var touches = TouchGuard()
     /// For putting back what a hand did before the Pencil landed.
     @ObservationIgnored var beforeTouch: BeforeTouch?
+    /// The lines gone along with the keyboard.
+    @ObservationIgnored var trail = LineTrail()
     /// What a tap has just undone or redone, for the app to show and then clear.
     public var undoNote: UndoNote?
 
@@ -231,23 +233,19 @@ public final class CanvasController {
             create(.text(TextBox(frame: textFrame(at: viewport.toBoard(view)))), edit: true)
             return
         }
-        if item.isCover {
-            // Two taps have opened and closed it again. This is how to pick it up, to change or delete it.
-            editor.select(item.id)
-            return
-        }
+        editor.select(item.id)
+        // Two taps have opened a cover and closed it again. This is how to pick it up, to change or delete it.
+        if item.isCover { return }
+        pickCell(at: viewport.toBoard(view))
+        open(item)
+    }
+
+    /// Opens an item for typing, or a card that stands for something else.
+    func open(_ item: Item) {
         switch item.content {
-        case .shape, .sticky, .text, .link, .connector:
-            editor.select(item.id)
-            editingItem = item.id
-        case .table:
-            editor.select(item.id)
-            pickCell(at: viewport.toBoard(view))
-            editingItem = item.id
-        case .file, .board:
-            editor.select(item.id)
-            activatedItem = item.id
-        case .ink, .picture: editor.select(item.id)
+        case .shape, .sticky, .text, .link, .connector, .table: if !isReading { editingItem = item.id }
+        case .file, .board: activatedItem = item.id
+        case .ink, .picture: break
         }
     }
 

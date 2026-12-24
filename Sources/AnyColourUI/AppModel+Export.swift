@@ -7,6 +7,8 @@ import UniformTypeIdentifiers
 /// What a board can be written as.
 enum ExportFormat: Sendable {
     case pdf, png, svg, jsonCanvas
+    /// Only the words, as a list.
+    case markdown
 
     var type: UTType {
         switch self {
@@ -14,6 +16,7 @@ enum ExportFormat: Sendable {
         case .png: .png
         case .svg: .svg
         case .jsonCanvas: .jsonCanvas
+        case .markdown: .markdown
         }
     }
 
@@ -23,6 +26,7 @@ enum ExportFormat: Sendable {
         case .png: "png"
         case .svg: "svg"
         case .jsonCanvas: "canvas"
+        case .markdown: "md"
         }
     }
 
@@ -32,6 +36,7 @@ enum ExportFormat: Sendable {
         case .png: "Exporting PNG…"
         case .svg: "Exporting SVG…"
         case .jsonCanvas: "Exporting JSON Canvas…"
+        case .markdown: "Exporting Outline…"
         }
     }
 
@@ -132,16 +137,22 @@ extension AppModel {
             for asset in board.assets { files[asset] = try? await store.asset(asset) }
             files.merge(posterFiles(for: board)) { _, poster in poster }
         }
-        return try await work.run(format.title, isQuiet: false) { [files] progress in
+        if format == .markdown { await readHandwriting() }
+        // These formats have no half items.
+        let plain = covers == .covered ? board.withoutCovered : board.withoutCovers
+        return try await work.run(format.title, isQuiet: false) { [files, words = inkText.drawings] progress in
             switch format {
             case .pdf: return try await export.pdf(to: url, progress: progress)
             case .png: return try await export.png(of: area, to: url, progress: progress)
             case .svg: return try await export.svg(to: url, files: files, progress: progress)
-            case .jsonCanvas:
-                try JSONCanvas.export(covers == .covered ? board.withoutCovered : board).write(
-                    to: url, options: .atomic)
-                return []
+            case .jsonCanvas: try JSONCanvas.export(plain).write(to: url, options: .atomic)
+            case .markdown:
+                var outline = BoardOutline(plain)
+                outline.words = words
+                guard !outline.rows.isEmpty else { throw Exporter.Failure.nothingToExport }
+                try Data(outline.markdown().utf8).write(to: url, options: .atomic)
             }
+            return []
         }
     }
 

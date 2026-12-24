@@ -7,20 +7,24 @@
         let model: AppModel
         let controller: CanvasController
         let fingerDraws: Bool
+        let focus: CanvasFocus
 
         func makeNSView(context _: Context) -> CanvasNSView { CanvasNSView(model: model, controller: controller) }
 
         func updateNSView(_ view: CanvasNSView, context _: Context) {
             view.controller = controller
+            view.follow(focus)
             view.needsDisplay = true
         }
     }
 
     final class CanvasNSView: NSView {
-        private let model: AppModel
+        let model: AppModel
         var controller: CanvasController
         let itemElements = CanvasElementCache<CanvasItemElement>()
         private let painter = CanvasPainter()
+        private var focus = CanvasFocus()
+        private lazy var rotors = makeRotors()
 
         override var isFlipped: Bool { true }
         override var acceptsFirstResponder: Bool { true }
@@ -62,8 +66,10 @@
 
         override func accessibilityValue() -> Any? { controller.summary }
 
+        override func accessibilityCustomRotors() -> [NSAccessibilityCustomRotor] { rotors }
+
         override func accessibilityChildren() -> [Any]? {
-            itemElements.nodes(controller, size: bounds.size) {
+            itemElements.nodes(controller, size: bounds.size, words: model.inkText.drawings) {
                 CanvasItemElement(canvas: self)
             } update: { node, element in
                 node.show(element)
@@ -148,17 +154,56 @@
             controller.viewport.zoom(by: 1 + event.magnification, at: location(event))
         }
 
+        // MARK: Keys
+
         override func keyDown(with event: NSEvent) {
-            switch event.specialKey {
-            case .delete, .deleteForward: controller.editor.delete()
-            case .leftArrow: controller.editor.move(by: Point(x: -step(event), y: 0))
-            case .rightArrow: controller.editor.move(by: Point(x: step(event), y: 0))
-            case .upArrow: controller.editor.move(by: Point(x: 0, y: -step(event)))
-            case .downArrow: controller.editor.move(by: Point(x: 0, y: step(event)))
-            default: super.keyDown(with: event)
+            if CanvasKey(event).map({ model.press($0) }) != true { super.keyDown(with: event) }
+        }
+
+        /// Takes the keys when asked to, and when typing on the board ends, unless something else has them by then.
+        func follow(_ next: CanvasFocus) {
+            let isAsked = next.asked != focus.asked
+            let hasTyped = focus.isTyping && !next.isTyping
+            focus = next
+            guard isAsked || hasTyped else { return }
+            // SwiftUI is in the middle of an update here, and the text view is still there.
+            Task { [weak self] in
+                guard let self, let window, isAsked || isFree(window.firstResponder) else { return }
+                window.makeFirstResponder(self)
             }
         }
 
-        private func step(_ event: NSEvent) -> Double { event.modifierFlags.contains(.shift) ? 10 : 1 }
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            Task { [weak self] in
+                guard let self, let window, isFree(window.firstResponder) else { return }
+                window.makeFirstResponder(self)
+            }
+        }
+
+        /// Whether nobody has the keys but a view that has gone.
+        private func isFree(_ holder: NSResponder?) -> Bool {
+            guard let view = holder as? NSView else { return holder == nil || holder === window }
+            return view.window == nil
+        }
+    }
+
+    extension CanvasKey {
+        init?(_ event: NSEvent) {
+            let flags = event.modifierFlags
+            guard flags.isDisjoint(with: [.command, .control]) else { return nil }
+            let (shift, option) = (flags.contains(.shift), flags.contains(.option))
+            switch event.specialKey {
+            case .delete, .deleteForward: self = .delete
+            case .carriageReturn, .enter, .newline: self = .enter
+            case .leftArrow: self = .arrow(.left, shift: shift, option: option)
+            case .rightArrow: self = .arrow(.right, shift: shift, option: option)
+            case .upArrow: self = .arrow(.up, shift: shift, option: option)
+            case .downArrow: self = .arrow(.down, shift: shift, option: option)
+            default:
+                guard event.charactersIgnoringModifiers?.lowercased() == "j" else { return nil }
+                self = .follow(back: shift)
+            }
+        }
     }
 #endif

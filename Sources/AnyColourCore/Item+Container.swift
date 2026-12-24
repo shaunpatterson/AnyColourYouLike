@@ -6,7 +6,7 @@ public extension Item {
         if case .shape(let shape) = content { shape.container == true } else { false }
     }
 
-    internal var isConnector: Bool {
+    package var isConnector: Bool {
         if case .connector = content { true } else { false }
     }
 

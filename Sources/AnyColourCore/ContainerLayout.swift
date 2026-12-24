@@ -154,7 +154,9 @@ enum ContainerLayout {
             guard was != item, item.meta.cell == nil, board.isEditable(item),
                 // Taken along by its frame.
                 !(item.meta.container.map(settled.contains) ?? false),
-                was == nil || was?.meta.cell != nil || was?.bounds != item.bounds
+                was == nil || was?.meta.cell != nil || was?.bounds != item.bounds,
+                // The change itself says where it goes.
+                was == nil || was?.meta.container == item.meta.container
             else { continue }
             board.items[i].meta.container = finder.home(of: item)
         }

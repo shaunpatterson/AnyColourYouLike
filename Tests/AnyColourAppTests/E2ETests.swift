@@ -148,12 +148,12 @@
 
             editor.select(editor.board.items[0].id)
             let start = editor.board.items[0].frame
-            try await app.press(.rightArrow, shift: true)
-            try await app.press(.leftArrow, shift: false)
-            try await app.press(.downArrow, shift: true)
-            try await app.press(.upArrow, shift: false)
+            try await app.press(.rightArrow, [.shift])
+            try await app.press(.leftArrow, [.option])
+            try await app.press(.downArrow, [.shift])
+            try await app.press(.upArrow, [.option])
             #expect(editor.board.items[0].frame == start.offsetBy(Point(x: 9, y: 9)))
-            try await app.press(.delete, shift: false)
+            try await app.press(.delete, [])
             #expect(editor.board.items.count == 1)
 
             let scroll = try #require(

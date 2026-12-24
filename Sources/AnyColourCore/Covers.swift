@@ -49,6 +49,13 @@ public extension Board {
         return next
     }
 
+    /// The board as if it had no covers.
+    var withoutCovers: Self {
+        var next = self
+        next.items.removeAll(where: \.isCover)
+        return next
+    }
+
     var hasCovers: Bool { items.contains(where: \.isCover) }
 
     /// The covers on show, in reading order.
@@ -128,6 +135,16 @@ public extension CanvasController {
             if above.contains(where: { $0.box.contains(item.bounds) }) { return .all }
             return above.isEmpty ? .nothing : .part
         }
+    }
+
+    /// The board as a list, without the words that covers hide.
+    var outline: BoardOutline {
+        var list = editor.outline
+        if editor.board.hasCovers {
+            let hides = hiding
+            list.hidden = Set(editor.board.items.lazy.filter { hides($0) != .nothing }.map(\.id))
+        }
+        return list
     }
 
     /// Spoken by VoiceOver for the canvas, and read by the UI tests. It gives away nothing a cover hides.

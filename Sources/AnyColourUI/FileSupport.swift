@@ -6,12 +6,13 @@ import UniformTypeIdentifiers
 
 extension UTType {
     static var jsonCanvas: Self { Self(filenameExtension: "canvas", conformingTo: .json) ?? .json }
+    static var markdown: Self { Self(filenameExtension: "md", conformingTo: .plainText) ?? .plainText }
     static var excalidraw: Self { Self(filenameExtension: "excalidraw", conformingTo: .json) ?? .json }
 }
 
 /// A temporary file handed to the system save panel. It is never read into memory whole.
 struct ExportedFile: FileDocument {
-    static var readableContentTypes: [UTType] { [.pdf, .png, .svg, .json, .jsonCanvas] }
+    static var readableContentTypes: [UTType] { [.pdf, .png, .svg, .json, .jsonCanvas, .markdown] }
 
     let url: URL
     /// What to tell the person once it is saved.

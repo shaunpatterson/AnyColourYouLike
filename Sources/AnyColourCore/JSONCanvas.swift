@@ -117,7 +117,7 @@ public enum JSONCanvas {
         case .text(let box): node.text = box.text
         case .shape(let shape):
             (node.text, node.color) = (shape.text, (shape.fill ?? shape.stroke).map(canvasColor))
-        case .table(let table): node.text = markdown(table)
+        case .table(let table): node.text = table.markdown
         case .board(let card): node.text = card.title
         case .link(let link): (node.type, node.url) = ("link", link.url)
         case .file(let file): (node.type, node.file) = ("file", file.name)
@@ -125,19 +125,6 @@ public enum JSONCanvas {
         case .ink, .connector: return nil
         }
         return node
-    }
-
-    private static func markdown(_ table: Table) -> String {
-        let (count, overflow) = table.rows.multipliedReportingOverflow(by: table.columns)
-        guard !overflow, table.rows > 0, table.columns > 0, count == table.cells.count else { return "" }
-        var lines = (0..<table.rows).map { row in
-            let cells = (0..<table.columns).map { column in
-                table[row, column].replacing("|", with: "\\|").replacing("\n", with: " ")
-            }
-            return "| \(cells.joined(separator: " | ")) |"
-        }
-        lines.insert("|" + String(repeating: " --- |", count: table.columns), at: 1)
-        return lines.joined(separator: "\n")
     }
 
     private static func edge(for item: Item, written: Written) -> Edge? {

@@ -22,9 +22,7 @@ public extension BoardExport {
         }
         switch covers {
         case .revealed:
-            var open = board
-            open.items.removeAll(where: \.isCover)
-            self.init(open, images: images)
+            self.init(board.withoutCovers, images: images)
         case .covered:
             var cutter = CoverCutter(board: board, images: images)
             cutter.cut()

@@ -143,11 +143,17 @@ struct SyncAppTests {
     @Test func filesStillOnTheirWayAreLookedForAgain() async throws {
         let desk = try Desk()
         let (ipad, mac) = try await desk.pair()
-        ipad.editor?.insert(box(100))
-        await ipad.syncing.syncNow()
-        let files = FileManager.default
-        let all = files.enumerator(at: desk.folder, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
-        for url in all where url.pathExtension == "board" { try files.removeItem(at: url) }
+        // The Mac also syncs by itself, and on a slow machine it would do so before the files are gone.
+        try await mac.syncing.paused {
+            ipad.editor?.insert(box(100))
+            await ipad.syncing.syncNow()
+            let files = FileManager.default
+            let all = try files.subpathsOfDirectory(atPath: desk.folder.path)
+            for path in all where path.hasSuffix(".board") {
+                try files.removeItem(at: desk.folder.appending(path: path))
+            }
+        }
+        .get()
         await mac.syncing.syncNow()
         #expect(mac.syncing.status == "Waiting for 1 File")
         #expect(mac.syncing.isScheduled)

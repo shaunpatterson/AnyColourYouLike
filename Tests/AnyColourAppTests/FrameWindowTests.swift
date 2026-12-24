@@ -181,7 +181,7 @@
             editor.setText("Plans", of: frame)
             editor.insert(.sticky(Sticky(frame: box(150, 150, 50, 50), text: "one")))
             let controller = CanvasController(editor: editor)
-            let elements = CanvasElement.list(controller, size: CGSize(width: 800, height: 600))
+            let elements = CanvasElement.list(controller, size: CGSize(width: 800, height: 600), words: [:])
             #expect(elements.map(\.label) == ["Frame, Plans", "Sticky note, one, in Plans"])
             #expect(elements[0].frame.maxY <= 100, "it does not lie over what is in it")
         }

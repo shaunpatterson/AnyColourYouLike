@@ -25,6 +25,8 @@ public final class Editor {
     /// Where the selected items are and the box around them, once asked for.
     @ObservationIgnored var selected: (positions: [Int], frame: Rect?)?
     @ObservationIgnored var damage = DamageLog()
+    /// Read through `outline`.
+    @ObservationIgnored var storedOutline: (revision: Int, outline: BoardOutline)?
     var clipboard: [Item] = []
     var styleClipboard: Item.Content?
     /// While set nothing done here changes the board, from whichever menu or key it comes. What others do still
@@ -60,12 +62,18 @@ public final class Editor {
     public func change(_ body: (inout Board) -> Void) {
         if isReadOnly { return }
         let before = board
+        let next = outcome(of: body)
+        if adopt(next), transaction == nil { push(from: before, to: next) }
+    }
+
+    /// The board as a change would leave it, with all that follows from it.
+    func outcome(of body: (inout Board) -> Void) -> Board {
         var next = board
         body(&next)
-        ContainerLayout.carry(&next, since: before, index)
+        ContainerLayout.carry(&next, since: board, index)
         followUp(&next)
-        if transaction == nil { ContainerLayout.join(&next, since: before, index) }
-        if adopt(next), transaction == nil { push(from: before, to: next) }
+        if transaction == nil { ContainerLayout.join(&next, since: board, index) }
+        return next
     }
 
     public func beginTransaction() {

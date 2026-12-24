@@ -27,6 +27,17 @@ public struct Viewport: Equatable, Sendable {
         origin = Point(x: origin.x - delta.x / zoom, y: origin.y - delta.y / zoom)
     }
 
+    /// Scrolls no further than it takes to see `rect`, keeping the zoom. What does not fit is shown from its top left.
+    public mutating func bringIntoView(_ rect: Rect, viewWidth: Double, viewHeight: Double) {
+        let margin = min(48, viewWidth / 8, viewHeight / 8)
+        func offset(from low: Double, to high: Double, room: Double) -> Double {
+            if low < margin || high - low > room - 2 * margin { return margin - low }
+            return min(0, room - margin - high)
+        }
+        let (a, b) = (toView(Point(x: rect.minX, y: rect.minY)), toView(Point(x: rect.maxX, y: rect.maxY)))
+        pan(by: Point(x: offset(from: a.x, to: b.x, room: viewWidth), y: offset(from: a.y, to: b.y, room: viewHeight)))
+    }
+
     public mutating func show(_ rect: Rect, viewWidth: Double, viewHeight: Double) {
         guard rect.width > 0, rect.height > 0, viewWidth > 0, viewHeight > 0 else { return }
         let fit = min(viewWidth / rect.width, viewHeight / rect.height)

@@ -58,6 +58,8 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 - Find a Tool (Command-K): type what you want to do, in your own words
 - To Do: due dates on checklist lines, and everything unfinished on every board in one list
 - Draw to scale: real units, typed sizes, and lines that show their length
+- Covers: hide an answer until you touch it, and leave it out of what you export
+- Outline: the board as a searchable list, where you can add, re-order and connect things without dragging
 - Layers, groups, locking, snapping, align and distribute
 
 </td>
@@ -99,7 +101,7 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 <td valign="top">
 
 ### 📤 Take them out
-- PNG, PDF, SVG and JSON Canvas
+- PNG, PDF, SVG and JSON Canvas, and the outline as Markdown
 - Export just the selection, or print
 - Send a whole board to someone else
 - Shortcuts actions and `anycolour://` links
@@ -109,7 +111,7 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 </tr>
 </table>
 
-There is also an **on-device assistant** (brainstorm, mind map, summarise, task table, rewrite, create an image) where Apple Intelligence is available, and **VoiceOver** access to every item on the canvas. Nothing is sent to a server.
+There is also an **on-device assistant** (brainstorm, mind map, summarise, task table, rewrite, create an image) where Apple Intelligence is available, and **VoiceOver** access to every item on the canvas and to where its lines lead. A whole board can be built **from the keyboard**. Nothing is sent to a server.
 
 ## Screenshots
 

@@ -88,6 +88,15 @@ enum CanvasSteps {
         }
         editor.select(board.items[1].id)
         await measure("move an item, no drawing", atMost: 60) { _ in editor.move(by: Point(x: 1, y: 0)) }
+        let outline = OutlineSession(controller: controller)
+        await measure("change with the outline open, no drawing", atMost: 60) { _ in
+            editor.move(by: Point(x: 1, y: 0))
+            outline.refresh()
+        }
+        await measure("search the outline, no drawing", atMost: 20) { step in
+            outline.query = step.isMultiple(of: 2) ? "remember" : "17"
+        }
+        outline.query = ""
         let frame = editor.addFrame(Rect(x: middle.x - 500, y: middle.y - 350, width: 1_000, height: 700))
         editor.beginTransaction()
         await measure("move a frame and what it holds", atMost: 60) { _ in
