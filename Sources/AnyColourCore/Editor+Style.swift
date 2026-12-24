@@ -54,7 +54,7 @@ extension Editor {
                 body(&v.style)
                 item.content = .text(v)
             case .table(var v):
-                body(&v.textStyle)
+                v.restyleAllText(body)
                 item.content = .table(v)
             case .ink, .picture, .connector, .link, .file, .board: break
             }

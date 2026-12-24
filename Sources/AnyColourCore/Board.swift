@@ -35,6 +35,8 @@ public struct ItemMeta: Codable, Equatable, Sendable {
     public var layer: UUID?
     public var votes: Int?
     public var comment: String?
+    /// The table cell the item sits in.
+    public var cell: CellAnchor?
 
     public init(
         opacity: Double? = nil, link: String? = nil, layer: UUID? = nil, votes: Int? = nil, comment: String? = nil

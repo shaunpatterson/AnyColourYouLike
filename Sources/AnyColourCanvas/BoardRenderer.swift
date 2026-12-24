@@ -22,6 +22,8 @@ public struct BoardRenderer {
     public var scale: Double
     /// The item whose text is being edited, drawn without it.
     public var editing: UUID?
+    /// In a table being edited, the only cell whose text is left out.
+    public var editingCell = 0
     /// Draws a white board dark, for Dark Mode.
     public var dark: Bool
 

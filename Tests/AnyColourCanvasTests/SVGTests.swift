@@ -131,6 +131,20 @@ private func box(_ x: Double, _ y: Double) -> Rect { Rect(x: x, y: y, width: 160
 }
 
 @MainActor
+@Test func tableCellsKeepTheirSizeColourAndStyle() throws {
+    var table = Table(frame: box(0, 0), rows: 1, columns: 2)
+    table.setWidth(30, ofColumn: 0)
+    table.restyle([1]) { $0.fill = .red }
+    table.restyleText([1]) { $0.bold = true }
+    table.cells = ["a", "b"]
+    let board = Board(title: "t", items: [Item(content: .table(table))])
+    let svg = try Parsed(SVGExporter.svg(board))
+    #expect(svg.all("rect").contains { $0["width"] == "30" && $0["fill"] == "none" })
+    let bold = svg.all("text").filter { $0["font-weight"] == "bold" }
+    #expect(bold.count == 1)
+}
+
+@MainActor
 @Test func anEmptyBoardHasNothingToExport() {
     #expect(throws: Exporter.Failure.self) { try SVGExporter.svg(Board(title: "empty")) }
 }

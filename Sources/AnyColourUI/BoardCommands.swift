@@ -77,7 +77,13 @@ public struct BoardCommands: Commands {
         CommandGroup(replacing: .textFormatting) {
             BoardMenu(board: board) { board in
                 let values = SelectionValues(board.editor.selectedItems)
-                TextStyleToggles(editor: board.editor, values: values).disabled(values.textStyles.isEmpty)
+                Group {
+                    TextStyleToggles(editor: board.editor, values: values)
+                    Menu("Text Style") {
+                        TextStyleItems(model: model) { style in board.editor.setTextStyle { $0 = style } }
+                    }
+                }
+                .disabled(values.textStyles.isEmpty)
             }
         }
     }

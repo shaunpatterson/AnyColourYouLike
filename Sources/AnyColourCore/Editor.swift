@@ -159,6 +159,7 @@ public final class Editor {
             case .table(var v):
                 guard let cell, v.cells.indices.contains(cell) else { return }
                 v.cells[cell] = text
+                v.fitText()
                 content = .table(v)
             case .link(var v):
                 v.title = text

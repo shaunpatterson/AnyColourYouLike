@@ -35,6 +35,14 @@ private func isWhite(_ rgb: [UInt8]) -> Bool { rgb.allSatisfy { $0 > 240 } }
         }
     }
 
+    @Test func tableCellsAreDrawnAtTheirOwnSizesAndColours() throws {
+        var table = Table(frame: Rect(x: 0, y: 0, width: 200, height: 100), rows: 2, columns: 2)
+        table.setWidth(40, ofColumn: 0)
+        table.restyle([1]) { $0.fill = .blue }
+        let seen = try sample([Item(content: .table(table))], [(30, 45), (50, 45), (50, 55)])
+        #expect(isWhite(seen[0]) && !isWhite(seen[1]) && isWhite(seen[2]))
+    }
+
     @Test func aVideoShowsItsPosterUnderAPlayButton() throws {
         let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
         let context = try #require(

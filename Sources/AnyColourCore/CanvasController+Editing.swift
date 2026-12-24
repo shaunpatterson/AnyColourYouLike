@@ -166,6 +166,13 @@ extension CanvasController {
         editor.selection = []
     }
 
+    /// Remembers which cell of the selected table is under `p`.
+    func pickCell(at p: Point) {
+        guard editor.selection.count == 1, let item = editor.selectedItems.first, case .table(let table) = item.content
+        else { return }
+        editingCell = table.cell(at: p.rotated(by: -item.rotation, around: item.frame.center))
+    }
+
     // MARK: Creation
 
     /// A blank note of the same look to the right of `note`, past anything already there, ready for typing.

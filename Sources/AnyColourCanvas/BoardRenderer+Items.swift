@@ -145,25 +145,23 @@ extension BoardRenderer {
     }
 
     private func draw(_ table: Table, showsText: Bool, in context: CGContext) {
-        let width = table.frame.width / Double(table.columns)
-        let height = table.frame.height / Double(table.rows)
+        let grid = TableGrid(table)
         context.setFillColor(CGColor(gray: 1, alpha: 1))
         context.fill(table.frame.cgRect)
         context.setStrokeColor(table.lineColor.cgColor)
         context.setLineWidth(1)
         for row in 0..<table.rows {
             for column in 0..<table.columns {
-                let cell = Rect(
-                    x: table.frame.x + Double(column) * width, y: table.frame.y + Double(row) * height,
-                    width: width, height: height)
-                var style = table.textStyle
-                if row == 0, table.header == true {
-                    context.setFillColor(CGColor(gray: 0.9, alpha: 1))
+                let cell = grid.frame(row: row, column: column)
+                let index = row * table.columns + column
+                if let fill = table.fill(ofCell: index) {
+                    context.setFillColor(fill.cgColor)
                     context.fill(cell.cgRect)
-                    style.bold = true
                 }
                 context.stroke(cell.cgRect)
-                if showsText { drawText(table[row, column], style, in: cell, centred: false, context: context) }
+                guard showsText || index != editingCell else { continue }
+                drawText(
+                    table.cells[index], table.textStyle(ofCell: index), in: cell, centred: false, context: context)
             }
         }
     }

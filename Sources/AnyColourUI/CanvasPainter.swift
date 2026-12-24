@@ -21,16 +21,17 @@ enum CanvasPainter {
         var board = editor.board
         if let stroke = controller.liveStroke { board.items.append(Item(content: .ink([stroke]))) }
         if let connector = controller.connectorPreview { board.items.append(Item(content: .connector(connector))) }
-        BoardRenderer(
-            images: images, scale: viewport.zoom * pixelScale, editing: controller.editingItem, dark: dark
-        )
-        .draw(board, visible: visible, in: context)
+        var renderer = BoardRenderer(
+            images: images, scale: viewport.zoom * pixelScale, editing: controller.editingItem, dark: dark)
+        renderer.editingCell = controller.editingCell
+        renderer.draw(board, visible: visible, in: context)
 
         let accent = RGBA.blue.cgColor
         let hairline = 1 / viewport.zoom
         context.setLineWidth(hairline)
         context.setStrokeColor(accent)
         paintSelection(controller, in: context)
+        paintCells(controller, in: context)
         if let marquee = controller.marquee {
             context.setFillColor(accent.copy(alpha: 0.12) ?? accent)
             context.fill(marquee.cgRect)
@@ -85,6 +86,29 @@ enum CanvasPainter {
             context.strokeLineSegments(between: [CGPoint(x: frame.midX, y: frame.minY), CGPoint(x: p.x, y: p.y)])
             knob(p, round: true)
         }
+    }
+
+    /// The cell that was tapped, and the cell a dragged item would drop into.
+    private static func paintCells(_ controller: CanvasController, in context: CGContext) {
+        let editor = controller.editor
+        func outline(_ index: Int, of item: Item, width: Double) {
+            guard case .table(let table) = item.content, table.cells.indices.contains(index) else { return }
+            let cell = TableGrid(table).frame(row: index / table.columns, column: index % table.columns)
+            let corners = [Handle.topLeft, .topRight, .bottomRight, .bottomLeft].map { handle in
+                let p = handle.point(in: cell).rotated(by: item.rotation, around: item.frame.center)
+                return CGPoint(x: p.x, y: p.y)
+            }
+            context.setLineWidth(width / controller.viewport.zoom)
+            context.addLines(between: corners)
+            context.closePath()
+            context.strokePath()
+        }
+        if let drop = controller.dropCell, let item = editor.item(drop.table), case .table(let table) = item.content {
+            outline(drop.row * table.columns + drop.column, of: item, width: 3)
+        } else if editor.selection.count == 1, let item = editor.selectedItems.first {
+            outline(controller.editingCell, of: item, width: 2)
+        }
+        context.setLineWidth(1 / controller.viewport.zoom)
     }
 
     /// The lasso loop and the laser trail: shown while the pointer is down, never saved.

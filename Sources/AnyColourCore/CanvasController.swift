@@ -62,8 +62,10 @@ public final class CanvasController {
     public var editingItem: UUID?
     /// Set when a file or board card is double-clicked, for the app to open.
     public var activatedItem: UUID?
-    /// The table cell being edited, as an index into its cells.
+    /// The table cell last tapped, as an index into its cells: the one typed into and formatted.
     public var editingCell = 0
+    /// The cell the dragged item will go into when it is let go.
+    public internal(set) var dropCell: CellAnchor?
     var drag: Drag?
     var downPoint = Point.zero
     var lastMoveTime = 0.0
@@ -106,6 +108,7 @@ public final class CanvasController {
             drag = .pan(last: view)
         case .move(let start, let frame):
             move(from: start, to: p, original: frame)
+            dropCell = view.distance(to: downPoint) > Self.tapSlop ? editor.cell(for: p) : nil
         case .resize(let handle, let frame, let angle): resize(handle, from: frame, turned: angle, to: p)
         case .marquee(let start):
             marquee = Rect(start, p)
@@ -144,6 +147,7 @@ public final class CanvasController {
             connectorPreview = nil
             guides = (nil, nil)
             (lassoPath, laserTrail) = ([], [])
+            dropCell = nil
             editor.endTransaction()
         }
         switch drag {
@@ -154,7 +158,10 @@ public final class CanvasController {
             if points.count == 1 { points.append(point(p, at: time - began)) }
             commit(stroke(points, began: began), heldStill: time - lastMoveTime > Self.holdTime)
         case .lasso(let points): editor.finishLasso(points + [p])
-        case .pan, .move, .resize, .marquee, .erase, .rotate, .end, .laser, nil: break
+        case .move:
+            if let dropCell { editor.put(in: dropCell) }
+            if view.distance(to: downPoint) <= Self.tapSlop { pickCell(at: p) }
+        case .pan, .resize, .marquee, .erase, .rotate, .end, .laser, nil: break
         }
     }
 
@@ -168,9 +175,9 @@ public final class CanvasController {
         case .shape, .sticky, .text, .link, .connector:
             editor.select(item.id)
             editingItem = item.id
-        case .table(let table):
+        case .table:
             editor.select(item.id)
-            editingCell = table.cell(at: viewport.toBoard(view).rotated(by: -item.rotation, around: item.frame.center))
+            pickCell(at: viewport.toBoard(view))
             editingItem = item.id
         case .file, .board:
             editor.select(item.id)

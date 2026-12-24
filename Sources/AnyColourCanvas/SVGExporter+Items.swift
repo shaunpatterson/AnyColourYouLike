@@ -125,15 +125,14 @@ extension SVGWriter {
         // A damaged board may claim more cells than it holds.
         let (count, overflow) = table.rows.multipliedReportingOverflow(by: table.columns)
         guard !overflow, table.rows > 0, table.columns > 0, count == table.cells.count else { return }
-        let width = table.frame.width / Double(table.columns)
-        let height = table.frame.height / Double(table.rows)
+        let grid = TableGrid(table)
         for row in 0..<table.rows {
             for column in 0..<table.columns {
-                let cell = Rect(
-                    x: table.frame.x + Double(column) * width, y: table.frame.y + Double(row) * height,
-                    width: width, height: height)
-                body += "<rect\(Self.geometry(cell)) fill=\"none\"\(Self.paint("stroke", table.lineColor))/>"
-                text(table[row, column], table.textStyle, in: cell, centred: false)
+                let cell = grid.frame(row: row, column: column)
+                let index = row * table.columns + column
+                let fill = table.fill(ofCell: index).map { Self.paint("fill", $0) } ?? " fill=\"none\""
+                body += "<rect\(Self.geometry(cell))\(fill)\(Self.paint("stroke", table.lineColor))/>"
+                text(table.cells[index], table.textStyle(ofCell: index), in: cell, centred: false)
             }
         }
     }

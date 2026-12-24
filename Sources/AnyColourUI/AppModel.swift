@@ -36,6 +36,8 @@ public final class AppModel {
     var recorder: any VoiceRecorder = Microphone()
     /// The voice note being recorded, if one is.
     var recording: VoiceRecording?
+    /// Text styles kept for every board.
+    var textStyles: TextStyleBook
     let library: Library
     let root: URL
     let inkText = InkText()
@@ -54,6 +56,7 @@ public final class AppModel {
     public init(root: URL) throws {
         library = try Library(root: root)
         self.root = root
+        textStyles = Self.textStyles(in: root)
         writing = WritingCoach(url: root.appending(path: "Handwriting.json"))
         inkText.recognize = { [writing] in try await writing.text($0) }
         writing.onLearning = { [inkText] in inkText.forget() }
