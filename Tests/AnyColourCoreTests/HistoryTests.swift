@@ -147,6 +147,43 @@ private func objectNames(_ library: Library, _ board: UUID) throws -> Set<String
         #expect(try await relaunched.restore(version: version.id, of: board.id).items.count == 2)
     }
 
+    @Test func openingClearsHalfWrittenFilesAndLeavesStrangersAlone() async throws {
+        let fixture = Fixture()
+        defer { fixture.remove() }
+        let library = try fixture.library()
+        let board = try await fixture.drawing(in: library)
+        let kept = try objectNames(library, board.id)
+        let strangers: Set = ["notes.json", "\(String(repeating: "a", count: 64)).txt", "README"]
+        for name in strangers.union([".half-written.tmp"]) {
+            try Data("x".utf8).write(to: library.packageURL(for: board.id).appending(path: "objects/\(name)"))
+        }
+        #expect(try await fixture.library().open(board.id) == board)
+        #expect(try objectNames(library, board.id) == kept.union(strangers))
+    }
+
+    @Test func aVersionFromANewerAppIsNotRestoredAndKeepsItsFiles() async throws {
+        let fixture = Fixture()
+        defer { fixture.remove() }
+        let library = try fixture.library()
+        var board = try await fixture.drawing(in: library)
+        try await library.snapshot(board.id, label: "newer")
+        let version = try #require(try await library.versions(of: board.id).first)
+        let file = library.packageURL(for: board.id).appending(path: "versions/\(version.id).json")
+        let text = try String(contentsOf: file, encoding: .utf8)
+        try Data(text.replacing("\"version\":1", with: "\"version\":2").utf8).write(to: file)
+        board.items = []
+        try await library.save(board)
+        let names = try objectNames(library, board.id)
+
+        let relaunched = try fixture.library()
+        #expect(try await relaunched.open(board.id) == board)
+        #expect(try objectNames(library, board.id) == names, "nobody can say what the version needs")
+        await #expect(throws: BoardStoreError.unsupportedVersion(2)) {
+            try await relaunched.restore(version: version.id, of: board.id)
+        }
+        #expect(try await relaunched.open(board.id) == board)
+    }
+
     @Test func aPictureAddedBeforeItsItemIsSavedSurvivesReopening() async throws {
         let fixture = Fixture()
         defer { fixture.remove() }
