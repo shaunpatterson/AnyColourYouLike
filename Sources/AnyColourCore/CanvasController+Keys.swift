@@ -30,6 +30,7 @@ public extension CanvasController {
     func press(_ key: CanvasKey, in view: Rect?) -> Bool {
         guard editingItem == nil else { return false }
         if isPickingWords { return pickWords(with: key) }
+        if tool == .room { return pressRoom(key, in: view) }
         switch key {
         case .arrow(let direction, let shift, let option):
             return shift || option ? nudge(direction, by: shift ? 10 : 1) : step(direction, in: view)

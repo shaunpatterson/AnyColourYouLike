@@ -135,6 +135,7 @@ package final class CanvasPainter {
             context.strokeLineSegments(between: [CGPoint(x: visible.minX, y: y), CGPoint(x: visible.maxX, y: y)])
         }
         paintPassages(controller, in: context)
+        paintRoom(controller, visible, in: context)
         paintTrails(controller, in: context)
     }
 

@@ -51,6 +51,17 @@ None of this has met a real hand. The numbers that decide are guesses, all in `T
 - Format → Writing Hand → Left: the favorite pens, map, zoom and timer go to the right, and the bar beside a selection reaches to the right. Nothing should be under your hand. Try it with a left-handed writer, and one who hooks the hand above the line.
 - Scroll and pinch with a trackpad, and scroll with a mouse wheel.
 
+## Make Room
+- Write six lines of working on a page. Choose Make Room, press between the third and fourth line and hold: the lines that will move should be marked. Is it clear which? Drag down, write in the room, then drag up to close what is left.
+- Do the same with the Pencil, with a finger, and with your hand resting on the glass. Two fingers should still scroll, and two taps undo the whole drag.
+- Go on dragging down: it should stop at the bottom of the page, and the bar should say so. The next page must not move.
+- Start beside the pages instead: whole pages should move.
+- Drag sideways: things to the right should move. Go back to where you began, without lifting, and drag down instead.
+- On a board with notes joined by arrows, a group, a frame, a locked note and a knowledge map, press through the middle of each. Nothing should be torn apart, and what is locked has a broken outline.
+- With a keyboard: select a note, press M, then Shift-Down and Shift-Up. The arrows alone should move the line from thing to thing, and Left or Right turn it. Return or Escape ends it.
+- VoiceOver: select a note, choose Make Room with Find a Tool, and find the bar. It should say what is next to the line and how much will move. Swipe up or down on it, then use More Room and Less Room.
+- With 5,000 items: does the drag keep up with your finger?
+
 ## Knowledge maps
 - Insert → Knowledge Map…: type `Ann`, tap the arrow button, type `Ben, Cy`. Is the preview in sight above the keyboard, and is what is wrong said where you look?
 - Rebuild the picture of a map you know from typed facts, with a clock running. Under a minute for 15 nodes?

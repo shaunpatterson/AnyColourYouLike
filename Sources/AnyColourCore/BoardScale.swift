@@ -194,6 +194,7 @@ public extension CanvasController {
         case .resize: return size(editor.selectionFrame)
         case .connect: return connectorPreview.map { Self.words(for: $0, scale) }
         case .end: return singleLine.map { Self.words(for: $0.line, scale) }
+        case .room(let room): return room.shift == 0 ? nil : scale.text(abs(room.shift))
         case .rotate: return editor.selectedItems.first.map { Self.degrees($0.rotation * 180 / .pi) }
         default: return nil
         }

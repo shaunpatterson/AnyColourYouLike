@@ -15,6 +15,7 @@ public final class CanvasController {
         case erase(last: Point)
         case lasso([Point])
         case laser
+        case room(RoomDrag)
         case rotate(pivot: Point, last: Double)
         case end(connector: UUID, isStart: Bool)
         /// Draws a line, and perhaps a new node, out of the one selected.
@@ -42,6 +43,11 @@ public final class CanvasController {
                 return
             }
             finishNeatening()
+            if tool != .room {
+                setRoomLine(nil)
+            } else if let box = editor.selectionFrame {
+                placeRoomLine(before: box)
+            }
             if tool != .select { editor.selection = [] }
             (writing, lastTap, passages) = (nil, nil, nil)
             connectedItemOffer = nil
@@ -76,6 +82,12 @@ public final class CanvasController {
     public internal(set) var lassoPath: [Point] = []
     /// Recent positions of the laser pointer, in board coordinates.
     public internal(set) var laserTrail: [Point] = []
+    /// The line of Make Room, while that is chosen.
+    public internal(set) var roomLine: RoomLine?
+    /// What kept Make Room from moving things as far as was asked.
+    public internal(set) var roomStop: RoomPlan.Stop?
+    /// What `roomPlan` last worked out, and for which revision of the board.
+    @ObservationIgnored var knownRoom: (revision: Int, plan: RoomPlan)?
     /// Board rectangle of the selection box being dragged.
     public internal(set) var marquee: Rect?
     /// Covers that are open here, so that what is under them shows.
@@ -175,6 +187,7 @@ public final class CanvasController {
         case .laser:
             laserTrail = [p]
             drag = .laser
+        case .room: beginRoom(at: p)
         }
     }
 
@@ -196,7 +209,7 @@ public final class CanvasController {
             editor.select(in: Rect(start, p))
         case .draw(let stroke): extend(stroke, to: view, time: time)
         case .erase(let last): erase(from: last, to: p)
-        case .create, .rotate, .end, .link, .lasso, .laser, .tick, .cover, .passage: adjust(to: p)
+        case .create, .rotate, .end, .link, .lasso, .laser, .room, .tick, .cover, .passage: adjust(to: p)
         case .connect(let start, _, let arrow):
             liveStroke = nil
             marquee = nil
@@ -239,7 +252,7 @@ public final class CanvasController {
             connect(start, item: item, to: constrained(p, from: start), arrow: arrow)
         case .draw(let stroke): finish(stroke, at: p, time: time)
         case .lasso(let points): editor.finishLasso(points + [p])
-        case .link(let link): finishLink(link, at: view)
+        case .link, .room: finishAdjusting(at: view)
         case .move:
             if let dropCell { editor.put(in: dropCell) }
             if view.distance(to: downPoint) <= Self.tapSlop { pickCell(at: p) }
@@ -273,21 +286,5 @@ public final class CanvasController {
         } else {
             drag = .create(start: snapped(p))
         }
-    }
-
-    // MARK: Ink
-
-    /// Adds a finished stroke, turning it into a shape if it was held and looks like one,
-    /// or erasing what it was scribbled over.
-    /// Returns whether the stroke stayed on the board as ink.
-    @discardableResult
-    public func commit(_ stroke: Stroke, heldStill: Bool) -> Bool {
-        if snapsToShapes, heldStill, let content = ShapeRecognizer.recognize(stroke) {
-            editor.insert(content, select: false)
-            return false
-        }
-        if scratchesToErase, editor.scratchOut(stroke, minimumSize: 40 / viewport.zoom) { return false }
-        editor.addStroke(stroke)
-        return true
     }
 }

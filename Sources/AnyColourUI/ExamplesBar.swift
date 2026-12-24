@@ -15,7 +15,7 @@ struct ExamplesBar: View {
     private var isAsking: Bool {
         // Other bars go in the same place.
         controller.offersToClearExamples && model.presenting == nil && controller.editingItem == nil
-            && controller.neatening == nil && !controller.isPickingWords
+            && controller.neatening == nil && !controller.isPickingWords && controller.tool != .room
     }
 
     var body: some View {

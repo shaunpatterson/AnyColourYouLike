@@ -23,10 +23,12 @@ struct ToolChoice: Equatable, Identifiable {
     static let line = Self(title: "Line", icon: "line.diagonal", tool: .connector(arrow: false), key: "l")
     static let arrow = Self(title: "Arrow", icon: "arrow.up.right", tool: .connector(arrow: true), key: "a")
     static let frame = Self(title: "Frame", icon: "rectangle.dashed", tool: .frame, key: "f")
+    static let room = Self(
+        title: "Make Room", icon: "arrow.up.and.line.horizontal.and.arrow.down", tool: .room, key: "m")
     static let laser = Self(title: "Laser Pointer", icon: "rays", tool: .laser, key: "z")
 
     static let all = [
-        select, lasso, pan, draw, erase, rectangle, ellipse, sticky, text, line, arrow, frame, laser,
+        select, lasso, pan, draw, erase, rectangle, ellipse, sticky, text, line, arrow, frame, room, laser,
     ]
 }
 
@@ -49,12 +51,13 @@ enum ToolStripLayout: CaseIterable {
             [
                 .tool(.select), .tool(.lasso), .tool(.pan), .tool(.draw), .tool(.erase), .divider, .shapes,
                 .tool(.rectangle), .tool(.ellipse), .tool(.sticky), .tool(.text), .tool(.line), .tool(.arrow),
-                .tool(.frame), .insert, .stickers, .divider, .tool(.laser),
+                .tool(.frame), .tool(.room), .insert, .stickers, .divider, .tool(.laser),
             ]
         case .regular:
             [
                 .tool(.select), .tool(.lasso), .tool(.pan), .tool(.draw), .tool(.erase), .divider, .shapes,
-                .tool(.sticky), .tool(.text), .lines, .tool(.frame), .insert, .stickers, .divider, .tool(.laser),
+                .tool(.sticky), .tool(.text), .lines, .tool(.frame), .tool(.room), .insert, .stickers,
+                .tool(.laser),
             ]
         case .narrow: [.tool(.select), .tool(.draw), .tool(.erase), .shapes, .tool(.sticky), .insert, .more]
         case .simple:

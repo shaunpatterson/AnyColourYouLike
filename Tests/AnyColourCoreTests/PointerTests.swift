@@ -141,7 +141,7 @@ struct DraggingTests {
 
     @Test(arguments: [
         Tool.select, .hand, .pen, .eraser, .shape(.star), .sticky, .text, .frame, .connector(arrow: true), .lasso,
-        .laser,
+        .laser, .room,
     ])
     func whatIsShownWhileDraggingGoesWhenItEnds(tool: Tool) {
         let c = controller([box(0, 0)])
@@ -161,7 +161,7 @@ struct DraggingTests {
             case .connector: 2
             case .lasso: 3
             case .laser: 4
-            case .hand, .eraser: nil
+            case .hand, .eraser, .room: nil
             }
         #expect(shown() == (0..<5).map { $0 == position })
         #expect(c.marquee == (position == 0 ? Rect(x: 200, y: 200, width: 60, height: 30) : nil))

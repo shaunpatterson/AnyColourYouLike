@@ -33,7 +33,7 @@ public struct TouchRouting: Equatable, Sendable {
         guard pencil, pencilDraws, !editingText, !onHandle else { return .tool }
         switch tool {
         case .select, .hand: return .ink
-        case .pen, .eraser, .shape, .sticky, .text, .connector, .frame, .lasso, .laser: return .tool
+        case .pen, .eraser, .shape, .sticky, .text, .connector, .frame, .lasso, .laser, .room: return .tool
         }
     }
 }

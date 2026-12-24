@@ -152,7 +152,7 @@ enum PointerSteps {
             { controller, choices, _ in
                 controller.tool = choices.pick([
                     .select, .hand, .pen, .eraser, .shape(choices.pick(Shape.Kind.self)), .sticky, .text,
-                    .connector(arrow: true), .connector(arrow: false), .lasso, .laser,
+                    .connector(arrow: true), .connector(arrow: false), .lasso, .laser, .room,
                 ])
             }
         ),

@@ -17,7 +17,7 @@ enum Growth {
         // The list of all items is one file. Written away from the main thread, so nobody waits for it.
         "autosave after one change",
         // Once at the end of a drag, when every item may have joined or left the frame.
-        "let go of the frame",
+        "let go of the frame", "everything beyond",
     ]
     /// Quicker than this nobody can tell, in milliseconds.
     private static let unnoticeable = 0.5

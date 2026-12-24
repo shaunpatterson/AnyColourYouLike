@@ -107,7 +107,29 @@ enum CanvasSteps {
         editor.selection = [frame]
         editor.removeFrames()
         editor.selectAll()
+        await reportRoom(screen, middle)
+        editor.selectAll()
         await measure("move everything, no drawing", atMost: 20) { _ in editor.move(by: Point(x: 1, y: 0)) }
+    }
+
+    /// Half of the board moves at every step.
+    private static func reportRoom(_ screen: Screen, _ middle: Point) async {
+        let controller = screen.controller
+        controller.tool = .room
+        let start = controller.viewport.toView(middle)
+        await measure("press for room, everything beyond", atMost: 20) { _ in
+            controller.pointerDown(at: start, time: 0)
+            screen.draw()
+        }
+        await measure("make room, everything beyond", atMost: 60) { step in
+            controller.pointerMoved(to: Point(x: start.x, y: start.y + Double(step + 4) * 3), time: 0)
+            screen.draw()
+        }
+        await measure("let go of the room, everything beyond", atMost: 1) { _ in
+            controller.pointerUp(at: start, time: 1)
+            screen.draw()
+        }
+        controller.tool = .select
     }
 
     private static func reportFiles(_ board: Board) async throws {
