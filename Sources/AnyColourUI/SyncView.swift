@@ -14,7 +14,7 @@ struct SyncPresentation: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .sheet(isPresented: $syncing.isShowingSettings) { SyncView(syncing: syncing) }
+            .sheet(isPresented: $syncing.isShowingSettings, onDismiss: syncing.decline) { SyncView(syncing: syncing) }
             .onChange(of: phase, initial: true) { _, next in
                 switch next {
                 case .active: Task { await syncing.syncNow() }
@@ -63,7 +63,7 @@ struct SyncItems: MenuContent {
         if syncing.folderName != nil {
             syncing.status
             MenuCommand("Sync Now") { Task { await syncing.syncNow() } }.disabled(syncing.isSyncing)
-            MenuCommand("Stop Syncing") { syncing.stop() }
+            MenuCommand("Stop Syncing") { syncing.stopFromMenu() }
         }
         MenuCommand("Sync Settings…") { syncing.isShowingSettings = true }
     }
@@ -77,7 +77,16 @@ extension SyncSession {
         if problem != nil { return "Could Not Sync" }
         if waiting > 0 { return waiting == 1 ? "Waiting for 1 File" : "Waiting for \(waiting) Files" }
         guard let lastSync else { return "Not Synced Yet" }
+        // Not by a clock that has been put back since.
+        guard lastSync <= .now else { return "Synced" }
         return "Last Synced \(lastSync.formatted(date: .abbreviated, time: .shortened))"
+    }
+
+    /// Says that nothing is lost, as no sheet is open to say it.
+    func stopFromMenu() {
+        stop()
+        guard let model, let words = model.copies.facts.afterStopping else { return }
+        model.archive.work.notice = LongTask.Notice(title: "Syncing Stopped", message: words)
     }
 }
 
@@ -90,7 +99,11 @@ private struct SyncView: View {
     var body: some View {
         NavigationStack {
             Form {
-                if let name = syncing.folderName {
+                if syncing.isLooking {
+                    ProgressView("Looking in the folder…").frame(maxWidth: .infinity)
+                } else if let offer = syncing.offer {
+                    self.offer(offer)
+                } else if let name = syncing.folderName {
                     status(of: name)
                     actions
                 } else {
@@ -107,7 +120,7 @@ private struct SyncView: View {
         }
         .frame(minWidth: 400, minHeight: 420)
         .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.folder]) { result in
-            if case .success(let url) = result { Task { await syncing.choose(url) } }
+            if case .success(let url) = result { Task { await syncing.consider(url) } }
         }
     }
 
@@ -115,6 +128,9 @@ private struct SyncView: View {
         Section {
             Button("Choose Folder…") { isChoosing = true }.accessibilityIdentifier("chooseSyncFolder")
             if let problem = syncing.problem { warning(problem) }
+            if syncing.hasStopped, let words = facts?.afterStopping {
+                Text(words).accessibilityIdentifier("afterStopping")
+            }
         } footer: {
             Text(
                 """
@@ -122,6 +138,18 @@ private struct SyncView: View {
                 devices. Your boards and My Shapes stay on this device too, so you can work without a connection. \
                 Anyone who can open the folder can read what is in it.
                 """)
+        }
+    }
+
+    private var facts: CopyFacts? { syncing.model?.copies.facts }
+
+    /// What will happen, before it does.
+    private func offer(_ offer: SyncSession.Offer) -> some View {
+        Section {
+            LabeledContent("Folder", value: offer.folder.name)
+            if let facts { Text(facts.words(for: offer.survey)).accessibilityIdentifier("syncOffer") }
+            Button("Start Syncing") { Task { await syncing.accept() } }.accessibilityIdentifier("acceptSync")
+            Button("Cancel", role: .cancel) { syncing.decline() }.accessibilityIdentifier("declineSync")
         }
     }
 
@@ -137,6 +165,7 @@ private struct SyncView: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("syncStatus")
+            if let inFolder = syncing.inFolder, let facts { Text(facts.afterSync(inFolder: inFolder)) }
             if let problem = syncing.problem { warning(problem) }
             ForEach(syncing.notes, id: \.self) { warning($0) }
         } footer: {
@@ -157,7 +186,11 @@ private struct SyncView: View {
             Button("Change Folder…") { isChoosing = true }
             Button("Stop Syncing", role: .destructive) { syncing.stop() }.accessibilityIdentifier("stopSyncing")
         } footer: {
-            Text("If you stop, your boards stay on this device and in the folder.")
+            Text(
+                """
+                If you stop, your boards stay on this device and in the folder. When you start again, boards that were \
+                deleted on one side only come back.
+                """)
         }
     }
 

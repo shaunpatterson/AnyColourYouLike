@@ -1,4 +1,3 @@
-import AnyColourCanvas
 import AnyColourCore
 import Foundation
 import Observation
@@ -11,6 +10,9 @@ struct BackupSettings: Codable, Equatable {
     var isDaily = false
     var keep = 5
     var includesLocked = false
+    /// When a backup last came out without some boards that are damaged. It is not the last backup, but the day has
+    /// had its one.
+    var incomplete: Date?
     /// Marks this library's backups, so that it never deletes another's.
     var maker = UUID()
 
@@ -30,6 +32,8 @@ public final class ArchiveSession {
 
     var panel: Panel?
     var isChoosingExportFolder = false
+    /// For a first backup folder, asked for from the library.
+    var isChoosingCopyFolder = false
     let work = LongTask()
     private(set) var settings: BackupSettings
     /// Why the last backup failed.
@@ -50,7 +54,7 @@ public final class ArchiveSession {
     @ObservationIgnored weak var model: AppModel?
     /// Replaced in tests.
     @ObservationIgnored var now: () -> Date = { Date() }
-    @ObservationIgnored private let library: Library
+    @ObservationIgnored let library: Library
     @ObservationIgnored private let file: URL
 
     init(library: Library, directory: URL) {
@@ -84,12 +88,23 @@ public final class ArchiveSession {
     /// Uses a folder from the system's folder picker for backups.
     func choose(_ url: URL) {
         do {
-            let folder = try ChosenFolder(url, lastUse: nil)
+            let folder = try settings.folder?.chosenAgain(at: url) ?? ChosenFolder(url)
             problem = nil
             change { $0.folder = folder }
         } catch {
             problem = "That folder cannot be used: \(error.localizedDescription)"
         }
+    }
+
+    /// Keeps a copy of the library in a folder from now on: one at once, and one a day.
+    func keepCopies(in url: URL) async {
+        choose(url)
+        guard problem == nil else {
+            if !isWatched { model?.error = problem }
+            return
+        }
+        change { $0.isDaily = true }
+        await backUp()
     }
 
     /// Anyone who can open the folder can read what is in it, so only the owner decides that.
@@ -105,7 +120,8 @@ public final class ArchiveSession {
     /// Makes the backup of the day once a board is closed.
     func boardClosed() {
         guard settings.isDaily, let folder = settings.folder, daily == nil, !work.isRunning,
-            !(folder.lastUse.map { Calendar.current.isDate($0, inSameDayAs: now()) } ?? false)
+            ![folder.lastUse, settings.incomplete].compactMap(\.self)
+                .contains(where: { Calendar.current.isDate($0, inSameDayAs: now()) })
         else { return }
         daily = Task {
             await backUp(isDaily: true)
@@ -131,9 +147,9 @@ public final class ArchiveSession {
             } moved: { folder in
                 self.change { $0.folder = folder }
             }
-            change { $0.folder?.lastUse = made.date }
+            note(made)
             (problem, remarks) = (nil, Self.remarks(on: made))
-            if !isDaily, panel != .backup {
+            if !isDaily, !isWatched {
                 let title = made.isComplete ? "Backup Finished" : "Backup Incomplete"
                 work.notice = LongTask.Notice(
                     title: title, message: ([Self.count(made.boards.count) + "."] + remarks).joined(separator: "\n"))
@@ -142,12 +158,29 @@ public final class ArchiveSession {
             // Nothing is left of it, and the last one is still there.
         } catch {
             problem = error.localizedDescription
+            change { $0.folder?.trouble = CopyTrouble(error, in: chosen.place) }
             // Said once, not after every board, but never kept quiet: people count on backups.
-            if panel != .backup, !(isDaily && hadProblem) {
+            if !isWatched, !(isDaily && hadProblem) {
                 model?.error = "The library could not be backed up. \(error.localizedDescription)"
             }
         }
     }
+
+    /// Only a backup with every board in it that can be is the last backup.
+    private func note(_ made: Backup) {
+        let damaged = made.leftOut.count { $0.reason == .damaged }
+        change {
+            if made.isComplete {
+                $0.folder?.lastUse = made.date
+                $0.folder?.boards = Set(made.boards.map(\.id))
+            }
+            $0.folder?.trouble = made.isComplete ? nil : .damaged(damaged)
+            $0.incomplete = made.isComplete ? nil : made.date
+        }
+    }
+
+    /// A sheet that shows how backups go is open. No alert could open over it.
+    private var isWatched: Bool { panel == .backup || model?.copies.isShown == true }
 
     // MARK: Restoring
 
@@ -162,7 +195,7 @@ public final class ArchiveSession {
     }
 
     func browse(_ url: URL) async {
-        do { browsing = try ChosenFolder(url, lastUse: nil) } catch {
+        do { browsing = try ChosenFolder(url) } catch {
             trouble = "That folder cannot be used: \(error.localizedDescription)"
             return
         }
@@ -201,44 +234,23 @@ public final class ArchiveSession {
         await model?.refresh()
     }
 
-    // MARK: Exporting everything
+    // MARK: Helpers
 
-    /// Writes every board to a new folder in the one chosen.
-    func exportAll(to chosen: URL) async {
-        guard let model else { return }
-        await model.flush()
-        let export = LibraryExport(library) { [weak model] board, store in
-            await model?.export(of: board, in: store) ?? BoardExport(board)
-        }
-        do {
-            let report = try await open(try ChosenFolder(chosen, lastUse: nil)) { url in
-                try await self.work.run("Exporting All Boards…", isQuiet: false) { progress in
-                    try await export.run(into: url, progress: progress)
-                }
-            }
-            let notes = report.notes.map { "“\($0.title)”: \($0.notes.map(\.words).joined(separator: " "))" }
-            work.notice = LongTask.Notice(
-                title: "\(Self.count(report.exported)) Exported",
-                message: (["They are in “\(report.folder.lastPathComponent)”."] + Self.lines(report.leftOut) + notes)
-                    .joined(separator: "\n"))
-        } catch is CancellationError {
-            // The boards that were finished stay, as whoever stopped it can see.
-        } catch {
-            model.error =
-                "The export stopped. \(error.localizedDescription) Boards that were finished are in the folder."
+    /// Uses a folder this once.
+    func open<T>(_ folder: ChosenFolder, _ body: (URL) async throws -> T) async throws -> T {
+        try await open(folder, body) { _ in
+            // It is not remembered, so neither is where it went.
         }
     }
 
-    // MARK: Helpers
-
     /// Uses a folder while there is permission to. `moved` is given a fresh bookmark when the old one is out of date.
     private func open<T>(
-        _ folder: ChosenFolder, _ body: (URL) async throws -> T, moved: (ChosenFolder) -> Void = { _ in }
+        _ folder: ChosenFolder, _ body: (URL) async throws -> T, moved: (ChosenFolder) -> Void
     ) async throws -> T {
         let (url, isStale) = try await folder.resolve()
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        if isStale, let fresh = try? ChosenFolder(url, lastUse: folder.lastUse) { moved(fresh) }
+        if isStale, let fresh = try? folder.chosenAgain(at: url) { moved(fresh) }
         return try await body(url)
     }
 
@@ -257,7 +269,7 @@ public final class ArchiveSession {
             + backup.missingFiles.map { "“\($0)” is missing a picture or file, and was backed up without." }
     }
 
-    private static func lines(_ leftOut: [LeftOutBoard]) -> [String] {
+    static func lines(_ leftOut: [LeftOutBoard]) -> [String] {
         leftOut.map { board in
             switch board.reason {
             case .locked: "“\(board.title)” is locked, so it was left out."

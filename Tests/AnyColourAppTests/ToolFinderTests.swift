@@ -72,6 +72,7 @@
             ("reorder", "Outline: Move Earlier"),
             ("next connection", "Outline: Follow Line"),
             ("markdown", "Export Outline as Markdown…"),
+            ("safe", "Where Your Boards Are…"),
         ]
 
         @Test func peopleFindWhatTheyMean() async throws {

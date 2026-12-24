@@ -84,6 +84,7 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 - Folders, tags, favorites and thumbnails
 - Search typed text, handwriting and the words in pictures
 - Version history and Recently Deleted
+- A line that always says where your boards are and how old the last copy is
 - Boards that link to boards
 - Locked boards are encrypted, and open with Face ID or a password
 

@@ -26,6 +26,12 @@ extension BoardDriver {
         app.launch()
     }
 
+    /// Starts the app again with the library it had.
+    func relaunch() {
+        app.terminate()
+        app.launch()
+    }
+
     var canvas: XCUIElement { element("canvas") }
 
     func element(_ identifier: String) -> XCUIElement { app.descendants(matching: .any)[identifier].firstMatch }

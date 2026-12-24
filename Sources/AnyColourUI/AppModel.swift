@@ -63,6 +63,8 @@ public final class AppModel {
     let work = LongTask()
     /// Backups, and exports of the whole library.
     let archive: ArchiveSession
+    /// Where the boards are, and how old the copies.
+    let copies: CopySession
     /// What is still to be done on all the boards.
     let toDos: ToDoSession
     /// Passwords and keys of encrypted boards.
@@ -109,11 +111,13 @@ public final class AppModel {
         inkText.recognize = { [writing] in try await writing.text($0) }
         writing.onLearning = { [inkText] in inkText.forget() }
         archive = ArchiveSession(library: library, directory: root.appending(path: "Backup"))
+        copies = CopySession(file: root.appending(path: "copies.json"))
         toDos = ToDoSession(
             library: library,
             reminders: ReminderSession(settings: root.appending(path: "reminders.json"), center: SystemReminders()))
         syncing.model = self
         archive.model = self
+        copies.model = self
         toDos.model = self
         library.purgedEncrypted.forEach(keys.remove)
         warnOfReadable(library.foundReadable)
@@ -145,6 +149,7 @@ public final class AppModel {
             }
         }
         boards = list
+        await copies.follow()
         toDos.follow()
     }
 
