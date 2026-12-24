@@ -13,6 +13,7 @@ struct TextExtentTests {
         "one", "A sticky note with a few ordinary words on it", "WWWWWWWWWW MMMMMMMMMM @@@@@@@@ %%%%%%%%%",
         "Donaudampfschifffahrtsgesellschaftskapitän", "one\ntwo\n\nthree\n", "漢字かな交じり文は折り返しが違う",
         "👩‍👩‍👧‍👦🎉🎉🎉 emoji", "ภาษาไทยไม่มีช่องว่าง", "a b c d e f g h i j k l m n o p q r s t u v w x y z",
+        String(repeating: "w ", count: 5_000), String(repeating: "漢字", count: 5_000),
     ]
 
     private static let styles = [
@@ -50,6 +51,19 @@ struct TextExtentTests {
                 expectRoom(for: rich)
             }
         }
+    }
+
+    /// Core Text takes four times as long over a paragraph of twice the length: a page pasted without a break in it
+    /// held up everything for seconds.
+    @Test(arguments: [("ordinary words ", 0), ("漢字", 24)])
+    func anEndlessParagraphIsDrawnInPieces(unit: String, breaks: Int) {
+        let text = String(repeating: unit, count: 100_000 / unit.utf16.count)
+        let drawn = BoardRenderer.attributed(text, TextStyle()).string
+        #expect(drawn.split(separator: "\n").allSatisfy { $0.utf16.count <= TextRoom.longestParagraph })
+        #expect(drawn.filter { !$0.isWhitespace } == text.filter { !$0.isWhitespace })
+        #expect(drawn.utf16.count - text.utf16.count == breaks)
+        // Formatting counts letters from the start, so there nothing may move.
+        #expect(BoardRenderer.broken(text, splitting: false).utf16.count == text.utf16.count)
     }
 
     @Test func anEmptyChecklistLineHasRoomForItsBox() {

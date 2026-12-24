@@ -105,7 +105,32 @@ extension BoardRenderer {
                 text.split(separator: "\n", omittingEmptySubsequences: false).enumerated()
                     .map { "\($0.offset + 1). \($0.element)" }.joined(separator: "\n")
             }
-        return NSAttributedString(string: shown, attributes: attributes(style, indent: 0))
+        return NSAttributedString(string: broken(shown, splitting: true), attributes: attributes(style, indent: 0))
+    }
+
+    /// The text with breaks in paragraphs of thousands of letters, which take Core Text seconds: four times as long for
+    /// twice the letters. A break takes the place of a space, so places in the text stay what they are, unless words
+    /// may be split where there is none.
+    static func broken(_ text: String, splitting: Bool) -> String {
+        guard text.utf8.count > TextRoom.longestParagraph else { return text }
+        let (space, lineBreak) = (UInt16(UInt8(ascii: " ")), UInt16(UInt8(ascii: "\n")))
+        var result: [UInt16] = []
+        var (start, gap): (Int, Int?) = (0, nil)
+        for unit in text.utf16 {
+            if result.count - start >= TextRoom.longestParagraph {
+                if let end = gap {
+                    result[end] = lineBreak
+                    (start, gap) = (end + 1, nil)
+                } else if splitting, !UTF16.isTrailSurrogate(unit) {
+                    result.append(lineBreak)
+                    start = result.count
+                }
+            }
+            if unit == space { gap = result.count }
+            if unit == lineBreak { (start, gap) = (result.count + 1, nil) }
+            result.append(unit)
+        }
+        return String(decoding: result, as: UTF16.self)
     }
 
     /// Everything Core Text can draw by itself. `indent` is where the lines of a paragraph start.
