@@ -83,9 +83,9 @@ private struct BackupView: View {
         } footer: {
             Text(
                 """
-                A backup is a copy of every board and its version history. Boards you delete later stay in it. \
-                Anyone who can open the folder can read the boards in it, so pick one that is yours, on a disk, a \
-                server or a service such as iCloud Drive.
+                A backup is a copy of every board and its version history, and of My Shapes. What you delete later \
+                stays in it. Anyone who can open the folder can read the boards in it, so pick one that is yours, on \
+                a disk, a server or a service such as iCloud Drive.
                 """)
         }
     }
@@ -164,7 +164,11 @@ private struct RestoreView: View {
                     Button(archive.found == nil ? "Choose Folder…" : "Choose Another Folder…") { isChoosing = true }
                         .accessibilityIdentifier("chooseRestoreFolder")
                 } footer: {
-                    Text("Restored boards are added as copies, in a folder of their own. Your boards stay as they are.")
+                    Text(
+                        """
+                        Restored boards are added as copies, in a folder of their own. Your boards stay as they are. \
+                        Shapes are added to My Shapes if they are not there any more.
+                        """)
                 }
             }
             .formStyle(.grouped)
@@ -219,8 +223,10 @@ private struct BackupContents: View {
     let archive: ArchiveSession
     let backup: Backup
     @State private var left: Set<UUID> = []
+    @State private var withShapes = true
 
     private var chosen: Set<UUID> { Set(backup.boards.map(\.id)).subtracting(left) }
+    private var takesShapes: Bool { withShapes && !backup.shapes.isEmpty }
 
     var body: some View {
         Form {
@@ -238,6 +244,15 @@ private struct BackupContents: View {
             } footer: {
                 Text(ArchiveSession.remarks(on: backup).joined(separator: "\n"))
             }
+            if !backup.shapes.isEmpty {
+                Section {
+                    Toggle(isOn: $withShapes) {
+                        Text("My Shapes")
+                        Text(backup.shapes.count == 1 ? "1 shape" : "\(backup.shapes.count) shapes")
+                    }
+                    .accessibilityIdentifier("restoreShapes")
+                }
+            }
         }
         .formStyle(.grouped)
         .navigationTitle(backup.date.formatted(date: .abbreviated, time: .shortened))
@@ -248,9 +263,11 @@ private struct BackupContents: View {
                 }
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Restore") { Task { await archive.restore(backup, boards: chosen) } }
-                    .disabled(chosen.isEmpty || archive.work.isRunning)
-                    .accessibilityIdentifier("restoreChosen")
+                Button("Restore") {
+                    Task { await archive.restore(backup, boards: chosen, withShapes: takesShapes) }
+                }
+                .disabled(chosen.isEmpty && !takesShapes || archive.work.isRunning)
+                .accessibilityIdentifier("restoreChosen")
             }
         }
     }

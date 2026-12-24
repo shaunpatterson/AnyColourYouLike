@@ -119,8 +119,8 @@ private struct SyncView: View {
             Text(
                 """
                 Choose a folder in iCloud Drive, Dropbox or on a server, and choose the same one on your other \
-                devices. Your boards stay on this device too, so you can work without a connection. Anyone who can \
-                open the folder can read the boards in it.
+                devices. Your boards and My Shapes stay on this device too, so you can work without a connection. \
+                Anyone who can open the folder can read what is in it.
                 """)
         }
     }

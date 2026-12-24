@@ -62,6 +62,11 @@ struct SyncIndex: Codable, Sendable {
     var version = formatVersion
     var catalog: SyncCatalog
     @KeyedByID var boards: [UUID: SyncCopy]
+    /// The person's own shapes. Earlier versions of the app neither write nor miss it.
+    var shapes: ShapeCatalog?
+
+    /// Every file in the shared folder of assets that this device needs there.
+    var assets: Set<String> { boards.values.reduce(into: shapes?.files ?? []) { $0.formUnion($1.assets) } }
 }
 
 /// Bytes on their way to and from the shared folder. What comes back can be cut short, damaged or hostile.

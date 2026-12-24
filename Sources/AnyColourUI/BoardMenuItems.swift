@@ -146,7 +146,10 @@ struct ShapeItems: MenuContent {
     let board: BoardContext
 
     var entries: [MenuEntry] {
-        MenuSection { MenuCommand("Shape Library…") { board.panels.sheet = .shapes } }
+        MenuSection {
+            MenuCommand("Shape Library…") { board.panels.sheet = .shapes }
+            MyShapeItems(board: board)
+        }
         for kind in AnyColourCore.Shape.Kind.allCases where kind != .custom {
             MenuCommand(kind.name) { board.choose(.shape(kind)) }
                 .ticked(board.controller.tool == .shape(kind))

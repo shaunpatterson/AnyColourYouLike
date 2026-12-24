@@ -156,6 +156,12 @@ enum CollaborationCheck {
             && cell.stamp.clock >= 0 && cell.moved.clock >= 0 && cell.isAlive == (cell.value != nil)
     }
 
+    /// The same for an item that is whole, ink and all.
+    static func isSafe(_ item: Item) -> Bool {
+        if case .ink(let strokes) = item.content { return !strokes.isEmpty && strokes.allSatisfy(isSafe) }
+        return isSafe(CollaborationItem(item))
+    }
+
     /// A transform can throw ordinary points arbitrarily far.
     private static func isSafe(_ stroke: Stroke) -> Bool {
         !stroke.points.isEmpty && isSafe(stroke.bounds)

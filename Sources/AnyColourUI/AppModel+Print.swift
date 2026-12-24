@@ -36,10 +36,15 @@ extension AppModel {
 
     /// A small picture of the part of the board that is to be printed.
     func printPreview(of board: Board, _ area: Rect) async -> CGImage? {
+        await preview(of: board, area, images: images, longestSide: Self.previewSide)
+    }
+
+    /// A small picture of part of a board that need not be open.
+    func preview(of board: Board, _ area: Rect, images: Artwork, longestSide: Double) async -> CGImage? {
         guard let url = try? scratch.makeExportFolder().appending(path: "preview.png") else { return nil }
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
         let export = BoardExport(board, images: images, covers: .covered)
-        _ = try? await export.png(of: area, to: url, longestSide: Self.previewSide) { _ in }
+        _ = try? await export.png(of: area, to: url, longestSide: longestSide) { _ in }
         return (try? Data(contentsOf: url)).flatMap(Exporter.decode)
     }
 }

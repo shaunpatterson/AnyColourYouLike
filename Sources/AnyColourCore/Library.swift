@@ -39,6 +39,8 @@ public actor Library {
     }
 
     let root: URL
+    /// The person's own shapes.
+    nonisolated public let shapes: ShapeShelf
     private let indexURL: URL
     var index: Index
     var stores: [UUID: BoardStore] = [:]
@@ -58,7 +60,7 @@ public actor Library {
 
     @preconcurrency
     public init(root: URL, now: @escaping @Sendable () -> Date = { Date() }) throws {
-        (self.root, self.now) = (root, now)
+        (self.root, self.now, shapes) = (root, now, ShapeShelf(in: root))
         let list = root.appending(path: "library.json")
         indexURL = list
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

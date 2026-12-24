@@ -39,6 +39,10 @@ targets:
             LSItemContentTypes: [io.github.shaunpatterson.anycolour.board]
             LSHandlerRank: Owner
             CFBundleTypeRole: Editor
+          - CFBundleTypeName: Any Colour You Like Shapes
+            LSItemContentTypes: [io.github.shaunpatterson.anycolour.shapes]
+            LSHandlerRank: Owner
+            CFBundleTypeRole: Viewer
           - CFBundleTypeName: Image or PDF
             LSItemContentTypes: [public.image, com.adobe.pdf]
             LSHandlerRank: Alternate
@@ -65,6 +69,11 @@ targets:
             UTTypeConformsTo: [com.apple.package]
             UTTypeTagSpecification:
               public.filename-extension: [anycolour]
+          - UTTypeIdentifier: io.github.shaunpatterson.anycolour.shapes
+            UTTypeDescription: Any Colour You Like Shapes
+            UTTypeConformsTo: [public.json]
+            UTTypeTagSpecification:
+              public.filename-extension: [acylshapes]
         UTImportedTypeDeclarations:
           - UTTypeIdentifier: io.github.shaunpatterson.anycolour.json-canvas
             UTTypeDescription: JSON Canvas

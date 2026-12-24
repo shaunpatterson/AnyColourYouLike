@@ -52,6 +52,7 @@ enum EverydayWords {
         "Link…": "web website address url",
         "Template…": "layout ready start",
         "Shape Library…": "icons symbols",
+        "Save to My Shapes…": "keep reuse library own custom component symbol part stencil stamp",
     ]
 
     private static let changing = [

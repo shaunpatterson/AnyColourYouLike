@@ -30,6 +30,8 @@ final class BoardPanels {
     var creatingImage: ImageRequest?
     /// Asking for the address the selected words should link to.
     var linkingText = false
+    /// What is to be kept as a shape, while its name is asked for.
+    var namingShape: NewShape?
     var collaboration: CollaborationSheet?
     var inspector = false
     var finding = false
@@ -74,12 +76,19 @@ struct BoardView: View {
     let model: AppModel
     @Bindable var controller: CanvasController
     @AppStorage(DrawingSettings.fingerDrawsKey) private var fingerDraws = DrawingSettings.fingerDrawsAtFirst
-    @State private var panels = BoardPanels()
+    @State private var panels: BoardPanels
     @State private var assistant = AssistantSession()
     @State private var address = ""
     @State private var preview: URL?
 
     var editor: Editor { controller.editor }
+
+    /// With nothing open but what is in `panels`.
+    init(model: AppModel, controller: CanvasController, panels: BoardPanels) {
+        self.model = model
+        _controller = Bindable(controller)
+        _panels = State(initialValue: panels)
+    }
 
     private var context: BoardContext {
         BoardContext(model: model, controller: controller, assistant: assistant, panels: panels)
@@ -123,6 +132,7 @@ struct BoardView: View {
         .sheet(item: $controller.dueRequest) { DueDateSheet(controller: controller, request: $0) }
         .modifier(PDFPageChoosing(model: model))
         .modifier(CoverQuestionPresentation(question: model.coverQuestion))
+        .modifier(ShapeNaming(model: model, panels: panels))
         .modifier(photoPicking)
         .modifier(cameraCapturing)
         .fileImporter(
