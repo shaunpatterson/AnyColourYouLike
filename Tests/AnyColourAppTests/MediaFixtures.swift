@@ -90,7 +90,7 @@
             let bytes = try #require(CVPixelBufferGetBaseAddress(buffer)).assumingMemoryBound(to: UInt8.self)
             paint(UnsafeMutableBufferPointer(start: bytes, count: CVPixelBufferGetBytesPerRow(buffer) * height))
             CVPixelBufferUnlockBaseAddress(buffer, [])
-            try await eventually("room for a frame") { input.isReadyForMoreMediaData }
+            for _ in 0..<1_000_000 where !input.isReadyForMoreMediaData { await Task.yield() }
             try #require(
                 adaptor.append(buffer, withPresentationTime: CMTime(value: Int64(frame), timescale: Int32(frames))))
         }
