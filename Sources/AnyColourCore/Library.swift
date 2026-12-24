@@ -15,6 +15,9 @@ public struct BoardInfo: Codable, Equatable, Sendable, Identifiable {
     public var encrypted: Bool?
     /// Whether encrypting a board that is only locked has been suggested.
     public var encryptionOffered: Bool?
+    /// Restored from a backup without being decrypted, so what is inside still says it is the board it was copied
+    /// from. That is put right when it is first unlocked.
+    public var isUnsettled: Bool?
     public var tags: [String]?
 }
 

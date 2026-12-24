@@ -57,7 +57,7 @@ struct ConnectedItemPicker: View {
 
     private static func name(_ choice: ConnectedItem) -> String {
         switch choice {
-        case .shape(let kind): BoardView.name(kind)
+        case .shape(let kind): kind.name
         case .sticky: ToolChoice.sticky.title
         case .text: ToolChoice.text.title
         }

@@ -7,7 +7,7 @@ import SwiftUI
 @MainActor
 enum CommandPlace: CaseIterable {
     case tools, pens, insert, shapes, stickers, edit, format, arrange, zoom
-    case export, board, playback, web, assistant, share, sync, library
+    case export, library, board, playback, web, assistant, share, sync
 
     /// Where to find it without searching. An iPad has no menu bar in sight, so there it is the button to touch.
     var title: String {
@@ -80,7 +80,9 @@ enum CommandPlace: CaseIterable {
             ExportItems(board: board)
             PrintButton(model: model)
         case .board:
+            OutlineItems(board: board)
             PresentItems(board: board)
+            CoverItems(board: board)
             BoardSettingsItem(board: board)
             StartHereItem(model: model)
         case .playback: PlaybackItems(model: model)
@@ -91,7 +93,9 @@ enum CommandPlace: CaseIterable {
                 isReady: board.assistant.model.unavailableReason == nil)
         case .share: CollaborationItems(model: model, panels: board.panels)
         case .sync: SyncItems(syncing: model.syncing)
-        case .library: ToDoItem(model: model)
+        case .library:
+            ToDoItem(model: model)
+            ArchiveItems(archive: model.archive)
         }
     }
 }

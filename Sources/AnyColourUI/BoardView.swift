@@ -32,9 +32,26 @@ final class BoardPanels {
     var inspector = false
     var finding = false
     var findingTool = false
+    /// The board as a list, while that is open.
+    var outline: OutlineSession?
+    /// What a row of the outline is being chosen for.
+    var choosing: OutlineChoice?
+    /// Goes up to hand the keys to the canvas.
+    var canvasFocus = 0
 
     /// Whether a panel over the board is being typed in, when a letter is not a shortcut.
-    var isTyping: Bool { finding || findingTool }
+    var isTyping: Bool {
+        finding || findingTool || choosing != nil || outline?.isSearching == true || outline?.renaming != nil
+    }
+}
+
+/// Whether the canvas should have the keys.
+struct CanvasFocus: Equatable {
+    var isTyping = false
+    /// Whether the outline has them.
+    var isInOutline = false
+    /// Goes up each time it is asked to take them.
+    var asked = 0
 }
 
 /// Which system file picker is open.
@@ -72,24 +89,10 @@ struct BoardView: View {
                 ToolStrip(board: context)
                 Divider()
             }
-            CanvasView(model: model, controller: controller, fingerDraws: fingerDraws)
-                .overlay { WebPageLayer(model: model, controller: controller) }
-                .overlay { SelectionBar(controller: controller) }
-                .overlay(alignment: .topLeading) { textEditor }
-                .overlay { ConnectedItemPicker(controller: controller) }
-                .overlay(alignment: .top) {
-                    if panels.finding { FindBar(model: model, editor: editor) { panels.finding = false } }
-                }
-                .overlay(alignment: .top) { if panels.findingTool { ToolFinder(board: context, query: "") } }
-                .modifier(EdgeControls(model: model, controller: controller))
-                .background { StarterWatch(controller: controller) }
-                .overlay(alignment: .top) { MeasurementChip(controller: controller) }
-                .overlay(alignment: .bottom) { PresentationBar(model: model) }
-                .overlay(alignment: .bottom) { NeatenBar(controller: controller) }
-                .overlay(alignment: .top) {
-                    UndoNoteView(model: model, controller: controller).padding(.top, panels.finding ? 64 : 0)
-                }
-                .modifier(MediaPresentation(model: model, controller: controller))
+            HStack(spacing: 0) {
+                OutlineColumn(board: context)
+                canvas
+            }
         }
         .navigationTitle(editor.title)
         #if os(iOS)
@@ -99,6 +102,7 @@ struct BoardView: View {
         .focusedSceneValue(\.board, context)
         .modifier(AssistantPresentation(model: model, session: assistant))
         .modifier(CollaborationPresentation(model: model, sheet: $panels.collaboration))
+        .modifier(OutlinePresentation(board: context))
         .inspector(isPresented: $panels.inspector) {
             // SwiftUI would keep a hidden inspector up to date too, for every step of a drag.
             if panels.inspector {
@@ -115,6 +119,7 @@ struct BoardView: View {
         }
         .sheet(item: $controller.dueRequest) { DueDateSheet(controller: controller, request: $0) }
         .modifier(PDFPageChoosing(model: model))
+        .modifier(CoverQuestionPresentation(question: model.coverQuestion))
         .modifier(photoPicking)
         .modifier(cameraCapturing)
         .fileImporter(
@@ -125,7 +130,10 @@ struct BoardView: View {
         .fileExporter(
             isPresented: presence(\.exporting), document: panels.exporting, contentType: panels.exportType,
             defaultFilename: editor.title
-        ) { _ in panels.exporting = nil }
+        ) { result in
+            if case .success = result { model.work.note(panels.exporting?.notes ?? []) }
+            panels.exporting = nil
+        }
         .alert("Add Link", isPresented: $panels.addingLink) {
             TextField("Web address", text: $address)
             Button("Add") {
@@ -142,6 +150,33 @@ struct BoardView: View {
             model.scratch.removeOutgoing()
         }
         .onChange(of: controller.activatedItem) { open(controller.activatedItem) }
+    }
+
+    private var canvas: some View {
+        CanvasView(
+            model: model, controller: controller, fingerDraws: fingerDraws,
+            focus: CanvasFocus(
+                isTyping: controller.editingItem != nil,
+                isInOutline: panels.outline.map { $0.hasKeys || $0.renaming != nil } == true,
+                asked: panels.canvasFocus)
+        )
+        .overlay { WebPageLayer(model: model, controller: controller) }
+        .overlay { SelectionBar(controller: controller) }
+        .overlay(alignment: .topLeading) { textEditor }
+        .overlay { ConnectedItemPicker(controller: controller) }
+        .overlay(alignment: .top) {
+            if panels.finding { FindBar(model: model, editor: editor) { panels.finding = false } }
+        }
+        .overlay(alignment: .top) { if panels.findingTool { ToolFinder(board: context, query: "") } }
+        .modifier(EdgeControls(model: model, controller: controller))
+        .background { StarterWatch(controller: controller) }
+        .overlay(alignment: .top) { MeasurementChip(controller: controller) }
+        .overlay(alignment: .bottom) { PresentationBar(model: model) }
+        .overlay(alignment: .bottom) { NeatenBar(controller: controller) }
+        .overlay(alignment: .top) {
+            UndoNoteView(model: model, controller: controller).padding(.top, panels.finding ? 64 : 0)
+        }
+        .modifier(MediaPresentation(model: model, controller: controller))
     }
 
     /// Whether an optional panel is showing; dismissing it clears it.
@@ -174,13 +209,6 @@ struct BoardView: View {
             }
             if case .board(let card) = item.content { await model.follow(card) }
             if case .link = item.content { model.showWebPage(on: id) }
-        }
-    }
-
-    static func name(_ kind: AnyColourCore.Shape.Kind) -> String {
-        kind.rawValue.reduce(into: "") { result, c in
-            if c.isUppercase { result += " " }
-            result.append(result.isEmpty ? Character(c.uppercased()) : c)
         }
     }
 

@@ -1,4 +1,5 @@
 #if canImport(AppKit)
+    import AnyColourCanvas
     import AnyColourCore
     import AppKit
     import Foundation
@@ -82,11 +83,11 @@
             window.sendEvent(event)
         }
 
-        func press(_ key: NSEvent.SpecialKey, shift: Bool) async throws {
+        func press(_ key: NSEvent.SpecialKey, _ flags: NSEvent.ModifierFlags) async throws {
             let characters = String(key.unicodeScalar)
             let event = try #require(
                 NSEvent.keyEvent(
-                    with: .keyDown, location: .zero, modifierFlags: shift ? .shift : [], timestamp: 0,
+                    with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0,
                     windowNumber: window.windowNumber, context: nil, characters: characters,
                     charactersIgnoringModifiers: characters, isARepeat: false, keyCode: 0))
             try await canvas().keyDown(with: event)
@@ -105,6 +106,22 @@
             await model.close()
             window.close()
         }
+    }
+
+    /// A board as the PDF an export makes of it.
+    func pdfData(_ board: Board, images: sending Artwork) async throws -> Data {
+        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).pdf")
+        defer { try? FileManager.default.removeItem(at: url) }
+        _ = try await BoardExport(board, images: images).pdf(to: url) { _ in }
+        return try Data(contentsOf: url)
+    }
+
+    /// What exporting the open board writes.
+    @MainActor
+    func exported(_ model: AppModel, _ format: ExportFormat, of scope: ExportScope) async throws -> Data {
+        let file = try #require(await model.export(format, of: scope))
+        defer { file.discard() }
+        return try Data(contentsOf: file.url)
     }
 
     func temporaryRoot() -> URL {

@@ -35,6 +35,8 @@ public final class AppModel {
     public internal(set) var presenting: Int?
     /// The second screen.
     let audience = AudienceScreen()
+    /// What to do about covers in a file, asked when there are any.
+    let coverQuestion = CoverQuestion()
     /// When the facilitation timer runs out.
     public internal(set) var timerEnd: Date?
     /// The live session with other devices, if there is one.
@@ -55,6 +57,10 @@ public final class AppModel {
     let pdfs = PDFDesk()
     /// Keeps the library the same on the person's other devices.
     public let syncing: SyncSession
+    /// Exports of the open board.
+    let work = LongTask()
+    /// Backups, and exports of the whole library.
+    let archive: ArchiveSession
     /// What is still to be done on all the boards.
     let toDos: ToDoSession
     /// Passwords and keys of encrypted boards.
@@ -98,10 +104,12 @@ public final class AppModel {
         writing = WritingCoach(url: root.appending(path: "Handwriting.json"))
         inkText.recognize = { [writing] in try await writing.text($0) }
         writing.onLearning = { [inkText] in inkText.forget() }
+        archive = ArchiveSession(library: library, directory: root.appending(path: "Backup"))
         toDos = ToDoSession(
             library: library,
             reminders: ReminderSession(settings: root.appending(path: "reminders.json"), center: SystemReminders()))
         syncing.model = self
+        archive.model = self
         toDos.model = self
         library.purgedEncrypted.forEach(keys.remove)
         warnOfReadable(library.foundReadable)
@@ -166,9 +174,7 @@ public final class AppModel {
             let board = try await library.open(id)
             let store = await library.store(for: id)
             let info = await library.info(id)
-            var loaded = try await Artwork.of(board) { try await store.asset($0) }
-            loaded.merge(await posters(for: board, in: store))
-            images = loaded
+            images = await pictures(for: board, in: store)
             savedRevision = 0
             let opened = CanvasController(editor: Editor(board: board))
             if let area = Exporter.contentRect(board) {
@@ -200,9 +206,15 @@ public final class AppModel {
         let released = held
         held = []
         for id in released {
-            if await library.info(id)?.locked == true { forgetContents(of: id) }
+            if await library.info(id)?.locked == true {
+                forgetContents(of: id)
+                // Nor may a readable file of it be made or stay behind.
+                work.cancel()
+                scratch.removeExports()
+            }
             await library.release(id)
         }
+        if !released.isEmpty { archive.boardClosed() }
     }
 
     /// Saves after every change. Changes made while a save runs are picked up by the next pass.
@@ -241,55 +253,5 @@ public final class AppModel {
     public func flush() async {
         startSaving()
         await saving?.value
-    }
-
-    // MARK: Library
-
-    public func newBoard() async {
-        await attempt {
-            var folder: UUID?
-            if case .folder(let id) = filter { folder = id }
-            let board = try await library.create(title: "Untitled", folder: folder)
-            query = ""
-            if [.recentlyDeleted, .favorites, .toDo].contains(filter) { filter = .all }
-            await open(board.id)
-        }
-    }
-
-    public func duplicate(_ id: UUID) async {
-        await flush()
-        await withOwner(of: id, reason: "Duplicate this board") {
-            let copy = try await library.duplicate(id)
-            vault.keep(await library.key(of: copy.id), for: copy.id)
-            await library.release(copy.id)
-        }
-    }
-
-    public func rename(_ id: UUID, to title: String) async {
-        if editor?.board.id == id {
-            editor?.rename(title)
-            await flush()
-        } else {
-            await withOwner(of: id, reason: "Rename this board") { try await library.rename(id, to: title) }
-        }
-    }
-
-    public func setFavorite(_ id: UUID, _ favorite: Bool) async {
-        await attempt { try await library.setFavorite(id, favorite) }
-    }
-
-    public func move(_ id: UUID, to folder: UUID?) async { await attempt { try await library.move(id, to: folder) } }
-
-    public func delete(_ id: UUID) async {
-        if editor?.board.id == id { await close() }
-        await attempt { try await library.delete(id) }
-    }
-
-    public func restore(_ id: UUID) async { await attempt { try await library.restore(id) } }
-
-    public func deletePermanently(_ id: UUID) async {
-        let isEncrypted = await library.info(id)?.encrypted == true
-        await attempt { try await library.deletePermanently(id) }
-        if isEncrypted { vault.keys.remove(id) }
     }
 }

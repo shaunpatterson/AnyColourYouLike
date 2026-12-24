@@ -54,7 +54,7 @@ private func pngBytes() throws -> Data {
 private func box(_ x: Double, _ y: Double) -> Rect { Rect(x: x, y: y, width: 160, height: 90) }
 
 @MainActor
-@Test func everyKindOfItemIsWrittenAsWellFormedSVGWithItsTextEscaped() throws {
+@Test func everyKindOfItemIsWrittenAsWellFormedSVGWithItsTextEscaped() async throws {
     var line = Connector(
         start: .init(point: Point(x: 0, y: 300)), end: .init(point: Point(x: 200, y: 300), arrow: true))
     (line.label, line.dash) = ("label \(nasty)", .dashed)
@@ -72,7 +72,7 @@ private func box(_ x: Double, _ y: Double) -> Rect { Rect(x: x, y: y, width: 160
         .board(BoardCard(frame: box(400, 440), board: UUID(), title: "Other \"board\"")),
     ]
     let board = Board(title: "all", items: contents.map { Item(content: $0) })
-    let svg = try Parsed(SVGExporter.svg(board, images: ["photo": pngBytes()]))
+    let svg = try await Parsed(svgData(board, images: ["photo": pngBytes()]))
 
     for expected in [
         "shape \(nasty)", "sticky \(nasty)", "plain \(nasty)", "label \(nasty)", "cell<", "&two", "Link<",
@@ -94,7 +94,7 @@ private func box(_ x: Double, _ y: Double) -> Rect { Rect(x: x, y: y, width: 160
 }
 
 @MainActor
-@Test func rotationOpacityErasingAndHiddenLayersAreRespected() throws {
+@Test func rotationOpacityErasingAndHiddenLayersAreRespected() async throws {
     let hidden = Layer(name: "h", hidden: true)
     let turned = Item(
         content: .sticky(Sticky(frame: box(0, 0), text: "turned")), rotation: .pi / 2, meta: ItemMeta(opacity: 0.25))
@@ -102,8 +102,8 @@ private func box(_ x: Double, _ y: Double) -> Rect { Rect(x: x, y: y, width: 160
     let mask = Stroke.Mask(
         evenOdd: true, elements: [.move(x: 0, y: 0), .line(x: 30, y: 0), .line(x: 30, y: 10), .close])
     let erased = Item(content: .ink([stroke(mask: mask)]))
-    let svg = try Parsed(
-        SVGExporter.svg(Board(title: "t", items: [turned, secret, erased], layers: [hidden])))
+    let svg = try await Parsed(
+        svgData(Board(title: "t", items: [turned, secret, erased], layers: [hidden]), images: [:]))
 
     #expect(svg.all("g").contains { $0["transform"] == "rotate(90 80 45)" && $0["opacity"] == "0.25" })
     #expect(!svg.words.contains("secret"))
@@ -112,7 +112,7 @@ private func box(_ x: Double, _ y: Double) -> Rect { Rect(x: x, y: y, width: 160
 }
 
 @MainActor
-@Test func longTextWrapsInsideItsBoxAndDamagedContentStillExports() throws {
+@Test func longTextWrapsInsideItsBoxAndDamagedContentStillExports() async throws {
     var table = Table(frame: box(0, 200), rows: 1, columns: 1)
     table.rows = .max
     let words = Array(repeating: "wrap", count: 30).joined(separator: " ")
@@ -122,7 +122,7 @@ private func box(_ x: Double, _ y: Double) -> Rect { Rect(x: x, y: y, width: 160
             Item(content: .sticky(Sticky(frame: box(0, 0), text: words))), Item(content: .table(table)),
             Item(content: .picture(Picture(frame: box(200, 0), asset: "gone"))),
         ])
-    let svg = try Parsed(SVGExporter.svg(board, images: ["gone": Data("not a picture".utf8)]))
+    let svg = try await Parsed(svgData(board, images: ["gone": Data("not a picture".utf8)]))
 
     let lines = svg.all("tspan")
     #expect(lines.count > 1)
@@ -131,20 +131,20 @@ private func box(_ x: Double, _ y: Double) -> Rect { Rect(x: x, y: y, width: 160
 }
 
 @MainActor
-@Test func tableCellsKeepTheirSizeColourAndStyle() throws {
+@Test func tableCellsKeepTheirSizeColourAndStyle() async throws {
     var table = Table(frame: box(0, 0), rows: 1, columns: 2)
     table.setWidth(30, ofColumn: 0)
     table.restyle([1]) { $0.fill = .red }
     table.restyleText([1]) { $0.bold = true }
     table.cells = ["a", "b"]
     let board = Board(title: "t", items: [Item(content: .table(table))])
-    let svg = try Parsed(SVGExporter.svg(board))
+    let svg = try await Parsed(svgData(board, images: [:]))
     #expect(svg.all("rect").contains { $0["width"] == "30" && $0["fill"] == "none" })
     let bold = svg.all("text").filter { $0["font-weight"] == "bold" }
     #expect(bold.count == 1)
 }
 
 @MainActor
-@Test func anEmptyBoardHasNothingToExport() {
-    #expect(throws: Exporter.Failure.self) { try SVGExporter.svg(Board(title: "empty")) }
+@Test func anEmptyBoardHasNothingToExport() async {
+    await #expect(throws: Exporter.Failure.self) { try await svgData(Board(title: "empty"), images: [:]) }
 }

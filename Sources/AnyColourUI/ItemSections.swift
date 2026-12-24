@@ -26,7 +26,7 @@ struct PictureSection: View {
             }
             Button("Reset Crop") { editor.crop(id, to: Rect(x: 0, y: 0, width: 1, height: 1)) }
             SharedPicker("Mask", .one(picture.mask), options: [nil] + Self.masks) {
-                $0.map(BoardView.name) ?? "None"
+                $0?.name ?? "None"
             } set: { mask in
                 editor.setPicture { $0.mask = mask }
             }

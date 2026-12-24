@@ -69,6 +69,17 @@ None of this has met a real hand. The numbers that decide are guesses, all in `T
 - Leave To Do open over midnight: what was due today should move to Overdue.
 - With another language and region, and a 24-hour clock: dates on the board, Insert Date and Insert Time should be written that way.
 - VoiceOver on a checklist: a line should be read with its date, and "Choose due date of …" should be among the actions.
+## Outline, keyboard and VoiceOver
+Only the Mac has been tested, by a program that presses keys. What decides is whether people who depend on this can use it: ask one VoiceOver user and one Switch Control or Voice Control user to do the first step.
+
+- Tap the Outline button. Make three frames with ten notes and four arrows, then put them in another order, without touching the canvas. Undo each step.
+- Rotate to portrait and make the window narrow: the outline becomes a sheet, and the canvas behind it can still be moved.
+- Tap a row far away: the board scrolls to it. Collapse a frame, then tap a note in it on the canvas: the frame opens and the row is marked.
+- With a hardware keyboard, on the canvas: arrows go from item to item, Option-arrow and Shift-arrow nudge, Return edits, Escape or Done gives the keys back to the board, J follows an arrow and Shift-J goes back. Hold Command to see the rest. Check that the arrows still move the cursor in every text field, and the row in the outline.
+- The same with Full Keyboard Access on.
+- VoiceOver: a note says where its lines lead, and its actions include "Go to …". Turn the rotor to Frames, then to Lines, and swipe up and down; also to a frame that is out of sight. In the outline, rows say whether they are expanded, and have the actions Move Earlier, Move to Frame and Connect to.
+- Voice Control: "Tap Add Note", "Tap Connect to", then the name of a note.
+- Write a few words by hand, open the outline and wait: the row should say them. Export Outline as Markdown and open it in another app.
 
 ## Tables and lines
 - Drag a picture onto a table cell with a finger, then with the Pencil: the cell is outlined before you let go, and grows to fit.
@@ -78,6 +89,21 @@ None of this has met a real hand. The numbers that decide are guesses, all in `T
 ## Sync
 - Library Options → Sync…, choose the same iCloud Drive folder on two devices. Edit one board on both while offline, then reconnect: both edits should be there.
 - Try it again after restarting an iPad, and with Low Data Mode on.
+
+## Covers
+- Write an answer by hand and circle it, choose Cover, and touch the cover with a finger, then with the Pencil: it should open, and a second touch should close it. Neither should leave a mark.
+- Double-tap a cover: it should be selected, so that it can be moved or deleted.
+- Covers: Reveal Next, with a keyboard, down a page of ten answers: the order should be the one you would read in.
+- Export the page as PDF with an answer covered, choose to keep it covered, and search the file for the answer in Preview: it must not be found.
+
+## Exports and backups
+- Export a board with thousands of strokes as PDF, then as PNG, and go on drawing meanwhile: a bar with Cancel should appear after a second, drawing should stay smooth, and the app should not be closed for using too much memory. Try Cancel half-way.
+- Print a large board, and check the preview.
+- Library Options → Export All…, into iCloud Drive, into a folder of On My iPad, and onto a USB drive. Pull the drive out half-way: the app should say so.
+- Library Options → Back Up Library…, choose a folder and tap Back Up Now. Look at the backup in Files, then turn on Back Up Every Day, restart the iPad, change a board and close it: there should be a second backup, without the folder having been chosen again.
+- Back up a library with an encrypted board, restore it, and open the copy with the password. Write on the copy: the original must not change.
+- Close a board and go to the Home Screen at once while the daily backup runs. If iPadOS stops it, the folder's name should end in "(Incomplete)", and the next backup should clear it away.
+- Library Options → Restore from Backup…, on this iPad and on another that has never seen the folder. Restored boards should be copies in a folder of their own.
 
 ## Two devices
 - Share Live on one, Join a Nearby Board on the other. Edit the same board from both, then undo on one.

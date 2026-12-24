@@ -124,7 +124,8 @@
             let editor = screen.editor
             let frame = editor.addFrame(box(1_000, 1_000, 400, 200))
             editor.insert(.sticky(Sticky(frame: box(1_020, 1_020, 60, 60), text: "held")))
-            #expect(screen.model.framePNG().flatMap(Exporter.decode).map { [$0.width, $0.height] } == [800, 400])
+            let picture = Exporter.decode(try await exported(screen.model, .png, of: .frames))
+            #expect(picture.map { [$0.width, $0.height] } == [800, 400])
             editor.selection = [frame]
             try await screen.control("zoomToFrame").press()
             let visible = try #require(screen.model.visibleRect)
@@ -138,16 +139,19 @@
             #expect(screen.model.presenting == 0)
             // The selection's picture has the contents too, with the usual margin.
             editor.selection = [frame]
-            #expect(screen.model.selectionPNG().flatMap(Exporter.decode)?.width == 896)
-            #expect(screen.model.framePDF() != nil)
+            #expect(Exporter.decode(try await exported(screen.model, .png, of: .selection))?.width == 896)
+            #expect(await screen.model.export(.pdf, of: .frames) != nil)
             editor.selection = []
-            #expect(screen.model.framePDF() == nil && screen.model.error == "Select a frame first.")
+            #expect(
+                await screen.model.export(.pdf, of: .frames) == nil && screen.model.error == "Select a frame first.")
             // Another device may send a frame with no size.
             editor.selection = [frame]
             editor.change { board in
                 for i in board.items.indices where board.items[i].id == frame { board.items[i].frame.width = 0 }
             }
-            #expect(screen.model.framePNG() == nil && screen.model.error == "The frame could not be exported.")
+            #expect(
+                await screen.model.export(.png, of: .frames) == nil
+                    && screen.model.error == "The frame could not be exported.")
             await screen.close()
         }
 
@@ -177,7 +181,7 @@
             editor.setText("Plans", of: frame)
             editor.insert(.sticky(Sticky(frame: box(150, 150, 50, 50), text: "one")))
             let controller = CanvasController(editor: editor)
-            let elements = CanvasElement.list(controller, size: CGSize(width: 800, height: 600))
+            let elements = CanvasElement.list(controller, size: CGSize(width: 800, height: 600), words: [:])
             #expect(elements.map(\.label) == ["Frame, Plans", "Sticky note, one, in Plans"])
             #expect(elements[0].frame.maxY <= 100, "it does not lie over what is in it")
         }

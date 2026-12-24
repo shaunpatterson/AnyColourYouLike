@@ -49,5 +49,28 @@
             #expect(try children().isEmpty)
             await app.close()
         }
+
+        @Test func aRotorBringsTheNextFrameIntoSight() async throws {
+            let root = temporaryRoot()
+            defer { try? FileManager.default.removeItem(at: root) }
+            let app = try Harness(root: root)
+            await app.model.newBoard()
+            let view = try await app.canvas()
+            let controller = try #require(app.model.controller)
+            controller.viewport = Viewport()
+            for x in [0.0, 6_000] { controller.editor.addFrame(Rect(x: x + 100, y: 100, width: 300, height: 200)) }
+            let rotor = try #require(view.accessibilityCustomRotors().first { $0.label == "Frames" })
+            let search = NSAccessibilityCustomRotor.SearchParameters()
+            search.searchDirection = .next
+            var seen: [String?] = []
+            while seen.count < 5, let found = rotor.itemSearchDelegate?.rotor(rotor, resultFor: search) {
+                let element = try #require(found.targetElement as? CanvasItemElement)
+                #expect(app.window.frame.intersects(element.accessibilityFrame()), "it can be seen")
+                seen.append(element.accessibilityLabel())
+                search.currentItem = found
+            }
+            #expect(seen == ["Frame, Frame 1", "Frame, Frame 2"])
+            await app.close()
+        }
     }
 #endif

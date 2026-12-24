@@ -188,5 +188,4 @@ private func text(_ style: TextStyle) throws -> Int {
 @MainActor
 @Test func exportingAnEmptyBoardFailsInsteadOfWritingNothing() {
     #expect(throws: Exporter.Failure.nothingToExport) { _ = try Exporter.png(Board(title: "t")) }
-    #expect(throws: Exporter.Failure.nothingToExport) { _ = try Exporter.pdf(Board(title: "t")) }
 }

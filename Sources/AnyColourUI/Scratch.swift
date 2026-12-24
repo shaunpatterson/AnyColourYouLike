@@ -18,6 +18,8 @@ struct Scratch: Sendable {
     private var previews: URL { folder.appending(path: "previews", directoryHint: .isDirectory) }
     private var outgoing: URL { folder.appending(path: "outgoing", directoryHint: .isDirectory) }
 
+    private var exports: URL { folder.appending(path: "exports", directoryHint: .isDirectory) }
+
     /// A new, empty folder.
     func makeFolder() throws -> URL { try make(folder.appending(path: UUID().uuidString)) }
 
@@ -28,6 +30,19 @@ struct Scratch: Sendable {
         removeOutgoing()
         return try make(outgoing)
     }
+
+    /// For one export. The system may still be saving or printing the last ones, but not those of an hour ago.
+    func makeExportFolder() throws -> URL {
+        let files = FileManager.default
+        let anHourAgo = Date(timeIntervalSinceNow: -3_600)
+        for old in (try? files.contentsOfDirectory(at: exports, includingPropertiesForKeys: [.creationDateKey])) ?? [] {
+            let made = try? old.resourceValues(forKeys: [.creationDateKey]).creationDate
+            if let made, made < anHourAgo { try? files.removeItem(at: old) }
+        }
+        return try make(exports.appending(path: UUID().uuidString))
+    }
+
+    func removeExports() { try? FileManager.default.removeItem(at: exports) }
 
     func removeOutgoing() { try? FileManager.default.removeItem(at: outgoing) }
 

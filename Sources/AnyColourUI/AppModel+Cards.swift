@@ -92,6 +92,8 @@ public extension AppModel {
             error = "Add a scene first, then present it."
             return
         }
+        // An audience starts with everything still to come.
+        if presenting == nil { controller?.closeAllCovers() }
         let next = min(scenes.count - 1, max(0, index))
         presenting = next
         editor?.selection = []
@@ -113,10 +115,21 @@ public extension AppModel {
         guard let controller else { return }
         controller.tool = .select
         controller.editor.select(item.id)
-        let zoom = controller.viewport.zoom
-        let centre = item.bounds.center
-        controller.viewport.origin = Point(
-            x: centre.x - viewSize.width / 2 / zoom, y: centre.y - viewSize.height / 2 / zoom)
+        centre(on: item.bounds.center)
+    }
+
+    /// The part of the board an audience sees.
+    private var stage: Rect? { presenting.flatMap { index in editor?.board.scenes[index].rect } }
+
+    /// The cover "Reveal Next" would open: in the scene being presented, or else anywhere on the board.
+    var nextCover: Item? { controller?.nextCover(in: stage) }
+
+    func revealNextCover() {
+        guard let controller, let next = nextCover else { return }
+        controller.toggleCover(next.id)
+        let middle = controller.viewport.toView(next.bounds.center)
+        let isInSight = (0...viewSize.width).contains(middle.x) && (0...viewSize.height).contains(middle.y)
+        if presenting == nil, !isInSight { centre(on: next.bounds.center) }
     }
 }
 

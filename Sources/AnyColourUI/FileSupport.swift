@@ -6,23 +6,27 @@ import UniformTypeIdentifiers
 
 extension UTType {
     static var jsonCanvas: Self { Self(filenameExtension: "canvas", conformingTo: .json) ?? .json }
+    static var markdown: Self { Self(filenameExtension: "md", conformingTo: .plainText) ?? .plainText }
     static var excalidraw: Self { Self(filenameExtension: "excalidraw", conformingTo: .json) ?? .json }
 }
 
-/// Bytes handed to the system save panel.
+/// A temporary file handed to the system save panel. It is never read into memory whole.
 struct ExportedFile: FileDocument {
-    static var readableContentTypes: [UTType] { [.pdf, .png, .svg, .json, .jsonCanvas] }
-    var data: Data
+    static var readableContentTypes: [UTType] { [.pdf, .png, .svg, .json, .jsonCanvas, .markdown] }
 
-    init(data: Data) { self.data = data }
+    let url: URL
+    /// What to tell the person once it is saved.
+    let notes: [String]
 
-    init(configuration: ReadConfiguration) {
-        data = configuration.file.regularFileContents ?? Data()
-    }
+    init(_ url: URL, notes: [String]) { (self.url, self.notes) = (url, notes) }
 
-    func fileWrapper(configuration _: WriteConfiguration) -> FileWrapper {
-        FileWrapper(regularFileWithContents: data)
-    }
+    /// The panel only ever writes.
+    init(configuration _: ReadConfiguration) throws { throw CocoaError(.featureUnsupported) }
+
+    func fileWrapper(configuration _: WriteConfiguration) throws -> FileWrapper { try FileWrapper(url: url) }
+
+    /// Deletes the file, for a caller that is done with it.
+    func discard() { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
 }
 
 #if os(iOS)

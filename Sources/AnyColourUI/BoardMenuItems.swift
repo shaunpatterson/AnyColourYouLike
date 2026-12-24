@@ -27,7 +27,7 @@ struct BoardEditItems: MenuContent {
 
     var entries: [MenuEntry] {
         MenuSection {
-            MenuCommand("Copy as Image") { model.copyAsImage(to: GeneralPasteboard()) }
+            MenuCommand("Copy as Image") { Task { await model.copyAsImage(to: GeneralPasteboard()) } }
                 .keyboardShortcut("c", modifiers: [.command, .shift])
                 .disabled(nothingSelected)
             MenuCommand("Duplicate") { model.editor?.duplicate() }.keyboardShortcut("d")
@@ -44,14 +44,15 @@ struct ExportItems: MenuContent {
 
     var entries: [MenuEntry] {
         MenuSection {
-            MenuCommand("Export PDF…") { board.export(.pdf, model.exportPDF()) }
-            MenuCommand("Export PNG…") { board.export(.png, model.exportPNG()) }
-            MenuCommand("Export SVG…") { Task { board.export(.svg, await model.exportSVG()) } }
-            MenuCommand("Export JSON Canvas…") { board.export(.jsonCanvas, model.exportJSONCanvas()) }
+            MenuCommand("Export PDF…") { board.export(.pdf, of: .board) }
+            MenuCommand("Export PNG…") { board.export(.png, of: .board) }
+            MenuCommand("Export SVG…") { board.export(.svg, of: .board) }
+            MenuCommand("Export JSON Canvas…") { board.export(.jsonCanvas, of: .board) }
+            MenuCommand("Export Outline as Markdown…") { board.export(.markdown, of: .board) }
         }
         MenuSection {
-            MenuCommand("Export Selection as PDF…") { board.export(.pdf, model.selectionPDF()) }
-            MenuCommand("Export Selection as PNG…") { board.export(.png, model.selectionPNG()) }
+            MenuCommand("Export Selection as PDF…") { board.export(.pdf, of: .selection) }
+            MenuCommand("Export Selection as PNG…") { board.export(.png, of: .selection) }
         }
         .disabled(board.editor.selection.isEmpty)
         FrameExportItems(board: board)
@@ -64,13 +65,9 @@ struct PrintButton: MenuContent {
     let model: AppModel
 
     var entries: [MenuEntry] {
-        MenuCommand("Print…") {
-            if let editor = model.editor, let data = model.exportPDF() {
-                Printing.present(data, named: editor.board.title)
-            }
-        }
-        .keyboardShortcut("p")
-        .accessibilityIdentifier("print")
+        MenuCommand("Print…") { Task { await model.printBoard() } }
+            .keyboardShortcut("p")
+            .accessibilityIdentifier("print")
     }
 }
 
@@ -150,7 +147,7 @@ struct ShapeItems: MenuContent {
     var entries: [MenuEntry] {
         MenuSection { MenuCommand("Shape Library…") { board.panels.sheet = .shapes } }
         for kind in AnyColourCore.Shape.Kind.allCases where kind != .custom {
-            MenuCommand(BoardView.name(kind)) { board.choose(.shape(kind)) }
+            MenuCommand(kind.name) { board.choose(.shape(kind)) }
                 .ticked(board.controller.tool == .shape(kind))
         }
     }

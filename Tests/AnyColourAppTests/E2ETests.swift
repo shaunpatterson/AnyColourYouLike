@@ -103,10 +103,10 @@
             let visible = try #require(app.model.visibleRect)
             controller.editor.addScene(named: "One", rect: visible)
             controller.editor.addScene(named: "Two", rect: visible)
-            let pdf = try #require(app.model.exportPDF())
+            let pdf = try await exported(app.model, .pdf, of: .board)
             let provider = try #require(CGDataProvider(data: pdf as CFData))
             #expect(CGPDFDocument(provider)?.numberOfPages == 2)
-            #expect(app.model.exportPNG()?.starts(with: [0x89, 0x50, 0x4E, 0x47]) == true)
+            #expect(try await exported(app.model, .png, of: .board).starts(with: [0x89, 0x50, 0x4E, 0x47]))
 
             // An exported PDF comes back onto a board as one picture per page, once its pages are chosen.
             await app.model.insertFile(pdf)
@@ -148,12 +148,12 @@
 
             editor.select(editor.board.items[0].id)
             let start = editor.board.items[0].frame
-            try await app.press(.rightArrow, shift: true)
-            try await app.press(.leftArrow, shift: false)
-            try await app.press(.downArrow, shift: true)
-            try await app.press(.upArrow, shift: false)
+            try await app.press(.rightArrow, [.shift])
+            try await app.press(.leftArrow, [.option])
+            try await app.press(.downArrow, [.shift])
+            try await app.press(.upArrow, [.option])
             #expect(editor.board.items[0].frame == start.offsetBy(Point(x: 9, y: 9)))
-            try await app.press(.delete, shift: false)
+            try await app.press(.delete, [])
             #expect(editor.board.items.count == 1)
 
             let scroll = try #require(

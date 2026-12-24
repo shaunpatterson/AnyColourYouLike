@@ -39,6 +39,8 @@ public struct RootView: View {
         .task { await model.refresh() }
         .modifier(SyncPresentation(syncing: model.syncing))
         .modifier(VaultPresentation(model: model))
+        .modifier(ArchivePresentation(archive: model.archive))
+        .modifier(LongTaskPresentation(tasks: [model.work, model.archive.work]))
         .modifier(UnsupportedDeviceNotice())
         .modifier(ToDoClockwork(model: model))
         .onChange(of: model.toDos.sight) { _, sight in show(sight) }

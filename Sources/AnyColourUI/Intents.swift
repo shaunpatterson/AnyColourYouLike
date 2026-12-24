@@ -100,7 +100,7 @@ public struct ExportBoardIntent: AppIntent {
 
     @MainActor
     public func perform() async throws -> some IntentResult & ReturnsValue<IntentFile> {
-        let pdf = try await model.pdf(ofBoard: board.id)
-        return .result(value: IntentFile(data: pdf.data, filename: pdf.filename, type: .pdf))
+        let url = try await model.pdf(ofBoard: board.id)
+        return .result(value: IntentFile(fileURL: url, filename: url.lastPathComponent, type: .pdf))
     }
 }

@@ -64,6 +64,29 @@ extension BoardStore {
         return board
     }
 
+    /// Makes a copied board one of its own, along with its versions. `copies` says which boards were copied together
+    /// with it, for the cards that lead to them.
+    func readdress(to id: UUID, among copies: [UUID: UUID]) throws {
+        func change(_ manifest: Manifest) -> Manifest {
+            var manifest = manifest
+            manifest.id = id
+            for i in manifest.items.indices {
+                guard case .board(var card) = manifest.items[i].content, let copy = copies[card.board] else { continue }
+                card.board = copy
+                manifest.items[i].content = .board(card)
+            }
+            return manifest
+        }
+        for path in try versionPaths() {
+            // One that cannot be read is left out of the board's history anyway.
+            guard var kept = try? JSONDecoder().decode(Snapshot.self, from: files.read(path)) else { continue }
+            kept.manifest = change(kept.manifest)
+            try files.write(JSONEncoder().encode(kept), to: path, flush: F_BARRIERFSYNC)
+        }
+        // Last, as it is what says whether the board has been here before.
+        try write(change(readManifest()))
+    }
+
     /// Deletes chunks and pictures that neither the board nor any of its versions uses.
     ///
     /// Does nothing once this store has written anything: the app adds a picture before saving the item

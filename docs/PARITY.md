@@ -2,7 +2,7 @@
 
 Against the feature IDs in [`market_research/data/features.csv`](../market_research/data/features.csv).
 
-**Read this first:** the shared code is tested on macOS. The iPad app builds and its 24 UI tests pass in an iPad (A16) simulator. Nothing has run on a physical iPad or with an Apple Pencil. "Unverified" below means no test exercises it.
+**Read this first:** the shared code is tested on macOS. The iPad app builds and its 33 UI tests pass in an iPad (A16) simulator. Nothing has run on a physical iPad or with an Apple Pencil. "Unverified" below means no test exercises it.
 
 - **Done:** works in the shared code.
 - **Partial:** works with the stated gap.
@@ -61,11 +61,11 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F133 | Search | Done | Titles, tags, typed text, handwriting and words in pictures, on one board or across the library |
 | F140 | Send a copy | Done | Saves a board package; importable |
 | F144 | Shortcuts | Done | Create board, add note, export PDF; not tried in the Shortcuts app |
-| F142 | Print | Done | |
-| F141 | PDF export | Done | |
-| F143 | PNG | Done | A real export |
-| F145 | Keyboard shortcuts | Done | Listed in the menu bar; not covered by tests |
-| F150 | VoiceOver | Partial | Every item can be reached and acted on; not tried with VoiceOver on a device. Checklist lines are read with their state and can be ticked |
+| F142 | Print | Done | From the same file as the PDF export. Printing not tried on a device |
+| F141 | PDF export | Done | Any size of board, with progress and Cancel; pages stay sharp and their text can be selected. 20,000 items take 4–6 seconds and about 560 MB on an M4 Max Mac |
+| F143 | PNG | Done | Any size of board, up to 8192 pixels a side, with progress and Cancel |
+| F145 | Keyboard shortcuts | Done | Listed in the menu bar; those of the outline are tested, the rest are not |
+| F150 | VoiceOver | Partial | Every item can be reached and acted on, and says where its lines lead; rotors for frames and lines; not tried with VoiceOver on a device. Checklist lines are read with their state and can be ticked |
 | F151 | Analytics opt-out | Done | There is no analytics |
 | F160 | Apple platforms | Done | iPad and Mac |
 | F161 | visionOS | Missing | |
@@ -92,7 +92,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F212 | Import other apps' formats | Partial | Excalidraw, with its images, and JSON Canvas; SVG images inside Excalidraw files are skipped on iPad |
 | F213 | Native iPad app | Partial | Simulator only so far |
 | F300 | Performance on large boards | Partial | On an M4 Max Mac with 5,000 items, scrolling, pinching and moving a note take 1–4 ms a frame; drawing with the mouse takes about 12 ms. Measured with `make bench` up to 20,000 items and 50,000 strokes; nothing measured on an iPad |
-| F301 | Data safety | Done | Flushed atomic saves and version history; power loss untested |
+| F301 | Data safety | Done | Flushed atomic saves, version history, and dated backups of the whole library that are read back to check them; power loss untested, backups not tried on a device |
 | F302 | Sync and sharing reliability | Partial | Live nearby sharing, and folder sync tested for offline edits, conflicts, deletions, and late or damaged files; not yet tried on real devices |
 | F303 | Pricing | Done | Free, Apache-2.0 |
 | F304 | Frames | Done | Titled regions that hold items; nest, export alone, become scenes; not rotatable; not imported from other apps |
@@ -105,6 +105,9 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F311 | Audience View | Done | The board alone on a second screen or in a Mac window, following the presenter or the scene; playing videos and live web pages do not show there. Not tried with a real second screen |
 | F312 | Drawing to scale | Partial | Units and scales such as 1:50, typed sizes and angles, sizes shown while drawing, lengths on lines, paper ruled in round numbers; no set squares or protractor beyond the PencilKit ruler |
 | F313 | To Do across boards | Done | Unticked checklist lines on every board under Overdue, Today, Later and No Date, with due dates and optional reminders; ticking works in both places; locked boards are left out and counted. Notifications and the long-press menu are not tried on a device |
+| F314 | Outline | Done | The board as a searchable list of frames, groups, items and lines; add, rename, delete, re-order, move to a frame and connect without dragging; exports as Markdown. Re-ordering moves things on the board. No blind, switch or voice user has tried it, and the iPad keyboard is untried |
+| F315 | Keyboard on the canvas | Done | Arrows go to the nearest item, J follows a line and Shift-J goes back, Return edits; Option with an arrow nudges, Shift nudges further. Untried with an iPad keyboard |
+| F316 | Covers | Done | Hide an answer, touch to reveal it, one at a time or all in reading order. Exports leave covered answers out of the file unless you ask for them; JSON Canvas and Markdown drop what is even partly covered, and an annotated PDF refuses when a cover lies over a page. The board file itself still holds the answers |
 
 ## Beyond the research list
 

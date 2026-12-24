@@ -123,6 +123,17 @@ enum PointerSteps {
                 }
             }
         ),
+        (
+            "key",
+            { controller, choices, _ in
+                let way = choices.pick(CanvasKey.Direction.self)
+                let keys: [CanvasKey] = [
+                    .arrow(way, shift: false, option: false), .arrow(way, shift: true, option: choices.once(in: 2)),
+                    .follow(back: false), .follow(back: true), .enter, .delete,
+                ]
+                controller.press(choices.pick(keys), in: choices.maybe(choices.rect))
+            }
+        ),
         ("double click", { controller, choices, _ in controller.doubleClick(at: place(controller, choices)) }),
         (
             "tap",

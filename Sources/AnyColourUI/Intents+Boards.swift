@@ -64,7 +64,8 @@ extension AppModel {
         return sticky
     }
 
-    func pdf(ofBoard id: UUID) async throws -> (data: Data, filename: String) {
+    /// Writes a temporary file named after the board.
+    func pdf(ofBoard id: UUID) async throws -> URL {
         let info = try await unlockedBoard(id)
         let board: Board
         var pictures = images
@@ -72,15 +73,13 @@ extension AppModel {
             board = editor.board
         } else {
             board = try await library.open(id)
-            let store = await library.store(for: id)
-            pictures = try await Artwork.of(board) { try await store.asset($0) }
-            pictures.merge(await posters(for: board, in: store))
+            pictures = await self.pictures(for: board, in: await library.store(for: id))
         }
         guard !board.items.isEmpty || !board.scenes.isEmpty else { throw IntentFailure.emptyBoard }
-        let name = info.title.components(separatedBy: CharacterSet(charactersIn: "/:\\").union(.controlCharacters))
-            .joined(separator: "-")
-        let filename = "\(name.isEmpty ? "Board" : String(name.prefix(100))).pdf"
-        return (try Exporter.pdf(board, images: pictures), filename)
+        let url = try scratch.makeExportFolder().appending(path: ExportFormat.pdf.fileName(info.title))
+        // The system shows its own progress for a shortcut.
+        _ = try await BoardExport(board, images: pictures, covers: .covered).pdf(to: url) { _ in }
+        return url
     }
 
     /// A board that is not in Recently Deleted and has no lock.

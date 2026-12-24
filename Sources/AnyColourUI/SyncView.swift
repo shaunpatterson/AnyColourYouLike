@@ -28,7 +28,7 @@ struct SyncPresentation: ViewModifier {
     private func finishInBackground() async {
         #if os(iOS)
             guard syncing.folderName != nil else { return }
-            let time = BackgroundTime()
+            let time = BackgroundTime("Sync")
             await syncing.syncNow()
             time.end()
         #else
@@ -40,10 +40,12 @@ struct SyncPresentation: ViewModifier {
 #if os(iOS)
     /// Asks iPadOS not to suspend the app yet.
     @MainActor
-    private final class BackgroundTime {
+    final class BackgroundTime {
         private var id = UIBackgroundTaskIdentifier.invalid
 
-        init() { id = UIApplication.shared.beginBackgroundTask(withName: "Sync") { [weak self] in self?.end() } }
+        init(_ name: String) {
+            id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in self?.end() }
+        }
 
         func end() {
             guard id != .invalid else { return }

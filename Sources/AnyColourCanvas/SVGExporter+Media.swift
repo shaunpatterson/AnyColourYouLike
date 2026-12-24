@@ -42,6 +42,7 @@ extension SVGWriter {
         }
         let crop = picture.crop
         let uri = uri(for: picture)
+        if uri.isEmpty { unreadable += 1 }
         guard !uri.isEmpty, crop.width > 0, crop.height > 0 else {
             body += "<rect\(Self.geometry(frame)) fill=\"#d9d9d9\"\(clip)/>"
             return
@@ -60,9 +61,9 @@ extension SVGWriter {
 
     mutating func uri(for picture: Picture) -> String {
         let key = "\(picture.asset)#\(picture.page ?? 1)"
-        if let known = uris[key] { return known }
+        if let latest, latest.key == key { return latest.uri }
         let made = images[picture.asset].flatMap { Self.dataURI($0, page: picture.page ?? 1) } ?? ""
-        uris[key] = made
+        latest = (key, made)
         return made
     }
 

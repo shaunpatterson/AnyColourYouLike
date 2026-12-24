@@ -63,6 +63,8 @@ struct LibraryView: View {
                     Text("Title").tag(BoardSort.title)
                 }
                 Divider()
+                ArchiveItems(archive: model.archive)
+                Divider()
                 Button("Sync…") { model.syncing.isShowingSettings = true }.accessibilityIdentifier("sync")
                 StartHereItem(model: model)
                 Button("Handwriting Gym…") { training = true }.accessibilityIdentifier("gym")

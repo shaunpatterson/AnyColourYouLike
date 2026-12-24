@@ -35,6 +35,8 @@ extension Choices {
 
     private func decorate(_ item: inout Item, on board: Board, _ groups: [UUID]) {
         if once(in: 4) { item.group = pick(groups) }
+        // Only in a file that somebody made by hand.
+        if once(in: 60), let other = board.items.last { item.group = other.id }
         item.locked = once(in: 10)
         switch item.content {
         case .ink, .connector: break
@@ -44,6 +46,7 @@ extension Choices {
             opacity: once(in: 5) ? number(0.1...1) : nil, link: once(in: 6) ? "https://example.com/" : nil,
             layer: once(in: 3) ? board.layers.first?.id : nil, votes: once(in: 5) ? 1 + below(9) : nil,
             comment: once(in: 6) ? words() : nil)
+        item.meta.cover = maybe { true }
         if once(in: 3), let cell = cell(on: board) { item.meta.cell = cell }
         let frames = board.items.filter(\.isContainer)
         if once(in: 2), !frames.isEmpty { item.meta.container = pick(frames).id }

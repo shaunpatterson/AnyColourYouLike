@@ -3,28 +3,6 @@ import AnyColourCore
 import Foundation
 
 public extension AppModel {
-    // MARK: Other apps' formats
-
-    func exportSVG() async -> Data? {
-        guard let board = editor?.board else { return nil }
-        let store = await library.store(for: board.id)
-        var files: [String: Data] = [:]
-        for asset in board.assets { files[asset] = try? await store.asset(asset) }
-        files.merge(posterFiles(for: board)) { _, poster in poster }
-        do { return try SVGExporter.svg(board, images: files) } catch {
-            self.error = "Nothing to export."
-            return nil
-        }
-    }
-
-    func exportJSONCanvas() -> Data? {
-        guard let board = editor?.board else { return nil }
-        do { return try JSONCanvas.export(board) } catch {
-            self.error = "Could not export this board."
-            return nil
-        }
-    }
-
     // MARK: Handwriting and sums
 
     private var selectedStrokes: [Stroke] {

@@ -44,6 +44,21 @@ extension BoardStore {
         files.access = .sealed(BoardSeal(key, board: vault.board))
     }
 
+    /// A board restored from a backup, where it stayed encrypted, still calls itself what the one it was copied from
+    /// is called. Now that it can be read, it takes the name of its package: it would be saved over the other one.
+    func settle(as id: UUID) throws {
+        do {
+            // The vault goes on saying which board it was made for, because the encryption depends on that.
+            // What sync remembers is about the other board.
+            let details = BoardDetails(tags: try details().tags)
+            try files.write(JSONEncoder().encode(details), to: BoardFiles.details, flush: F_BARRIERFSYNC)
+            try readdress(to: id, among: [:])
+        } catch {
+            forgetKey()
+            throw error
+        }
+    }
+
     func forgetKey() {
         guard key != nil else { return }
         files.access = .locked

@@ -19,6 +19,8 @@ public final class CanvasController {
         case end(connector: UUID, isStart: Bool)
         /// A press on the box of a checklist line, which ticks it unless the pointer then moves.
         case tick(CheckBox, start: Point)
+        /// A press on a cover, which opens or closes it unless the pointer then moves.
+        case cover(UUID, start: Point)
     }
 
     /// Sizes in view points; divided by zoom to get board units.
@@ -72,6 +74,8 @@ public final class CanvasController {
     public internal(set) var laserTrail: [Point] = []
     /// Board rectangle of the selection box being dragged.
     public internal(set) var marquee: Rect?
+    /// Covers that are open here, so that what is under them shows.
+    public internal(set) var openCovers: Set<UUID> = []
     /// The stroke being drawn, before it is committed.
     public private(set) var liveStroke: Stroke?
     /// Handwriting shown neater than it is on the board, while its strength is being chosen.
@@ -109,6 +113,8 @@ public final class CanvasController {
     @ObservationIgnored var touches = TouchGuard()
     /// For putting back what a hand did before the Pencil landed.
     @ObservationIgnored var beforeTouch: BeforeTouch?
+    /// The lines gone along with the keyboard.
+    @ObservationIgnored var trail = LineTrail()
     /// What a tap has just undone or redone, for the app to show and then clear.
     public var undoNote: UndoNote?
 
@@ -162,7 +168,7 @@ public final class CanvasController {
             editor.select(in: Rect(start, p))
         case .draw(let stroke): extend(stroke, to: view, time: time)
         case .erase: editor.erase(at: p, radius: Self.hitSlop / viewport.zoom)
-        case .create, .rotate, .end, .lasso, .laser, .tick: adjust(to: p)
+        case .create, .rotate, .end, .lasso, .laser, .tick, .cover: adjust(to: p)
         case .connect(let start, _, let arrow):
             liveStroke = nil
             marquee = nil
@@ -204,20 +210,8 @@ public final class CanvasController {
         case .move:
             if let dropCell { editor.put(in: dropCell) }
             if view.distance(to: downPoint) <= Self.tapSlop { pickCell(at: p) }
-        case .tick, .pan: tap(at: view)
-        case .resize, .marquee, .erase, .rotate, .end, .laser, nil: break
-        }
-    }
-
-    /// The pointer has lifted from something that a tap switches. While reading, one tap opens what takes two while
-    /// editing.
-    private func tap(at view: Point) {
-        if case .tick(let box, _) = drag { editor.toggleCheck(line: box.line, of: box.item) }
-        guard isReading, view.distance(to: downPoint) <= Self.tapSlop, let item = item(at: viewport.toBoard(view))
-        else { return }
-        switch item.content {
-        case .file, .board, .link: activatedItem = item.id
-        default: break
+        case .tick, .cover, .pan, .laser: tap(at: view)
+        case .resize, .marquee, .erase, .rotate, .end, nil: break
         }
     }
 
@@ -239,18 +233,19 @@ public final class CanvasController {
             create(.text(TextBox(frame: textFrame(at: viewport.toBoard(view)))), edit: true)
             return
         }
+        editor.select(item.id)
+        // Two taps have opened a cover and closed it again. This is how to pick it up, to change or delete it.
+        if item.isCover { return }
+        pickCell(at: viewport.toBoard(view))
+        open(item)
+    }
+
+    /// Opens an item for typing, or a card that stands for something else.
+    func open(_ item: Item) {
         switch item.content {
-        case .shape, .sticky, .text, .link, .connector:
-            editor.select(item.id)
-            editingItem = item.id
-        case .table:
-            editor.select(item.id)
-            pickCell(at: viewport.toBoard(view))
-            editingItem = item.id
-        case .file, .board:
-            editor.select(item.id)
-            activatedItem = item.id
-        case .ink, .picture: editor.select(item.id)
+        case .shape, .sticky, .text, .link, .connector, .table: if !isReading { editingItem = item.id }
+        case .file, .board: activatedItem = item.id
+        case .ink, .picture: break
         }
     }
 

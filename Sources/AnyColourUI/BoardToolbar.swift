@@ -17,8 +17,16 @@ struct BoardToolbar: ToolbarContent {
             Button("Find", systemImage: "magnifyingglass") { board.panels.finding.toggle() }
                 .keyboardShortcut("f")
                 .accessibilityIdentifier("find")
+            outlineButton
             Button("Edit") { board.controller.isReading = false }.accessibilityIdentifier("stopReading")
         }
+    }
+
+    private var outlineButton: some View {
+        Button("Outline", systemImage: "list.bullet.indent") { OutlineActions(board: board).toggle() }
+            .keyboardShortcut("o", modifiers: [.command, .option])
+            .accessibilityAddTraits(board.panels.outline == nil ? [] : .isSelected)
+            .accessibilityIdentifier("toolbarOutline")
     }
 
     @ToolbarContentBuilder private var editing: some ToolbarContent {
@@ -47,6 +55,7 @@ struct BoardToolbar: ToolbarContent {
             Button("Find", systemImage: "magnifyingglass") { board.panels.finding.toggle() }
                 .keyboardShortcut("f")
                 .accessibilityIdentifier("find")
+            outlineButton
             Button("Format", systemImage: "paintbrush") { board.panels.inspector.toggle() }
                 .accessibilityAddTraits(board.panels.inspector ? .isSelected : [])
                 .accessibilityIdentifier("format")
@@ -54,7 +63,9 @@ struct BoardToolbar: ToolbarContent {
                 ToolFinderItem(panels: board.panels, isLinking: board.controller.typing?.canLink == true)
                 Divider()
                 EditItems(model: board.model)
+                OutlineItems(board: board)
                 PresentItems(board: board)
+                CoverItems(board: board)
                 ReadingItem(controller: board.controller, panels: board.panels)
                 BoardSettingsItem(board: board)
             }

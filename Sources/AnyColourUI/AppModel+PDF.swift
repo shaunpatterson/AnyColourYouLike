@@ -100,20 +100,6 @@ extension AppModel {
         }
     }
 
-    // MARK: Export
-
-    /// The PDF pages on the board, or only the selected ones, with what is drawn on them.
-    func annotatedPDF(selectionOnly: Bool) -> Data? {
-        guard let editor else { return nil }
-        do {
-            return try Exporter.annotatedPDF(
-                editor.board, images: images, chosen: selectionOnly ? editor.selection : nil)
-        } catch {
-            self.error = selectionOnly ? "Select a PDF page first." : "There are no PDF pages on this board."
-            return nil
-        }
-    }
-
     // MARK: Words
 
     /// Longest side of the image a scanned page is read from: large enough for small print.

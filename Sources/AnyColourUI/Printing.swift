@@ -5,7 +5,7 @@ import Foundation
 
     @MainActor
     enum Printing {
-        static func present(_ pdf: Data, named title: String) {
+        static func present(_ pdf: URL, named title: String) {
             let controller = UIPrintInteractionController.shared
             let info = UIPrintInfo.printInfo()
             info.jobName = title
@@ -22,14 +22,14 @@ import Foundation
     @MainActor
     enum Printing {
         /// One sheet per PDF page, each scaled to fit the paper.
-        static func operation(for pdf: Data, named title: String) -> NSPrintOperation? {
-            let operation = PDFDocument(data: pdf)?
+        static func operation(for pdf: URL, named title: String) -> NSPrintOperation? {
+            let operation = PDFDocument(url: pdf)?
                 .printOperation(for: .shared, scalingMode: .pageScaleToFit, autoRotate: true)
             operation?.jobTitle = title
             return operation
         }
 
-        static func present(_ pdf: Data, named title: String) {
+        static func present(_ pdf: URL, named title: String) {
             operation(for: pdf, named: title)?.run()
         }
     }

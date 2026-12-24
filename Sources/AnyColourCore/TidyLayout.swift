@@ -5,6 +5,13 @@ enum TidyLayout {
     /// The spacing of the canvas pattern.
     static let gap = 20.0
 
+    /// The room an item is given: its `bounds`, and for a frame also its title.
+    static func room(for item: Item, _ bounds: Rect) -> Rect {
+        guard item.isContainer else { return bounds }
+        return Rect(
+            x: bounds.x, y: bounds.y - FrameTitle.room, width: bounds.width, height: bounds.height + FrameTitle.room)
+    }
+
     /// Boxes, by index, in rows from top to bottom and from left to right in each.
     static func readingRows(_ boxes: [Rect]) -> [[Int]] {
         var rows: [Band] = []
@@ -48,9 +55,12 @@ enum TidyLayout {
     /// The top left corners of the boxes set out in a grid from `corner`, in the order they are read in now.
     /// One row stays one row and one column a column. Rows step over the obstacles.
     static func grid(_ boxes: [Rect], from corner: Point, around obstacles: [Rect]) -> [Point] {
-        let rows = readingRows(boxes)
-        let order = rows.flatMap(\.self)
-        let count = columnCount(boxes, rows: rows)
+        grid(boxes, in: readingRows(boxes).flatMap(\.self), from: corner, around: obstacles)
+    }
+
+    /// The same with the boxes put in the order given.
+    static func grid(_ boxes: [Rect], in order: [Int], from corner: Point, around obstacles: [Rect]) -> [Point] {
+        let count = columnCount(boxes, rows: readingRows(boxes))
         let widths = (0..<count).map { column in
             stride(from: column, to: order.count, by: count).map { boxes[order[$0]].width }.max() ?? 0
         }

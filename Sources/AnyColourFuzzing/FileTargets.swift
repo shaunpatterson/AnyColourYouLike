@@ -11,6 +11,8 @@ enum FileTargets {
         guard let board = try await opened(choices, folder, assets: [:]) else { return }
         try Checks.canBeKept(board, "as opened")
         try await Checks.survivesSaving(board, choices, in: folder)
+        let outline = BoardOutline(board)
+        try require(Set(outline.rows.map(\.id)).count == outline.rows.count, "something is in the outline twice")
         let editor = Editor(board: board)
         try Checks.isIndexed(editor, "as opened")
         // Damaged numbers may be past settling, but whatever is done to them has to stay fit to be saved.

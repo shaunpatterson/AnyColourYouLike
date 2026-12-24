@@ -119,9 +119,9 @@ struct AnnotatedPDFItems: MenuContent {
 
     var entries: [MenuEntry] {
         MenuSection {
-            MenuCommand("Export Annotated PDF…") { board.export(.pdf, board.model.annotatedPDF(selectionOnly: false)) }
+            MenuCommand("Export Annotated PDF…") { board.export(.pdf, of: .pages) }
             MenuCommand("Export Selected Pages as Annotated PDF…") {
-                board.export(.pdf, board.model.annotatedPDF(selectionOnly: true))
+                board.export(.pdf, of: .selectedPages)
             }
             .disabled(board.editor.selection.isEmpty)
         }

@@ -68,6 +68,10 @@
             ("deadline", "List: Due Today"),
             ("today's date", "Insert Date"),
             ("clock", "Insert Time"),
+            ("screen reader", "Show Outline"),
+            ("reorder", "Outline: Move Earlier"),
+            ("next connection", "Outline: Follow Line"),
+            ("markdown", "Export Outline as Markdown…"),
         ]
 
         @Test func peopleFindWhatTheyMean() async throws {

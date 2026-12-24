@@ -123,6 +123,8 @@ public extension CanvasController {
         writing = nil
         if let box = checkBox(at: first) {
             editor.toggleCheck(line: box.line, of: box.item)
+        } else if let cover = cover(at: first) {
+            toggleCover(cover.id)
         } else if let item = item(at: first) {
             let before = (tool: tool, selection: editor.selection)
             tool = .select

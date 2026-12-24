@@ -36,14 +36,14 @@ private func isWhite(_ rgb: [UInt8]) -> Bool { rgb.allSatisfy { $0 > 240 } }
     }
 
     /// Core Graphics takes four times as long over twice the dots, and a file can ask for millions of them.
-    @Test func aLineOfAnyLengthHasACountableNumberOfDots() throws {
+    @Test func aLineOfAnyLengthHasACountableNumberOfDots() async throws {
         for (width, length) in [(0.0, 180.0), (0.5, 1e7)] {
             var line = Connector(
                 start: .init(point: Point(x: 10, y: 100)), end: .init(point: Point(x: 10 + length, y: 100)),
                 lineWidth: width)
             line.dash = .dotted
             let svg = String(
-                bytes: try SVGExporter.svg(Board(title: "t", items: [Item(content: .connector(line))])),
+                bytes: try await svgData(Board(title: "t", items: [Item(content: .connector(line))]), images: [:]),
                 encoding: .utf8)
             let gap = try #require(svg?.firstMatch(of: /stroke-dasharray="0.01 ([0-9.]+)"/)).1
             #expect(length / (try #require(Double(gap))) < 10_000)

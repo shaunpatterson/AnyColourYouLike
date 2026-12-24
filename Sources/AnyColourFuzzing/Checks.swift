@@ -40,6 +40,9 @@ enum Checks {
             try require(index.extents[i] == item.extent, "the index has an item in the wrong place \(moment)")
         }
         try require(index.extents.count == items.count, "the index has lost count \(moment)")
+        let shown = editor.outline.rows.filter { $0.position != nil }.count
+        let ids = Set(editor.board.visibleItems.map(\.id))
+        try require(shown == ids.count, "the outline shows \(shown) of \(ids.count) items \(moment)")
     }
 
     /// Mostly without going to the disk, which would allow only a few cases a second.

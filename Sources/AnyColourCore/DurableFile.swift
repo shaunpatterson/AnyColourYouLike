@@ -9,12 +9,16 @@ enum DurableFile {
     /// Deletes what the app was writing, or had replaced, when it was last killed. Only names it makes itself.
     static func deleteLeftovers(in folder: URL) {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-        for name in names where name.hasPrefix(".") {
-            let isOurs = [stagingSuffix, temporarySuffix].contains { suffix in
+        for name in names where isLeftover(name) {
+            try? FileManager.default.removeItem(at: folder.appending(path: name))
+        }
+    }
+
+    static func isLeftover(_ name: String) -> Bool {
+        name.hasPrefix(".")
+            && [stagingSuffix, temporarySuffix].contains { suffix in
                 name.hasSuffix(suffix) && UUID(uuidString: String(name.dropFirst().dropLast(suffix.count))) != nil
             }
-            if isOurs { try? FileManager.default.removeItem(at: folder.appending(path: name)) }
-        }
     }
 
     /// `F_BARRIERFSYNC` puts the bytes on disk ahead of anything written later, the rename included.

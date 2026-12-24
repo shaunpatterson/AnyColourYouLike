@@ -12,7 +12,7 @@ public final class SyncSession {
     private static let firstRetry = Duration.seconds(15)
     private static let doublings = 4
 
-    private var choice: SyncFolderChoice?
+    private var choice: ChosenFolder?
     private(set) var isSyncing = false
     /// Files still on their way from other devices.
     private(set) var waiting = 0
@@ -35,21 +35,21 @@ public final class SyncSession {
 
     /// The chosen folder's name; `nil` while sync is off.
     var folderName: String? { choice?.name }
-    var lastSync: Date? { choice?.lastSync }
+    var lastSync: Date? { choice?.lastUse }
     var isScheduled: Bool { scheduled != nil }
 
     init(library: Library, directory: URL) {
         engine = LibrarySync(library: library, directory: directory)
         settings = directory.appending(path: "folder.json")
         choice = (try? Data(contentsOf: settings)).flatMap {
-            try? JSONDecoder().decode(SyncFolderChoice.self, from: $0)
+            try? JSONDecoder().decode(ChosenFolder.self, from: $0)
         }
     }
 
     /// Starts syncing with a folder from the system's folder picker.
     func choose(_ folder: URL) async {
         do {
-            try remember(SyncFolderChoice(folder, lastSync: nil))
+            try remember(ChosenFolder(folder, lastUse: nil))
             retries = 0
             await syncNow()
         } catch {
@@ -123,14 +123,15 @@ public final class SyncSession {
             let report = try await engine.sync(with: folder, screen: model.syncScreen)
             // Turned off, or given another folder, in the meantime.
             guard var current = choice, current == started else { return }
-            if isStale { current = try SyncFolderChoice(folder, lastSync: nil) }
-            current.lastSync = report.date
+            if isStale { current = try ChosenFolder(folder, lastUse: nil) }
+            current.lastUse = report.date
             try remember(current)
             (problem, notes, waiting) = (nil, report.problems, report.waiting)
             exposed = report.exposed
             lookAgain()
         } catch {
-            if choice != nil { problem = error.localizedDescription }
+            let cause = error as? WriteError == .unavailable ? SyncError.folderUnavailable : error
+            if choice != nil { problem = cause.localizedDescription }
         }
         await model.showSynced()
     }
@@ -141,7 +142,7 @@ public final class SyncSession {
         if retries > 0 { schedule(after: Self.firstRetry * (1 << (retries - 1))) }
     }
 
-    private func remember(_ next: SyncFolderChoice) throws {
+    private func remember(_ next: ChosenFolder) throws {
         try FileManager.default.createDirectory(
             at: settings.deletingLastPathComponent(), withIntermediateDirectories: true)
         try JSONEncoder().encode(next).write(to: settings, options: .atomic)

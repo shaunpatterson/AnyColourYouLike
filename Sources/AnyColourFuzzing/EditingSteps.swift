@@ -185,6 +185,19 @@ enum EditingSteps {
         ("add frame", { $0.addFrame($1.rect()) }), ("frame selection", { editor, _ in editor.frameSelection() }),
         ("remove frames", { editor, _ in editor.removeFrames() }),
         ("scenes from frames", { editor, _ in editor.addScenesFromFrames() }),
+        ("cover", { $0.setCover($1.once(in: 2)) }), ("cover selection", { editor, _ in editor.coverSelection() }),
+        (
+            "move in the outline",
+            { editor, choices in
+                guard !editor.outline.rows.isEmpty else { return }
+                let row = choices.pick(editor.outline.rows).id
+                switch choices.below(3) {
+                case 0: _ = editor.move(row, choices.pick(ReadingStep.self))
+                case 1: editor.move(row, toFrame: nil)
+                default: editor.frames(for: row).last.map { editor.move(row, toFrame: $0) }
+                }
+            }
+        ),
         ("tidy up", { editor, _ in editor.tidyUp() }), ("stack by colour", { editor, _ in editor.stackByColor() }),
     ]
 
