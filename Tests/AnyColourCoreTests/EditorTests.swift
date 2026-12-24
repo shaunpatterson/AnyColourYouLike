@@ -31,6 +31,16 @@ struct EditorTests {
         #expect(e.board.items.allSatisfy { $0.frame.width == 100 && $0.frame.height == 100 })
     }
 
+    /// It would leave the others without a height, and with nothing to take hold of.
+    @Test func aLevelLineDoesNotFlattenTheOthersWhenSizesAreMatched() {
+        let level = Connector(start: .init(point: .zero), end: .init(point: Point(x: 90, y: 0)))
+        let e = editor([box(0, 0), .connector(level)])
+        let before = e.board
+        e.selectAll()
+        e.matchSize()
+        #expect(e.board == before)
+    }
+
     @Test func redoInTheMiddleOfADragKeepsBothSteps() {
         let e = editor([box(0, 0)])
         let original = e.board

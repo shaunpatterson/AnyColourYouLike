@@ -35,7 +35,8 @@ public extension Editor {
     }
 
     func matchSize() {
-        guard let reference = selectedItems.last?.frame else { return }
+        // A level line has no height to give to the others.
+        guard let reference = selectedItems.last?.frame, reference.width > 0, reference.height > 0 else { return }
         updateSelected { item in
             item.frame = Rect(x: item.frame.x, y: item.frame.y, width: reference.width, height: reference.height)
         }
