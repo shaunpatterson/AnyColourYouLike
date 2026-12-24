@@ -45,7 +45,7 @@ Freeform is a good canvas with gaps people keep asking Apple to fill: folders, l
 
 ### 🧱 Build
 - 337 shapes, searchable, with boolean combine
-- Sticky notes, text styles and stickers
+- Sticky notes and text with real formatting, checklists you can tick, and reusable styles
 - Tables with their own cell colors and sizes, and items inside cells
 - Connectors that stay attached, with labels and dashes, and a shape picker where you let go
 - 14 templates and keyboard-friendly mind maps
@@ -122,7 +122,7 @@ You need a Mac with Xcode 26.
 
 A free Apple ID works; the app then stops opening after 7 days until you run it again.
 
-**Supported iPads:** iPadOS 26 on A16 performance or better: iPad (A16), iPad mini (A17 Pro) and M-series iPads. iPadOS 26 also installs on A12 to A15 iPads, which are not supported.
+**Supported iPads:** iPadOS 26 on A16 performance or better: iPad (A16), iPad mini (A17 Pro) and M-series iPads. iPadOS 26 also installs on A12 to A15 iPads, which are not supported: the app opens there, and says so.
 
 To try it on a Mac without an iPad: `make run`.
 

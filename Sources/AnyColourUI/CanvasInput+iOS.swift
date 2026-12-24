@@ -34,7 +34,7 @@
             case .moved: controller.pointerMoved(to: place, time: time)
             case .up: controller.pointerUp(at: place, time: time)
             case .cancelled:
-                controller.cancelLasso()
+                controller.cancelTouch()
                 controller.pointerUp(at: place, time: time)
             }
         }

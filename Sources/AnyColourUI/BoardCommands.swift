@@ -83,16 +83,7 @@ public struct BoardCommands: Commands {
             Button("Find…") { board?.panels.finding.toggle() }.keyboardShortcut("f").disabled(board == nil)
         }
         CommandGroup(replacing: .textFormatting) {
-            BoardMenu(board: board) { board in
-                let values = SelectionValues(board.editor.selectedItems)
-                Group {
-                    TextStyleToggles(editor: board.editor, values: values)
-                    Menu("Text Style") {
-                        TextStyleItems(model: model) { style in board.editor.setTextStyle { $0 = style } }
-                    }
-                }
-                .disabled(values.textStyles.isEmpty)
-            }
+            BoardMenu(board: board) { TextFormatItems(board: $0) }
         }
     }
 }

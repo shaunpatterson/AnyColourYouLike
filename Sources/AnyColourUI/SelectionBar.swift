@@ -49,6 +49,7 @@ struct SelectionBar: View {
                         .accessibilityIdentifier("quickNote")
                 }
                 if item.isMedia { playButton(item) }
+                TextLinkMenu(controller: controller)
                 if Self.canConnect(item.content) {
                     Button("Add Connected Shape", systemImage: "arrow.right.square") {
                         editor.addMindMapChild(of: item.id)

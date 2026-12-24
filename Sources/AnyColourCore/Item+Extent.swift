@@ -18,9 +18,8 @@ package extension Item {
         case .ink(let strokes): return strokes.reduce(box) { $0.union($1.reach) }
         case .shape(let shape):
             return shape.outline(box).insetBy(-shape.lineWidth)
-                .union(TextRoom(shape.text, shape.textStyle).spill(from: box, centred: true))
-        case .sticky(let note): return TextRoom(note.text, note.textStyle).spill(from: box, centred: false)
-        case .text(let text): return TextRoom(text.text, text.style).spill(from: box, centred: false)
+                .union(TextRoom(content).spill(from: box, centred: true))
+        case .sticky, .text: return TextRoom(content).spill(from: box, centred: false)
         case .table(let table): return table.extent
         case .link(let card): return TextRoom("\(card.title)\n\(card.url)", .card).spill(from: box, centred: false)
         case .file(let card): return TextRoom("📄 \(card.name)", .card).spill(from: box, centred: false)
@@ -136,13 +135,46 @@ struct TextRoom {
     /// Chosen fonts can be anything, and Zapfino is the tallest of the system's.
     private static let chosenLineHeight = 3.8
 
+    /// How far a line can be moved in, by each level and by the widest marker, as shares of the font size.
+    private static let level = 1.5
+    private static let marker = 4.0
+
+    /// The widest thing that cannot be broken is a letter, which in a chosen font may be wider than it is tall.
+    private static let widestLetter = 2.0
+
+    private let size: Double
+    private var indent = 0.0
     private var width = 0.0
     private var longestWord = 0.0
     private var paragraphs = 1.0
     private var letters = 0.0
     private var lineHeight: Double
 
+    /// The words of a note, shape or text box with their formatting, all taken to be as big as the biggest.
+    init(_ content: Item.Content) {
+        guard let rich = content.richText else {
+            self.init("", TextStyle())
+            return
+        }
+        var biggest = rich.style
+        if rich.formatting != nil {
+            for style in rich.spans.map({ rich.shownStyle($0.format) }) {
+                biggest.size = max(biggest.size, style.size)
+                biggest.bold = biggest.bold || style.bold
+                biggest.font = biggest.font ?? style.font
+            }
+        }
+        self.init(rich.text, biggest)
+        let lines = rich.formatting?.lines ?? []
+        guard biggest.list != .plain || lines.contains(where: { $0.level > 0 || $0.list != nil }) else { return }
+        let deepest = lines.map(\.level).max() ?? 0
+        indent = (Double(deepest) * Self.level + Self.marker) * biggest.size
+        // A list has its first bullet or box before it has any words.
+        letters = max(letters, 1)
+    }
+
     init(_ text: String, _ style: TextStyle) {
+        size = style.size
         var word = 0.0
         var plain = true
         for scalar in text.unicodeScalars {
@@ -159,17 +191,17 @@ struct TextRoom {
             longestWord = max(longestWord, word)
         }
         if style.list != .plain { width += paragraphs * Letter.list }
-        let size = style.size * (style.bold ? 1.1 : 1) * (style.font == nil ? 1 : 1.5)
-        width *= size
-        longestWord *= size
+        let across = style.size * (style.bold ? 1.1 : 1) * (style.font == nil ? 1 : 1.5)
+        width *= across
+        longestWord *= across
         let usual = plain ? Self.lineHeight : Self.foreignLineHeight
         lineHeight = style.size * (style.font == nil ? usual : Self.chosenLineHeight)
     }
 
     /// `box` with room for the text: evenly above and below when centred, and downwards otherwise.
     func spill(from box: Rect, centred: Bool) -> Rect {
-        let available = box.width - 2 * Self.inset
-        guard letters > 0, available > 0 else { return box.insetBy(-Overhang.edge) }
+        guard letters > 0, box.width > 2 * Self.inset else { return box.insetBy(-Overhang.edge) }
+        let available = max(1, box.width - 2 * Self.inset - indent)
         // Every two lines together are wider than the box, or the second would have fitted on the first; and
         // no line is short of the edge by more than the word that did not fit.
         var lines = paragraphs + 2 * width / available
@@ -180,6 +212,9 @@ struct TextRoom {
             centred
             ? Rect(x: box.x, y: middle - height / 2, width: box.width, height: height)
             : Rect(x: box.x, y: box.y + Self.inset, width: box.width, height: height)
-        return box.union(text).insetBy(-Overhang.edge)
+        // Moved in further than the box is wide, or with a single letter too wide for it, a line sticks out sideways.
+        let excess = max(0, 2 * Self.inset + indent + Self.widestLetter * size - box.width)
+        let whole = box.union(text).insetBy(-Overhang.edge)
+        return Rect(x: whole.x - excess, y: whole.y, width: whole.width + 2 * excess, height: whole.height)
     }
 }

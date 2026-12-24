@@ -15,8 +15,12 @@ public struct InsertStyles: Codable, Equatable, Sendable {
     @discardableResult
     public mutating func remember(_ content: Item.Content) -> Bool {
         switch content {
-        case .shape(let v): shape = v
-        case .sticky(let v): sticky = v
+        case .shape(var v):
+            v.text = ""
+            shape = v
+        case .sticky(var v):
+            v.text = ""
+            sticky = v
         case .text(let v): text = v.style
         case .connector(let v): connector = v
         case .ink, .picture, .table, .link, .file, .board: return false

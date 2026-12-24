@@ -38,6 +38,48 @@ struct TextExtentTests {
         }
     }
 
+    @Test(arguments: texts)
+    func theRoomAllowedForFormattedTextIsNeverTooSmall(text: String) {
+        for style in Self.styles {
+            var rich = RichText(text, style: style)
+            rich.restyle(0..<rich.length / 2) { $0.size *= 1.8 }
+            rich.restyle(rich.length / 2..<rich.length) { $0.highlight = .yellow }
+            for list in TextLine.List.allCases {
+                rich.setList(list, lines: 0...0)
+                rich.indent(by: 1, lines: 0...0)
+                expectRoom(for: rich)
+            }
+        }
+    }
+
+    @Test func anEmptyChecklistLineHasRoomForItsBox() {
+        var rich = RichText("", style: TextStyle(size: 60))
+        rich.setList(.checklist, lines: 0...0)
+        expectRoom(for: rich)
+    }
+
+    private func expectRoom(for rich: RichText) {
+        for width in [60.0, 160, 500] {
+            let box = Rect(x: 0, y: 0, width: width, height: 20)
+            for centred in [false, true] {
+                var content = Item.Content.text(TextBox(frame: box))
+                if centred { content = .shape(Shape(kind: .rectangle, frame: box)) }
+                content.richText = rich
+                let area = TextRoom(content).spill(from: box, centred: centred)
+                guard let layout = TextLayout(rich, in: box, centred: centred) else { continue }
+                for line in layout.lines {
+                    var (ascent, descent) = (CGFloat.zero, CGFloat.zero)
+                    CTLineGetTypographicBounds(line.line, &ascent, &descent, nil)
+                    let isInside = line.origin.y - ascent >= area.minY && line.origin.y + descent <= area.maxY
+                    #expect(isInside, "\(rich) in \(width)")
+                }
+                for (marker, start) in layout.markers where marker.isBox {
+                    #expect(area.contains(Point(x: start.x, y: marker.box(at: start).maxY)))
+                }
+            }
+        }
+    }
+
     @Test func aNoteItsTextFitsInIsNotTakenToBeMuchBigger() {
         let room = TextRoom("Item 120: remember to ask about this", TextStyle())
         #expect(room.spill(from: Rect(x: 0, y: 0, width: 160, height: 120), centred: false).height < 200)

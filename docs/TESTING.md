@@ -19,7 +19,7 @@ Library Options → Handwriting Gym. This has only been tried with made-up writi
 - Write a few words, select them, Format → Convert to Text. Write "12 × 4 =" and Solve Sum.
 - Ruler from the tool picker; palm rejection with "Draw with Finger" off.
 
-- With Select chosen: write with the Pencil, tap a note to select it, drag its handles and rotate it, double-tap it to edit. While writing on a note, dot an "i", add a full stop and write "ö": each should leave dots. A tap more than 1.5 seconds after writing, away from it, or held should select. A finger should still select, move and pinch.
+- With Select chosen: write with the Pencil, tap a note to select it, drag its handles and rotate it, double-tap it to edit. While writing on a note, dot an "i", add a full stop and write "ö": each should leave dots. Then start a line on the note with a bullet dot and write straight on: the dot should stay. A tap more than 1.5 seconds before or after writing, away from it, or held should select. A finger should still select, move and pinch.
 - Format → Always Draw with Apple Pencil off: the Pencil should then select like a finger.
 - Double-tap and squeeze with each choice in Settings → Apple Pencil. Neither should ever change the board. Check that the tool does not change twice while the pen palette is showing.
 
@@ -34,6 +34,10 @@ Library Options → Handwriting Gym. This has only been tried with made-up writi
 
 - Files → an image, PDF or `.excalidraw` file → Share → Any Colour. It should land on the open board.
 - Play a video on its card, then pan and zoom. Scrub with a finger, and try sound with the silent switch on.
+
+## Text
+- Double-tap a note and type at different zoom levels: the text should not jump when you finish. Format one word, use the formatting bar, and add a checklist.
+- Tick a checklist box with a finger and with the Pencil, without opening the note.
 
 ## Tables and lines
 - Drag a picture onto a table cell with a finger, then with the Pencil: the cell is outlined before you let go, and grows to fit.

@@ -129,6 +129,7 @@ public final class AppModel {
                 opened.viewport.show(area, viewWidth: viewSize.width, viewHeight: viewSize.height)
                 opened.viewport.zoom = min(1, opened.viewport.zoom)
             }
+            opened.checkBoxFinder = BoardRenderer.checkBox(in:at:reach:)
             (opened.styles, opened.pens) = (savedStyles(), savedPens())
             (controller, openID) = (opened, board.id)
             watch(opened.editor)

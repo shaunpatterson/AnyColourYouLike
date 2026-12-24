@@ -25,6 +25,8 @@ final class BoardPanels {
     var pickingPhoto = false
     var capturing: CameraCapture?
     var addingLink = false
+    /// Asking for the address the selected words should link to.
+    var linkingText = false
     var collaboration: CollaborationSheet?
     var inspector = false
     var finding = false
@@ -182,7 +184,9 @@ struct BoardView: View {
 
     /// A field placed over the item being edited.
     @ViewBuilder private var textEditor: some View {
-        if let id = controller.editingItem, let item = editor.item(id) {
+        if let typing = controller.typing {
+            RichTextOverlay(controller: controller, session: typing, panels: panels).id(typing.item)
+        } else if let id = controller.editingItem, let item = editor.item(id) {
             TextEditorOverlay(controller: controller, item: item)
                 .id(id)
         }

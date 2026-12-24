@@ -149,6 +149,21 @@ struct CanvasCacheTests {
         ])
     }
 
+    @Test func formattedTextIsDrawnAgainWhenItChanges() async throws {
+        let small = Rect(x: 60, y: 20, width: 130, height: 40)
+        let note = Item(content: .sticky(Sticky(frame: small, text: "milk\nbread and butter\neggs", color: .yellow)))
+        let canvas = Canvas(Board(title: "t", items: [box(20, 110, .green), note, box(150, 60, .blue)]))
+        try await canvas.expectNothingStale(after: [
+            ("bigger words", { $0.editor.updateText(of: note.id) { $0.restyle(5..<10) { $0.size = 30 } } }),
+            ("a checklist", { $0.editor.updateText(of: note.id) { $0.setList(.checklist, lines: 0...2) } }),
+            ("tick", { $0.editor.toggleCheck(line: 1, of: note.id) }),
+            ("highlight", { $0.editor.updateText(of: note.id) { $0.restyle(0..<4) { $0.highlight = .red } } }),
+            ("move something over the overhang", { $0.select(2).editor.move(by: Point(x: -60, y: 40)) }),
+            ("and away", { $0.select(2).editor.move(by: Point(x: 90, y: 0)) }),
+            ("undo", { $0.editor.undo() }),
+        ])
+    }
+
     /// The writing is shown neater while the board stays as it is.
     @Test func neaterWritingFollowsItsPreview() async throws {
         let canvas = Canvas(crowded())

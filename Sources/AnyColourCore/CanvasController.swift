@@ -17,6 +17,8 @@ public final class CanvasController {
         case laser
         case rotate(pivot: Point, last: Double)
         case end(connector: UUID, isStart: Bool)
+        /// A press on the box of a checklist line, which ticks it unless the pointer then moves.
+        case tick(CheckBox, start: Point)
     }
 
     /// Sizes in view points; divided by zoom to get board units.
@@ -32,7 +34,7 @@ public final class CanvasController {
         didSet {
             finishNeatening()
             if tool != .select { editor.selection = [] }
-            writing = nil
+            (writing, lastTap) = (nil, nil)
             connectedItemOffer = nil
         }
     }
@@ -62,7 +64,11 @@ public final class CanvasController {
     /// Board coordinates of alignment guides to show during a move.
     public internal(set) var guides: (x: Double?, y: Double?) = (nil, nil)
     /// Set when a new or double-clicked item should open for text entry.
-    public var editingItem: UUID?
+    public var editingItem: UUID? { didSet { if editingItem != oldValue { changeTyping(from: oldValue) } } }
+    /// The words being typed, while `editingItem` is something they can be formatted in.
+    public internal(set) var typing: TextSession?
+    /// Finds the checklist line whose box is within reach of a point of the board. Only drawing knows where they are.
+    @ObservationIgnored public var checkBoxFinder: (Item, Point, _ reach: Double) -> Int? = { _, _, _ in nil }
     /// Set when a file or board card is double-clicked, for the app to open.
     public var activatedItem: UUID?
     /// Set when a line drawn from an item is let go over empty canvas.
@@ -76,6 +82,8 @@ public final class CanvasController {
     var lastMoveTime = 0.0
     /// What the Pencil has just written with Select or Pan chosen.
     @ObservationIgnored var writing: RecentWriting?
+    /// The Pencil tap that chose the present selection, in case it turns out to have been a dot.
+    @ObservationIgnored var lastTap: SelectingTap?
 
     public init(editor: Editor) {
         self.editor = editor
@@ -125,7 +133,7 @@ public final class CanvasController {
             editor.select(in: Rect(start, p))
         case .draw(let stroke): extend(stroke, to: view, time: time)
         case .erase: editor.erase(at: p, radius: Self.hitSlop / viewport.zoom)
-        case .create, .rotate, .end, .lasso, .laser: adjust(to: p)
+        case .create, .rotate, .end, .lasso, .laser, .tick: adjust(to: p)
         case .connect(let start, _, let arrow):
             liveStroke = nil
             marquee = nil
@@ -173,11 +181,14 @@ public final class CanvasController {
         case .move:
             if let dropCell { editor.put(in: dropCell) }
             if view.distance(to: downPoint) <= Self.tapSlop { pickCell(at: p) }
+        case .tick(let box, _): editor.toggleCheck(line: box.line, of: box.item)
         case .pan, .resize, .marquee, .erase, .rotate, .end, .laser, nil: break
         }
     }
 
     public func doubleClick(at view: Point) {
+        // The first click has ticked it, which is all that is wanted.
+        if checkBox(at: viewport.toBoard(view)) != nil { return }
         guard let item = editor.hit(viewport.toBoard(view), tolerance: Self.hitSlop / viewport.zoom), !item.locked
         else {
             create(.text(TextBox(frame: textFrame(at: viewport.toBoard(view)))), edit: true)

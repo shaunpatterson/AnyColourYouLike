@@ -12,8 +12,8 @@ An infinite-canvas board that does not lose your work, keeps boards in an open f
 |---|---|
 | Stack | Native Swift, iPad first |
 | OS floor | iPadOS 26 |
-| Device floor | iPad (A16) performance or better, on iPadOS 26. In practice: iPad (A16), iPad mini (A17 Pro), and every M-series iPad. Excludes A12 to A15 iPads (iPad mini 5 and 6, iPad 8th to 10th gen, Air 3 and 4, A12X and A12Z Pros), which iPadOS 26 otherwise admits. State this in the README. The chip lists come from memory and need checking against Apple's spec pages |
-| Floor enforcement | iPadOS 26 installs on the excluded iPads, and the App Store blocks installs only through `UIRequiredDeviceCapabilities` keys. I could not confirm from Apple's pages whether a performance-tier key exists that excludes A12 to A15. Until one is found in Xcode's documentation, the floor is a **documented support policy plus a runtime check** (read the device model at launch and show a clear unsupported message). The README must say this |
+| Device floor | iPad (A16) performance or better, on iPadOS 26. In practice: iPad (A16), iPad mini (A17 Pro), and every M-series iPad. Excludes A12 to A15 iPads (iPad mini 5 and 6, iPad 8th to 10th gen, Air 3 and 4, A12X and A12Z Pros), which iPadOS 26 otherwise admits. State this in the README. The model list was checked against Xcode 26's device database (`SupportedDevice.swift`) |
+| Floor enforcement | iPadOS 26 installs on the excluded iPads, and I found no App Store key that leaves out A12 to A15. So the floor is a **documented support policy plus a notice at first launch**; the app still opens, so that nobody loses access to their boards |
 | Ink | PencilKit for live capture and rendering; JSON stroke data is the only thing persisted |
 | Licence | Apache-2.0 |
 | v0.1 | Single-user, local-first. Sync and sharing in v1.0 |

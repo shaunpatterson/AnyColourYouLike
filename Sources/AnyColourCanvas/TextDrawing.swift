@@ -14,32 +14,44 @@ private final class Fonts: Sendable {
 
     /// Core Text fonts never change, and may be used from any thread.
     private struct Made: @unchecked Sendable {
-        var fonts: [Key: CTFont] = [:]
+        var font: CTFont
     }
 
     /// Far more than a board's few styles; dragging the size of some text passes through many.
     private static let limit = 256
     static let shared = Fonts()
-    private let made = Mutex(Made())
+    private let made = Mutex<[Key: Made]>([:])
 
-    func font(_ family: String?, _ size: Double, _ traits: CTFontSymbolicTraits, make: () -> CTFont) -> CTFont {
-        let key = Key(family: family, size: size, traits: traits.rawValue)
-        return made.withLock { made in
-            if let font = made.fonts[key] { return Made(fonts: [key: font]) }
-            if made.fonts.count == Self.limit { made.fonts = [:] }
-            let font = make()
-            made.fonts[key] = font
-            return Made(fonts: [key: font])
-        }.fonts[key] ?? make()
+    func font(_ style: TextStyle, _ traits: CTFontSymbolicTraits, make: () -> CTFont) -> CTFont {
+        let key = Key(family: style.font, size: style.size, traits: traits.rawValue)
+        if let known = made.withLock({ $0[key] }) { return known.font }
+        let new = Made(font: make())
+        made.withLock { made in
+            if made.count == Self.limit { made = [:] }
+            made[key] = new
+        }
+        return new.font
     }
 }
 
 extension BoardRenderer {
-    private static let textInset = 8.0
+    /// Clear space inside the edges of an item.
+    public static let textInset = 8.0
+
+    /// Text that looks the same throughout.
+    func drawText(_ text: String, _ style: TextStyle, in frame: Rect, centred: Bool, context: CGContext) {
+        drawText(text, style, nil, in: frame, centred: centred, context: context)
+    }
 
     func drawText(
-        _ text: String, _ style: TextStyle, in frame: Rect, centred: Bool, context: CGContext
+        _ text: String, _ style: TextStyle, _ formatting: TextFormatting?, in frame: Rect, centred: Bool,
+        context: CGContext
     ) {
+        if TextLayout.isNeeded(for: style, formatting) {
+            let rich = RichText(text, style: style, formatting: formatting)
+            TextLayout(rich, in: frame, centred: centred)?.draw(in: context)
+            return
+        }
         guard !text.isEmpty else { return }
         let string = Self.attributed(text, style)
         let setter = CTFramesetterCreateWithAttributedString(string)
@@ -64,11 +76,11 @@ extension BoardRenderer {
         context.restoreGState()
     }
 
-    private static func font(for style: TextStyle) -> CTFont {
+    public static func font(for style: TextStyle) -> CTFont {
         var traits: CTFontSymbolicTraits = []
         if style.bold { traits.insert(.traitBold) }
         if style.italic { traits.insert(.traitItalic) }
-        return Fonts.shared.font(style.font, style.size, traits) { makeFont(style, traits) }
+        return Fonts.shared.font(style, traits) { makeFont(style, traits) }
     }
 
     private static func makeFont(_ style: TextStyle, _ traits: CTFontSymbolicTraits) -> CTFont {
@@ -82,7 +94,7 @@ extension BoardRenderer {
         return CTFontCreateCopyWithSymbolicTraits(font, style.size, nil, traits, traits) ?? font
     }
 
-    static func attributed(_ text: String, _ style: TextStyle) -> CFAttributedString {
+    static func attributed(_ text: String, _ style: TextStyle) -> NSAttributedString {
         let shown: String =
             switch style.list {
             case .plain: text
@@ -93,27 +105,39 @@ extension BoardRenderer {
                 text.split(separator: "\n", omittingEmptySubsequences: false).enumerated()
                     .map { "\($0.offset + 1). \($0.element)" }.joined(separator: "\n")
             }
-        let font = font(for: style)
-        var alignment: CTTextAlignment =
-            switch style.alignment {
+        return NSAttributedString(string: shown, attributes: attributes(style, indent: 0))
+    }
+
+    /// Everything Core Text can draw by itself. `indent` is where the lines of a paragraph start.
+    static func attributes(_ style: TextStyle, indent: Double) -> [NSAttributedString.Key: Any] {
+        var result: [CFString: Any] = [
+            kCTFontAttributeName: font(for: style),
+            kCTForegroundColorAttributeName: style.color.cgColor,
+            kCTParagraphStyleAttributeName: paragraph(style.alignment, indent: indent),
+        ]
+        if style.underline == true { result[kCTUnderlineStyleAttributeName] = CTUnderlineStyle.single.rawValue }
+        return Dictionary(uniqueKeysWithValues: result.map { (NSAttributedString.Key($0 as String), $1) })
+    }
+
+    private static func paragraph(_ alignment: TextStyle.Alignment, indent: Double) -> CTParagraphStyle {
+        var side: CTTextAlignment =
+            switch alignment {
             case .leading: .natural
             case .center: .center
             case .trailing: .right
             }
-        let paragraph = withUnsafeMutablePointer(to: &alignment) { pointer in
-            let setting = CTParagraphStyleSetting(
-                spec: .alignment, valueSize: MemoryLayout<CTTextAlignment>.size, value: pointer)
-            return CTParagraphStyleCreate([setting], 1)
+        var start = CGFloat(indent)
+        let size = MemoryLayout<CGFloat>.size
+        return withUnsafePointer(to: &side) { side in
+            withUnsafePointer(to: &start) { start in
+                let settings = [
+                    CTParagraphStyleSetting(
+                        spec: .alignment, valueSize: MemoryLayout<CTTextAlignment>.size, value: side),
+                    CTParagraphStyleSetting(spec: .firstLineHeadIndent, valueSize: size, value: start),
+                    CTParagraphStyleSetting(spec: .headIndent, valueSize: size, value: start),
+                ]
+                return CTParagraphStyleCreate(settings, settings.count)
+            }
         }
-        var attributes: [CFString: Any] = [
-            kCTFontAttributeName: font,
-            kCTForegroundColorAttributeName: style.color.cgColor,
-            kCTParagraphStyleAttributeName: paragraph,
-        ]
-        if style.underline == true { attributes[kCTUnderlineStyleAttributeName] = CTUnderlineStyle.single.rawValue }
-        guard let result = CFAttributedStringCreate(nil, shown as CFString, attributes as CFDictionary) else {
-            preconditionFailure("a string and a dictionary always make an attributed string")
-        }
-        return result
     }
 }

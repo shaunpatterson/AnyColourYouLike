@@ -225,6 +225,9 @@ extension CollaborationState {
     private static func weight(of item: CollaborationItem?) -> Int {
         guard let item else { return 256 }
         var weight = 1_024 + Item(content: item.content).text.utf8.count * 2
+        if let formatting = item.content.formatting {
+            weight += formatting.runs.count * 512 + formatting.lines.count * 64
+        }
         if case .shape(let shape) = item.content { weight += (shape.path?.count ?? 0) * 128 }
         return weight
     }

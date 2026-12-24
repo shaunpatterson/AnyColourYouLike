@@ -57,6 +57,8 @@ extension CanvasController {
             marquee = Rect(start, constrained(snapped(p), from: start))
         } else if case .lasso(let points) = drag {
             extendLasso(points, to: p)
+        } else if case .tick(_, let start) = drag {
+            dragFromCheckBox(start, to: p)
         } else if case .laser = drag {
             laserTrail = Array((laserTrail + [p]).suffix(Self.laserLength))
         }
@@ -93,7 +95,16 @@ extension CanvasController {
         {
             editor.beginTransaction()
             drag = .resize(handle, frame: frame, angle: selectionRotation)
-        } else if let item = editor.hit(p, tolerance: Self.hitSlop / viewport.zoom) {
+        } else if !extending, let box = checkBox(at: p) {
+            drag = .tick(box, start: p)
+        } else {
+            select(at: p, extending: extending)
+        }
+    }
+
+    /// Selects and takes hold of what is at `p`, or starts a selection box.
+    func select(at p: Point, extending: Bool) {
+        if let item = editor.hit(p, tolerance: Self.hitSlop / viewport.zoom) {
             if extending {
                 editor.select(item.id, extending: true)
             } else if !editor.selection.contains(item.id) {
@@ -167,8 +178,9 @@ extension CanvasController {
         editor.select(inside: loop)
     }
 
-    /// Abandons a loop the system took the touch from, say to zoom: nothing is split or left selected.
-    public func cancelLasso() {
+    /// Abandons what the system took the touch from, say to zoom: nothing is ticked, split or left selected.
+    public func cancelTouch() {
+        if case .tick = drag { drag = nil }
         guard case .lasso = drag else { return }
         drag = nil
         lassoPath = []
