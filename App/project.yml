@@ -145,6 +145,7 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: true
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.shaunpatterson.anycolour.uitests
 schemes:
   AnyColour:
     build:
