@@ -42,6 +42,11 @@ public final class AppModel {
     var playback: MediaPlayback?
     /// Keeps the library the same on the person's other devices.
     public let syncing: SyncSession
+    /// Passwords and keys of encrypted boards.
+    let vault = VaultSession()
+    /// The library's entry for the open board, whatever the library is showing.
+    private(set) var openInfo: BoardInfo?
+    let scratch: Scratch
     /// Boards being opened or on screen, which sync leaves alone or changes through the editor.
     private var held: [UUID] = []
     /// Files opened from other apps, on their way in.
@@ -64,6 +69,7 @@ public final class AppModel {
     public init(root: URL) throws {
         library = try Library(root: root)
         self.root = root
+        scratch = Scratch(for: root)
         textStyles = Self.textStyles(in: root)
         syncing = SyncSession(library: library, directory: root.appending(path: "Sync"))
         writing = WritingCoach(url: root.appending(path: "Handwriting.json"))
@@ -82,6 +88,7 @@ public final class AppModel {
 
     public func refresh() async {
         folders = await library.folders
+        openInfo = if let id = editor?.board.id { await library.info(id) } else { nil }
         var list: [BoardInfo] =
             if query.isEmpty {
                 await library.boards(deleted: filter == .recentlyDeleted, sortedBy: sort)
@@ -99,7 +106,7 @@ public final class AppModel {
     }
 
     func attempt(_ action: () async throws -> Void) async {
-        do { try await action() } catch { self.error = String(describing: error) }
+        do { try await action() } catch { self.error = Self.words(for: error) }
         syncing.schedule()
         await refresh()
     }
@@ -107,10 +114,20 @@ public final class AppModel {
     // MARK: Open board
 
     public func open(_ id: UUID) async {
-        guard await mayOpen(id, reason: "Open this board") else { return }
+        // Going back to an earlier version opens the board on screen again.
+        if editor?.board.id != id {
+            guard await mayOpen(id, reason: "Open this board") else { return }
+        }
+        await openUnlocked(id)
+        await offerEncryption(of: id)
+    }
+
+    /// Opens a board whose owner has just confirmed.
+    func openUnlocked(_ id: UUID) async {
+        // First, because closing the same board would forget its key.
+        await library.hold(id)
         await close()
         held.append(id)
-        await library.hold(id)
         await attempt {
             let board = try await library.open(id)
             let store = await library.store(for: id)
@@ -143,6 +160,7 @@ public final class AppModel {
         controller = nil
         images = [:]
         presenting = nil
+        scratch.removePreviews()
         let released = held
         held = []
         for id in released { await library.release(id) }
@@ -169,7 +187,7 @@ public final class AppModel {
                 do {
                     try await library.save(editor.board)
                 } catch {
-                    self.error = "Could not save: \(error)"
+                    self.error = "Could not save: \(Self.words(for: error))"
                     break
                 }
                 savedRevision = revision
@@ -201,7 +219,11 @@ public final class AppModel {
 
     public func duplicate(_ id: UUID) async {
         await flush()
-        await attempt { try await library.duplicate(id) }
+        await withOwner(of: id, reason: "Duplicate this board") {
+            let copy = try await library.duplicate(id)
+            vault.keep(await library.key(of: copy.id), for: copy.id)
+            await library.release(copy.id)
+        }
     }
 
     public func rename(_ id: UUID, to title: String) async {
@@ -209,7 +231,7 @@ public final class AppModel {
             editor?.rename(title)
             await flush()
         } else {
-            await attempt { try await library.rename(id, to: title) }
+            await withOwner(of: id, reason: "Rename this board") { try await library.rename(id, to: title) }
         }
     }
 
@@ -226,7 +248,11 @@ public final class AppModel {
 
     public func restore(_ id: UUID) async { await attempt { try await library.restore(id) } }
 
-    public func deletePermanently(_ id: UUID) async { await attempt { try await library.deletePermanently(id) } }
+    public func deletePermanently(_ id: UUID) async {
+        let isEncrypted = await library.info(id)?.encrypted == true
+        await attempt { try await library.deletePermanently(id) }
+        if isEncrypted { vault.keys.remove(id) }
+    }
 
     public func createFolder(named name: String) async {
         var parent: UUID?

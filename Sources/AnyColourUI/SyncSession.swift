@@ -24,7 +24,7 @@ public final class SyncSession {
 
     /// The app whose library this is.
     @ObservationIgnored weak var model: AppModel?
-    @ObservationIgnored private let engine: LibrarySync
+    @ObservationIgnored let engine: LibrarySync
     @ObservationIgnored private let settings: URL
     @ObservationIgnored private var scheduled: Task<Void, Never>?
     @ObservationIgnored private var running: Task<Void, Never>?
@@ -82,6 +82,19 @@ public final class SyncSession {
         }
         running = work
         await work.value
+    }
+
+    /// Does `work` while no sync is running. One asked for meanwhile waits.
+    func paused(_ work: @escaping @MainActor () async throws -> Void) async -> Result<Void, any Error> {
+        while let running { await running.value }
+        let pause = Task { @MainActor in
+            defer { running = nil }
+            try await work()
+        }
+        running = Task { _ = await pause.result }
+        let result = await pause.result
+        if needsAnother { await syncNow() }
+        return result
     }
 
     private func schedule(after delay: Duration) {

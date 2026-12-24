@@ -23,7 +23,7 @@ extension LibrarySync {
 
     /// Writes down what has changed on this device since the last sync.
     func captureAll() async {
-        for info in await library.index.boards {
+        for info in await library.index.boards where !isEncrypted(info.id) {
             do {
                 let revision = try await library.store(for: info.id).revision()
                 if state.boards[info.id]?.revision != revision { _ = try await capture(info.id) }
@@ -40,7 +40,8 @@ extension LibrarySync {
         var document: CollaborationDocument
         if let stored = replica(id, record) {
             document = stored
-            guard document.record(from: document.board(keeping: board), to: board) != nil else {
+            let isKept = !record.file.isEmpty
+            guard document.record(from: document.board(keeping: board), to: board) != nil || !isKept else {
                 record.revision = revision
                 state.boards[id] = record
                 return Working(document: document, record: record, board: board)
@@ -71,7 +72,7 @@ extension LibrarySync {
 
     private func remember(_ document: CollaborationDocument, in record: inout Record, for id: UUID) throws {
         let data = try SyncFile.pack(document.state)
-        try remember(data, at: replicaURL(id))
+        try Self.remember(data, at: replicaURL(id))
         (record.file, record.size) = (BoardStore.hash(data), data.count)
         record.assets = document.state.assets.sorted()
         record.isSendable = CollaborationCheck.isSafe(document.state)
@@ -82,7 +83,7 @@ extension LibrarySync {
 
     func mergeBoards(from others: [Other], in folder: SyncFolder, screen: SyncScreen) async {
         let listed = Set(await library.index.boards.map(\.id))
-        for (id, entry) in state.catalog.boards where !entry.isPurged {
+        for (id, entry) in state.catalog.boards where !entry.isPurged && !isEncrypted(id) {
             let known = state.boards[id]
             let copies = others.compactMap { other in
                 other.index.boards[id].flatMap { known?.merged[other.device] == $0.file ? nil : (other.device, $0) }

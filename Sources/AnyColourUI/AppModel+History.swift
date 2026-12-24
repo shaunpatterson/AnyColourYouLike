@@ -27,20 +27,16 @@ public extension AppModel {
 
     // MARK: Whole boards as files
 
-    /// A copy of the open board to send elsewhere, without its history.
+    /// A copy of the open board to send elsewhere, without its history. That of an encrypted board is
+    /// encrypted too, and opens with the same password.
     func copyForSharing() async -> URL? {
         guard let board = editor?.board else { return nil }
         await flush()
-        let source = library.packageURL(for: board.id)
         let name = board.title.components(separatedBy: CharacterSet(charactersIn: "/:")).joined(separator: "-")
-        let folder = URL.temporaryDirectory.appending(path: "send-\(UUID().uuidString)", directoryHint: .isDirectory)
-        let target = folder.appending(path: "\(name.isEmpty ? "Board" : name).anycolour", directoryHint: .isDirectory)
         do {
-            let files = FileManager.default
-            try files.createDirectory(at: target, withIntermediateDirectories: true)
-            for part in ["manifest.json", "objects"] {
-                try files.copyItem(at: source.appending(path: part), to: target.appending(path: part))
-            }
+            let target = try scratch.makeFolder()
+                .appending(path: "\(name.isEmpty ? "Board" : name).anycolour", directoryHint: .isDirectory)
+            try await library.copy(board.id, to: target)
             return target
         } catch {
             self.error = "Could not make a copy to send."
@@ -51,9 +47,16 @@ public extension AppModel {
     func importBoard(from url: URL) async {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        await attempt {
-            let board = try await library.importPackage(at: url, folder: nil)
-            await open(board.id)
+        var made: UUID?
+        if Library.isEncrypted(url) {
+            _ = await vault.ask(.open, title: url.deletingPathExtension().lastPathComponent) { [self] password in
+                let id = try await library.importPackage(at: url, folder: nil, password: password).id
+                vault.keep(await library.key(of: id), for: id)
+                made = id
+            }
+        } else {
+            await attempt { made = try await library.importPackage(at: url, folder: nil).id }
         }
+        if let made { await openUnlocked(made) }
     }
 }

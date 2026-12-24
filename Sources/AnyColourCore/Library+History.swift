@@ -23,17 +23,27 @@ extension Library {
 
     /// Copies a `.anycolour` package from elsewhere into the library as a new board, without its history.
     /// For a URL from a document picker, the caller holds the security scope while this runs.
+    ///
+    /// An encrypted package needs its password. It stays encrypted, with a key of its own, and unlocked until it
+    /// has been held and released.
     @discardableResult
-    public func importPackage(at url: URL, folder: UUID?) async throws -> Board {
+    public func importPackage(at url: URL, folder: UUID?, password: String? = nil) async throws -> Board {
         try Self.requirePlainFiles(in: url)
         let source = BoardStore(url: url)
+        if let password { _ = try await source.unlock(password: password) }
         var board = try await source.load()
         board.id = UUID()
-        try await add(board, copying: source, folder: folder)
+        let vault = try password.map { try OpenVault(BoardKey(), password: $0, board: board.id) }
+        try await add(board, copying: source, folder: folder, vault: vault, locked: nil)
         return board
     }
 
-    /// Where the board's package is, for sharing a copy. It holds the version history too.
+    nonisolated public static func isEncrypted(_ package: URL) -> Bool { BoardFiles.isEncrypted(package) }
+
+    /// Puts a copy of the board as last saved in `folder`, without its history.
+    public func copy(_ board: UUID, to package: URL) async throws { try await store(for: board).copy(to: package) }
+
+    /// Where the board's package is. It holds the version history too.
     nonisolated public func packageURL(for id: UUID) -> URL {
         root.appending(path: "\(id.uuidString).anycolour")
     }
@@ -48,7 +58,10 @@ extension Library {
             }
         }
         try require(.typeDirectory, at: package)
-        try require(.typeRegular, at: package.appending(path: "manifest.json"))
+        let encrypted = [BoardFiles.vault, BoardFiles.manifest + BoardSeal.suffix]
+        for name in isEncrypted(package) ? encrypted : [BoardFiles.manifest] {
+            try require(.typeRegular, at: package.appending(path: name))
+        }
         let objects = package.appending(path: "objects")
         guard files.fileExists(atPath: objects.path) else { return }
         try require(.typeDirectory, at: objects)

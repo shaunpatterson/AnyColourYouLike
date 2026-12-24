@@ -23,7 +23,9 @@ public extension AppModel {
         await attempt { try await library.setTags(id, [text]) }
     }
 
-    func emptyRecentlyDeleted() async { await attempt { try await library.emptyRecentlyDeleted() } }
+    func emptyRecentlyDeleted() async {
+        for info in await library.boards(deleted: true) { await deletePermanently(info.id) }
+    }
 
     /// Fits the selection to the view.
     func zoomToSelection() {

@@ -12,9 +12,10 @@ struct Thumbnail: View {
             if let image {
                 Image(decorative: image, scale: 1).resizable().scaledToFit().padding(2)
             }
+            LockBadge(info: info).accessibilityHidden(true)
         }
         .overlay { RoundedRectangle(cornerRadius: 4).stroke(.quaternary) }
-        .task(id: info.modified) { image = await model.thumbnail(for: info) }
+        .task(id: info) { image = await model.thumbnail(for: info) }
     }
 }
 

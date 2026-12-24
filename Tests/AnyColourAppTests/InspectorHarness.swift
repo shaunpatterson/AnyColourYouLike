@@ -84,6 +84,10 @@
                 ? control : control.children.lazy.compactMap { self.find(name, under: $0) }.first
         }
 
+        func shows(_ name: String) -> Bool {
+            window.contentView.flatMap { find(name, under: Control(node: $0)) } != nil
+        }
+
         func control(_ name: String) async throws -> Control {
             let deadline = ContinuousClock.now + .seconds(5)
             while true {

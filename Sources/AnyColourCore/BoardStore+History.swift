@@ -29,8 +29,8 @@ extension BoardStore {
     /// Newest first. A damaged version file is left out rather than hiding the others.
     func versions() throws -> [BoardVersion] {
         let decoder = JSONDecoder()
-        return try versionFiles()
-            .compactMap { try? decoder.decode(Header.self, from: Data(contentsOf: $0)).info }
+        return try versionPaths()
+            .compactMap { try? decoder.decode(Header.self, from: files.read($0)).info }
             .sorted { $0.date > $1.date }
     }
 
@@ -56,7 +56,7 @@ extension BoardStore {
 
     /// Makes a version the current board, after keeping the current one so that this can be reversed.
     func restore(_ id: UUID, date: Date) throws -> Board {
-        let manifest = try manifest(ofVersionAt: versionURL(id))
+        let manifest = try manifest(ofVersionAt: Self.versionPath(id))
         // Prove the version is whole before anything changes.
         let board = try board(from: manifest)
         if let current = try currentManifest() { try keep(current, label: nil, date: date) }
@@ -71,22 +71,22 @@ extension BoardStore {
     func collectGarbage() throws {
         guard mayCollect else { return }
         mayCollect = false
-        var unused = Set(
-            try FileManager.default.contentsOfDirectory(atPath: objectsURL.path).filter(Self.isCollectable))
-        unused.subtract(Self.objects(usedBy: try readManifest()))
+        var unused = Set(try files.list(BoardFiles.objects).filter(Self.isCollectable))
+        func keep(_ manifest: Manifest) throws {
+            unused.subtract(try Self.objects(usedBy: manifest).map(files.location))
+        }
+        try keep(readManifest())
         guard !unused.isEmpty else { return }
         // A version that cannot be read throws here, and then nothing is deleted.
-        for url in try versionFiles() {
-            unused.subtract(Self.objects(usedBy: try manifest(ofVersionAt: url)))
-        }
-        for name in unused {
-            try FileManager.default.removeItem(at: objectsURL.appending(path: name))
+        for path in try versionPaths() { try keep(manifest(ofVersionAt: path)) }
+        for location in unused {
+            try FileManager.default.removeItem(at: files.package.appending(path: location))
         }
     }
 
     /// The manifest on disk, or `nil` when there is nothing worth keeping: none yet, or a damaged one.
     private func currentManifest() throws -> Manifest? {
-        guard FileManager.default.fileExists(atPath: manifestURL.path) else { return nil }
+        guard try files.exists(BoardFiles.manifest) else { return nil }
         do {
             return try readManifest()
         } catch is DecodingError {
@@ -96,43 +96,47 @@ extension BoardStore {
 
     private func keep(_ manifest: Manifest, label: String?, date: Date) throws {
         let info = BoardVersion(date: date, label: label, itemCount: manifest.items.count)
-        try FileManager.default.createDirectory(at: versionsURL, withIntermediateDirectories: true)
+        try files.makeFolders()
         let data = try JSONEncoder().encode(Snapshot(info: info, manifest: manifest))
-        try DurableFile.replace(versionURL(info.id), with: data, flush: F_BARRIERFSYNC)
+        try files.write(data, to: Self.versionPath(info.id), flush: F_BARRIERFSYNC)
         newestVersionDate = date
         for old in try versions().filter({ $0.label == nil }).dropFirst(Self.unlabelledVersionLimit) {
-            try FileManager.default.removeItem(at: versionURL(old.id))
+            try files.remove(Self.versionPath(old.id))
         }
     }
 
-    private func manifest(ofVersionAt url: URL) throws -> Manifest {
-        let manifest = try JSONDecoder().decode(Snapshot.self, from: Data(contentsOf: url)).manifest
+    private func manifest(ofVersionAt path: String) throws -> Manifest {
+        let manifest = try JSONDecoder().decode(Snapshot.self, from: files.read(path)).manifest
         try Self.requireSupported(manifest.version)
         return manifest
     }
 
-    private func versionFiles() throws -> [URL] {
-        guard FileManager.default.fileExists(atPath: versionsURL.path) else { return [] }
-        return try FileManager.default.contentsOfDirectory(at: versionsURL, includingPropertiesForKeys: nil)
-            .filter { $0.pathExtension == "json" }
+    private func versionPaths() throws -> [String] {
+        try files.list(BoardFiles.versions).filter(isVersion)
+            .map { $0.hasSuffix(BoardSeal.suffix) ? String($0.dropLast(BoardSeal.suffix.count)) : $0 }
     }
 
-    private func versionURL(_ id: UUID) -> URL {
-        versionsURL.appending(path: "\(id.uuidString).json")
+    func isVersion(_ location: String) -> Bool {
+        location.hasSuffix(key == nil ? ".json" : ".json" + BoardSeal.suffix)
     }
+
+    private static func versionPath(_ id: UUID) -> String { "\(BoardFiles.versions)/\(id.uuidString).json" }
 
     /// Chunks, pictures and half-written files; anything else in `objects/` is left alone.
-    private static func isCollectable(_ file: String) -> Bool {
-        if file.hasSuffix(".tmp") { return true }
-        guard let dot = file.lastIndex(of: ".") else { return false }
-        return [".json", ".bin"].contains(file[dot...]) && isObjectName(file[..<dot])
+    static func isCollectable(_ location: String) -> Bool {
+        if location.hasSuffix(".tmp") { return true }
+        let file = location.dropFirst(BoardFiles.objects.count + 1)
+        guard let dot = file.firstIndex(of: ".") else { return false }
+        let kinds = [".json", ".bin"]
+        return (kinds + kinds.map { $0 + BoardSeal.suffix }).contains(String(file[dot...]))
+            && isObjectName(file[..<dot])
     }
 
-    /// File names in `objects/` that `manifest` needs.
-    private static func objects(usedBy manifest: Manifest) -> [String] {
-        let chunks = manifest.items.compactMap { entry in entry.ink.map { "\($0).json" } }
+    /// Paths of the files that `manifest` needs.
+    static func objects(usedBy manifest: Manifest) -> [String] {
+        let chunks = manifest.items.compactMap { entry in entry.ink.map(chunkPath) }
         let items = manifest.items.compactMap { entry in entry.content.map { Item(content: $0) } }
         // `Board.assets` is the one list of which items keep files.
-        return chunks + Board(title: "", items: items).assets.map { "\($0).bin" }
+        return chunks + Board(title: "", items: items).assets.map(assetPath)
     }
 }

@@ -9,8 +9,10 @@ extension Library {
         _ = try? await replacing[id]?.value
     }
 
-    public func release(_ id: UUID) {
+    /// The key of an encrypted board is forgotten once nobody is using it.
+    public func release(_ id: UUID) async {
         held[id] = held[id].flatMap { $0 > 1 ? $0 - 1 : nil }
+        if held[id] == nil { await stores[id]?.forgetKey() }
     }
 
     /// Changes the list of boards and folders in one step. `change` is also told which boards are held.
@@ -65,11 +67,11 @@ extension Library {
 }
 
 extension BoardStore {
-    var exists: Bool { FileManager.default.fileExists(atPath: manifestURL.path) }
+    var exists: Bool { isLocked || (try? files.exists(BoardFiles.manifest)) == true }
 
     /// Changes whenever the board on disk does. Cheap, as every board is asked at every sync.
     func revision() throws -> String {
-        let file = try FileManager.default.attributesOfItem(atPath: manifestURL.path)
+        let file = try FileManager.default.attributesOfItem(atPath: files.url(BoardFiles.manifest).path)
         guard let date = file[.modificationDate] as? Date, let size = file[.size] as? Int else {
             throw CocoaError(.fileReadUnknown)
         }
@@ -87,6 +89,6 @@ extension BoardStore {
 
     /// Size in bytes of a picture or file, or `nil` if it is not here.
     func assetSize(_ name: String) -> Int? {
-        try? assetURL(name).resourceValues(forKeys: [.fileSizeKey]).fileSize
+        try? files.url(Self.assetPath(name)).resourceValues(forKeys: [.fileSizeKey]).fileSize
     }
 }

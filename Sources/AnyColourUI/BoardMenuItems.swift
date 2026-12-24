@@ -89,6 +89,7 @@ struct PresentItems: View {
             }
         }
         Button("Version History…") { board.panels.sheet = .history }
+        if let info = board.model.openInfo { LockItems(model: board.model, info: info) }
     }
 }
 
