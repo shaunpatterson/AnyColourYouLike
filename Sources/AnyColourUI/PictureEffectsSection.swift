@@ -17,6 +17,14 @@ struct PictureEffectsSection: View {
     var body: some View {
         Section("Adjust Picture") {
             Group {
+                Button("Add Its Text to Board") {
+                    working = true
+                    Task {
+                        await model.addTextFromPicture()
+                        working = false
+                    }
+                }
+                .accessibilityIdentifier("textFromPicture")
                 slider("Brightness", $brightness, in: -0.5...0.5)
                 slider("Contrast", $contrast, in: 0.5...1.5)
                 slider("Saturation", $saturation, in: 0...2)
