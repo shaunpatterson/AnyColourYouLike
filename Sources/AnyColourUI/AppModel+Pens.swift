@@ -8,10 +8,7 @@ extension AppModel {
     private var favoritePensURL: URL { root.appending(path: "favoritePens.json") }
 
     static func favoritePens(in root: URL) -> FavoritePens {
-        guard let data = try? Data(contentsOf: root.appending(path: "favoritePens.json")),
-            let pens = try? JSONDecoder().decode(FavoritePens.self, from: data)
-        else { return FavoritePens() }
-        return pens
+        KeptFile.read(FavoritePens.self, at: root.appending(path: "favoritePens.json")) ?? FavoritePens()
     }
 
     func changeFavoritePens(_ body: (inout FavoritePens) -> Void) {
@@ -25,11 +22,7 @@ extension AppModel {
         }
     }
 
-    func savedPens() -> PenSet {
-        guard let data = try? Data(contentsOf: pensURL), let pens = try? JSONDecoder().decode(PenSet.self, from: data)
-        else { return PenSet() }
-        return pens
-    }
+    func savedPens() -> PenSet { KeptFile.read(PenSet.self, at: pensURL) ?? PenSet() }
 
     /// Keeps the pens as they are set, for as long as this board is open.
     func rememberPens(of controller: CanvasController) {

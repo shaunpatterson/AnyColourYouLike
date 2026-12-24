@@ -62,12 +62,7 @@ public extension AppModel {
 
     private var stylesURL: URL { root.appending(path: "styles.json") }
 
-    internal func savedStyles() -> InsertStyles {
-        guard let data = try? Data(contentsOf: stylesURL),
-            let styles = try? JSONDecoder().decode(InsertStyles.self, from: data)
-        else { return InsertStyles() }
-        return styles
-    }
+    internal func savedStyles() -> InsertStyles { KeptFile.read(InsertStyles.self, at: stylesURL) ?? InsertStyles() }
 
     /// Earlier versions of the app kept the words of an item along with its look.
     internal func forgetStyleWords() {

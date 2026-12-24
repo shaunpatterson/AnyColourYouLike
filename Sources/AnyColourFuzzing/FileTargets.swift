@@ -103,7 +103,7 @@ enum FileTargets {
     private static func reread<T: Codable>(_ value: T, _ choices: Choices) throws -> T? {
         let bytes = try choices.damagedFile(JSONEncoder().encode(value))
         choices.note(bytes.text)
-        return try? JSONDecoder().decode(T.self, from: bytes)
+        return KeptFile.read(T.self, from: bytes)
     }
 
     private static func handwriting(_ choices: Choices, _ folder: URL) throws {

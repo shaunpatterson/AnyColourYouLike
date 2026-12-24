@@ -6,10 +6,7 @@ extension AppModel {
 
     /// Reads the saved styles from the library. A file that cannot be read counts as none.
     static func textStyles(in root: URL) -> TextStyleBook {
-        guard let data = try? Data(contentsOf: root.appending(path: "textStyles.json")),
-            let book = try? JSONDecoder().decode(TextStyleBook.self, from: data)
-        else { return TextStyleBook() }
-        return book
+        KeptFile.read(TextStyleBook.self, at: root.appending(path: "textStyles.json")) ?? TextStyleBook()
     }
 
     func saveTextStyle(_ style: TextStyle, as name: String) { changeTextStyles { $0.save(style, as: name) } }
