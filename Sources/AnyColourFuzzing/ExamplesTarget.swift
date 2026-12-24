@@ -26,7 +26,8 @@ enum ExamplesTarget {
         controller.finishNeatening()
         editor.endTransaction()
         let before = editor.board
-        let isOffered = controller.offersToClearExamples
+        // There is no other way to clear them than to answer the question.
+        guard controller.offersToClearExamples else { return }
         controller.clearExamples()
         try clears(before, editor.board, examples: ids, as: made)
         try require(!controller.offersToClearExamples, "clearing the examples is offered again")
@@ -36,7 +37,7 @@ enum ExamplesTarget {
         guard editor.board != before else { return }
         editor.undo()
         try require(editor.board == before, "undo did not bring the examples back")
-        try require(controller.offersToClearExamples == isOffered, "undo did not bring the question back")
+        try require(controller.offersToClearExamples, "undo did not bring the question back")
         editor.redo()
         try require(!controller.offersToClearExamples, "clearing them again asks again")
     }
