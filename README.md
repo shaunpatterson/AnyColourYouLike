@@ -22,7 +22,7 @@
 
 ## Why
 
-Freeform is a good canvas with gaps people keep asking Apple to fill: folders, layers, templates, history, open file formats and a way out of one ecosystem. The research behind this project is in [market_research/](market_research/README.md).
+Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 still report lag, lost work and exports that fail, and Apple's guide describes no layers, no version history and no file format you can read. This project aims to be fast on big boards, careful with your work, and yours: open source, open files, no account. The research behind this project is in [market_research/](market_research/README.md).
 
 ## Features
 
