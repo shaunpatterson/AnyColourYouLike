@@ -1,13 +1,10 @@
 rules:
   - id: acyl-test-no-sleep
-    languages: [swift]
+    languages: [regex]
     severity: ERROR
     message: >-
       Tests must not sleep: await the event or condition instead.
     paths:
       include: ['/Tests/', '/App/UITests/']
-    pattern-either:
-      - pattern: Task.sleep(...)
-      - pattern: Thread.sleep(...)
-      - pattern: sleep($N)
-      - pattern: usleep($N)
+    # `regex`, not `swift`: OpenGrep cannot parse every Swift file, and skips what it cannot parse.
+    pattern-regex: '\b(sleep|usleep)\('

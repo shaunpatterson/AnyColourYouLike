@@ -1,13 +1,10 @@
 rules:
   - id: acyl-core-has-no-ui
-    languages: [swift]
+    languages: [regex]
     severity: ERROR
     message: >-
       AnyColourCore is the platform-free document model. Put UI and PencilKit code in AnyColourCanvas.
     paths:
       include: ['/Sources/AnyColourCore/', '/.opengrep/']
-    pattern-either:
-      - pattern: import UIKit
-      - pattern: import AppKit
-      - pattern: import SwiftUI
-      - pattern: import PencilKit
+    # `regex`, not `swift`: OpenGrep cannot parse every Swift file, and skips what it cannot parse.
+    pattern-regex: '(?m)^\s*(@\w+\s+)?import\s+(UIKit|AppKit|SwiftUI|PencilKit)\b'

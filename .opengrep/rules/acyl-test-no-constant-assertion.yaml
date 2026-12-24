@@ -1,12 +1,10 @@
 rules:
   - id: acyl-test-no-constant-assertion
-    languages: [swift]
+    languages: [regex]
     severity: ERROR
     message: >-
       This assertion cannot fail.
     paths:
       include: ['/Tests/', '/App/UITests/']
-    pattern-either:
-      - pattern-regex: '#(expect|require)\(\s*true\s*\)'
-      - pattern: XCTAssertTrue(true)
-      - pattern: XCTAssert(true)
+    # `regex`, not `swift`: OpenGrep cannot parse every Swift file, and skips what it cannot parse.
+    pattern-regex: '(#(expect|require)|\bXCTAssert(True)?)\(\s*true\s*\)'
