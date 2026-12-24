@@ -15,6 +15,49 @@ struct LibraryView: View {
     @State private var training = false
 
     var body: some View {
+        list
+            .searchable(text: $model.query, prompt: "Search boards")
+            .safeAreaInset(edge: .bottom, spacing: 0) { CopyLineButton(copies: model.copies) }
+            .fileImporter(isPresented: $importingBoard, allowedContentTypes: [.folder, .package]) { result in
+                if case .success(let url) = result { Task { await model.importBoard(from: url) } }
+            }
+            .toolbar {
+                Button("New Board", systemImage: "square.and.pencil") {
+                    Task { await model.askForNewBoard(in: .standard) }
+                }
+                .accessibilityIdentifier("newBoard")
+                options
+            }
+            .sheet(isPresented: $training) { GymView(coach: model.writing) }
+            .sheet(isPresented: $showingAbout) { AboutSheet() }
+            .alert("Tags", isPresented: presence($tagging), presenting: tagging) { info in
+                TextField("Words separated by spaces", text: $name)
+                Button("Save") { Task { await model.setTags(info.id, from: name) } }
+                Button("Cancel", role: .cancel) {}
+            }
+            .alert("Delete everything in Recently Deleted?", isPresented: $confirmingEmpty) {
+                Button("Delete", role: .destructive) { Task { await model.emptyRecentlyDeleted() } }
+                Button("Cancel", role: .cancel) {}
+            }
+            .alert("Rename Board", isPresented: presence($renaming), presenting: renaming) { info in
+                TextField("Name", text: $name)
+                Button("Rename") { Task { await model.rename(info.id, to: name) } }
+                Button("Cancel", role: .cancel) {}
+            }
+            .alert("Rename Folder", isPresented: presence($renamingFolder), presenting: renamingFolder) { folder in
+                TextField("Name", text: $name)
+                Button("Rename") { Task { await model.renameFolder(folder.id, to: name) } }
+                Button("Cancel", role: .cancel) {}
+            }
+            .alert("New Folder", isPresented: $addingFolder) {
+                TextField("Name", text: $name)
+                Button("Create") { Task { await model.createFolder(named: name) } }
+                Button("Cancel", role: .cancel) {}
+            }
+    }
+
+    // Apart, as the compiler gives up on all of it in one expression.
+    private var list: some View {
         List {
             if model.copies.isSuggesting { CopySuggestion(model: model) }
             Section("Library") {
@@ -44,61 +87,29 @@ struct LibraryView: View {
                 ToDoSections(model: model)
             }
         }
-        .searchable(text: $model.query, prompt: "Search boards")
-        .safeAreaInset(edge: .bottom, spacing: 0) { CopyLineButton(copies: model.copies) }
-        .fileImporter(isPresented: $importingBoard, allowedContentTypes: [.folder, .package]) { result in
-            if case .success(let url) = result { Task { await model.importBoard(from: url) } }
-        }
-        .toolbar {
-            Button("New Board", systemImage: "square.and.pencil") { Task { await model.askForNewBoard(in: .standard) } }
-                .accessibilityIdentifier("newBoard")
-            Menu("Library Options", systemImage: "ellipsis") {
-                NewFromTemplateItem(model: model)
-                Button("Import Board…") { importingBoard = true }
-                Button("Empty Recently Deleted", role: .destructive) { confirmingEmpty = true }
-                Button("New Folder") {
-                    name = ""
-                    addingFolder = true
-                }
-                Picker("Sort By", selection: $model.sort) {
-                    Text("Last Modified").tag(BoardSort.modified)
-                    Text("Title").tag(BoardSort.title)
-                }
-                Divider()
-                ArchiveItems(archive: model.archive)
-                StorageItem(storage: model.storage)
-                Divider()
-                Button("Sync…") { model.syncing.isShowingSettings = true }.accessibilityIdentifier("sync")
-                StartHereItem(model: model)
-                Button("Handwriting Gym…") { training = true }.accessibilityIdentifier("gym")
-                Button("About Any Colour You Like") { showingAbout = true }.accessibilityIdentifier("about")
+    }
+
+    private var options: some View {
+        Menu("Library Options", systemImage: "ellipsis") {
+            NewFromTemplateItem(model: model)
+            Button("Import Board…") { importingBoard = true }
+            Button("Empty Recently Deleted", role: .destructive) { confirmingEmpty = true }
+            Button("New Folder") {
+                name = ""
+                addingFolder = true
             }
-        }
-        .sheet(isPresented: $training) { GymView(coach: model.writing) }
-        .sheet(isPresented: $showingAbout) { AboutSheet() }
-        .alert("Tags", isPresented: presence($tagging), presenting: tagging) { info in
-            TextField("Words separated by spaces", text: $name)
-            Button("Save") { Task { await model.setTags(info.id, from: name) } }
-            Button("Cancel", role: .cancel) {}
-        }
-        .alert("Delete everything in Recently Deleted?", isPresented: $confirmingEmpty) {
-            Button("Delete", role: .destructive) { Task { await model.emptyRecentlyDeleted() } }
-            Button("Cancel", role: .cancel) {}
-        }
-        .alert("Rename Board", isPresented: presence($renaming), presenting: renaming) { info in
-            TextField("Name", text: $name)
-            Button("Rename") { Task { await model.rename(info.id, to: name) } }
-            Button("Cancel", role: .cancel) {}
-        }
-        .alert("Rename Folder", isPresented: presence($renamingFolder), presenting: renamingFolder) { folder in
-            TextField("Name", text: $name)
-            Button("Rename") { Task { await model.renameFolder(folder.id, to: name) } }
-            Button("Cancel", role: .cancel) {}
-        }
-        .alert("New Folder", isPresented: $addingFolder) {
-            TextField("Name", text: $name)
-            Button("Create") { Task { await model.createFolder(named: name) } }
-            Button("Cancel", role: .cancel) {}
+            Picker("Sort By", selection: $model.sort) {
+                Text("Last Modified").tag(BoardSort.modified)
+                Text("Title").tag(BoardSort.title)
+            }
+            Divider()
+            ArchiveItems(archive: model.archive)
+            StorageItem(storage: model.storage)
+            Divider()
+            Button("Sync…") { model.syncing.isShowingSettings = true }.accessibilityIdentifier("sync")
+            StartHereItem(model: model)
+            Button("Handwriting Gym…") { training = true }.accessibilityIdentifier("gym")
+            Button("About Any Colour You Like") { showingAbout = true }.accessibilityIdentifier("about")
         }
     }
 

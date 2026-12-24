@@ -102,15 +102,29 @@ import Testing
         #expect(found.files.filter(\.isCovered).map(\.asset) == [board.assets[0]])
     }
 
-    /// Width and height in pixels, the size on the board, and the longest side it has to keep.
+    struct ShownPicture {
+        /// Width and height in pixels, and on the board.
+        let pixels: [Int]
+        let size: [Double]
+        /// The longest side it has to keep; `nil` when it is all needed.
+        let side: Int?
+
+        init(_ pixels: [Int], _ size: [Double], _ side: Int?) {
+            (self.pixels, self.size, self.side) = (pixels, size, side)
+        }
+    }
+
     @Test(arguments: [
-        ([4_032, 3_024], [400.0, 300.0], 2_048), ([8_000, 4_000], [2_000, 1_000], 4_000),
-        ([1_000, 9_000], [500, 4_500], nil), ([2_000, 2_000], [100, 100], nil), ([4_000, 3_000], [2_000, 1_500], nil),
-        ([0, 9_000], [10, 10], nil), ([1, 9_000], [0.1, 900], 2_048), ([2_048, 100], [10, 1], nil),
+        ShownPicture([4_032, 3_024], [400, 300], 2_048), ShownPicture([8_000, 4_000], [2_000, 1_000], 4_000),
+        ShownPicture([1_000, 9_000], [500, 4_500], nil), ShownPicture([2_000, 2_000], [100, 100], nil),
+        ShownPicture([4_000, 3_000], [2_000, 1_500], nil), ShownPicture([0, 9_000], [10, 10], nil),
+        ShownPicture([1, 9_000], [0.1, 900], 2_048), ShownPicture([2_048, 100], [10, 1], nil),
     ])
-    func aPictureKeepsTwiceThePixelsItNeeds(pixels: [Int], size: [Double], side: Int?) {
+    func aPictureKeepsTwiceThePixelsItNeeds(picture: ShownPicture) {
+        let (pixels, size) = (picture.pixels, picture.size)
         let shown = Picture(frame: Rect(x: 0, y: 0, width: size[0], height: size[1]), asset: "")
-        #expect(EnoughDetail.longestSide(width: pixels[0], height: pixels[1], shownAs: [shown]) == side)
+        let side = EnoughDetail.longestSide(width: pixels[0], height: pixels[1], shownAs: [shown])
+        #expect(side == picture.side)
     }
 
     @Test func aPictureKeepsEnoughForTheLargestPlaceItIsShownAndForWhatIsCropped() {
