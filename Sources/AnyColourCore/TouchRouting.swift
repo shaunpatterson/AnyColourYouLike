@@ -9,6 +9,8 @@ public struct TouchRouting: Equatable, Sendable {
         case tool
         /// Scrolls the board.
         case pan
+        /// Waits for a second finger.
+        case nothing
     }
 
     public var tool: Tool
@@ -16,16 +18,18 @@ public struct TouchRouting: Equatable, Sendable {
     public var pencilDraws: Bool
     /// The setting that lets a finger draw while Draw is chosen.
     public var fingerDraws: Bool
+    /// The setting that lets one finger scroll while Draw is chosen and fingers do not draw.
+    public var oneFingerScrolls: Bool
     public var editingText: Bool
 
-    public init(tool: Tool, pencilDraws: Bool, fingerDraws: Bool, editingText: Bool) {
+    public init(tool: Tool, pencilDraws: Bool, fingerDraws: Bool, oneFingerScrolls: Bool, editingText: Bool) {
         (self.tool, self.pencilDraws, self.fingerDraws) = (tool, pencilDraws, fingerDraws)
-        self.editingText = editingText
+        (self.oneFingerScrolls, self.editingText) = (oneFingerScrolls, editingText)
     }
 
     /// What the touch does. `onHandle` says that it landed on a handle of the selection.
     public func role(pencil: Bool, onHandle: Bool) -> Role {
-        if tool == .pen { return pencil || fingerDraws ? .ink : .pan }
+        if tool == .pen { return pencil || fingerDraws ? .ink : oneFingerScrolls ? .pan : .nothing }
         guard pencil, pencilDraws, !editingText, !onHandle else { return .tool }
         switch tool {
         case .select, .hand: return .ink

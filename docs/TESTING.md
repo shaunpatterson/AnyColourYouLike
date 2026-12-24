@@ -18,11 +18,27 @@ Library Options → Handwriting Gym. This has only been tried with made-up writi
 - Draw and hold: line, arrow, rectangle, ellipse, triangle, diamond, star.
 - Scratch out some ink. Then write "mmm", "www" and "z": nothing should be erased.
 - Write a few words, select them, Format → Convert to Text. Write "12 × 4 =" and Solve Sum.
-- Ruler from the tool picker; palm rejection with "Draw with Finger" off.
+- Ruler from the tool picker; see also the next section.
 
 - With Select chosen: write with the Pencil, tap a note to select it, drag its handles and rotate it, double-tap it to edit. While writing on a note, dot an "i", add a full stop and write "ö": each should leave dots. Then start a line on the note with a bullet dot and write straight on: the dot should stay. A tap more than 1.5 seconds before or after writing, away from it, or held should select. A finger should still select, move and pinch.
 - Format → Always Draw with Apple Pencil off: the Pencil should then select like a finger.
 - Double-tap and squeeze with each choice in Settings → Apple Pencil. Neither should ever change the board. Check that the tool does not change twice while the pen palette is showing.
+
+## A hand on the screen
+None of this has met a real hand. The numbers that decide are guesses, all in `TouchLimits` in `Sources/AnyColourCore/TouchGuard.swift`. Note what went wrong and whether it was too eager or too cautious.
+
+- Choose Draw, turn Draw with Finger off, and write a paragraph with your hand resting on the glass. The board must not move, and no stroke may be missing or cut short. Try the hand first, the Pencil first, lifting the hand between words, and resting it for ten seconds before you write.
+- Do the same with Select chosen, on top of a note: the hand must not move or select it. Dot some "i"s and "ö"s.
+- Turn Draw with Finger on and do it again, writing fast. Does the hand leave marks, and is every stroke of the Pencil kept?
+- Rest your hand on fresh ink for a few seconds, on iPadOS 27 too: no menu ("Select All, Insert Space") may open. Open the ruler from the pen palette and turn it with two fingers: it must still work.
+- Draw and hold for a shape with your hand down, then write quickly: only the held stroke becomes a shape.
+- Rest one hand and pinch with the other. Then pinch while the Pencil is drawing: the board waits until you lift it.
+- The first time you use the Pencil, Format → Scroll with One Finger turns itself off. Turn it on again: it stays on.
+- With a new installation, Draw with Finger starts as Settings → Apple Pencil → Only Draw with Apple Pencil says.
+- Tap with two fingers to undo and with three to redo, with each tool. Then pinch 50 times and scroll 50 times with two fingers: nothing may be undone. A note says what was undone; try it with the change out of view.
+- Swipe and pinch with three fingers on the canvas: the system's undo, copy and paste must not appear. In a text box they should.
+- Format → Writing Hand → Left: the favorite pens, map, zoom and timer go to the right, and the bar beside a selection reaches to the right. Nothing should be under your hand. Try it with a left-handed writer, and one who hooks the hand above the line.
+- Scroll and pinch with a trackpad, and scroll with a mouse wheel.
 
 ## Large text and small windows
 - Settings → Accessibility → Larger Text at its largest: nothing in the inspector, tool strip or selection bar should be cut off.

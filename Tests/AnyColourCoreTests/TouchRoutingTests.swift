@@ -5,9 +5,12 @@ import Testing
 
 struct TouchRoutingTests {
     private func routing(
-        _ tool: Tool, pencilDraws: Bool = true, fingerDraws: Bool = true, editingText: Bool = false
+        _ tool: Tool, pencilDraws: Bool = true, fingerDraws: Bool = true, oneFingerScrolls: Bool = true,
+        editingText: Bool = false
     ) -> TouchRouting {
-        TouchRouting(tool: tool, pencilDraws: pencilDraws, fingerDraws: fingerDraws, editingText: editingText)
+        TouchRouting(
+            tool: tool, pencilDraws: pencilDraws, fingerDraws: fingerDraws, oneFingerScrolls: oneFingerScrolls,
+            editingText: editingText)
     }
 
     @Test(arguments: [Tool.select, .hand, .pen])
