@@ -21,6 +21,8 @@ struct InkBatch {
     private var runs: [Run] = []
     private var area = PixelRect.empty
     private var taken: Occupancy
+    /// The pictures it is to make.
+    var keys: some Sequence<InkTiles.Key> { runs.lazy.flatMap(\.places.keys) }
 
     /// Shares the runs out over as few batches as will do.
     static func pack(_ runs: [Run]) -> [Self] {

@@ -24,6 +24,8 @@ public struct BoardExport: Sendable {
     let source: Artwork.Source
     /// Files that are on no disk, by asset name.
     let made: [String: Data]
+    /// Whether ink was lost already, in one of those.
+    var lacksInk = false
     /// Whether the board shows its paper, which only a web page does too.
     let showsPaper: Bool
 
@@ -45,6 +47,9 @@ public struct BoardExport: Sendable {
         }
         return count == 0 ? [] : [.missingPictures(count)]
     }
+
+    /// What to say when so many pictures of ink could not be drawn.
+    func note(lost: Int) -> [ExportNote] { lost > 0 || lacksInk ? [.missingInk] : [] }
 
     /// The part of the board to export, if it can be drawn at all.
     func contentArea() throws -> Rect {
@@ -131,7 +136,7 @@ public struct BoardExport: Sendable {
             context.closePDF()
             try sink.finish()
         }
-        return lost > 0 ? [.missingInk] : []
+        return note(lost: lost)
     }
 
     /// `wanted`, or less where there would be too many pixels of ink.

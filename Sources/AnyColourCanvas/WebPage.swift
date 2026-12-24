@@ -172,6 +172,6 @@ public extension BoardExport {
             try sink.write(WebPage.tail)
             try sink.finish()
         }
-        return writer.notes
+        return writer.notes + note(lost: 0)
     }
 }

@@ -129,6 +129,8 @@ package final class CanvasCache {
         for extra in frame.extras { scene.place(extra) }
         for area in stale + fresh {
             let plan = renderer.plan(scene, area: area, tiles: tiles)
+            // The next frame starts afresh, to try again.
+            if tiles.lacksInk { drawn = nil }
             store.paint(area, tiles.grid) { part, context in
                 renderer.draw(plan, over: tiles.grid.board(part), in: context)
             }

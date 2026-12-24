@@ -19,7 +19,7 @@ public extension BoardExport {
             try sink.write(SVGWriter.tail)
             try sink.finish()
         }
-        return writer.notes
+        return writer.notes + note(lost: 0)
     }
 
     /// Everything on the board, back to front.

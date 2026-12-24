@@ -222,10 +222,7 @@
             session = KeysSession(board: board)
             session.query = name
             row = try #require(session.groups.flatMap(\.rows).first { $0.id == name })
-            window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 480, height: 560), styleMask: [.titled], backing: .buffered,
-                defer: false)
-            window.isReleasedWhenClosed = false
+            window = .forTest(480, 560, [.titled])
             window.contentView = NSHostingView(rootView: KeysView(session: session))
             window.makeKeyAndOrderFront(nil)
             try await eventually("the command is listed") { control("key-\(name)") != nil }

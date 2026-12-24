@@ -27,6 +27,7 @@ public extension BoardExport {
             var cutter = CoverCutter(board: board, images: images)
             cutter.cut()
             self.init(cutter.board, images: cutter.images, made: cutter.made)
+            lacksInk = cutter.lacksInk
         }
     }
 }
@@ -42,6 +43,7 @@ private struct CoverCutter {
     private(set) var board: Board
     private(set) var images: Artwork
     private(set) var made: [String: Data] = [:]
+    private(set) var lacksInk = false
 
     init(board: Board, images: Artwork) { (self.board, self.images) = (board, images) }
 
@@ -74,7 +76,7 @@ private struct CoverCutter {
         context.translateBy(x: -area.x, y: -area.y)
         var alone = board
         (alone.items, alone.background, alone.showsGrid) = ([item], RGBA(r: 0, g: 0, b: 0, a: 0), false)
-        BoardRenderer(images: images, scale: sharpness).draw(alone, visible: area, in: context)
+        if !BoardRenderer(images: images, scale: sharpness).draw(alone, visible: area, in: context) { lacksInk = true }
         context.setBlendMode(.clear)
         for cover in covers {
             context.saveGState()

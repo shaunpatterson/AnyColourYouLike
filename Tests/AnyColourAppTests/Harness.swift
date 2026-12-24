@@ -24,6 +24,20 @@
         }
     }
 
+    extension NSWindow {
+        /// A window for a test to put something in and close again.
+        static func forTest(_ width: Double, _ height: Double, _ style: StyleMask) -> NSWindow {
+            let window = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: width, height: height), styleMask: style, backing: .buffered,
+                defer: false)
+            window.isReleasedWhenClosed = false
+            // The animation of closing holds one of the system's threads until the display has shown it. When
+            // that never came, 80 closed windows left none to draw ink with.
+            window.animationBehavior = .none
+            return window
+        }
+    }
+
     /// The whole app in a real window, driven with real mouse and key events.
     @MainActor
     final class Harness {
@@ -33,10 +47,7 @@
         init(root: URL) throws {
             askForControls()
             model = try AppModel(root: root)
-            window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 1_200, height: 800), styleMask: [.titled],
-                backing: .buffered, defer: false)
-            window.isReleasedWhenClosed = false
+            window = .forTest(1_200, 800, [.titled])
             // Tests check colours, and a Mac may turn dark at sunset.
             window.appearance = NSAppearance(named: .aqua)
             window.contentView = NSHostingView(rootView: RootView(model: model))

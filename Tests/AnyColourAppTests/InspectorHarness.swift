@@ -76,10 +76,7 @@
             await model.newBoard()
             let controller = try #require(model.controller)
             editor = controller.editor
-            window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 320, height: 1_600), styleMask: [.titled],
-                backing: .buffered, defer: false)
-            window.isReleasedWhenClosed = false
+            window = .forTest(320, 1_600, [.titled])
             window.contentView = NSHostingView(rootView: content(model, controller))
             window.makeKeyAndOrderFront(nil)
             askForControls()

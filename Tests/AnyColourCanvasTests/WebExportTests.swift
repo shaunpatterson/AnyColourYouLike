@@ -132,6 +132,8 @@
             let window = NSWindow(
                 contentRect: page.view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
+            // The animation of closing holds a thread until the display has shown it.
+            window.animationBehavior = .none
             window.contentView = page.view
             defer { window.close() }
             #expect(try await page.view.find("far away", configuration: WKFindConfiguration()).matchFound)
