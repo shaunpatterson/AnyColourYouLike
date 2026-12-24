@@ -139,10 +139,14 @@ enum EraserTarget {
         let area = before.bounds.insetBy(-20)
         guard area.width < 1_000, area.height < 1_000 else { return }
         let (old, new) = (try Raster(before, area), try Raster(after, area))
-        // PencilKit draws the edges of a cut line up to a point, here two pixels, beside where they were, and its two
-        // ends a little longer.
-        let (slack, ends) = (40, [before.boardPoints.first, before.boardPoints.last].compactMap(\.self))
+        // PencilKit draws the edges of a cut line up to a point, here two pixels, beside where they were. Its ends and
+        // turns it draws a little longer, as it cuts them short on a line that is whole.
+        let (slack, line, mask) = (40, before.boardPoints, before.mask.map(path))
         let t = before.transform
+        let toBoard = CGAffineTransform(a: t.a, b: t.b, c: t.c, d: t.d, tx: t.tx, ty: t.ty)
+        // One squashed to nothing is not drawn.
+        guard abs(t.a * t.d - t.b * t.c) > 1e-12 else { return }
+        let toStroke = toBoard.inverted()
         let width = before.points.reduce(0) { max($0, $1.width) } * max(hypot(t.a, t.b), hypot(t.c, t.d))
         for y in 2..<max(2, min(old.height, new.height) - 2) {
             for x in 2..<max(2, min(old.width, new.width) - 2) {
@@ -152,8 +156,12 @@ enum EraserTarget {
                     x: area.x + (Double(x) + 0.5) / Double(old.width) * area.width,
                     y: area.y + (Double(y) + 0.5) / Double(old.height) * area.height)
                 if isNow < was.darkest {
-                    let isEnd = ends.contains { $0.distance(to: p) < width + 2 }
-                    try require(isEnd, "ink was added at \(x), \(y): \(was), \(isNow)")
+                    let own = CGPoint(x: p.x, y: p.y).applying(toStroke)
+                    let isLeft = mask == nil || isIn(mask, own, before.mask) != false
+                    let isOnLine = line.indices.contains { i in
+                        distance(from: p, toSegment: line[i], line[min(i + 1, line.count - 1)]) < width + 2
+                    }
+                    try require(isLeft && isOnLine, "ink was added at \(x), \(y): \(was), \(isNow)")
                 } else {
                     let isBeside = distance(from: p, toSegment: mark.from, mark.to) > mark.radius + 3
                     // A last speck may go with the rest.
