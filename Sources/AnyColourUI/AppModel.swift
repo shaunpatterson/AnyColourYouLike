@@ -44,6 +44,8 @@ public final class AppModel {
     public let syncing: SyncSession
     /// Boards being opened or on screen, which sync leaves alone or changes through the editor.
     private var held: [UUID] = []
+    /// Files opened from other apps, on their way in.
+    var arrivals = ArrivalQueue()
     let library: Library
     let root: URL
     let inkText = InkText()

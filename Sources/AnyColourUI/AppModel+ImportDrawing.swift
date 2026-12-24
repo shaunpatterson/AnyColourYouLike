@@ -2,33 +2,54 @@ import AnyColourCore
 import CoreGraphics
 import Foundation
 
+/// A drawing from another whiteboard, read but not yet on a board.
+struct ImportedDrawing: Sendable {
+    /// Complete items, from a format that holds no pictures.
+    var items: [Item] = []
+    /// A drawing whose pictures must be stored with the board first.
+    var excalidraw: ExcalidrawDrawing?
+
+    init(_ data: Data, fileExtension: String) throws {
+        if fileExtension.lowercased() == "excalidraw" {
+            excalidraw = try Excalidraw.drawing(from: data)
+        } else {
+            items = try JSONCanvas.items(from: data)
+        }
+    }
+
+    /// Whether there is nothing in it, not even a picture that cannot be read.
+    var isEmpty: Bool {
+        guard let excalidraw else { return items.isEmpty }
+        let (known, skipped) = excalidraw.items()
+        return known.isEmpty && skipped == 0
+    }
+}
+
 public extension AppModel {
     /// Adds the contents of a `.canvas` or `.excalidraw` file to the middle of the view, as one undo step.
     func importDrawing(_ data: Data, fileExtension: String) async {
-        guard let editor else { return }
-        var items: [Item]
-        var skipped = 0
+        guard editor != nil else { return }
         do {
-            if fileExtension.lowercased() == "excalidraw" {
-                // Large drawings take a while to read, so not on the main thread.
-                let drawing = try await Task.detached { try Excalidraw.drawing(from: data) }.value
-                let assets = await store(drawing.files, on: editor)
-                (items, skipped) = drawing.items(placing: assets)
-            } else {
-                items = try JSONCanvas.items(from: data)
-            }
+            // Large drawings take a while to read, so not on the main thread.
+            let drawing = try await Task.detached { try ImportedDrawing(data, fileExtension: fileExtension) }.value
+            if drawing.isEmpty { error = "There is nothing to import in that file." } else { await place(drawing) }
         } catch {
             self.error = "That file could not be read."
-            return
+        }
+    }
+
+    /// Adds a drawing to the middle of the view, as one undo step, and says so if pictures were left out.
+    internal func place(_ drawing: ImportedDrawing) async {
+        guard let editor else { return }
+        var (items, skipped) = (drawing.items, 0)
+        if let pictures = drawing.excalidraw {
+            let assets = await store(pictures.files, on: editor)
+            (items, skipped) = pictures.items(placing: assets)
         }
         // The board may have closed while this ran.
         guard self.editor === editor else { return }
         if skipped > 0 {
             error = skipped == 1 ? "1 image could not be imported." : "\(skipped) images could not be imported."
-        }
-        guard !items.isEmpty else {
-            if skipped == 0 { error = "There is nothing to import in that file." }
-            return
         }
         place(items, on: editor)
     }

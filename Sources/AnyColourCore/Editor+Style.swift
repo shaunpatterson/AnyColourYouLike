@@ -61,6 +61,21 @@ extension Editor {
         }
     }
 
+    /// New `content` with the look of `source`, the item it goes with.
+    static func matching(_ content: Item.Content, to source: Item.Content) -> Item.Content {
+        var next = content
+        if case .shape(var shape) = content, case .shape(let model) = source {
+            (shape.fill, shape.stroke, shape.lineWidth) = (model.fill, model.stroke, model.lineWidth)
+            (shape.dash, shape.shadow, shape.textStyle) = (model.dash, model.shadow, model.textStyle)
+            return .shape(shape)
+        }
+        var style = style(of: source)
+        // Words picked to show up on a filled item may not show up on the canvas.
+        if case .text(let box) = content, style.fill != nil { style.text?.color = box.style.color }
+        apply(style, to: &next)
+        return next
+    }
+
     private static func style(of content: Item.Content) -> ItemStyle {
         switch content {
         case .shape(let v): ItemStyle(fill: v.fill, line: v.stroke, text: v.textStyle)

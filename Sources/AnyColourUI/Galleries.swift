@@ -34,18 +34,26 @@ struct ShapeLibrarySheet: View {
     let model: AppModel
     let editor: Editor
     @State private var query = ""
+    @State private var describer = ShapeDescriber(model: OnDeviceShapeModel())
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         let found = query.isEmpty ? ShapeLibrary.entries : ShapeLibrary.search(query)
         NavigationStack {
             ScrollView {
+                ShapeDescriptionView(model: model, describer: describer) { dismiss() }
+                    .padding([.horizontal, .top])
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 64))], spacing: 12, pinnedViews: .sectionHeaders) {
                     ForEach(ShapeLibrary.categories, id: \.self) { category in
                         let entries = found.filter { $0.category == category }
                         if !entries.isEmpty {
                             Section {
-                                ForEach(entries) { entry in cell(entry) }
+                                ForEach(entries) { entry in
+                                    ShapeButton(entry) {
+                                        model.insert(entry)
+                                        dismiss()
+                                    }
+                                }
                             } header: {
                                 Text(category).font(.headline).frame(maxWidth: .infinity, alignment: .leading)
                                     .background(.background)
@@ -60,22 +68,6 @@ struct ShapeLibrarySheet: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
         .sheetSize(width: 420, height: 520)
-    }
-
-    private func cell(_ entry: ShapeLibrary.Entry) -> some View {
-        Button {
-            model.insert(entry)
-            dismiss()
-        } label: {
-            Path(ShapeLibrary.shape(entry, frame: Rect(x: 0, y: 0, width: 44, height: 44)).cgPath)
-                .fill(.tint)
-                .frame(width: 44, height: 44)
-                // A thin shape is as easy to press as a solid one.
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .help(entry.name)
-        .accessibilityLabel(entry.name)
     }
 }
 

@@ -69,6 +69,7 @@ struct BoardView: View {
                 .overlay { SelectionBar(controller: controller) }
                 .overlay(alignment: .bottomLeading) { Minimap(model: model, controller: controller) }
                 .overlay(alignment: .topLeading) { textEditor }
+                .overlay { ConnectedItemPicker(controller: controller) }
                 .overlay(alignment: .top) {
                     if panels.finding { FindBar(model: model, editor: editor) { panels.finding = false } }
                 }
