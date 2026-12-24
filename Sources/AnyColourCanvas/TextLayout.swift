@@ -90,7 +90,8 @@ struct TextLayout {
     static func typeset(_ rich: RichText, _ leads: [TextLead]) -> NSAttributedString {
         let starts = rich.lineStarts
         let endsEmpty = starts.last == rich.length && leads.last?.marker != nil
-        let result = NSMutableAttributedString(string: rich.text + (endsEmpty ? filler : ""))
+        let result = NSMutableAttributedString(
+            string: BoardRenderer.broken(rich.text, splitting: false) + (endsEmpty ? filler : ""))
         result.setAttributes(
             BoardRenderer.attributes(rich.style, indent: 0), range: NSRange(location: 0, length: result.length))
         for span in rich.spans where span.format != TextFormat() {

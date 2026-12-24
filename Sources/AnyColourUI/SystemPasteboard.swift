@@ -14,7 +14,7 @@ protocol SystemPasteboard {
 }
 
 /// One thing pasted or dropped from another app. It comes from a stranger, so it is bounded.
-enum Incoming: Equatable, Sendable {
+package enum Incoming: Equatable, Sendable {
     case image(Data)
     case pdf(Data)
     case text(String)
@@ -22,7 +22,7 @@ enum Incoming: Equatable, Sendable {
     case file(Data, name: String)
 
     static let boardItemsType = "io.github.shaunpatterson.anycolour.items"
-    static let textLimit = 10_000
+    package static let textLimit = 10_000
     static let addressLimit = 2_048
     static let byteLimit = 100_000_000
     static let itemLimit = 50

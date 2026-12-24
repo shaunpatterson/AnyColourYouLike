@@ -19,6 +19,20 @@ import Testing
         board.items.first { $0.id == id }?.meta.container
     }
 
+    @Test func aLineThatComesLooseOutsideItsFrameLeavesIt() {
+        let (frame, note) = (UUID(), UUID())
+        let held = Item(id: note, content: .sticky(Sticky(frame: tableBox(900, 900, 50, 50))))
+        var line = Item(
+            content: .connector(
+                Connector(start: .init(item: note, point: .zero), end: .init(point: Point(x: 800, y: 800)))))
+        line.meta.container = frame
+        let editor = Editor(board: settled([strangeFrame(frame, tableBox(0, 0, 100, 100), in: nil), held, line]))
+        #expect(home(line.id, on: editor.board) == frame)
+        editor.selection = [note]
+        editor.delete()
+        #expect(home(line.id, on: editor.board) == nil)
+    }
+
     @Test func framesThatHoldEachOtherAreLetGo() {
         let ids = (0..<5).map { _ in UUID() }
         let box = tableBox(0, 0, 100, 100)

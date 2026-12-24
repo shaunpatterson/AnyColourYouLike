@@ -75,7 +75,8 @@ public struct PenSet: Codable, Equatable, Sendable {
     func stroke(began: Double) -> Stroke {
         let pen = current
         var color = pen.color
-        color.a *= pen.opacity
+        // Settings come from a file, where two numbers may be too much for each other.
+        color.a = min(1, max(0, color.a * pen.opacity))
         return Stroke(
             inkType: inkType, color: color, createdAt: began, randomSeed: UInt32.random(in: .min ... .max), points: [])
     }

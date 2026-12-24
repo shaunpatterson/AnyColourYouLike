@@ -93,6 +93,32 @@ struct CollaborationWireTests {
         #expect(CollaborationMessage(try CollaborationMessage.changes(endless).encoded()) == nil)
     }
 
+    /// Honest devices never write two values under one stamp, but everybody has to end up with the same one.
+    @Test func forgedChangesWithOneStampGiveTheSameBoardInAnyOrder() {
+        var (forged, other) = (sample, sample)
+        forged.title = "forged"
+        forged.items[0].locked = true
+        other.title = "other"
+        let peer = UUID()
+        let states = [sample, forged, other].map { CollaborationDocument(sharing: $0, peer: peer).state }
+        var (forwards, backwards) = (CollaborationState(), CollaborationState())
+        for state in states { forwards.join(state) }
+        for state in states.reversed() { backwards.join(state) }
+        #expect(forwards.fields == backwards.fields)
+        #expect(forwards.items.ordered.map(\.value) == backwards.items.ordered.map(\.value))
+    }
+
+    /// The strokes hold how ink is turned, so a board file has nowhere to keep another turn.
+    @Test func inkSaidToBeTurnedIsTheSameAfterSaving() async throws {
+        let turned = Item(content: .ink([sharedStroke(0, seed: 1)]), rotation: 2)
+        let document = CollaborationDocument(sharing: Board(title: "t", items: [turned]))
+        let received = document.board(keeping: Board(title: ""))
+        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).anycolour")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try await BoardStore(url: url).save(received)
+        #expect(try await BoardStore(url: url).load() == received)
+    }
+
     /// Huge numbers crash decoders and drawing. In words they are harmless, and small fractions are common.
     @Test(arguments: [
         ("[1234567890,-1234567890,1e9,12E8]", true), ("[0.12345678901234,1.5e-300,2e-7,3]", true),

@@ -3,7 +3,7 @@ import Foundation
 import UniformTypeIdentifiers
 
 /// A file another app has handed over, read and ready for a board. It comes from a stranger.
-enum Arrival: Sendable {
+package enum Arrival: Sendable {
     /// One of this app's own boards, still where it was found.
     case board(URL)
     case drawing(ImportedDrawing)
@@ -13,7 +13,7 @@ enum Arrival: Sendable {
     private static let markdown = UTType("net.daringfireball.markdown")
 
     /// Reads the file, which can take a while. `nil` when nothing can be made of it.
-    static func read(_ url: URL) -> Self? {
+    package static func read(_ url: URL) -> Self? {
         let kind = url.pathExtension.lowercased()
         if kind == boardExtension { return .board(url) }
         guard let incoming = Incoming.file(at: url), case .file(let data, let name) = incoming else { return nil }

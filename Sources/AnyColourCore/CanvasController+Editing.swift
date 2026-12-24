@@ -212,7 +212,8 @@ extension CanvasController {
         var next = note
         next.text = ""
         repeat {
-            next.frame.x += note.frame.width + Board.gridSpacing
+            // A file may give a note any width, and one that took the step back would never get past anything.
+            next.frame.x += max(0, note.frame.width) + Board.gridSpacing
         } while editor.board.visibleItems.contains { item in
             // A frame has room for more notes.
             !item.isContainer && item.bounds.intersects(next.frame.insetBy(1))

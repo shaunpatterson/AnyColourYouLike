@@ -31,6 +31,35 @@ struct EditorTests {
         #expect(e.board.items.allSatisfy { $0.frame.width == 100 && $0.frame.height == 100 })
     }
 
+    /// It would leave the others without a height, and with nothing to take hold of.
+    @Test func aLevelLineDoesNotFlattenTheOthersWhenSizesAreMatched() {
+        let level = Connector(start: .init(point: .zero), end: .init(point: Point(x: 90, y: 0)))
+        let e = editor([box(0, 0), .connector(level)])
+        let before = e.board
+        e.selectAll()
+        e.matchSize()
+        #expect(e.board == before)
+    }
+
+    @Test func redoInTheMiddleOfADragKeepsBothSteps() {
+        let e = editor([box(0, 0)])
+        let original = e.board
+        e.rename("renamed")
+        let renamed = e.board
+        e.undo()
+        e.beginTransaction()
+        e.redo()
+        #expect(e.board == renamed)
+        e.selectAll()
+        e.move(by: Point(x: 5, y: 5))
+        e.endTransaction()
+        let end = e.board
+        while e.canUndo { e.undo() }
+        #expect(e.board == original)
+        while e.canRedo { e.redo() }
+        #expect(e.board == end)
+    }
+
     @Test func lockedItemsCannotBeMovedErasedOrDeleted() {
         let e = editor([box(0, 0), .ink([line(.zero, Point(x: 50, y: 0))])])
         e.selectAll()

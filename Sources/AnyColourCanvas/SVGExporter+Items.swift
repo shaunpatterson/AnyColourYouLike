@@ -56,8 +56,9 @@ extension SVGWriter {
         if href != nil { body += "</a>" }
     }
 
-    private static func dash(_ dash: LineDash?, width: Double) -> String {
-        switch dash {
+    private static func dash(_ dash: LineDash?, width lineWidth: Double, along line: CGRect) -> String {
+        guard let width = BoardRenderer.dashUnit(width: lineWidth, along: line) else { return "" }
+        return switch dash {
         case .dashed: " stroke-dasharray=\"\(number(width * 4)) \(number(width * 3))\""
         case .dotted: " stroke-dasharray=\"0.01 \(number(width * 2.5))\""
         case .solid, nil: ""
@@ -69,7 +70,7 @@ extension SVGWriter {
         var attributes = Self.paint("fill", shape.fill) + Self.paint("stroke", shape.stroke)
         if shape.stroke != nil {
             attributes += " stroke-width=\"\(Self.number(shape.lineWidth))\" stroke-linejoin=\"round\""
-            attributes += Self.dash(shape.dash, width: shape.lineWidth)
+            attributes += Self.dash(shape.dash, width: shape.lineWidth, along: shape.cgPath.boundingBox)
             if shape.dash == .dotted { attributes += " stroke-linecap=\"round\"" }
         }
         if shape.shadow == true { attributes += " filter=\"url(#shadow)\"" }
@@ -102,7 +103,7 @@ extension SVGWriter {
         let line = points.map { "\(Self.number($0.x)),\(Self.number($0.y))" }.joined(separator: " ")
         body += "<polyline points=\"\(line)\" fill=\"none\"\(Self.paint("stroke", connector.color))"
         body += " stroke-width=\"\(Self.number(width))\" stroke-linecap=\"round\" stroke-linejoin=\"round\""
-        body += "\(Self.dash(connector.dash, width: width))/>"
+        body += "\(Self.dash(connector.dash, width: width, along: Item(content: .connector(connector)).frame.cgRect))/>"
         let length = BoardRenderer.arrowLength + width
         if connector.end.arrow {
             arrowhead(at: points[points.count - 1], from: points[points.count - 2], length, connector.color)

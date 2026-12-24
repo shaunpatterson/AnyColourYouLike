@@ -18,6 +18,7 @@ extension BoardStore {
         try validate(name)
         let chunk = try files.read(chunkPath(name))
         guard hash(chunk) == name else { throw BoardStoreError.corruptChunk(name) }
+        try requireBounded(chunk)
         return try JSONDecoder().decode([Stroke].self, from: chunk)
     }
 }

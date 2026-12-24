@@ -44,7 +44,12 @@ struct CollaborationRegister<Value: Codable & Sendable & Equatable>: Codable, Eq
 
     static func join(_ mine: inout Self?, _ theirs: Self?) {
         guard let theirs else { return }
-        if let current = mine, current.stamp >= theirs.stamp { return }
+        if let current = mine {
+            let isNewer = theirs.stamp > current.stamp
+            let isPreferred =
+                theirs.stamp == current.stamp && CollaborationStamp.prefers(theirs.value, to: current.value)
+            guard isNewer || isPreferred else { return }
+        }
         mine = theirs
     }
 }
@@ -112,6 +117,9 @@ public struct CollaborationState: Codable, Equatable, Sendable {
 
 /// One participant's replica of a shared board.
 public struct CollaborationDocument: Sendable {
+    /// More changes than anybody makes to a board.
+    private static let longestLead = 1 << 24
+
     public let peer: UUID
     var clock = 0
     public internal(set) var state = CollaborationState()
@@ -133,6 +141,10 @@ public struct CollaborationDocument: Sendable {
             appearance: .init(stamp: stamp, value: board.appearance),
             scale: .init(stamp: stamp, value: board.scale))
     }
+
+    /// Whether changes from a stranger can have been written by somebody working on this board. Everybody's next
+    /// change has to carry a later clock than any before it, so one written at the end of time would leave no room.
+    public func canFollow(_ changes: CollaborationState) -> Bool { changes.clock - clock <= Self.longestLead }
 
     /// Takes in changes made elsewhere.
     public mutating func merge(_ changes: CollaborationState) {
@@ -196,15 +208,16 @@ public struct CollaborationDocument: Sendable {
     /// The board all replicas agree on, under this device's identifier for it.
     public func board(keeping local: Board) -> Board {
         let items = state.items.ordered.compactMap { id, value -> Item? in
-            var content = value.content
-            if case .ink = content {
+            var item = Item(
+                id: id, content: value.content, locked: value.locked, group: value.group, rotation: value.rotation,
+                meta: value.meta)
+            if case .ink = value.content {
                 let strokes = state.strokes[id]?.ordered.map(\.value) ?? []
                 if strokes.isEmpty { return nil }
-                content = .ink(strokes)
+                // Ink is turned by its strokes. A board file has nowhere to keep any other turn it is said to have.
+                (item.content, item.rotation) = (.ink(strokes), 0)
             }
-            return Item(
-                id: id, content: content, locked: value.locked, group: value.group, rotation: value.rotation,
-                meta: value.meta)
+            return item
         }
         let fields = state.fields
         var board = Board(

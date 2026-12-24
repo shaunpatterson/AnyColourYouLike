@@ -61,4 +61,12 @@ private func draw(_ controller: CanvasController) -> (live: Stroke?, kept: Strok
         #expect(controller.pens.kind == nil)
         #expect(try #require(draw(controller).kept).inkType == "com.apple.ink.quill")
     }
+
+    /// Settings are read from a file, and ink of an endless opacity could never be saved.
+    @Test func inkIsNeverMoreThanOpaque() throws {
+        let controller = penInHand()
+        controller.inkColor = RGBA(r: 0, g: 0, b: 0, a: 10)
+        controller.inkOpacity = 1.7e308
+        #expect(try #require(draw(controller).kept).color.a == 1)
+    }
 }

@@ -83,7 +83,7 @@ private func chunks(_ board: URL) throws -> [URL] {
 }
 
 /// Drawing divides by the number of rows and columns, and reads a cell for each.
-@Test(arguments: [(0, 0), (-1, -1), (0, 5), (2, 1), (.max, 2)])
+@Test(arguments: [(0, 0), (-1, -1), (0, 5), (2, 1), (1 << 32, 2)])
 func aTableOfAnImpossibleSizeIsRefused(rows: Int, columns: Int) async throws {
     try await withTemporaryBoard { url in
         var table = Table(frame: Rect(x: 0, y: 0, width: 9, height: 9), rows: 1, columns: 1)
@@ -136,5 +136,29 @@ func chunkNameCannotLeaveTheBoard(name: String) async throws {
         await #expect(throws: BoardStoreError.unsupportedVersion(2)) {
             _ = try await BoardStore(url: url).load()
         }
+    }
+}
+
+/// A sum of two such numbers is not a number, and a board with one of those in it can never be saved again.
+@Test func aBoardWithNumbersPastAnyUseIsRefused() async throws {
+    try await withTemporaryBoard { url in
+        try await BoardStore(url: url).save(layeredBoard())
+        let manifest = url.appending(path: "manifest.json")
+        let text = try String(contentsOf: manifest, encoding: .utf8)
+        try Data(text.replacing(#""width":10"#, with: #""width":1e308"#).utf8).write(to: manifest)
+        await #expect(throws: DecodingError.self) { _ = try await BoardStore(url: url).load() }
+    }
+    // Nor is one written, which would leave nothing that can be opened.
+    try await withTemporaryBoard { url in
+        let store = BoardStore(url: url)
+        let whole = layeredBoard()
+        try await store.save(whole)
+        let far = Rect(x: 1e300, y: 0, width: 10, height: 10)
+        for content in [Item.Content.ink([stroke(x: 1e300)]), .sticky(Sticky(frame: far))] {
+            await #expect(throws: DecodingError.self) {
+                try await store.save(Board(title: "Far", items: [Item(content: content)]))
+            }
+        }
+        #expect(try await BoardStore(url: url).load() == whole)
     }
 }

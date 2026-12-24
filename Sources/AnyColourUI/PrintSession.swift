@@ -90,7 +90,9 @@ final class PrintSession {
         let areas = content.areas
         guard !areas.isEmpty else { return "There is nothing to print." }
         guard let needed = layout.sheets(for: areas) else {
-            return "That would take more than \(PrintLayout.sheetLimit) sheets."
+            return way == .poster || areas.count > PrintLayout.sheetLimit
+                ? "That would take more than \(PrintLayout.sheetLimit) sheets."
+                : "The items are too far apart to print."
         }
         let count = needed.count == 1 ? "1 sheet of \(paper.name)" : "\(needed.count) sheets of \(paper.name)"
         if way == .poster, let sheet = needed.first {

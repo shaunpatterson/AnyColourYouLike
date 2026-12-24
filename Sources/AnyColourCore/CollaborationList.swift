@@ -6,6 +6,16 @@ struct CollaborationStamp: Codable, Hashable, Sendable, Comparable {
     var peer: UUID
 
     static func < (lhs: Self, rhs: Self) -> Bool { (lhs.clock, lhs.peer) < (rhs.clock, rhs.peer) }
+
+    /// Which of two values with one stamp everybody keeps. No device writes two, but a damaged or forged message can
+    /// say that one did, and then replicas would go on differing for ever.
+    static func prefers<Value: Codable & Equatable>(_ new: Value, to old: Value) -> Bool {
+        guard new != old else { return false }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        guard let a = try? encoder.encode([new]), let b = try? encoder.encode([old]) else { return false }
+        return b.lexicographicallyPrecedes(a)
+    }
 }
 
 /// One element of a replicated list. Its contents and its place are written independently.
@@ -25,7 +35,10 @@ where ID: Codable & Equatable & Sendable, Value: Codable & Equatable & Sendable 
 
     /// Keeps the newer write of each register. Commutative, associative and idempotent.
     mutating func join(_ other: Self) {
-        if (other.life, other.stamp) > (life, stamp) { (life, stamp, value) = (other.life, other.stamp, other.value) }
+        let (mine, theirs) = ((life, stamp), (other.life, other.stamp))
+        if theirs > mine || (theirs == mine && CollaborationStamp.prefers(other.value, to: value)) {
+            (life, stamp, value) = (other.life, other.stamp, other.value)
+        }
         if other.moved > moved || (other.moved == moved && position.lexicographicallyPrecedes(other.position)) {
             (moved, position) = (other.moved, other.position)
         }

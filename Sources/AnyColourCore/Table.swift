@@ -161,16 +161,20 @@ public struct Table: Codable, Equatable, Sendable {
         if height > grid.heights[row] + slack { setHeight(height, ofRow: row) }
     }
 
+    /// The least a column or row is left with when another changes. In a table from a file with next to no width they
+    /// would come to nothing, which is taken for damage from then on.
+    private static let leastSize = 1.0
+
     /// The other columns keep their widths, so the table changes size.
     public mutating func setWidth(_ width: Double, ofColumn column: Int) {
-        var widths = TableGrid(self).widths
+        var widths = TableGrid(self).widths.map { max($0, Self.leastSize) }
         guard widths.indices.contains(column), width.isFinite, width > 0 else { return }
         widths[column] = width
         (columnWidths, frame.width) = (widths, widths.reduce(0, +))
     }
 
     public mutating func setHeight(_ height: Double, ofRow row: Int) {
-        var heights = TableGrid(self).heights
+        var heights = TableGrid(self).heights.map { max($0, Self.leastSize) }
         guard heights.indices.contains(row), height.isFinite, height > 0 else { return }
         heights[row] = height
         (rowHeights, frame.height) = (heights, heights.reduce(0, +))

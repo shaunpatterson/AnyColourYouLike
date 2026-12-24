@@ -58,7 +58,24 @@ public extension Stroke {
             let platformColor = PlatformColor(cgColor: cg) ?? .black
         #endif
         // An ink from a newer OS draws as a pen; the stored stroke keeps its real type.
-        return PKInk(PKInk.InkType(rawValue: inkType) ?? .pen, color: platformColor)
+        return PKInk(drawnType, color: platformColor)
+    }
+
+    private var drawnType: PKInk.InkType {
+        let type = PKInk.InkType(rawValue: inkType) ?? .pen
+        switch type {
+        case .pencil, .marker, .crayon, .watercolor: return isWithinReach ? type : .monoline
+        default: return type
+        }
+    }
+
+    /// PencilKit lays inks with a grain down dab by dab, and keeps every dab in memory: a line from one end of the
+    /// numbers to the other never gets done. One this many times as long as it is wide comes from a damaged file.
+    private var isWithinReach: Bool {
+        let mostDabs = 200_000.0
+        let thinnest = points.reduce(.infinity) { min($0, $1.width, $1.height) }
+        let length = zip(points, points.dropFirst()).reduce(0) { $0 + hypot($1.1.x - $1.0.x, $1.1.y - $1.0.y) }
+        return length <= mostDabs * max(1, thinnest)
     }
 
     internal func pkStroke(with ink: PKInk) -> PKStroke {

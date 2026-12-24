@@ -58,6 +58,14 @@ public actor LibrarySync {
         var published: [String] = []
         /// Assets that were named by an index of this device and may still be in the folder.
         var shared: Set<String> = []
+
+        /// What was remembered, if there is anything and it makes sense.
+        static func read(_ data: Data?) -> Self? {
+            guard let saved = data.flatMap({ try? JSONDecoder().decode(Self.self, from: $0) }),
+                saved.catalog.isSound, saved.boards.values.allSatisfy(\.seen.isSound)
+            else { return nil }
+            return saved
+        }
     }
 
     struct Record: Codable, Equatable {
@@ -90,7 +98,7 @@ public actor LibrarySync {
         // Without it, everything is compared afresh, as on a device that has never synced.
         let saved = try? Data(contentsOf: Self.stateURL(directory))
         DurableFile.deleteLeftovers(in: directory)
-        var memory = saved.flatMap { try? JSONDecoder().decode(State.self, from: $0) } ?? State()
+        var memory = State.read(saved) ?? State()
         // The app may have been killed between encrypting a board and forgetting what was on it.
         let hidden = memory.catalog.boards.keys.filter { BoardFiles.isEncrypted(library.packageURL(for: $0)) }
         for id in hidden {

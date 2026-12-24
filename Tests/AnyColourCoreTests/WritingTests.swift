@@ -116,6 +116,15 @@ private let round = ["this is a test", "a good test", "one more test", "this was
         #expect(WrittenLine.split([], into: 1) == nil)
     }
 
+    /// Such as a page pasted without a space. Lining it up letter by letter took gigabytes.
+    @Test func somethingFarTooLongToBeAWordSaysNothingAboutLetters() {
+        var hand = Hand(seed: 7)
+        var profile = practised(round, hand: &hand)
+        let endless = String(repeating: "letters", count: 3_000)
+        profile.learn(WrittenLine(strokes: hand.write("a"), guesses: [endless]), says: endless)
+        #expect(profile.weakLetters == ["s"])
+    }
+
     @Test func weakLettersComeFromRepeatedMistakes() {
         var hand = Hand(seed: 7)
         #expect(practised(round, hand: &hand).weakLetters == ["s"])

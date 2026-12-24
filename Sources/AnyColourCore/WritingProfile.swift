@@ -37,6 +37,8 @@ public struct WritingProfile: Codable, Sendable {
     /// Newer samples push out older ones, so the profile follows a changing hand and stays quick to search.
     static let sampleLimit = 400
     static let perWordLimit = 6
+    /// Anything longer than this is not a word, and says nothing about how letters are written.
+    private static let longestWord = 100
 
     public private(set) var samples: [WritingSample] = []
     public private(set) var scores: [WritingScore] = []
@@ -77,7 +79,10 @@ public struct WritingProfile: Codable, Sendable {
     public var weakLetters: [Character] {
         var seen: [Character: (total: Int, wrong: Int)] = [:]
         for sample in samples {
-            for (wanted, got) in LetterMatch.align(Self.key(sample.text), Self.key(sample.reading)) {
+            // Lining up takes room for every letter of one with every letter of the other.
+            let (text, reading) = (Self.key(sample.text), Self.key(sample.reading))
+            guard max(text.count, reading.count) <= Self.longestWord else { continue }
+            for (wanted, got) in LetterMatch.align(text, reading) {
                 guard let wanted else { continue }
                 seen[wanted, default: (0, 0)].total += 1
                 if wanted != got { seen[wanted, default: (0, 0)].wrong += 1 }

@@ -164,6 +164,8 @@ public extension CanvasController {
 
     internal func dragFromCover(_ start: Point, to p: Point) {
         guard start.distance(to: p) * viewport.zoom > Self.tapSlop else { return }
+        // A locked cover is not taken hold of, and then nothing is being dragged.
+        drag = nil
         select(at: start, extending: false)
         pointerMoved(to: viewport.toView(p), time: lastMoveTime)
     }

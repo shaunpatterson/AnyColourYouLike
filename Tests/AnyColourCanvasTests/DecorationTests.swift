@@ -35,6 +35,34 @@ private func isWhite(_ rgb: [UInt8]) -> Bool { rgb.allSatisfy { $0 > 240 } }
         }
     }
 
+    /// Core Graphics takes four times as long over twice the dots, and a file can ask for millions of them.
+    @Test(arguments: [(0.0, 180.0), (0.5, 1e5)])
+    func aLineOfAnyLengthHasACountableNumberOfDots(width: Double, length: Double) async throws {
+        let gap = try #require(try await dottedLine(width, length).firstMatch(of: /stroke-dasharray="0.01 ([0-9.]+)"/))
+        #expect(length / (try #require(Double(gap.1))) < 10_000)
+    }
+
+    @Test func aLineToTheEndOfTheWorldHasNoDots() async throws {
+        #expect(try await !dottedLine(2, 1e7).contains("dasharray"))
+        let shape = Shape(
+            kind: .custom, frame: Rect(x: 0, y: 0, width: 400, height: 400), stroke: .red, lineWidth: 4)
+        var far = shape
+        far.dash = .dashed
+        far.path = [.move(x: 0.2, y: 0.2), .cubic(c1x: 0.4, c1y: 0, c2x: 0.5, c2y: 1, x: 1e6, y: 0.8), .close]
+        let start = ContinuousClock.now
+        _ = try sample([Item(content: .shape(far))], [(1, 1)])
+        #expect(start.duration(to: .now) < .seconds(5))
+    }
+
+    private func dottedLine(_ width: Double, _ length: Double) async throws -> String {
+        var line = Connector(
+            start: .init(point: Point(x: 10, y: 100)), end: .init(point: Point(x: 10 + length, y: 100)),
+            lineWidth: width)
+        line.dash = .dotted
+        let svg = try await svgData(Board(title: "t", items: [Item(content: .connector(line))]), images: [:])
+        return try #require(String(bytes: svg, encoding: .utf8))
+    }
+
     @Test func tableCellsAreDrawnAtTheirOwnSizesAndColours() throws {
         var table = Table(frame: Rect(x: 0, y: 0, width: 200, height: 100), rows: 2, columns: 2)
         table.setWidth(40, ofColumn: 0)

@@ -4,7 +4,7 @@ import Foundation
 extension CollaborationSession {
     func handle(_ data: Data, from peer: Peer) async {
         guard phase != .ended, peers.contains(where: { $0 === peer }) else { return }
-        guard let message = CollaborationMessage(data) else {
+        guard let message = CollaborationMessage(data), isPlausible(message) else {
             drop(peer, because: "The other device sent something unreadable.")
             return
         }
@@ -13,6 +13,10 @@ extension CollaborationSession {
         } else {
             await handle(message, fromHost: peer)
         }
+    }
+
+    private func isPlausible(_ message: CollaborationMessage) -> Bool {
+        if case .changes(let changes) = message { document.canFollow(changes) } else { true }
     }
 
     private func handle(_ message: CollaborationMessage, fromGuest peer: Peer) async {
@@ -59,7 +63,10 @@ extension CollaborationSession {
     private func open() async {
         guard let destination else { return }
         do {
-            var board = document.board(keeping: Board(title: title))
+            let agreed = document.board(keeping: Board(title: title))
+            var board = agreed
+            Editor.followUp(&board, from: BoardIndex([]))
+            isAdjusted = board != agreed
             let opened = try await destination.open(board)
             guard phase == .joining else { return }
             board.id = opened.board.id
@@ -86,10 +93,7 @@ extension CollaborationSession {
         // Changes made here and not yet noted would otherwise be written over.
         publish()
         document.merge(changes)
-        if let editor {
-            editor.integrate(document.board(keeping: editor.board))
-            base = editor.board
-        }
+        catchUp()
         guard isHost else { return }
         for other in peers where other.joined && other !== peer { send(changes, to: other) }
     }

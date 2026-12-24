@@ -9,19 +9,19 @@ import UniformTypeIdentifiers
 #endif
 
 /// A picture from a stranger's file, checked before it goes on a board.
-struct ImportedPicture: Sendable {
+package struct ImportedPicture: Sendable {
     /// The most pixels one picture may have, so that a small file cannot unpack into all of memory.
-    static let pixelLimit = 100_000_000
+    package static let pixelLimit = 100_000_000
     /// The same for all the pictures of one file together.
     static let totalPixelLimit = 400_000_000
 
-    let data: Data
+    package let data: Data
     let image: CGImage
 
-    var pixels: Int { image.width * image.height }
+    package var pixels: Int { image.width * image.height }
 
     /// `nil` when `data` is not a whole picture of a kind this system can read, or is too large.
-    init?(_ data: Data) {
+    package init?(_ data: Data) {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
             let name = CGImageSourceGetType(source) as String?, let type = UTType(name)
         else {
@@ -39,7 +39,7 @@ struct ImportedPicture: Sendable {
     }
 
     /// Checks each file in turn, leaving out those that are no use.
-    static func read(_ files: [String: Data]) -> [String: Self] {
+    package static func read(_ files: [String: Data]) -> [String: Self] {
         var room = totalPixelLimit
         var good: [String: Self] = [:]
         for (name, bytes) in files {

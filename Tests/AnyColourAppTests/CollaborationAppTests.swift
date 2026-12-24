@@ -6,79 +6,6 @@ import Testing
 
 @testable import AnyColourUI
 
-/// Two ends of a connection inside one process, with the same size limits as the network.
-@MainActor
-final class InMemoryLink: CollaborationLink {
-    var messageLimit = CollaborationMessage.sizeLimit
-    var onMessage: ((Data) -> Void)?
-    var onClose: (() -> Void)?
-    private(set) var isClosed = false
-    private(set) var received: [Data] = []
-    private var other: InMemoryLink?
-
-    static func pair() -> (host: InMemoryLink, guest: InMemoryLink) {
-        let (a, b) = (InMemoryLink(), InMemoryLink())
-        (a.other, b.other) = (b, a)
-        return (a, b)
-    }
-
-    func send(_ message: Data) {
-        guard !isClosed, let other, !other.isClosed else { return }
-        guard message.count <= other.messageLimit else {
-            other.hangUp()
-            hangUp()
-            return
-        }
-        other.received.append(message)
-        other.onMessage?(message)
-    }
-
-    func close() {
-        guard !isClosed else { return }
-        isClosed = true
-        other?.hangUp()
-    }
-
-    private func hangUp() {
-        guard !isClosed else { return }
-        isClosed = true
-        onClose?()
-    }
-}
-
-/// The open boards look the same, whatever each library calls them.
-@MainActor
-func sameBoard(_ a: AppModel, _ b: AppModel) -> Bool {
-    guard var mine = a.editor?.board, let theirs = b.editor?.board else { return false }
-    mine.id = theirs.id
-    return mine == theirs
-}
-
-@MainActor
-private func model() throws -> AppModel {
-    try AppModel(root: FileManager.default.temporaryDirectory.appending(path: "live-\(UUID().uuidString)"))
-}
-
-@MainActor
-private func hosting(_ title: String = "Plans") async throws -> (AppModel, CollaborationSession) {
-    let host = try model()
-    await host.newBoard()
-    host.editor?.rename(title)
-    let session = try #require(await host.hostSession())
-    return (host, session)
-}
-
-@MainActor
-@discardableResult
-private func join(_ session: CollaborationSession) async throws -> (AppModel, CollaborationSession) {
-    let guest = try model()
-    let link = InMemoryLink.pair()
-    session.admit(link.host)
-    let joined = guest.joinSession(over: link.guest)
-    try await eventually("the board arrives") { joined.phase == .joined }
-    return (guest, joined)
-}
-
 private func box(_ x: Double) -> Item.Content {
     .shape(Shape(kind: .rectangle, frame: Rect(x: x, y: 0, width: 60, height: 60)))
 }
@@ -105,7 +32,7 @@ private func assets(_ model: AppModel) -> [String] { model.editor?.board.assets 
 @MainActor
 struct CollaborationAppTests {
     @Test func twoAppsStayEqualThroughEditsAndFilesOnBothSides() async throws {
-        let (host, session) = try await hosting()
+        let (host, session) = try await hosting("Plans")
         await host.insertFile(try picture(.red))
         host.editor?.insert(box(0))
         let (guest, joined) = try await join(session)
@@ -149,8 +76,47 @@ struct CollaborationAppTests {
         #expect(guest.error == nil)
     }
 
+    /// The line is let go on both screens, though the last one to change it had it attached.
+    @Test func bringingBackWhatALineWasAttachedToLooksTheSameToEverybody() async throws {
+        let (host, session) = try await hosting("Plans")
+        let mine = try #require(host.editor)
+        let note = mine.insert(box(0))
+        let line = mine.insert(
+            .connector(Connector(start: .init(item: note, point: .zero), end: .init(point: Point(x: 300, y: 300)))))
+        let (guest, joined) = try await join(session)
+        mine.selection = [note]
+        mine.delete()
+        guest.editor?.rename("Later")
+        joined.publish()
+        guest.editor?.setComment("Mine", of: line)
+        joined.publish()
+        session.publish()
+        try await eventually("they agree") { sameBoard(host, guest) && mine.item(line)?.meta.comment == "Mine" }
+        #expect(mine.item(note) == nil)
+        mine.undo()
+        session.publish()
+        try await eventually("they agree again") { sameBoard(host, guest) && guest.editor?.item(note) != nil }
+    }
+
+    /// Whoever drew the line had not heard yet that the note is elsewhere.
+    @Test func whoeverJoinsLaterSeesLinesWhereTheOthersDo() async throws {
+        let (host, session) = try await hosting("Plans")
+        let mine = try #require(host.editor)
+        let note = mine.insert(box(0))
+        let (guest, joined) = try await join(session)
+        mine.selection = [note]
+        mine.move(by: Point(x: 0, y: 900))
+        guest.editor?.insert(
+            .connector(Connector(start: .init(item: note, point: .zero), end: .init(point: Point(x: 300, y: 300)))))
+        joined.publish()
+        session.publish()
+        try await eventually("they agree") { sameBoard(host, guest) && mine.board.items.count == 2 }
+        let (late, _) = try await join(session)
+        #expect(sameBoard(host, late))
+    }
+
     @Test func theHostPassesOneGuestsChangesAndPicturesToTheOthers() async throws {
-        let (host, session) = try await hosting()
+        let (host, session) = try await hosting("Plans")
         let (first, one) = try await join(session)
         let (second, two) = try await join(session)
         try await eventually("everyone counts three") {
@@ -172,7 +138,7 @@ struct CollaborationAppTests {
     }
 
     @Test func closingTheSharedBoardEndsTheSessionForEveryone() async throws {
-        let (host, session) = try await hosting()
+        let (host, session) = try await hosting("Plans")
         let (guest, joined) = try await join(session)
         host.editor?.insert(box(0))
         await host.newBoard()
@@ -185,7 +151,7 @@ struct CollaborationAppTests {
     }
 
     @Test func aFailedJoinLeavesNoBoardBehind() async throws {
-        let guest = try model()
+        let guest = try liveModel()
         let link = InMemoryLink.pair()
         let joined = guest.joinSession(over: link.guest)
         link.host.send(try CollaborationMessage.welcome(title: "Half").encoded())
@@ -196,60 +162,12 @@ struct CollaborationAppTests {
         #expect(guest.error?.hasPrefix("Could not join") == true)
     }
 
-    @Test(arguments: [
-        Data([200]), Data("nonsense".utf8), Data(),
-    ])
-    func aGuestGivesUpOnAHostThatTalksNonsense(_ message: Data) async throws {
-        let guest = try model()
-        let link = InMemoryLink.pair()
-        let joined = guest.joinSession(over: link.guest)
-        link.host.send(message)
-        try await eventually("it gives up and hangs up") { joined.phase == .ended && link.host.isClosed }
-        #expect(guest.error != nil)
-    }
-
-    @Test func strangersWhoDoNotFollowTheProtocolAreDropped() async throws {
-        let (host, session) = try await hosting()
-        host.editor?.insert(box(0))
-        let before = host.editor?.board
-        var intruder = CollaborationDocument()
-        intruder.merge(CollaborationDocument(sharing: Board(title: "x", items: [Item(content: box(9))])).state)
-        let openings: [CollaborationMessage] = [
-            .changes(intruder.state), .asset(Data([1])), .hello(version: 99), .ready,
-            .asset(Data(count: CollaborationMessage.greetingLimit)),
-        ]
-        for opening in openings {
-            let link = InMemoryLink.pair()
-            session.admit(link.host)
-            link.guest.send(try opening.encoded())
-            try await eventually("the stranger is dropped") { link.guest.isClosed }
-            #expect(link.guest.received.isEmpty, "a stranger is told nothing")
-        }
-        #expect(session.participants == 1)
-        #expect(session.phase == .hosting)
-        #expect(host.editor?.board == before)
-    }
-
-    @Test func thereIsALimitToHowManyCanJoinAndOnlyHostsAdmit() async throws {
-        let (_, session) = try await hosting()
-        let waiting = (0..<CollaborationSession.guestLimit).map { _ in InMemoryLink.pair() }
-        for link in waiting { session.admit(link.host) }
-        let extra = InMemoryLink.pair()
-        session.admit(extra.host)
-        #expect(extra.host.isClosed)
-        #expect(waiting.allSatisfy { !$0.host.isClosed })
-        let (_, joined) = try await join(try await hosting().1)
-        let refused = InMemoryLink.pair()
-        joined.admit(refused.host)
-        #expect(refused.host.isClosed)
-    }
-
     @Test func hostingNeedsAnOpenBoardAndAsksOnlyOnce() async throws {
-        let idle = try model()
+        let idle = try liveModel()
         #expect(await idle.hostSession() == nil)
         await idle.shareLive()
         #expect(idle.collaboration == nil)
-        let (host, session) = try await hosting()
+        let (host, session) = try await hosting("Plans")
         #expect(await host.hostSession() === session)
     }
 

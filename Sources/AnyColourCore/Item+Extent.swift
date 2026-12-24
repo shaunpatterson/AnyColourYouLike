@@ -114,7 +114,10 @@ private extension Connector {
 
 /// How much height text could need, worked out from its letters without laying it out. Text too tall for its box
 /// is drawn past the end of it.
-struct TextRoom {
+package struct TextRoom {
+    /// Drawing puts a break into anything longer, in UTF-16 units.
+    package static let longestParagraph = 4_000
+
     /// The most a letter can be across, as a share of the font size.
     private enum Letter {
         /// Other scripts and emoji come from other fonts.
@@ -198,6 +201,8 @@ struct TextRoom {
             longestWord = max(longestWord, word)
         }
         if style.list != .plain { width += paragraphs * Letter.list }
+        // No letter takes more than two units, and a word may have to go to the next line whole.
+        paragraphs += (4 * letters / Double(Self.longestParagraph)).rounded(.down)
         let across = style.size * (style.bold ? 1.1 : 1) * (style.font == nil ? 1 : 1.5)
         width *= across
         longestWord *= across

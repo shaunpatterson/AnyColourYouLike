@@ -178,6 +178,19 @@ import Testing
         #expect(await ipad.titles() == ["Plans"])
     }
 
+    @Test func aMemoryOfImpossiblyManyChangesCountsAsNone() async throws {
+        let fixture = try SyncFixture()
+        let ((ipad, mac), id) = try await fixture.pair()
+        let state = mac.root.appending(path: "Sync/state.json")
+        let saved = try String(contentsOf: state, encoding: .utf8)
+        let last = saved.replacing(/"clock":\d+/, with: #""clock":\#(Int.max)"#)
+        #expect(last != saved)
+        try Data(last.utf8).write(to: state)
+        try await ipad.edit(id) { $0.reword("a", "x") }
+        try await fixture.settle(ipad, try mac.relaunched())
+        #expect(try await mac.relaunched().names(id) == ["b", "x"])
+    }
+
     @Test func aBoardOnScreenChangesOnlyThroughItsEditor() async throws {
         let fixture = try SyncFixture()
         let ((ipad, mac), id) = try await fixture.pair()

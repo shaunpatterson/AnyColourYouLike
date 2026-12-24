@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import AnyColourCore
@@ -210,6 +211,13 @@ private func drag(_ c: CanvasController, _ from: Point, _ to: Point) {
     }
 }
 
+@Test func aNoteOfNegativeWidthStillGetsAnotherBesideIt() {
+    let note = Sticky(frame: Rect(x: 20, y: 0, width: -20, height: 90))
+    let c = CanvasController(editor: Editor(board: Board(title: "n", items: [Item(content: .sticky(note))])))
+    c.addNote(beside: note)
+    #expect(c.editor.board.items.count == 2)
+}
+
 @Suite struct AttachmentTests {
     private func ends(_ route: Connector.Route, to target: Rect) -> (Point, Point)? {
         let root = Item(content: .shape(Shape(kind: .ellipse, frame: Rect(x: 0, y: 100, width: 100, height: 60))))
@@ -235,5 +243,22 @@ private func drag(_ c: CanvasController, _ from: Point, _ to: Point) {
         #expect(below == (Point(x: 50, y: 160), Point(x: 50, y: 300)))
         let straight = try #require(ends(.straight, to: Rect(x: 200, y: 110, width: 100, height: 40)))
         #expect(straight == (Point(x: 100, y: 130), Point(x: 200, y: 130)))
+    }
+
+    /// Only a file can say so. Each line would follow the other, and move again with every change to the board.
+    @Test func linesSaidToHoldOnToEachOtherLetGoAndStayPut() {
+        let ids = [UUID(), UUID(), UUID()]
+        let items = ids.enumerated().map { i, id in
+            let line = Connector(
+                start: .init(item: ids[(i + 1) % 3], point: Point(x: Double(i) * 90, y: 0)),
+                end: .init(point: Point(x: 40, y: Double(i) * 70)))
+            return Item(id: id, content: .connector(line))
+        }
+        let e = Editor(board: Board(title: "a", items: items))
+        e.rename("b")
+        let settled = e.board.items
+        #expect(settled.map(\.frame) == items.map(\.frame))
+        e.rename("c")
+        #expect(e.board.items == settled)
     }
 }
