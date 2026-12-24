@@ -106,7 +106,7 @@ import Testing
     @Test(arguments: [
         ([4_032, 3_024], [400.0, 300.0], 2_048), ([8_000, 4_000], [2_000, 1_000], 4_000),
         ([1_000, 9_000], [500, 4_500], nil), ([2_000, 2_000], [100, 100], nil), ([4_000, 3_000], [2_000, 1_500], nil),
-        ([0, 100], [10, 10], nil),
+        ([0, 9_000], [10, 10], nil), ([1, 9_000], [0.1, 900], 2_048), ([2_048, 100], [10, 1], nil),
     ])
     func aPictureKeepsTwiceThePixelsItNeeds(pixels: [Int], size: [Double], side: Int?) {
         let shown = Picture(frame: Rect(x: 0, y: 0, width: size[0], height: size[1]), asset: "")
@@ -123,5 +123,30 @@ import Testing
             #expect(EnoughDetail.longestSide(width: 8_000, height: 6_000, shownAs: pictures) == 3_200)
         }
         #expect(EnoughDetail.longestSide(width: 8_000, height: 6_000, shownAs: []) == nil)
+    }
+
+    @Test func aCopyIsWorthHavingFromATenthLess() {
+        #expect(EnoughDetail.isWorthwhile(90, insteadOf: 100))
+        #expect(!EnoughDetail.isWorthwhile(91, insteadOf: 100))
+    }
+
+    /// Videos are played and made smaller from a file outside the board.
+    @Test(arguments: [false, true])
+    func aFileIsHandedOutAsItWasAddedOrNotAtAll(isEncrypted: Bool) async throws {
+        let fixture = try StorageFixture()
+        let board = try await fixture.board("a")
+        await fixture.library.hold(board.id)
+        if isEncrypted { _ = try await fixture.library.encrypt(board.id, password: StorageFixture.password) }
+        let store = await fixture.library.store(for: board.id)
+        let (good, bad) = (fixture.root.appending(path: "good.mov"), fixture.root.appending(path: "bad.mov"))
+        try await store.copyAsset(board.assets[0], to: good)
+        #expect(try Data(contentsOf: good) == StorageFixture.bytes("a", 100))
+
+        let file = try #require(try await fixture.survey(board.id).storage.files.first)
+        try StorageFixture.bytes("x", 100).write(
+            to: fixture.library.packageURL(for: board.id).appending(path: file.location), options: .atomic)
+        await #expect(throws: (any Error).self) { try await store.copyAsset(board.assets[0], to: bad) }
+        #expect(!FileManager.default.fileExists(atPath: bad.path))
+        await fixture.library.release(board.id)
     }
 }

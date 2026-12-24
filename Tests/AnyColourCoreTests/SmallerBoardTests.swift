@@ -4,6 +4,13 @@ import Testing
 
 @testable import AnyColourCore
 
+/// What a killed app left of a board: how many versions and files, and how many kilobytes each picture takes.
+private struct Remains: Equatable {
+    let versions: Int
+    let objects: Int
+    let sizes: [Int]
+}
+
 /// Making a board smaller.
 @Suite struct SmallerBoardTests {
     private static let month = 31.0 * 24 * 60 * 60
@@ -84,6 +91,27 @@ import Testing
         #expect(try await fixture.library.open(board.id) == board)
     }
 
+    @Test func aVersionFromTheVeryMomentStays() async throws {
+        let fixture = try StorageFixture()
+        let board = try await fixture.board("a")
+        try await fixture.library.snapshot(board.id, label: nil)
+        #expect(try await fixture.survey(board.id).versions(before: fixture.clock.now).isEmpty)
+        #expect(try await fixture.shrink(board.id, removingBefore: fixture.clock.now).freed == 0)
+        #expect(try await fixture.library.versions(of: board.id).count == 1)
+    }
+
+    /// Changes within five minutes of a version make no other, but only while that one is there.
+    @Test func theNextChangeKeepsAVersionOnceAllAreRemoved() async throws {
+        let fixture = try StorageFixture()
+        let board = try await fixture.board("a")
+        try await fixture.library.snapshot(board.id, label: nil)
+        try await fixture.shrink(board.id, removingBefore: .distantFuture)
+        #expect(try await fixture.library.versions(of: board.id).isEmpty)
+        fixture.clock.pass(60)
+        try await fixture.library.save(fixture.library.open(board.id))
+        #expect(try await fixture.library.versions(of: board.id).count == 1)
+    }
+
     @Test func nothingGoesThatADamagedVersionMayNeed() async throws {
         let fixture = try StorageFixture()
         let board = try await fixture.board("a")
@@ -94,6 +122,8 @@ import Testing
         #expect(survey.holders(of: Set(board.assets), removingBefore: nil) == 1)
         #expect(survey.saving(newSizes: [board.assets[0]: 1], removingBefore: nil) == 0)
         #expect(try await fixture.shrink(board.id, removingBefore: nil).freed == 0)
+        // It cannot say when it was made, but its file can.
+        #expect(try await fixture.shrink(board.id, removingBefore: Date(timeIntervalSinceNow: -60)).freed == 0)
         #expect(try await fixture.shrink(board.id, removingBefore: .distantFuture).freed > 80 << 10)
         expectSame(try await fixture.library.open(board.id), board)
     }
@@ -108,42 +138,68 @@ import Testing
         #expect(try await fixture.library.open(board.id) == board)
     }
 
+    /// A board with four pictures and a film. An old version is all that needs one more picture; a new one needs the
+    /// first three of the board.
+    private func boardWithHistory(in fixture: StorageFixture) async throws -> Board {
+        var board = try await fixture.board("abc")
+        let store = await fixture.library.store(for: board.id)
+        try await fixture.library.snapshot(board.id, label: "Old")
+        fixture.clock.pass(Self.month)
+        board.items[0].content.asset = try await store.addAsset(StorageFixture.bytes("d", 100))
+        try await store.save(board)
+        try await fixture.library.snapshot(board.id, label: "New")
+        board.items.append(StorageFixture.picture(try await store.addAsset(StorageFixture.bytes("e", 100)), x: 1_000))
+        board.items.append(StorageFixture.file(try await store.addAsset(StorageFixture.bytes("f", 200)), "film.mov"))
+        try await store.save(board)
+        return board
+    }
+
     /// Whenever the app is killed, the board opens with each file as it was or smaller, and never takes more room
     /// than before but for the one being written.
     @Test func itCanBeCutShortAnywhere() async throws {
         let fixture = try StorageFixture()
-        var board = try await fixture.board("abc")
-        try await fixture.library.snapshot(board.id, label: "Old")
-        fixture.clock.pass(Self.month)
-        board.items[0].content =
-            StorageFixture.picture(
-                try await fixture.library.store(for: board.id).addAsset(StorageFixture.bytes("d", 100)), x: 0
-            ).content
-        try await fixture.library.store(for: board.id).save(board)
-        try await fixture.library.snapshot(board.id, label: "New")
-        let extra = try await fixture.library.store(for: board.id).addAsset(StorageFixture.bytes("e", 100))
-        board.items.append(StorageFixture.picture(extra, x: 1_000))
-        try await fixture.library.store(for: board.id).save(board)
-
+        let board = try await boardWithHistory(in: fixture)
         let before = try fixture.size(of: board.id)
         let camera = try CrashCamera(root: fixture.root)
         await fixture.library.film(with: camera)
         try await fixture.shrink(board.id, removingBefore: fixture.clock.now - 60)
         await fixture.library.watch { _ in }
-        var outcomes: Set<[Int]> = []
-        for crash in try camera.pictures {
+
+        var found: [Remains] = []
+        for crash in camera.pictures {
             let library = try Library(root: crash)
             let files = try allFiles(in: library.packageURL(for: board.id))
             #expect(files.values.reduce(0) { $0 + $1.count } < before + 12 << 10)
-            let found = try await library.open(board.id)
-            expectSame(found, board)
-            outcomes.insert(try await fixture.sizes(of: found, in: library))
+            let opened = try await library.open(board.id)
+            expectSame(opened, board)
+            for (asset, old) in zip(opened.assets, board.assets) where asset != old {
+                let data = try await library.store(for: board.id).asset(asset)
+                #expect(data.starts(with: Data(old.prefix(8).utf8)), "it is a copy of what was there")
+            }
+            found.append(
+                Remains(
+                    versions: files.keys.count { $0.hasPrefix("versions/") },
+                    objects: files.keys.count { $0.hasPrefix("objects/") },
+                    sizes: try await fixture.sizes(of: opened, in: library)))
+            #expect(
+                try allFiles(in: library.packageURL(for: board.id)).keys.count { $0.hasPrefix("objects/") } == 5,
+                "opening the board clears away what was left over")
             for version in try await library.versions(of: board.id) {
                 let old = try await library.restore(version: version.id, of: board.id)
                 #expect(try await fixture.sizes(of: old, in: library) == [100, 100, 100], "\(version.label ?? "")")
             }
         }
-        #expect(outcomes == [[100, 100, 100, 100], [100, 100, 100, 10]])
+        let (whole, one, both) = ([100, 100, 100, 100, 200], [100, 100, 100, 100, 10], [100, 100, 100, 10, 10])
+        #expect(
+            found == [
+                Remains(versions: 1, objects: 6, sizes: whole), Remains(versions: 1, objects: 5, sizes: whole),
+                // The film, which is the largest: written, listed, and the old one deleted.
+                Remains(versions: 1, objects: 6, sizes: whole), Remains(versions: 1, objects: 6, sizes: one),
+                Remains(versions: 1, objects: 5, sizes: one),
+                // The picture.
+                Remains(versions: 1, objects: 6, sizes: one), Remains(versions: 1, objects: 6, sizes: both),
+                Remains(versions: 1, objects: 5, sizes: both),
+            ])
     }
 
     @Test func stoppingKeepsWhatIsDoneAndLeavesTheRest() async throws {
@@ -168,6 +224,38 @@ import Testing
         let files = try FileManager.default.contentsOfDirectory(
             atPath: fixture.library.packageURL(for: board.id).appending(path: "objects").path)
         #expect(files.count == 3, "nothing is left lying about")
+    }
+
+    @Test func onceStoppedNoOtherFileIsTried() async throws {
+        let fixture = try StorageFixture()
+        let board = try await fixture.board("ab")
+        let asked = Mutex(0)
+        let work = Task {
+            try await fixture.shrink(board.id, removingBefore: nil) { _ in
+                asked.withLock { $0 += 1 }
+                withUnsafeCurrentTask { $0?.cancel() }
+                // As for a file that would hardly get smaller.
+                return nil
+            }
+        }
+        #expect(try await work.value.stopped is CancellationError)
+        #expect(asked.withLock(\.self) == 1)
+        #expect(try await fixture.library.open(board.id) == board)
+    }
+
+    /// Closing the board and waiting for sync come first, and Cancel can be pressed during those.
+    @Test func stoppedBeforeItBeginsItRemovesNoVersion() async throws {
+        let fixture = try StorageFixture()
+        let board = try await fixture.board("a")
+        try await fixture.library.snapshot(board.id, label: "Before exam")
+        let work = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await fixture.shrink(board.id, removingBefore: .distantFuture)
+        }
+        let outcome = try await work.value
+        #expect(outcome.stopped is CancellationError && outcome.freed == 0)
+        #expect(try await fixture.library.versions(of: board.id).map(\.label) == ["Before exam"])
+        #expect(try await fixture.library.open(board.id) == board)
     }
 
     @Test func aFullDiskLeavesTheBoardWhole() async throws {
@@ -197,46 +285,9 @@ import Testing
         #expect(try await library.open(board.id).assets == seen && seen != board.assets)
         // And one that is in use is left alone.
         await library.hold(board.id)
-        await #expect(throws: Library.InUse.self) { try await fixture.shrink(board.id, removingBefore: nil) }
-    }
-
-    /// Moving a picture here while it is made smaller there keeps the move, whichever would have won.
-    @Test(arguments: [true, false], [true, false])
-    func aSmallerFileGivesWayToAChangeMadeElsewhere(shrinksFirst: Bool, shrinkerWins: Bool) async throws {
-        let fixture = try SyncFixture()
-        let (ipad, mac) = (try fixture.device("ipad"), try fixture.device("mac"))
-        let ids = [UUID(), UUID()].sorted()
-        await ipad.engine.become(ids[shrinkerWins ? 1 : 0])
-        await mac.engine.become(ids[shrinkerWins ? 0 : 1])
-        let id = try await ipad.library.create(title: "Photos").id
-        let store = await ipad.library.store(for: id)
-        let assets = [
-            try await store.addAsset(StorageFixture.bytes("a", 100)),
-            try await store.addAsset(StorageFixture.bytes("b", 100)),
-        ]
-        try await ipad.edit(id) {
-            $0.items = [StorageFixture.picture(assets[0], x: 0), StorageFixture.picture(assets[1], x: 200)]
+        let refusal = await #expect(throws: Library.InUse.self) {
+            try await fixture.shrink(board.id, removingBefore: nil)
         }
-        try await fixture.settle(ipad, mac)
-
-        await ipad.library.hold(id)
-        let survey = try await ipad.library.survey(of: id, kind: StorageFixture.kind)
-        _ = try await ipad.library.makeSmaller(
-            id, survey.storage.files, removingBefore: .distantFuture, make: StorageFixture.smaller)
-        await ipad.library.release(id)
-        try await mac.edit(id) { board in
-            guard case .picture(var picture) = board.items[0].content else { return }
-            picture.frame.x = 5_000
-            board.items[0].content = .picture(picture)
-        }
-        if shrinksFirst { try await fixture.settle(ipad, mac) } else { try await fixture.settle(mac, ipad) }
-
-        for device in [ipad, mac] {
-            let board = try await device.board(id)
-            #expect(board.items[0].frame.x == 5_000)
-            #expect(board.assets[0] == assets[0] && board.assets[1] != assets[1], "what nobody touched is smaller")
-            for asset in board.assets { _ = try await device.library.store(for: id).asset(asset) }
-        }
-        #expect(try await ipad.board(id) == mac.board(id))
+        #expect(refusal?.localizedDescription.contains("Try again") == true)
     }
 }

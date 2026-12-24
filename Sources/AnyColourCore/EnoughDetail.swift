@@ -12,7 +12,7 @@ public enum EnoughDetail {
     public static func longestSide(width: Int, height: Int, shownAs pictures: [Picture]) -> Int? {
         let (across, down) = (Double(width), Double(height))
         let longest = max(across, down)
-        guard min(across, down) > 0, !pictures.isEmpty else { return nil }
+        guard !pictures.isEmpty else { return nil }
         let scale = pictures.reduce(leastSide / longest) { scale, picture in
             max(
                 scale, perPoint * abs(picture.frame.width / picture.crop.width) / across,

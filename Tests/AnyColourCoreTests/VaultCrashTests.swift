@@ -33,7 +33,7 @@ private let password = VaultFixture.password
         let camera = try CrashCamera(root: fixture.root)
         await library.film(with: camera)
         _ = try await library.encrypt(board.id, password: password)
-        let crashes = try camera.pictures
+        let crashes = camera.pictures
         // Three pieces of ink or pictures and versions, the manifest, the swap, and tidying up.
         #expect(crashes.count > 6)
         var outcomes: Set<Bool> = []
@@ -55,7 +55,7 @@ private let password = VaultFixture.password
         await library.film(with: camera)
         try await library.decrypt(board.id)
         var outcomes: Set<Bool> = []
-        for crash in try camera.pictures {
+        for crash in camera.pictures {
             let (found, info) = try await recover(crash, board.id, passwords: [password])
             #expect(found == board)
             outcomes.insert(info.encrypted == true)
@@ -75,8 +75,8 @@ private let password = VaultFixture.password
         await library.film(with: camera)
         await #expect(throws: VaultError.weakPassword) { try await library.changePassword(board.id, to: "short") }
         _ = try await library.changePassword(board.id, to: "battery staple")
-        #expect(try camera.pictures.count > 6)
-        for crash in try camera.pictures {
+        #expect(camera.pictures.count > 6)
+        for crash in camera.pictures {
             #expect(try await recover(crash, board.id, passwords: [password, "battery staple"]).board == board)
         }
 

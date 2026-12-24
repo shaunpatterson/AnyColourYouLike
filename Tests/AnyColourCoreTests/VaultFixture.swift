@@ -111,9 +111,8 @@ final class CrashCamera: Sendable {
 
     deinit { try? FileManager.default.removeItem(at: folder) }
 
-    var pictures: [URL] {
-        get throws { try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) }
-    }
+    /// In the order they were taken.
+    var pictures: [URL] { (0..<count.withLock(\.self)).map { folder.appending(path: "\($0 + 1)") } }
 
     func take() {
         let number = count.withLock {
