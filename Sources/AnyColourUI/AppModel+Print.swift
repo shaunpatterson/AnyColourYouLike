@@ -26,7 +26,7 @@ extension AppModel {
             }
             // The system's print panel covers the window, so this is seen after it.
             if !notes.isEmpty { error = notes.map(\.words).joined(separator: "\n") }
-            Printing.present(url, named: board.title, on: layout.paper)
+            presentPrinting(url, board.title, layout.paper)
         } catch is CancellationError {
             // The person chose to stop.
         } catch {

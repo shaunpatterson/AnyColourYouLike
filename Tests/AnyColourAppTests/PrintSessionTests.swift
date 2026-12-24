@@ -83,6 +83,36 @@ struct PrintSessionTests {
     }
 
     #if canImport(AppKit)
+        @Test func theSheetsReachTheSystemsPanelOnceCoversAreDecided() async throws {
+            let root = temporaryRoot()
+            defer { try? FileManager.default.removeItem(at: root) }
+            let model = try AppModel(root: root)
+            var printed: [String] = []
+            model.presentPrinting = { url, title, paper in
+                printed.append("\(title) on \(paper.name), \(CGPDFDocument(url as CFURL)?.numberOfPages ?? 0) sheets")
+            }
+            await model.newBoard()
+            let editor = try #require(model.editor)
+            editor.rename("Plan")
+            await model.print(PrintSession(editor, paper: .a4))
+            #expect(model.error == "There is nothing to print." && printed.isEmpty)
+            model.error = nil
+
+            editor.insert(bar(0, 0, 1_000, 500))
+            let session = PrintSession(editor, paper: .a4)
+            #expect(await model.printPreview(of: session.content.board, session.content.areas[0]) != nil)
+            await model.print(session)
+            #expect(printed == ["Plan on A4, 1 sheets"])
+
+            editor.setCover(true)
+            let printing = Task { await model.print(PrintSession(editor, paper: .a4)) }
+            try await eventually("it asks") { model.coverQuestion.isAsking }
+            model.coverQuestion.reply(nil)
+            await printing.value
+            #expect(printed.count == 1 && model.error == nil, "whoever does not answer does not print")
+            await model.close()
+        }
+
         /// Through the Mac's own printing, onto paper that is a file.
         @Test func whatThePrinterGetsHasTheRightSize() async throws {
             let root = temporaryRoot()

@@ -47,6 +47,8 @@ public final class AppModel {
     var recording: VoiceRecording?
     /// Pens kept for every board.
     var favoritePens: FavoritePens
+    /// Opens the system's print panel. Replaced in tests, which nobody is there to answer it for.
+    @ObservationIgnored var presentPrinting: @MainActor (URL, String, PaperSize) -> Void = Printing.present
     /// Text styles kept for every board.
     var textStyles: TextStyleBook
     /// The person's own shapes, by name.
