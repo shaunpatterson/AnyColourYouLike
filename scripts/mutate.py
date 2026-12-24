@@ -3,7 +3,8 @@
 
     make mutate FILE="Sources/AnyColourCore/Viewport.swift Sources/AnyColourCore/Table.swift"
     make mutate FILE=Sources/AnyColourCore/Editor.swift SAMPLE=40
-    make mutate FILE=Sources/AnyColourCore/Editor.swift AGAIN=1      # After adding tests: only the survivors.
+    make mutate FILE=Sources/AnyColourCore/Editor.swift TESTS=CoreTests   # Only suites whose names match.
+    make mutate FILE=Sources/AnyColourCore/Editor.swift AGAIN=1           # Only the survivors of the last run.
 
 The working tree is only ever read. Everything happens in a copy of the package under .build/mutation, with
 its own incremental build, so stopping the script at any moment cannot leave a source file changed.
@@ -541,7 +542,7 @@ def enclosed(source, position):
 class Tests:
     """Runs suites straight from the built bundle, which starts in milliseconds; `swift test` needs a second."""
 
-    def __init__(self, jobs):
+    def __init__(self, jobs, only):
         def output(*command):
             return subprocess.run(command, cwd=COPY, check=True, text=True, stdout=subprocess.PIPE).stdout.strip()
 
@@ -559,7 +560,8 @@ class Tests:
         self.window = threading.Lock()  # Tests with windows share the screen and the clipboard.
         listed = output("swift", "test", "list", "--skip-build").splitlines()
         # A suite, or a test outside any suite.
-        self.suites = sorted({re.sub(r"/.*", "", line).split("(")[0] for line in listed if "Tests." in line})
+        suites = {re.sub(r"/.*", "", line).split("(")[0] for line in listed if "Tests." in line}
+        self.suites = sorted(suite for suite in suites if re.search(only, suite))
 
     def run(self, suites, limit, **variables):
         """Whether they all passed (None: out of time), the seconds taken and the first failure."""
@@ -652,7 +654,7 @@ def noticed_before(source, folder):
         old = json.loads((folder / f"{source.path.stem}.json").read_text())
     except FileNotFoundError:
         return {}
-    if old["source"] != source.digest:
+    if old.get("source") != source.digest:
         return {}
     return {(r["line"], r["column"], r["change"]): r for r in old["mutants"] if r["outcome"] in ("killed", "timeout")}
 
@@ -680,6 +682,7 @@ def main():
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--budget", type=float, default=120,
                         help="seconds of tests to spend on one mutant before calling it a survivor")
+    parser.add_argument("--tests", default="", help="use only the suites whose names match this")
     parser.add_argument("--again", action="store_true",
                         help="run only the mutants that were not noticed last time, if the file is the same")
     options = parser.parse_args()
@@ -704,7 +707,7 @@ def main():
     print(f"built in {time.monotonic() - started:.0f} s", flush=True)
 
     started = time.monotonic()
-    tests = Tests(options.jobs)
+    tests = Tests(options.jobs, options.tests)
     traces = tests.trace(next(numbers))
     print(f"traced {len(traces)} suites in {time.monotonic() - started:.0f} s", flush=True)
 
