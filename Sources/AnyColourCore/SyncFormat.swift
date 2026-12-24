@@ -27,7 +27,12 @@ struct KeyedByID<Value: Codable & Equatable & Sendable>: Codable, Equatable, Sen
 
 /// How far each device's changes have been taken in.
 struct SyncVector: Codable, Equatable, Sendable {
+    /// Far more changes than anybody makes, with room to count on.
+    static let counts = 0..<1 << 48
+
     @KeyedByID var clocks: [UUID: Int] = [:]
+
+    var isSound: Bool { clocks.values.allSatisfy(Self.counts.contains) }
 
     var isEmpty: Bool { clocks.isEmpty }
 

@@ -38,7 +38,10 @@ struct SyncCatalog: Codable, Equatable, Sendable {
     @KeyedByID private(set) var boards: [UUID: Entry] = [:]
     private var folders = CollaborationList<UUID, Folder>()
 
-    var isSound: Bool { folders.cells.values.allSatisfy(CollaborationCheck.isSound) }
+    var isSound: Bool {
+        SyncVector.counts.contains(clock) && folders.cells.values.allSatisfy(CollaborationCheck.isSound)
+            && boards.values.allSatisfy { $0.edits.isSound && $0.deletions.isSound && $0.purges.isSound }
+    }
 
     mutating func join(_ other: Self) {
         clock = max(clock, other.clock)
