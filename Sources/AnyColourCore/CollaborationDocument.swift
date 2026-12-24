@@ -38,7 +38,7 @@ struct CollaborationStrokeKey: Codable, Hashable, Sendable, Comparable {
 }
 
 /// A single value written by whoever changed it last.
-struct CollaborationRegister<Value: Codable & Sendable>: Codable, Sendable {
+struct CollaborationRegister<Value: Codable & Sendable & Equatable>: Codable, Equatable, Sendable {
     var stamp: CollaborationStamp
     var value: Value
 
@@ -50,7 +50,7 @@ struct CollaborationRegister<Value: Codable & Sendable>: Codable, Sendable {
 }
 
 /// The board's own settings.
-struct CollaborationFields: Codable, Sendable {
+struct CollaborationFields: Codable, Equatable, Sendable {
     var title: CollaborationRegister<String>?
     var background: CollaborationRegister<RGBA>?
     var showsGrid: CollaborationRegister<Bool>?
@@ -70,7 +70,7 @@ struct CollaborationFields: Codable, Sendable {
 
 /// The replicated form of a board, or a part of one. Joining the same parts in any order, any number of
 /// times, gives the same result.
-public struct CollaborationState: Codable, Sendable {
+public struct CollaborationState: Codable, Equatable, Sendable {
     var items = CollaborationList<UUID, CollaborationItem>()
     var strokes: [UUID: CollaborationList<CollaborationStrokeKey, Stroke>] = [:]
     var layers = CollaborationList<UUID, Layer>()
@@ -108,16 +108,16 @@ public struct CollaborationState: Codable, Sendable {
 /// One participant's replica of a shared board.
 public struct CollaborationDocument: Sendable {
     public let peer: UUID
-    private var clock = 0
-    public private(set) var state = CollaborationState()
+    var clock = 0
+    public internal(set) var state = CollaborationState()
 
     public init(peer: UUID = UUID()) {
         self.peer = peer
     }
 
-    /// The replica of whoever shares `board`.
-    public init(sharing board: Board, peer: UUID = UUID()) {
-        self.peer = peer
+    /// The replica of whoever shares `board`. Everything in it is written after `clock`.
+    public init(sharing board: Board, peer: UUID = UUID(), after clock: Int = 0) {
+        (self.peer, self.clock) = (peer, clock)
         _ = record(from: Board(id: board.id, title: board.title), to: board)
         let stamp = CollaborationStamp(clock: clock, peer: peer)
         state.fields = CollaborationFields(
