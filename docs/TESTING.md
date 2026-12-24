@@ -81,3 +81,9 @@ None of this has met a real hand. The numbers that decide are guesses, all in `T
 - A board with several thousand strokes and items: scroll, pinch, draw, and drag a note across writing. `make bench` measures these steps on a Mac; nothing has been measured on an iPad.
 - Pinch in: the picture may be coarse while the fingers move and must turn sharp when they rest. Pinch out: no blank edges.
 - Colours outside sRGB, and shadows under sticky notes, look the same as in an exported picture.
+
+## A second screen
+
+- Join the iPad to a TV or monitor, by cable and by AirPlay. The other screen should show the board alone, without tools or selection, and follow as you scroll and zoom.
+- Turn Audience View off under More: the other screen should mirror the iPad. Turn it on again.
+- Present scenes and use the laser pointer: both should show on the other screen. Close the board: it should mirror again.

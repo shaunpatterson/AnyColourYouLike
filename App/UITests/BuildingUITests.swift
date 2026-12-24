@@ -110,6 +110,26 @@ final class BuildingUITests: XCTestCase, BoardDriver {
         expectCanvas("1 item: Buy paint")
     }
 
+    func testReadingViewHasNoToolsAndChangesNothing() {
+        tap("emptyNewBoard")
+        tap("tool-Rectangle")
+        drag(from: (0.3, 0.3), to: (0.6, 0.6))
+        expectCanvas("1 item")
+        tap("more")
+        tap("readingView")
+        XCTAssertTrue(element("stopReading").waitForExistence(timeout: 10))
+        XCTAssertFalse(element("tool-Draw").exists)
+        drag(from: (0.45, 0.45), to: (0.7, 0.7))
+        keep("reading")
+        expectCanvas("1 item")
+        tap("stopReading")
+        XCTAssertTrue(element("tool-Draw").waitForExistence(timeout: 10))
+        // The drag scrolled the board and did not move the shape.
+        XCTAssertTrue(element("undo").isEnabled)
+        tap("undo")
+        expectCanvas("0 items")
+    }
+
     /// Someone who knows what they want, but not where it is.
     func testFindingAToolByAnEverydayWord() {
         tap("emptyNewBoard")

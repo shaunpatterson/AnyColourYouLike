@@ -4,6 +4,8 @@ import SwiftUI
 
 #if canImport(AppKit)
     import AppKit
+#else
+    import UIKit
 #endif
 
 /// Tells Shortcuts that this app's intents live in the package.
@@ -26,8 +28,26 @@ struct AnyColourShortcuts: AppShortcutsProvider {
     }
 }
 
+#if canImport(UIKit)
+    /// SwiftUI has no scene for a second screen that nobody can touch.
+    final class AppDelegate: NSObject, UIApplicationDelegate {
+        func application(
+            _: UIApplication, configurationForConnecting session: UISceneSession, options _: UIScene.ConnectionOptions
+        ) -> UISceneConfiguration {
+            let configuration = UISceneConfiguration(name: nil, sessionRole: session.role)
+            if session.role == .windowExternalDisplayNonInteractive {
+                configuration.delegateClass = AudienceSceneDelegate.self
+            }
+            return configuration
+        }
+    }
+#endif
+
 @main
 struct AnyColourApp: App {
+    #if canImport(UIKit)
+        @UIApplicationDelegateAdaptor private var delegate: AppDelegate
+    #endif
     @State private var model: AppModel
 
     init() {
@@ -35,6 +55,9 @@ struct AnyColourApp: App {
             let shared = try AppModel(root: AppModel.defaultRoot())
             _model = State(initialValue: shared)
             shared.noteLaunch(in: .standard)
+            #if canImport(UIKit)
+                AudienceSceneDelegate.model = shared
+            #endif
             // Shortcuts work on the same library and open board as the windows.
             AppDependencyManager.shared.add(dependency: shared)
         } catch {

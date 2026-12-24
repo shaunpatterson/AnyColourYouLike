@@ -68,7 +68,7 @@ struct BoardView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if model.presenting == nil {
+            if model.presenting == nil, !controller.isReading {
                 ToolStrip(board: context)
                 Divider()
             }

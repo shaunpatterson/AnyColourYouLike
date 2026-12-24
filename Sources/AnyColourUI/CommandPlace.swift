@@ -72,6 +72,7 @@ enum CommandPlace: CaseIterable {
         case .zoom:
             InspectorItem(panels: board.panels)
             AllToolsItem()
+            ReadingItem(controller: board.controller, panels: board.panels)
             ZoomItems(model: model)
         case .export:
             NewBoardItem(model: model)
@@ -90,69 +91,5 @@ enum CommandPlace: CaseIterable {
         case .share: CollaborationItems(model: model, panels: board.panels)
         case .sync: SyncItems(syncing: model.syncing)
         }
-    }
-}
-
-struct UndoItems: MenuContent {
-    let model: AppModel
-
-    var entries: [MenuEntry] {
-        MenuCommand("Undo", systemImage: "arrow.uturn.backward") { model.editor?.undo() }.keyboardShortcut("z")
-            .disabled(model.editor?.canUndo != true)
-        MenuCommand("Redo", systemImage: "arrow.uturn.forward") { model.editor?.redo() }
-            .keyboardShortcut("z", modifiers: [.command, .shift])
-            .disabled(model.editor?.canRedo != true)
-    }
-}
-
-struct FindItem: MenuContent {
-    let panels: BoardPanels?
-
-    var entries: [MenuEntry] {
-        MenuCommand("Find on Board…", systemImage: "magnifyingglass") { panels?.finding.toggle() }
-            .keyboardShortcut("f")
-            .disabled(panels == nil)
-    }
-}
-
-struct InspectorItem: MenuContent {
-    let panels: BoardPanels?
-
-    var entries: [MenuEntry] {
-        MenuCommand(panels?.inspector == true ? "Hide Format Inspector" : "Show Format Inspector") {
-            panels?.inspector.toggle()
-        }
-        .keyboardShortcut("i", modifiers: [.command, .option])
-        .disabled(panels == nil)
-    }
-}
-
-struct StartHereItem: MenuContent {
-    let model: AppModel
-
-    var entries: [MenuEntry] {
-        MenuCommand("Start Here Board") { Task { await model.startHere() } }.accessibilityIdentifier("startHere")
-    }
-}
-
-struct NewBoardItem: MenuContent {
-    let model: AppModel
-
-    var entries: [MenuEntry] {
-        MenuCommand("New Board") { Task { await model.newBoard() } }.keyboardShortcut("n")
-    }
-}
-
-/// The settings of the board are in the inspector, but only while nothing is selected, which is easy to miss.
-struct BoardSettingsItem: MenuContent {
-    let board: BoardContext
-
-    var entries: [MenuEntry] {
-        MenuCommand("Paper and Board Settings…") {
-            board.controller.editingItem = nil
-            board.editor.selection = []
-            board.panels.inspector = true
-        }
-        .accessibilityIdentifier("boardSettings")
     }
 }

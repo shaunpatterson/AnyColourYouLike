@@ -26,18 +26,9 @@ struct FrameDrawingTests {
     }
 
     private func draw(with painter: CanvasPainter, dark: Bool) throws -> [UInt8] {
-        let (width, height) = (Int(Self.size.width) * 2, Int(Self.size.height) * 2)
-        let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
-        let context = try #require(
-            CGContext(
-                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-                space: space,
-                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
-        context.translateBy(x: 0, y: Double(height))
-        context.scaleBy(x: 2, y: -2)
-        painter.paint(controller, images: [:], size: Self.size, pixelScale: 2, dark: dark, in: context)
-        let start = try #require(context.data)
-        return Array(UnsafeRawBufferPointer(start: start, count: width * 4 * height))
+        try screenPicture(Self.size, pixelScale: 2) { context in
+            painter.paint(controller, images: [:], size: Self.size, pixelScale: 2, dark: dark, in: context)
+        }
     }
 
     /// Pixels that differ to the eye.

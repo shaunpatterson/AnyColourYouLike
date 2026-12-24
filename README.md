@@ -54,6 +54,7 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 - Frames that hold what you put in them, and Tidy Up
 - 14 templates and keyboard-friendly mind maps
 - A Start Here board that ticks itself, and a short tool strip until you want every tool
+- Reading View that nothing can change, and an Audience View for a second screen
 - Find a Tool (Command-K): type what you want to do, in your own words
 - Layers, groups, locking, snapping, align and distribute
 

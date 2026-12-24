@@ -17,6 +17,7 @@ public struct BoardCommands: Commands {
             InspectorItem(panels: board?.panels)
             AllToolsItem()
             Divider()
+            ReadingItem(controller: model.controller, panels: board?.panels)
             ZoomItems(model: model).disabled(model.editor == nil)
             Divider()
         }

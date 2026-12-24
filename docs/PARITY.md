@@ -101,6 +101,8 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F306 | Find a Tool | Done | Every command, by its name or an everyday word, with where it lives |
 | F307 | Two-finger undo, three-finger redo | Done | iPad, unverified on a device. A note says what changed; can be turned off |
 | F308 | Left-handed layout | Done | iPad. Moves the pens, map, zoom, timer and selection bar; the tool strip stays across the top |
+| F310 | Reading View | Done | Hides the tools and lets nothing change; a tap opens cards |
+| F311 | Audience View | Done | The board alone on a second screen or in a Mac window, following the presenter or the scene; playing videos and live web pages do not show there. Not tried with a real second screen |
 
 ## Beyond the research list
 

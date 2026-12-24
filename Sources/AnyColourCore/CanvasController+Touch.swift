@@ -49,7 +49,7 @@ public extension CanvasController {
 
     func routing(_ settings: TouchSettings) -> TouchRouting {
         TouchRouting(
-            tool: tool, pencilDraws: settings.pencilDraws, fingerDraws: settings.fingerDraws,
+            tool: tool, pencilDraws: settings.pencilDraws && !isReading, fingerDraws: settings.fingerDraws,
             oneFingerScrolls: settings.oneFingerScrolls, editingText: editingItem != nil)
     }
 

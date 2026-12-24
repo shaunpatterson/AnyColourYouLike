@@ -8,6 +8,20 @@ struct BoardToolbar: ToolbarContent {
     private var editor: Editor { board.editor }
 
     var body: some ToolbarContent {
+        if board.controller.isReading { reading } else { editing }
+    }
+
+    /// Nothing that would change the board.
+    @ToolbarContentBuilder private var reading: some ToolbarContent {
+        ToolbarItemGroup {
+            Button("Find", systemImage: "magnifyingglass") { board.panels.finding.toggle() }
+                .keyboardShortcut("f")
+                .accessibilityIdentifier("find")
+            Button("Edit") { board.controller.isReading = false }.accessibilityIdentifier("stopReading")
+        }
+    }
+
+    @ToolbarContentBuilder private var editing: some ToolbarContent {
         ToolbarItemGroup {
             Button("Undo", systemImage: "arrow.uturn.backward") { editor.undo() }
                 .keyboardShortcut("z")
@@ -41,6 +55,7 @@ struct BoardToolbar: ToolbarContent {
                 Divider()
                 EditItems(model: board.model)
                 PresentItems(board: board)
+                ReadingItem(controller: board.controller, panels: board.panels)
                 BoardSettingsItem(board: board)
             }
             .accessibilityIdentifier("more")
