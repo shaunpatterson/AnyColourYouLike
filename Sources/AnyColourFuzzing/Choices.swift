@@ -93,12 +93,15 @@ public final class Choices {
     }
 
     func uuid() -> UUID {
-        // Two draws give identifiers enough that never meet by chance.
+        // Two draws give identifiers enough that never meet by chance, and the count keeps those of a case that was
+        // shrunk to nothing but zeros apart.
         let (a, b) = (UInt32(below(1 << 31)), UInt32(below(1 << 31)))
+        let count = UInt32(made.count)
         func byte(_ word: UInt32, _ n: UInt32) -> UInt8 { UInt8(truncatingIfNeeded: word >> (8 * n)) }
         return UUID(
             uuid: (
-                byte(a, 0), byte(a, 1), byte(a, 2), byte(a, 3), 0, 0, 0x40, 0, 0x80, 0, 0, 0, byte(b, 0), byte(b, 1),
+                byte(a, 0), byte(a, 1), byte(a, 2), byte(a, 3), byte(count, 0), byte(count, 1), 0x40, 0, 0x80, 0, 0, 0,
+                byte(b, 0), byte(b, 1),
                 byte(b, 2), byte(b, 3)
             ))
     }

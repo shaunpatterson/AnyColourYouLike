@@ -8,8 +8,8 @@ enum Guard {
     private static let secondsLimit = 5.0
     /// For a case that waits for something that never comes.
     private static let patience = 60.0
-    /// In megabytes, for one case.
-    private static let memoryLimit = 1_500.0
+    /// In megabytes, for one case. The largest picture that is ever exported takes up to 1,200 to draw.
+    static let memoryLimit = 2_000.0
     private static let tick = 0.05
 
     private struct Start {

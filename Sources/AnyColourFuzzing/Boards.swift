@@ -68,6 +68,8 @@ extension Choices {
         case 2:
             var line = stroke()
             line.points = (0..<count).map { strokePoint($0, 5 + Double($0 % 7)) }
+            // PencilKit takes the square of the times that a line crosses itself to cut a piece out of it.
+            line.mask = nil
             board.items.append(Item(id: uuid(), content: .ink([line])))
         case 3:
             let line = stroke()

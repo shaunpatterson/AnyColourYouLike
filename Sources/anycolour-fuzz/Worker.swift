@@ -8,8 +8,6 @@ import Foundation
 ///     ! 12 complaint    or did not
 @MainActor
 struct Worker {
-    private static let memoryLimit = 1_500.0
-
     private let target: FuzzTarget
 
     init(_ target: FuzzTarget) {
@@ -24,7 +22,7 @@ struct Worker {
             // Lets go of what the system's frameworks have left to be released.
             await Task.yield()
             // What they keep for good adds up as well, so a new process takes over.
-            if Guard.footprint > Self.memoryLimit { return }
+            if Guard.footprint > Guard.memoryLimit { return }
         }
     }
 
