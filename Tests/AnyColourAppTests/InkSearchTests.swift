@@ -87,7 +87,6 @@
             let root = temporaryRoot()
             defer { try? FileManager.default.removeItem(at: root) }
             let model = try AppModel(root: root)
-            model.authenticate = { _ in true }
             let readings = Readings(model)
             await model.newBoard()
             let written = try #require(model.editor?.board.id)
@@ -108,7 +107,7 @@
             #expect(await search("zebra").isEmpty)
             #expect(readings.count == 1)
 
-            await model.setLocked(written, true)
+            try await model.encryptForTest(written)
             #expect(await search("hello").isEmpty, "a locked board gives nothing away")
             await model.close()
         }

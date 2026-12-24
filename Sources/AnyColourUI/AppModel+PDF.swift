@@ -127,8 +127,11 @@ extension AppModel {
             return inkText.known(picture) == nil ? picture : nil
         }
         for (asset, pictures) in Dictionary(grouping: unread, by: \.asset) {
+            let started = inkText.generation
             guard let data = try? await library.store(for: board).asset(asset) else { continue }
             let found = await PDFFile.words(in: data, Set(pictures.compactMap(\.pagePart)))
+            // A locked board may have closed meanwhile, and nothing it says is to be remembered.
+            guard started == inkText.generation else { return }
             for picture in pictures {
                 if let words = picture.pagePart.flatMap({ found[$0] }) { inkText.learn(words, from: picture) }
             }

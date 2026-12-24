@@ -58,7 +58,8 @@ final class InkText {
         switch item.content {
         case .ink(let strokes): return await read(strokes)
         case .picture(let picture):
-            guard let image = await fetch(picture) else { return nil }
+            let started = generation
+            guard let image = await fetch(picture), started == generation else { return nil }
             _ = await read(picture, from: image)
             return known(item)
         default: return nil
@@ -72,8 +73,9 @@ final class InkText {
         let crop = CGRect(
             x: picture.crop.x * width, y: picture.crop.y * height, width: picture.crop.width * width,
             height: picture.crop.height * height)
+        let started = generation
         guard let part = image.cropping(to: crop), let text = try? await recognizePicture(part) else { return nil }
-        pictures[PicturePart(picture)] = text
+        if started == generation { pictures[PicturePart(picture)] = text }
         return text
     }
 
@@ -83,15 +85,26 @@ final class InkText {
         boards = [:]
     }
 
+    /// Goes up when readings are forgotten, so that one still under way then is not remembered after all.
+    @ObservationIgnored private(set) var generation = 0
+
+    /// Remembers nothing of what a locked board says. Readings do not tell which board they are from, so all go.
+    func forgetReadings(of board: UUID) {
+        generation += 1
+        (drawings, readings, pictures) = ([:], [:], [:])
+        boards[board] = nil
+    }
+
     func known(_ strokes: [Stroke]) -> String? { readings[Self.fingerprint(strokes)] }
 
     /// The words in the ink, on one line, or `nil` if it could not be read this time.
     func read(_ strokes: [Stroke]) async -> String? {
         let key = Self.fingerprint(strokes)
         if let text = readings[key] { return text }
+        let started = generation
         guard let text = try? await recognize(strokes) else { return nil }
         let line = text.replacingOccurrences(of: "\n", with: " ")
-        readings[key] = line
+        if started == generation { readings[key] = line }
         return line
     }
 
@@ -146,7 +159,7 @@ extension AppModel {
         for item in items where inkText.drawings[item.id] == nil {
             if Task.isCancelled { return }
             let text = await inkText.read(item) { await image(of: $0, on: editor.board.id) }
-            if Task.isCancelled { return }
+            if Task.isCancelled || self.editor !== editor { return }
             inkText.drawings[item.id] = text
         }
     }
@@ -157,13 +170,10 @@ extension AppModel {
         else { return }
         let board = editor.board.id
         await readPageText(of: [item], on: board)
-        var text = inkText.known(picture)
-        if text == nil, let image = await image(of: picture, on: board) {
-            text = await inkText.read(picture, from: image)
-        }
+        _ = await inkText.read(item) { await image(of: $0, on: board) }
         // The board may have closed, or the picture gone, while it was read.
         guard self.editor === editor, let area = editor.item(item.id)?.bounds else { return }
-        guard let text, !text.isEmpty else {
+        guard let text = inkText.known(picture), !text.isEmpty else {
             error = "No text was found in that picture."
             return
         }
@@ -210,6 +220,7 @@ extension AppModel {
 
     private func index(_ info: BoardInfo) async {
         // A board that cannot be loaded has nothing to find until it changes.
+        let started = inkText.generation
         let store = await library.store(for: info.id)
         let items = (try? await store.load())?.items ?? []
         await readPageText(of: items, on: info.id)
@@ -217,6 +228,8 @@ extension AppModel {
         for item in items {
             let text = await inkText.read(item) { await image(of: $0, on: info.id) }
             if let text { lines.append(text) }
+            // It may be this board that has just been locked. If not, the next search reads it again.
+            guard started == inkText.generation else { return }
         }
         inkText.boards[info.id] = (info.modified, lines.joined(separator: "\n"))
     }

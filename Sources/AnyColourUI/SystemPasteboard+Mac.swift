@@ -80,11 +80,7 @@
         }
 
         private func receive(_ promise: NSFilePromiseReceiver, at point: Point) {
-            let folder = URL.temporaryDirectory.appending(
-                path: "drop-\(UUID().uuidString)", directoryHint: .isDirectory)
-            do {
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            } catch {
+            guard let folder = try? scratch.makeFolder() else {
                 self.error = "Could not receive that file."
                 return
             }

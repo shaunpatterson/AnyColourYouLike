@@ -84,8 +84,12 @@
                 ? control : control.children.lazy.compactMap { self.find(name, under: $0) }.first
         }
 
+        func shows(_ name: String) -> Bool {
+            window.contentView.flatMap { find(name, under: Control(node: $0)) } != nil
+        }
+
         func control(_ name: String) async throws -> Control {
-            let deadline = ContinuousClock.now + .seconds(5)
+            let deadline = ContinuousClock.now + patience
             while true {
                 if let view = window.contentView, let found = find(name, under: Control(node: view)) { return found }
                 try #require(ContinuousClock.now < deadline, "no \(name) on screen")
@@ -97,7 +101,7 @@
 
         /// Waits until a control shows `value`.
         func expect(_ identifier: String, shows value: String) async throws {
-            let deadline = ContinuousClock.now + .seconds(5)
+            let deadline = ContinuousClock.now + patience
             func shown() async throws -> String {
                 try await control(identifier).value
             }

@@ -2,6 +2,8 @@
 
 Inputs: [`data/priorities.csv`](data/priorities.csv) (scores), [`data/matrix.csv`](data/matrix.csv), [`data/demand.csv`](data/demand.csv). Items marked **[J]** are my judgement; everything else traces to a cited row.
 
+**First round.** What to build next, and a correction about open-source rivals, is in [06](06-second-round.md).
+
 ## Positioning [J]
 
 *An infinite-canvas board for iPad and Apple Pencil that does not lose your work, keeps boards in an open file you can take elsewhere, stays fast on large boards, and has no paywalled core.*

@@ -3,7 +3,6 @@
     import AnyColourCore
     import AppKit
     import PDFKit
-    import SwiftUI
     import Testing
 
     @testable import AnyColourUI
@@ -207,6 +206,19 @@
             await app.finish()
         }
 
+        @Test
+        func nothingALockedPDFSaysIsRememberedOnceItIsClosed() async throws {
+            let app = try await Fixture()
+            await app.model.insertFile(try document(["salaries"]))
+            let page = try #require(app.editor.board.items.first)
+            try await app.model.encryptForTest(app.editor.board.id)
+            await app.model.readHandwriting()
+            #expect(app.model.find("salaries").count == 1)
+            await app.model.close()
+            #expect(app.model.inkText.known(page) == nil && app.model.images.isEmpty)
+            await app.finish()
+        }
+
         // MARK: Changing and exporting
 
         @Test
@@ -241,37 +253,29 @@
             await app.finish()
         }
 
-        /// In a window of its own rather than as a sheet: a sheet closes the popovers that other tests have open.
         @Test
-        func theQuestionIsAskedAndAnsweredOnScreen() async throws {
+        func theQuestionIsAskedOnScreenAndAnswered() async throws {
+            let root = temporaryRoot()
+            defer { try? FileManager.default.removeItem(at: root) }
+            let harness = try Harness(root: root)
+            await harness.model.newBoard()
+            _ = try await harness.canvas()
             // SwiftUI describes its controls only once assistive technology has asked for them.
             NSApplication.shared.perform(
                 NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: kCFBooleanTrue,
                 with: "AXEnhancedUserInterface")
-            var chosen: [Int] = []
-            let file = try PDFFile(try document(["one", "two"]))
-            let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 400, height: 500), styleMask: [.titled], backing: .buffered,
-                defer: false)
-            window.isReleasedWhenClosed = false
-            let content = NSHostingView(
-                rootView: PDFPagesView(file: file, cancel: {}, add: { pages, _ in chosen = pages }))
-            content.sceneBridgingOptions = [.toolbars]
-            window.contentView = content
-            window.orderFront(nil)
+            await harness.model.insertFile(try document(["one", "two"]))
             func find(_ name: String, under control: Control) -> Control? {
                 control.names.contains(name)
                     ? control : control.children.lazy.compactMap { find(name, under: $0) }.first
             }
-            let deadline = ContinuousClock.now + .seconds(5)
-            while find("pdfAdd", under: Control(node: window)) == nil, ContinuousClock.now < deadline {
-                // Not a fixed wait: SwiftUI has no "view appeared" callback, so poll, with a deadline.
-                // nosemgrep: acyl-test-no-sleep
-                try await Task.sleep(for: .milliseconds(5))
-            }
-            try #require(find("pdfAdd", under: Control(node: window))).press()
-            #expect(chosen == [1, 2])
-            window.close()
+            func add() -> Control? { harness.window.attachedSheet.flatMap { find("pdfAdd", under: Control(node: $0)) } }
+            try await harness.until("the pages are asked about") { add() != nil }
+            try #require(add()).press()
+            let editor = try #require(harness.model.editor)
+            try await harness.until("both pages are on the board") { editor.board.items.count == 2 }
+            try await harness.until("the sheet has gone") { harness.window.attachedSheet == nil }
+            await harness.close()
         }
     }
 #endif

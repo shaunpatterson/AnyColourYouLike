@@ -21,8 +21,8 @@ extension AppModel {
         }
         // Permission can take as long as the person does: the board may have changed meanwhile.
         guard self.editor === editor, recording == nil else { return }
-        let url = URL.temporaryDirectory.appending(path: "voice-\(UUID().uuidString).m4a")
         do {
+            let url = try scratch.makeFolder().appending(path: "voice.m4a")
             try recorder.start(writingTo: url)
             recording = VoiceRecording(url: url, started: Date())
         } catch {
@@ -74,7 +74,8 @@ extension AppModel {
 
     /// The card for a video kept in `board`, with its poster ready to draw; `nil` when this is not a video.
     func videoCard(_ data: Data, named name: String, board: UUID) async throws -> Item.Content? {
-        guard MediaKind(fileName: name) == .video, let poster = await MediaFiles.poster(of: data, named: name)
+        guard MediaKind(fileName: name) == .video,
+            let poster = await MediaFiles.poster(of: data, named: name, in: scratch)
         else { return nil }
         let asset = try await library.store(for: board).addAsset(data)
         images[asset] = poster
@@ -110,7 +111,7 @@ extension AppModel {
             if let known = images[card.asset] {
                 made[card.asset] = known
             } else if let data = try? await store.asset(card.asset) {
-                made[card.asset] = await MediaFiles.poster(of: data, named: card.name)
+                made[card.asset] = await MediaFiles.poster(of: data, named: card.name, in: scratch)
             }
         }
         return made

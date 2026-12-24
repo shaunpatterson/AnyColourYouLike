@@ -2,7 +2,7 @@
 
 Against the feature IDs in [`market_research/data/features.csv`](../market_research/data/features.csv).
 
-**Read this first:** the shared code is tested on macOS. The iPad app builds and its 13 UI tests pass in an iPad (A16) simulator. Nothing has run on a physical iPad or with an Apple Pencil. "Unverified" below means no test exercises it.
+**Read this first:** the shared code is tested on macOS. The iPad app builds and its 20 UI tests pass in an iPad (A16) simulator. Nothing has run on a physical iPad or with an Apple Pencil. "Unverified" below means no test exercises it.
 
 - **Done:** works in the shared code.
 - **Partial:** works with the stated gap.
@@ -15,7 +15,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F003 | Autosave and rename | Done | |
 | F004 | Dot grid toggle | Done | |
 | F005 | Canvas colour | Done | Presets and the system colour picker |
-| F006 | Dark Mode canvas | Done | White boards draw dark; exports stay light |
+| F006 | Dark Mode canvas | Done | White boards draw dark, unless a board is set to Always Light or Always Dark; exports stay light |
 | F010 | Pen set | Done | Pen, monoline, pencil, marker, fountain pen, crayon and watercolor on iPad and Mac; erasing is the board's own tool |
 | F011 | Thickness, opacity, angle | Partial | Mac: width and opacity for each pen, remembered; nib angle is fixed. iPad: via the system tool picker (unverified) |
 | F012 | Fill tool | Done | Shapes, and areas closed by drawn strokes |
@@ -85,7 +85,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F205 | Web links and embeds | Partial | Link cards and links on any item; no live embed |
 | F206 | PDF import and annotation | Partial | Pages become images you can draw over |
 | F209 | Offline | Done | Everything is local |
-| F210 | Privacy | Partial | Boards can require Face ID; files are not encrypted by the app |
+| F210 | Privacy | Done | Locked boards are encrypted, with their history and tags; opened by Face ID, the passcode or a password. Names stay visible. Face ID and the keychain are not tried on a device |
 | F214, F216 | Other platforms, self-hosting | Missing | |
 | F215 | API | Partial | anycolour:// links and Shortcuts |
 | F211 | Open formats | Done | PNG, PDF, SVG, JSON Canvas, documented package. SVG keeps text formatting; JSON Canvas gets the plain text |
@@ -98,4 +98,4 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 
 ## Beyond the research list
 
-Paper styles, minimap, floating selection actions, board tags, file attachments, paste and drag and drop from other apps, export of a selection, and import and export of single boards.
+Favorite pens, paper styles, minimap, floating selection actions, board tags, file attachments, paste and drag and drop from other apps, export of a selection, and import and export of single boards.

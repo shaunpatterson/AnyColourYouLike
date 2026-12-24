@@ -20,6 +20,7 @@ public struct Artwork: ExpressibleByDictionaryLiteral {
     }
 
     public var count: Int { images.count + pdfs.count }
+    public var isEmpty: Bool { images.isEmpty && pdfs.isEmpty }
     public var keys: Set<String> { Set(images.keys).union(pdfs.keys) }
 
     public var hasPDFs: Bool { !pdfs.isEmpty }
