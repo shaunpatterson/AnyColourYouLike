@@ -7,6 +7,7 @@ import Foundation
 //     swift run -c release anycolour-bench strokes 50000   on nothing but ink
 //     swift run -c release anycolour-bench graphs   on 50 graphs of functions
 //     swift run -c release anycolour-bench app        the same steps through the whole app in a window
+//     swift run -c release anycolour-bench quiet      how busy the app is when left alone, and for each stroke written
 //     swift run -c release anycolour-bench export     only writing them as PDF, PNG and SVG
 //     swift run -c release anycolour-bench todo       opening the To Do list of 500 boards
 //     swift run -c release anycolour-bench ink 10000  what PencilKit charges to draw and save bare strokes
@@ -19,6 +20,10 @@ if arguments.contains("check") {
     exit(try await Growth.check() ? EXIT_SUCCESS : EXIT_FAILURE)
 } else if arguments.contains("todo") {
     try await ToDoSteps.report()
+} else if arguments.contains("quiet") {
+    for size in sizes.isEmpty ? [50, 5_000, 20_000] : sizes {
+        try await AppSteps.reportQuiet(SampleBoards.mixed(items: size))
+    }
 } else if arguments.contains("ink") {
     for strokes in sizes.isEmpty ? [10_000, 50_000] : sizes {
         for perItem in [1, 16, 100] { try await reportInk(strokes: strokes, perItem: perItem) }

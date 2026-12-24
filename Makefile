@@ -1,7 +1,7 @@
 # Commands are the same locally, in git hooks and in CI.
 SWIFT_PATHS := Sources Tests App Package.swift
 
-.PHONY: setup format lint test coverage mutate bench bench-check fuzz habits check run app e2e-ipad
+.PHONY: setup format lint test coverage mutate bench bench-check fuzz ipad habits check run app e2e-ipad
 
 setup:
 	brew bundle
@@ -18,6 +18,11 @@ lint:
 	scripts/swiftlint.sh lint --strict --quiet
 	scripts/opengrep.sh test
 	scripts/opengrep.sh scan
+
+# The Mac build passes over whatever is only for iPadOS. This finds what does not compile there, without a simulator.
+ipad:
+	swift build --quiet --scratch-path .build/ipad --triple arm64-apple-ios26.0-simulator \
+	  --sdk "$$(xcrun --sdk iphonesimulator --show-sdk-path)" --target AnyColour
 
 test:
 	scripts/swift-test.sh
@@ -47,7 +52,7 @@ bench-check:
 habits:
 	habit-hooks --branch origin/main
 
-check: lint habits coverage
+check: lint ipad habits coverage
 
 # The Mac app, for trying things without a simulator.
 MAC_BUILD := .build/mac

@@ -52,9 +52,16 @@ public struct RootView: View {
         .onChange(of: phase) { _, next in
             // The day may have changed since, or what the system's settings allow.
             if next == .active { model.toDos.follow() }
-            BackgroundTime.finish {
+            #if os(iOS)
+                // From now on, and not only once the task gets its turn.
+                let time = BackgroundTime("Saving")
+            #endif
+            Task {
                 if next == .background { await model.closeIfLocked() }
                 await model.flush()
+                #if os(iOS)
+                    time.end()
+                #endif
             }
         }
         .alert(
