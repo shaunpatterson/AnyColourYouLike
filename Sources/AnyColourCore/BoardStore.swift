@@ -24,7 +24,7 @@ public enum BoardStoreError: Error, Equatable {
 public actor BoardStore {
     public static let formatVersion = 1
     /// Hex digits in a chunk name.
-    private static let hashLength = SHA256.byteCount << 1
+    static let hashLength = SHA256.byteCount << 1
 
     let manifestURL: URL
     let objectsURL: URL
@@ -43,6 +43,13 @@ public actor BoardStore {
     }
 
     public func save(_ board: Board) throws {
+        let (manifest, ink) = try store(board)
+        try write(manifest)
+        saved = ink
+    }
+
+    /// Writes the ink of `board` and returns the manifest that would make it current.
+    func store(_ board: Board) throws -> (manifest: Manifest, ink: [UUID: (strokes: [Stroke], chunk: String)]) {
         mayCollect = false
         try FileManager.default.createDirectory(at: objectsURL, withIntermediateDirectories: true)
         let encoder = JSONEncoder()
@@ -66,12 +73,11 @@ public actor BoardStore {
             entries.append(entry)
         }
 
-        try write(
-            Manifest(
-                version: Self.formatVersion, id: board.id, title: board.title, items: entries,
-                background: board.background, showsGrid: board.showsGrid, scenes: board.scenes,
-                layers: board.layers.isEmpty ? nil : board.layers, paper: board.paper))
-        saved = next
+        let manifest = Manifest(
+            version: Self.formatVersion, id: board.id, title: board.title, items: entries,
+            background: board.background, showsGrid: board.showsGrid, scenes: board.scenes,
+            layers: board.layers.isEmpty ? nil : board.layers, paper: board.paper)
+        return (manifest, next)
     }
 
     /// Replaces the manifest. The full flush also makes every chunk written before it permanent.
@@ -97,11 +103,12 @@ public actor BoardStore {
 
     public func load() throws -> Board { try board(from: readManifest()) }
 
-    func readManifest() throws -> Manifest {
+    func readManifest() throws -> Manifest { try Self.manifest(in: Data(contentsOf: manifestURL)) }
+
+    static func manifest(in data: Data) throws -> Manifest {
         let decoder = JSONDecoder()
-        let data = try Data(contentsOf: manifestURL)
         // Check the version first: a newer layout may not decode as `Manifest`.
-        try Self.requireSupported(decoder.decode(Version.self, from: data).version)
+        try requireSupported(decoder.decode(Version.self, from: data).version)
         return try decoder.decode(Manifest.self, from: data)
     }
 
@@ -167,7 +174,7 @@ public actor BoardStore {
         }
     }
 
-    private func assetURL(_ name: String) -> URL {
+    func assetURL(_ name: String) -> URL {
         objectsURL.appending(path: "\(name).bin")
     }
 

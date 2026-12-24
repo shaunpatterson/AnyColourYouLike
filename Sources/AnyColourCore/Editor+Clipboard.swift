@@ -4,7 +4,7 @@ extension Editor {
     // MARK: Clipboard
 
     public func copy() {
-        if !selection.isEmpty { clipboard = selectedItems }
+        if !selection.isEmpty { clipboard = selectedWithContents }
     }
 
     public func cut() {
@@ -21,10 +21,16 @@ extension Editor {
     }
 
     public func duplicate() {
-        let copies = Self.clones(of: selectedItems, offset: Self.pasteOffset)
+        let copies = Self.clones(of: selectedWithContents, offset: Self.pasteOffset)
         guard !copies.isEmpty else { return }
         change { $0.items.append(contentsOf: copies) }
         selection = Set(copies.map(\.id))
+    }
+
+    /// A table is copied with what its cells hold.
+    private var selectedWithContents: [Item] {
+        let ids = selectionWithContents
+        return board.items.filter { ids.contains($0.id) }
     }
 
     /// Copies with fresh identities; groups and connections among the copies are preserved.
@@ -43,6 +49,9 @@ extension Editor {
                 c.start.item = c.start.item.flatMap { ids[$0] }
                 c.end.item = c.end.item.flatMap { ids[$0] }
                 next.content = .connector(c)
+            }
+            next.meta.cell = item.meta.cell.flatMap { cell in
+                ids[cell.table].map { CellAnchor(table: $0, row: cell.row, column: cell.column) }
             }
             next.frame = next.frame.offsetBy(offset)
             return next

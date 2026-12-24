@@ -57,6 +57,7 @@ struct LibraryView: View {
                     Text("Title").tag(BoardSort.title)
                 }
                 Divider()
+                Button("Sync…") { model.syncing.isShowingSettings = true }.accessibilityIdentifier("sync")
                 Button("Handwriting Gym…") { training = true }.accessibilityIdentifier("gym")
                 Button("About Any Colour You Like") { showingAbout = true }.accessibilityIdentifier("about")
             }

@@ -46,6 +46,8 @@ extension AppModel {
             editor.insert(.sticky(noteSticky(text, frame)))
             await flush()
         } else {
+            await library.hold(id)
+            defer { Task { await library.release(id) } }
             var board = try await library.open(id)
             // Below everything already there.
             let area = Exporter.contentRect(board)

@@ -19,6 +19,8 @@ package final class CanvasCache {
         package var dark = false
         /// The item whose text is being edited, drawn without it.
         package var editing: UUID?
+        /// In a table being edited, the only cell whose text is left out.
+        package var editingCell = 0
         /// Drawn though not on the board: in place of the item with the same identifier, or on top when there is none.
         package var extras: [Item] = []
         /// The zoom is about to change again: a stretched picture will do for now.
@@ -95,7 +97,9 @@ package final class CanvasCache {
         areas += extras.map(\.extent)
         // Items that have just been hidden behind an extra or a text field, or are back.
         var covered = extras.map(\.id)
-        if drawn.editing != frame.editing { covered += [drawn.editing, frame.editing].compactMap(\.self) }
+        if (drawn.editing, drawn.editingCell) != (frame.editing, frame.editingCell) {
+            covered += [drawn.editing, frame.editing].compactMap(\.self)
+        }
         let index = frame.editor.index
         areas += covered.compactMap(index.position).map { index.extents[$0] }
         return areas
@@ -134,6 +138,7 @@ package final class CanvasCache {
     private func renderer(for frame: Frame) -> BoardRenderer {
         var renderer = BoardRenderer(
             images: frame.images, scale: tiles.grid.scale, editing: frame.editing, dark: frame.dark)
+        renderer.editingCell = frame.editingCell
         // The store counts in pixels from its lower edge, unlike the view's context, which has points and points down.
         renderer.shadowUnit = CGSize(width: frame.pixelScale, height: -frame.pixelScale)
         return renderer

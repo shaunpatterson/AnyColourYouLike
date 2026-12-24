@@ -149,7 +149,9 @@ enum CollaborationCheck {
             && state.scenes.cells.values.allSatisfy { isSound($0) && ($0.value.map { isSafe($0.rect) } ?? true) }
     }
 
-    private static func isSound(_ cell: CollaborationCell<some Codable & Sendable, some Codable & Sendable>) -> Bool {
+    static func isSound(
+        _ cell: CollaborationCell<some Codable & Equatable & Sendable, some Codable & Equatable & Sendable>
+    ) -> Bool {
         (1...lifeLimit).contains(cell.life) && cell.position.count <= CollaborationOrder.depthLimit
             && cell.stamp.clock >= 0 && cell.moved.clock >= 0 && cell.isAlive == (cell.value != nil)
     }

@@ -15,11 +15,27 @@ struct TextEditorOverlay: View {
         if cell + 1 < table.cells.count { cell += 1 } else { controller.editingItem = nil }
     }
 
+    /// The item, or the cell of it being typed into.
+    private var place: Rect {
+        guard case .table(let table) = item.content, table.cells.indices.contains(cell) else { return item.frame }
+        return TableGrid(table).frame(row: cell / table.columns, column: cell % table.columns)
+    }
+
+    private var field: some View {
+        TextField("Text", text: $text, axis: .vertical)
+            .textFieldStyle(.roundedBorder)
+            .focused($focused)
+            .accessibilityIdentifier("textEditor")
+            .onChange(of: text) { controller.editor.setText(text, of: item.id, cell: cell) }
+            .onSubmit { nextCell() }
+    }
+
     var body: some View {
-        let frame = item.frame
+        let frame = place
         let origin = controller.viewport.toView(Point(x: frame.x, y: frame.y))
         let zoom = controller.viewport.zoom
         VStack(alignment: .leading, spacing: 4) {
+            field
             if case .table(let table) = item.content {
                 Picker("Cell", selection: $cell) {
                     ForEach(table.cells.indices, id: \.self) { i in
@@ -31,12 +47,6 @@ struct TextEditorOverlay: View {
                     controller.editingCell = cell
                 }
             }
-            TextField("Text", text: $text, axis: .vertical)
-                .textFieldStyle(.roundedBorder)
-                .focused($focused)
-                .accessibilityIdentifier("textEditor")
-                .onChange(of: text) { controller.editor.setText(text, of: item.id, cell: cell) }
-                .onSubmit { nextCell() }
             Button("Done") { controller.editingItem = nil }
                 .accessibilityIdentifier("textDone")
         }

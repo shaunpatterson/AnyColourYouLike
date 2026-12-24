@@ -65,6 +65,7 @@
             ink.delegate = self
             ink.isHidden = true
             picker.colorUserInterfaceStyle = .light
+            addSubview(MediaStage(model: model))
             addSubview(ink)
             hold.cancelsTouchesInView = false
             hold.delaysTouchesEnded = false

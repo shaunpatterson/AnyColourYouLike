@@ -127,9 +127,9 @@
             let canvas = try #require(model.exportJSONCanvas())
             let svg = try #require(await model.exportSVG())
             #expect(String(data: svg, encoding: .utf8)?.contains("hello") == true)
-            model.importDrawing(canvas, fileExtension: "canvas")
+            await model.importDrawing(canvas, fileExtension: "canvas")
             #expect(model.editor?.board.items.map(\.text) == ["hello", "hello"])
-            model.importDrawing(Data("{".utf8), fileExtension: "excalidraw")
+            await model.importDrawing(Data("{".utf8), fileExtension: "excalidraw")
             #expect(model.error == "That file could not be read.")
         }
 
@@ -162,7 +162,7 @@
             let (model, root) = try await openBoard()
             defer { try? FileManager.default.removeItem(at: root) }
             let editor = try #require(model.editor)
-            model.importDrawing(Data(#"{"nodes":[],"edges":[]}"#.utf8), fileExtension: "canvas")
+            await model.importDrawing(Data(#"{"nodes":[],"edges":[]}"#.utf8), fileExtension: "canvas")
             #expect(model.error == "There is nothing to import in that file.")
             editor.addStroke(stroke([(0, 0), (1, 1)]))
             editor.selectAll()

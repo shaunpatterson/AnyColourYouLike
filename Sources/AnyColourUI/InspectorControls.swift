@@ -123,6 +123,8 @@ struct ColorSwatches: View {
 
     let title: String
     let state: Shared<RGBA?>
+    /// Off where opacity has a slider of its own, so that there are not two.
+    var hasOpacity = true
     let set: (RGBA) -> Void
 
     init(_ title: String, _ state: Shared<RGBA?>, set: @escaping (RGBA) -> Void) {
@@ -130,6 +132,12 @@ struct ColorSwatches: View {
     }
 
     private var current: RGBA? { state.value.flatMap(\.self) }
+
+    func withoutOpacity() -> Self {
+        var copy = self
+        copy.hasOpacity = false
+        return copy
+    }
 
     /// The colour in words.
     static func name(of state: Shared<RGBA?>) -> String {
@@ -146,7 +154,8 @@ struct ColorSwatches: View {
                 // Clear, not a made-up colour, when there is no one colour to show.
                 ColorPicker(
                     "Custom \(title)",
-                    selection: Binding(get: { current?.color ?? .clear }, set: { set(RGBA($0)) })
+                    selection: Binding(get: { current?.color ?? .clear }, set: { set(RGBA($0)) }),
+                    supportsOpacity: hasOpacity
                 )
                 .labelsHidden()
                 .hitTarget()

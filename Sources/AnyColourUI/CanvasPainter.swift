@@ -34,15 +34,9 @@ package final class CanvasPainter {
     ) {
         var frame = CanvasCache.Frame(
             editor: controller.editor, viewport: controller.viewport, size: size, pixelScale: pixelScale)
-        (frame.images, frame.dark, frame.editing) = (images, dark, controller.editingItem)
-        frame.isZooming = isZooming
-        // The same identifiers every frame, as these are the same things.
-        if let stroke = controller.liveStroke {
-            frame.extras.append(Item(id: controller.editor.board.id, content: .ink([stroke])))
-        }
-        if let connector = controller.connectorPreview {
-            frame.extras.append(Item(id: controller.editor.board.id, content: .connector(connector)))
-        }
+        (frame.images, frame.dark, frame.isZooming) = (images, dark, isZooming)
+        (frame.editing, frame.editingCell) = (controller.editingItem, controller.editingCell)
+        frame.extras = controller.neatenedItems + Self.beingDrawn(controller)
         let viewport = cache.draw(frame, in: context)
         context.saveGState()
         Self.enterBoard(viewport, in: context)
@@ -57,6 +51,27 @@ package final class CanvasPainter {
         context.translateBy(x: -viewport.origin.x, y: -viewport.origin.y)
     }
 
+    /// The board with whatever is being drawn on top.
+    static func boardBeingDrawn(_ controller: CanvasController) -> Board {
+        var board = controller.shownBoard
+        board.items += beingDrawn(controller)
+        return board
+    }
+
+    /// What is being drawn but is not on the board yet. Each has the same identifier in every frame.
+    private static func beingDrawn(_ controller: CanvasController) -> [Item] {
+        let editor = controller.editor
+        var items: [Item] = []
+        if let stroke = controller.liveStroke {
+            let meta = ItemMeta(layer: editor.activeLayer)
+            items.append(Item(id: editor.board.id, content: .ink([stroke]), meta: meta))
+        }
+        if let connector = controller.connectorPreview {
+            items.append(Item(id: editor.board.id, content: .connector(connector)))
+        }
+        return items
+    }
+
     /// The selection, guides and trails.
     static func paintMarks(_ controller: CanvasController, visible: Rect, in context: CGContext) {
         let accent = RGBA.blue.cgColor
@@ -64,6 +79,7 @@ package final class CanvasPainter {
         context.setLineWidth(hairline)
         context.setStrokeColor(accent)
         paintSelection(controller, visible, in: context)
+        paintCells(controller, in: context)
         if let marquee = controller.marquee {
             context.setFillColor(accent.copy(alpha: 0.12) ?? accent)
             context.fill(marquee.cgRect)
@@ -119,6 +135,29 @@ package final class CanvasPainter {
             context.strokeLineSegments(between: [CGPoint(x: frame.midX, y: frame.minY), CGPoint(x: p.x, y: p.y)])
             knob(p, round: true)
         }
+    }
+
+    /// The cell that was tapped, and the cell a dragged item would drop into.
+    private static func paintCells(_ controller: CanvasController, in context: CGContext) {
+        let editor = controller.editor
+        func outline(_ index: Int, of item: Item, width: Double) {
+            guard case .table(let table) = item.content, table.cells.indices.contains(index) else { return }
+            let cell = TableGrid(table).frame(row: index / table.columns, column: index % table.columns)
+            let corners = [Handle.topLeft, .topRight, .bottomRight, .bottomLeft].map { handle in
+                let p = handle.point(in: cell).rotated(by: item.rotation, around: item.frame.center)
+                return CGPoint(x: p.x, y: p.y)
+            }
+            context.setLineWidth(width / controller.viewport.zoom)
+            context.addLines(between: corners)
+            context.closePath()
+            context.strokePath()
+        }
+        if let drop = controller.dropCell, let item = editor.item(drop.table), case .table(let table) = item.content {
+            outline(drop.row * table.columns + drop.column, of: item, width: 3)
+        } else if editor.selection.count == 1, let item = editor.selectedItems.first {
+            outline(controller.editingCell, of: item, width: 2)
+        }
+        context.setLineWidth(1 / controller.viewport.zoom)
     }
 
     /// The lasso loop and the laser trail: shown while the pointer is down, never saved.

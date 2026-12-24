@@ -1,0 +1,197 @@
+import Foundation
+
+/// What a sync did, for the person to see.
+public struct SyncReport: Equatable, Sendable {
+    public var date: Date
+    /// Files other devices have put in the folder that have not reached this device yet.
+    public var waiting = 0
+    /// What was left out, and why. Nothing here has been lost.
+    public var problems: [String] = []
+}
+
+/// The board on screen has an editor, which has to take in changes itself.
+public struct SyncScreen: Sendable {
+    public enum Answer: Sendable {
+        case notOpen, taken
+        /// It is no longer the board that was asked about.
+        case changed
+    }
+
+    /// Shows `merged` in place of `old`, and returns once it has been saved.
+    public var show: @MainActor @Sendable (_ merged: Board, _ old: Board) async -> Answer
+
+    @preconcurrency
+    public init(show: @escaping @MainActor @Sendable (_ merged: Board, _ old: Board) async -> Answer) {
+        self.show = show
+    }
+
+    /// No board is on screen.
+    static let blank = Self { _, _ in .notOpen }
+}
+
+/// Keeps a library the same as those of a person's other devices, by way of a folder all of them can reach:
+///
+///     AnyColourSync/
+///       devices/<device>/index           what the device has: `SyncIndex`
+///       devices/<device>/<hash>.board    a `CollaborationState`, compressed
+///       assets/<hash>.bin                pictures and files, as in a board package
+///
+/// A device only ever writes in its own folder, so no two write the same file. Files named by their contents
+/// are written before the index that names them, so a device that sees some of the files but not others
+/// knows to wait. A file being absent never means that anything was deleted.
+///
+/// The library stays the source of truth. A locked board is not put in the folder, where its lock would not
+/// guard it.
+public actor LibrarySync {
+    static let devices = "devices"
+    static let assets = "assets"
+    static let index = "index"
+
+    /// What this device remembers between syncs.
+    struct State: Codable {
+        var device = UUID()
+        var catalog = SyncCatalog()
+        @KeyedByID var boards: [UUID: Record] = [:]
+        /// Hashes of the last two indexes written.
+        var published: [String] = []
+        /// Assets that were named by an index of this device and may still be in the folder.
+        var shared: Set<String> = []
+    }
+
+    struct Record: Codable, Equatable {
+        /// The board file that the replica agrees with.
+        var revision: String?
+        /// Hash and size of the replica, which is also the file to put in the shared folder.
+        var file = ""
+        var size = 0
+        var assets: [String] = []
+        /// Whether other devices would accept it.
+        var isSendable = true
+        var seen = SyncVector()
+        var overruled: Set<CollaborationStamp> = []
+        /// The last file taken in from each other device.
+        @KeyedByID var merged: [UUID: String] = [:]
+        var locked = false
+    }
+
+    let library: Library
+    let directory: URL
+    var state: State
+    var report = SyncReport(date: .distantPast)
+    private var isRunning = false
+
+    /// `directory` is where to remember what has been synced. It has to be on this device.
+    public init(library: Library, directory: URL) {
+        (self.library, self.directory) = (library, directory)
+        // Without it, everything is compared afresh, as on a device that has never synced.
+        let saved = try? Data(contentsOf: directory.appending(path: "state.json"))
+        state = saved.flatMap { try? JSONDecoder().decode(State.self, from: $0) } ?? State()
+    }
+
+    /// Exchanges changes with whatever other devices have left in the `chosen` folder. Save open boards first.
+    /// Fails without having changed anything if the folder cannot be reached.
+    public func sync(with chosen: URL, screen: SyncScreen) async throws -> SyncReport {
+        guard !isRunning else { throw SyncError.busy }
+        isRunning = true
+        defer { isRunning = false }
+        report = SyncReport(date: library.now())
+        let folder = try SyncFolder(in: chosen)
+        try await checkIdentity(in: folder)
+        let (others, isComplete) = try await indexes(in: folder)
+        await captureAll()
+        try await reconcile(with: others)
+        await mergeBoards(from: others, in: folder, screen: screen)
+        try await publish(to: folder, others: isComplete ? others.map(\.index) : nil)
+        return report
+    }
+
+    // MARK: Other devices
+
+    struct Other {
+        var device: UUID
+        var index: SyncIndex
+    }
+
+    /// If somebody else has written this device's index, the library was copied to another device, sync memory
+    /// and all. The two have to be told apart, or each would take the other's changes for its own.
+    private func checkIdentity(in folder: SyncFolder) async throws {
+        guard case .data(let data) = try await folder.read(path(Self.index)), (try? SyncFile.index(in: data)) != nil,
+            !state.published.contains(BoardStore.hash(data))
+        else { return }
+        (state.device, state.published) = (UUID(), [])
+        try saveState()
+    }
+
+    /// The other devices' indexes, and whether that is all of them.
+    private func indexes(in folder: SyncFolder) async throws -> (others: [Other], isComplete: Bool) {
+        var others: [Other] = []
+        var isComplete = true
+        let names = try await folder.list(Self.devices).keys.compactMap(UUID.init(uuidString:))
+        for device in names.sorted() where device != state.device {
+            switch try await folder.read("\(Self.devices)/\(device.uuidString)/\(Self.index)") {
+            case .data(let data):
+                do {
+                    others.append(Other(device: device, index: try SyncFile.index(in: data)))
+                    continue
+                } catch { note(unreadable: error) }
+            case .waiting: report.waiting += 1
+            case .missing: continue
+            }
+            isComplete = false
+        }
+        return (others, isComplete)
+    }
+
+    /// Brings the list of boards and folders up to date.
+    private func reconcile(with others: [Other]) async throws {
+        let locks = state.boards.mapValues(\.locked)
+        // A library whose list was lost still has its boards. Only one that is really gone was deleted.
+        let gone = Set(locks.keys.filter { !FileManager.default.fileExists(atPath: library.packageURL(for: $0).path) })
+        let (old, device) = (state.catalog, state.device)
+        let (catalog, purged) = try await library.updateIndex { index, held in
+            var catalog = old
+            let listed = Set(index.boards.map(\.id))
+            catalog.record(index, locks: locks, gone: gone.subtracting(listed), by: device)
+            let mine = catalog
+            for other in others { catalog.join(other.index.catalog) }
+            return (catalog, catalog.apply(to: &index, after: mine, held: held))
+        }
+        state.catalog = catalog
+        for id in purged { await library.discard(id) }
+        for id in gone.union(purged) {
+            state.boards[id] = nil
+            try? FileManager.default.removeItem(at: replicaURL(id))
+        }
+        for info in await library.index.boards { state.boards[info.id]?.locked = info.locked ?? false }
+        try saveState()
+    }
+
+    // MARK: Memory
+
+    func path(_ file: String) -> String { "\(Self.devices)/\(state.device.uuidString)/\(file)" }
+
+    func replicaURL(_ id: UUID) -> URL { directory.appending(path: "\(id.uuidString).board") }
+
+    func saveState() throws {
+        try remember(try JSONEncoder().encode(state), at: directory.appending(path: "state.json"))
+    }
+
+    func remember(_ data: Data, at url: URL) throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try DurableFile.replace(url, with: data, flush: F_BARRIERFSYNC)
+    }
+
+    func note(_ problem: String) {
+        if !report.problems.contains(problem) { report.problems.append(problem) }
+    }
+
+    /// Skipping a file loses nothing: the device it came from still has what was in it.
+    func note(unreadable error: any Error) {
+        if case SyncFile.Failure.newerVersion = error {
+            note("Another device has a newer version of the app. Update this one to sync with it.")
+            return
+        }
+        note(
+            "A file from another device could not be read and was skipped. It is replaced when that device next syncs.")
+    }
+}

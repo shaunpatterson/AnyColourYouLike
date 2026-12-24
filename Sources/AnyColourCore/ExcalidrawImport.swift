@@ -2,19 +2,38 @@ import Foundation
 
 /// Reads `.excalidraw` drawings.
 public enum Excalidraw {
-    /// The drawing as new board items, back to front. Arrows stay attached to the shapes they were bound to.
-    /// Images and frames are left out; so is any element that is deleted or malformed.
-    public static func items(from data: Data) throws -> [Item] {
-        try ImportLimit.check(data)
+    /// The drawing, with its pictures still to be stored. Arrows stay attached to the shapes they were bound to.
+    /// Frames are left out; so is any element that is deleted or malformed.
+    public static func drawing(from data: Data) throws -> ExcalidrawDrawing {
+        try ImportLimit.check(data, limit: ImportLimit.bytesWithPictures)
         let file = try JSONDecoder().decode(File.self, from: data)
         guard file.type?.hasPrefix("excalidraw") ?? true else { throw InterchangeError.unrecognised }
-        guard file.elements.count <= ImportLimit.entries else { throw InterchangeError.tooLarge }
-        return ExcalidrawImporter(file.elements.compactMap(\.value)).items()
+        let elements = file.elements.all
+        var files: [String: Data] = [:]
+        // Files also hold on to pictures that have been deleted from the drawing.
+        for name in Set(elements.filter { $0.type == "image" && $0.isDeleted != true }.compactMap(\.fileId)) {
+            files[name] = file.files?.value?[name]?.value?.bytes
+        }
+        return ExcalidrawDrawing(elements, files: files)
     }
 
     private struct File: Decodable {
         var type: String?
-        var elements: [Lossy<ExcalidrawElement>]
+        var elements: Elements
+        var files: Lossy<[String: Lossy<ExcalidrawFile>]>?
+    }
+
+    /// Stops at the limit instead of decoding whatever a large file is padded with.
+    private struct Elements: Decodable {
+        var all: [ExcalidrawElement] = []
+
+        init(from decoder: any Decoder) throws {
+            var list = try decoder.unkeyedContainer()
+            while !list.isAtEnd {
+                guard list.currentIndex < ImportLimit.entries else { throw InterchangeError.tooLarge }
+                if let element = try list.decode(Lossy<ExcalidrawElement>.self).value { all.append(element) }
+            }
+        }
     }
 }
 
@@ -43,6 +62,11 @@ struct ExcalidrawElement: Decodable {
     var seed: Double?
     var startBinding, endBinding: Binding?
     var startArrowhead, endArrowhead: String?
+    /// The picture's entry in the drawing's `files`.
+    var fileId: String?
+    /// Across and down; negative is flipped.
+    var scale: Lossy<[Double]>?
+    var crop: Lossy<Crop>?
 
     var isLinear: Bool { type == "arrow" || type == "line" }
     var canHoldText: Bool { ["rectangle", "ellipse", "diamond", "stickynote"].contains(type) || isLinear }

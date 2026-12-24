@@ -54,6 +54,7 @@ private struct DashPicker: View {
 }
 
 struct TextSection: View {
+    let model: AppModel
     let editor: Editor
     let values: SelectionValues
 
@@ -63,6 +64,8 @@ struct TextSection: View {
 
     var body: some View {
         Section("Text") {
+            TextStyleMenu(model: model, state: Shared(values.textStyles)) { style in editor.setTextStyle { $0 = style }
+            }
             SharedPicker("Font", values.text(\.font), options: [nil] + Self.fonts) {
                 $0 ?? "System"
             } set: { font in
@@ -136,38 +139,6 @@ struct LineSection: View {
             DashPicker(title: "Line Style", state: values.line { $0.dash == .solid ? nil : $0.dash }) { dash in
                 editor.setLineStyle { $0.dash = dash }
             }
-        }
-    }
-}
-
-struct TableSection: View {
-    let editor: Editor
-    let id: UUID
-    let table: AnyColourCore.Table
-
-    /// Past this a table is no longer readable on a board, and each step grows every row.
-    private static let sizes = 1.0...100.0
-
-    var body: some View {
-        Section("Table") {
-            SharedToggle("Header Row", .one(table.header == true)) { on in change { $0.header = on ? true : nil } }
-                .accessibilityIdentifier("headerRow")
-            SharedStepper("Rows", .one(Double(table.rows)), in: Self.sizes, unit: "") { step in
-                change { $0.resize(rows: $0.rows + Int(step), columns: $0.columns) }
-            }
-            .accessibilityIdentifier("tableRows")
-            SharedStepper("Columns", .one(Double(table.columns)), in: Self.sizes, unit: "") { step in
-                change { $0.resize(rows: $0.rows, columns: $0.columns + Int(step)) }
-            }
-            .accessibilityIdentifier("tableColumns")
-        }
-    }
-
-    private func change(_ body: (inout AnyColourCore.Table) -> Void) {
-        editor.update(id) { content in
-            guard case .table(var next) = content else { return }
-            body(&next)
-            content = .table(next)
         }
     }
 }

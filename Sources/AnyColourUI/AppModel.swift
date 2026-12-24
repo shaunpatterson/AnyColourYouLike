@@ -36,6 +36,16 @@ public final class AppModel {
     var recorder: any VoiceRecorder = Microphone()
     /// The voice note being recorded, if one is.
     var recording: VoiceRecording?
+    /// Text styles kept for every board.
+    var textStyles: TextStyleBook
+    /// The voice note or video playing on the board, if one is.
+    var playback: MediaPlayback?
+    /// Keeps the library the same on the person's other devices.
+    public let syncing: SyncSession
+    /// Boards being opened or on screen, which sync leaves alone or changes through the editor.
+    private var held: [UUID] = []
+    /// Files opened from other apps, on their way in.
+    var arrivals = ArrivalQueue()
     let library: Library
     let root: URL
     let inkText = InkText()
@@ -58,9 +68,12 @@ public final class AppModel {
     public init(root: URL) throws {
         library = try Library(root: root)
         self.root = root
+        textStyles = Self.textStyles(in: root)
+        syncing = SyncSession(library: library, directory: root.appending(path: "Sync"))
         writing = WritingCoach(url: root.appending(path: "Handwriting.json"))
         inkText.recognize = { [writing] in try await writing.text($0) }
         writing.onLearning = { [inkText] in inkText.forget() }
+        syncing.model = self
     }
 
     /// `ANYCOLOUR_LIBRARY` points tests at a throwaway directory.
@@ -91,6 +104,7 @@ public final class AppModel {
 
     func attempt(_ action: () async throws -> Void) async {
         do { try await action() } catch { self.error = String(describing: error) }
+        syncing.schedule()
         await refresh()
     }
 
@@ -99,6 +113,8 @@ public final class AppModel {
     public func open(_ id: UUID) async {
         guard await mayOpen(id, reason: "Open this board") else { return }
         await close()
+        held.append(id)
+        await library.hold(id)
         await attempt {
             let board = try await library.open(id)
             let store = await library.store(for: id)
@@ -113,19 +129,27 @@ public final class AppModel {
                 opened.viewport.show(area, viewWidth: viewSize.width, viewHeight: viewSize.height)
                 opened.viewport.zoom = min(1, opened.viewport.zoom)
             }
-            opened.styles = savedStyles()
+            (opened.styles, opened.pens) = (savedStyles(), savedPens())
             (controller, openID) = (opened, board.id)
             watch(opened.editor)
+            rememberPens(of: opened)
         }
+        // Not opened after all, so sync may have it back.
+        if controller == nil { await close() }
     }
 
     public func close() async {
+        stopPlayback()
         await finishRecording()
+        controller?.finishNeatening()
         if let shared = collaboration?.editor, shared === editor { stopCollaboration() }
         await flush()
         (controller, openID) = (nil, nil)
         images = [:]
         presenting = nil
+        let released = held
+        held = []
+        for id in released { await library.release(id) }
     }
 
     /// Saves after every change. Changes made while a save runs are picked up by the next pass.
@@ -153,6 +177,7 @@ public final class AppModel {
                     break
                 }
                 savedRevision = revision
+                syncing.schedule()
             }
             saving = nil
             await refresh()

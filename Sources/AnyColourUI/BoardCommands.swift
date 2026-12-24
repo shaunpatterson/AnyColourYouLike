@@ -32,7 +32,13 @@ public struct BoardCommands: Commands {
             }
         }
         CommandMenu("Tools") {
-            BoardMenu(board: board) { ToolItems(board: $0, choices: ToolChoice.all, hasShortcuts: true) }
+            BoardMenu(board: board) { board in
+                ToolItems(board: board, choices: ToolChoice.all, hasShortcuts: true)
+                #if os(macOS)
+                    Divider()
+                    Menu("Pen") { PenItems(board: board) }
+                #endif
+            }
         }
         CommandMenu("Arrange") {
             BoardMenu(board: board) { ArrangeItems(editor: $0.editor) }
@@ -40,6 +46,7 @@ public struct BoardCommands: Commands {
         CommandMenu("Board") {
             BoardMenu(board: board) { board in
                 PresentItems(board: board)
+                Menu("Playback") { PlaybackItems(model: model) }
                 Divider()
                 AssistantMenu(model: model, editor: board.editor, session: board.assistant)
                 Menu("Share Live") { CollaborationItems(model: model, panels: board.panels) }
@@ -54,6 +61,7 @@ public struct BoardCommands: Commands {
         }
         CommandGroup(replacing: .importExport) {
             Menu("Export") { BoardMenu(board: board) { ExportItems(board: $0) } }
+            Menu("Sync") { SyncItems(syncing: model.syncing) }
         }
         CommandGroup(replacing: .printItem) { PrintButton(model: model).disabled(model.editor == nil) }
     }
@@ -77,7 +85,13 @@ public struct BoardCommands: Commands {
         CommandGroup(replacing: .textFormatting) {
             BoardMenu(board: board) { board in
                 let values = SelectionValues(board.editor.selectedItems)
-                TextStyleToggles(editor: board.editor, values: values).disabled(values.textStyles.isEmpty)
+                Group {
+                    TextStyleToggles(editor: board.editor, values: values)
+                    Menu("Text Style") {
+                        TextStyleItems(model: model) { style in board.editor.setTextStyle { $0 = style } }
+                    }
+                }
+                .disabled(values.textStyles.isEmpty)
             }
         }
     }

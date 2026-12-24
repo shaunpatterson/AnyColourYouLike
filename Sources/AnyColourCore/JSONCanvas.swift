@@ -161,7 +161,7 @@ public enum JSONCanvas {
 
     /// The canvas as new items, back to front, with connectors last. Malformed nodes and edges are skipped.
     public static func items(from data: Data) throws -> [Item] {
-        try ImportLimit.check(data)
+        try ImportLimit.check(data, limit: ImportLimit.bytes)
         let canvas = try JSONDecoder().decode(Incoming.self, from: data)
         let nodes = canvas.nodes ?? []
         let edges = canvas.edges ?? []

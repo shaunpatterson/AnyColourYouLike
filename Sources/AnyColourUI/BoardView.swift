@@ -28,7 +28,6 @@ final class BoardPanels {
     var collaboration: CollaborationSheet?
     var inspector = false
     var finding = false
-    var playing: MediaClip?
 }
 
 /// Which system file picker is open.
@@ -70,13 +69,15 @@ struct BoardView: View {
                 .overlay { SelectionBar(controller: controller) }
                 .overlay(alignment: .bottomLeading) { Minimap(model: model, controller: controller) }
                 .overlay(alignment: .topLeading) { textEditor }
+                .overlay { ConnectedItemPicker(controller: controller) }
                 .overlay(alignment: .top) {
                     if panels.finding { FindBar(model: model, editor: editor) { panels.finding = false } }
                 }
                 .overlay(alignment: .topTrailing) { TimerChip(model: model) }
                 .overlay(alignment: .bottom) { PresentationBar(model: model) }
                 .overlay(alignment: .bottomTrailing) { ZoomMenu(model: model, controller: controller) }
-                .modifier(MediaPresentation(model: model, controller: controller, clip: $panels.playing))
+                .overlay(alignment: .bottom) { NeatenBar(controller: controller) }
+                .modifier(MediaPresentation(model: model, controller: controller))
         }
         .navigationTitle(editor.title)
         #if os(iOS)
@@ -139,7 +140,7 @@ struct BoardView: View {
             case .media: await model.insertFile(data)
             case .video: await model.insertVideo(data, named: url.lastPathComponent)
             case .attachment: await model.attachFile(data, named: url.lastPathComponent)
-            case .drawing: model.importDrawing(data, fileExtension: url.pathExtension)
+            case .drawing: await model.importDrawing(data, fileExtension: url.pathExtension)
             }
         }
     }
@@ -149,12 +150,8 @@ struct BoardView: View {
         guard let id, let item = editor.item(id) else { return }
         controller.activatedItem = nil
         Task {
-            if case .file(let card) = item.content {
-                if let clip = await model.mediaClip(for: card, item: id) {
-                    panels.playing = clip
-                } else {
-                    preview = await model.previewURL(for: card)
-                }
+            if case .file(let card) = item.content, !(await model.play(card, item: id)) {
+                preview = await model.previewURL(for: card)
             }
             if case .board(let card) = item.content { await model.follow(card) }
         }

@@ -4,9 +4,13 @@ import Foundation
 extension Editor {
     /// What follows from every change, whoever made it. Add further steps here. The index and the areas to draw
     /// again come from comparing the whole board afterwards, so a step may change any item it likes.
-    func followUp(_ board: inout Board) {
-        var find = ItemFinder(index: storedIndex)
-        Self.reattach(&board, &find)
+    func followUp(_ board: inout Board) { Self.followUp(&board, from: storedIndex) }
+
+    /// `index` says where items were before the change, which is where most still are. It may be empty.
+    static func followUp(_ board: inout Board, from index: BoardIndex) {
+        CellLayout.arrange(&board)
+        var find = ItemFinder(index: index)
+        reattach(&board, &find)
     }
 
     /// Makes `next` the board. Returns `false`, changing nothing, when it is the same as before.

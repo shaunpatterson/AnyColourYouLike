@@ -42,4 +42,6 @@ Library Options → Handwriting Gym. This has only been tried with made-up writi
 - VoiceOver: swipe through the items on a board.
 
 ## Speed
-- A board with several thousand strokes: pan, zoom and draw. Nothing has been measured on an iPad.
+- A board with several thousand strokes and items: scroll, pinch, draw, and drag a note across writing. `make bench` measures these steps on a Mac; nothing has been measured on an iPad.
+- Pinch in: the picture may be coarse while the fingers move and must turn sharp when they rest. Pinch out: no blank edges.
+- Colours outside sRGB, and shadows under sticky notes, look the same as in an exported picture.

@@ -33,6 +33,8 @@ private func busyBoard() -> Board {
         let ends = [a, b].map { Connector.End(item: items[$0].id, point: .zero) }
         items.append(Item(content: .connector(Connector(start: ends[0], end: ends[1]))))
     }
+    items.append(
+        Item(content: .table(Table(frame: Rect(x: 150, y: 420, width: 200, height: 90), rows: 2, columns: 2))))
     return Board(title: "busy", items: items, layers: [Layer(name: "one"), Layer(name: "two")])
 }
 
@@ -72,6 +74,8 @@ private struct Edits {
             }
         ),
         ("someone else's change", { $0.elsewhere($1) }),
+        ("put in a cell", { $0.fillCell(on: $1) }), ("put in a cell", { $0.fillCell(on: $1) }),
+        ("move tables", { $0.selectTables(on: $1).move(by: $0.distance()) }),
     ]
 
     /// Does one of them, to a few items.
@@ -80,6 +84,19 @@ private struct Edits {
         let kind = Self.kinds[Int.random(in: Self.kinds.indices, using: &random)]
         kind.act(&self, editor)
         return kind.name
+    }
+
+    /// The table grows to fit, and what it held already moves along.
+    private mutating func fillCell(on editor: Editor) {
+        for case (let id, .table) in editor.board.items.map({ ($0.id, $0.content) }) {
+            editor.put(in: CellAnchor(table: id, row: Int.random(in: 0...1, using: &random), column: 1))
+        }
+    }
+
+    private func selectTables(on editor: Editor) -> Editor {
+        editor.selection = Set(
+            editor.board.items.filter { if case .table = $0.content { true } else { false } }.map(\.id))
+        return editor
     }
 
     /// Somebody else moves one item, deletes another and adds a third.

@@ -88,15 +88,11 @@ private extension Shape {
 private extension Table {
     var extent: Rect {
         guard rows > 0, columns > 0, cells.count == rows * columns else { return frame }
-        let (width, height) = (frame.width / Double(columns), frame.height / Double(rows))
-        var style = textStyle
-        if header == true { style.bold = true }
+        let grid = TableGrid(self)
         var area = frame.insetBy(-Overhang.edge)
         for (i, text) in cells.enumerated() where !text.isEmpty {
-            let cell = Rect(
-                x: frame.x + Double(i % columns) * width, y: frame.y + Double(i / columns) * height, width: width,
-                height: height)
-            area = area.union(TextRoom(text, style).spill(from: cell, centred: false))
+            let cell = grid.frame(row: i / columns, column: i % columns)
+            area = area.union(TextRoom(text, textStyle(ofCell: i)).spill(from: cell, centred: false))
         }
         return area
     }

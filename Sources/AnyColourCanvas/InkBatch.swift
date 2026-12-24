@@ -58,8 +58,20 @@ struct InkBatch {
     /// Draws everything at once and hands out the pictures. A cut-out keeps the whole sheet in memory, so what is
     /// to be remembered is copied, in the colours of the canvas.
     func draw(on grid: PixelGrid, copyingTo space: CGColorSpace?, _ give: (InkTiles.Key, InkTiles.Piece) -> Void) {
-        let drawing = InkRenderer.drawing(runs.flatMap { $0.strokes.map(\.stroke) })
-        guard let sheet = InkRenderer.image(drawing, in: grid.board(area).cgRect, scale: grid.scale) else { return }
+        // PencilKit starts a picture on a whole pixel of its own, so the ink is moved for that to be this one's corner.
+        let corner = Point(x: grid.offset.x + Double(area.minX), y: grid.offset.y + Double(area.minY))
+        let strokes = runs.flatMap(\.strokes).map { stroke, _ in
+            var moved = stroke
+            moved.transform.tx -= corner.x / grid.scale
+            moved.transform.ty -= corner.y / grid.scale
+            return moved
+        }
+        // It rounds outwards too: an edge that rounding has put a hair past its pixel would add another.
+        let hair = 0.005
+        let frame = CGRect(
+            x: hair / grid.scale, y: hair / grid.scale, width: (Double(area.width) - 2 * hair) / grid.scale,
+            height: (Double(area.height) - 2 * hair) / grid.scale)
+        guard let sheet = InkRenderer.image(InkRenderer.drawing(strokes), in: frame, scale: grid.scale) else { return }
         for run in runs {
             for (key, place) in run.places {
                 let part = CGRect(

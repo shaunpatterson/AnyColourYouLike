@@ -72,6 +72,22 @@ public final class Editor {
         if before != board { push(from: before, to: board) }
     }
 
+    /// Makes a change part of the undo step that put `id` on the board, if that was the last one.
+    func extendInsertion(of id: UUID, _ body: (inout Board) -> Void) {
+        func holds(_ board: Board) -> Bool { board.items.contains { $0.id == id } }
+        guard transaction == nil, let step = undoStack.last, !holds(step.before.board), holds(step.after.board) else {
+            change(body)
+            return
+        }
+        undoStack.removeLast()
+        // Not `step.before`: other people may have changed the board since.
+        var before = board
+        before.items.removeAll { $0.id == id }
+        transaction = before
+        change(body)
+        endTransaction()
+    }
+
     private func push(from before: Board, to after: Board) {
         let start = BoardSnapshot(before, sharing: undoStack.last?.after)
         undoStack.append(EditStep(before: start, after: BoardSnapshot(after, sharing: start)))
@@ -166,6 +182,7 @@ public final class Editor {
             case .table(var v):
                 guard let cell, v.cells.indices.contains(cell) else { return }
                 v.cells[cell] = text
+                v.fitText()
                 content = .table(v)
             case .link(var v):
                 v.title = text

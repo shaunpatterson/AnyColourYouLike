@@ -36,6 +36,10 @@ struct InspectorView: View {
                 // Nothing here can change a locked item, so do not look as if it could.
                 styling(items).disabled(!items.contains(where: editor.board.isEditable))
                 Section("Arrange") { ArrangeItems(editor: editor) }
+                if items.contains(where: { $0.meta.cell != nil }) {
+                    Button("Take Out of Table Cell") { editor.takeOutOfCells() }
+                        .accessibilityIdentifier("takeOutOfCell")
+                }
                 if items.count == 1 { NotesSection(editor: editor, item: items[0]) }
             }
             LayersSection(editor: editor)
@@ -63,10 +67,7 @@ struct InspectorView: View {
 
     private var drawingSection: some View {
         Section("Drawing") {
-            ColorSwatches("Ink Color", .one(controller.inkColor)) { controller.inkColor = $0 }
-            ValueSlider(
-                title: "Width", text: controller.inkWidth.formatted(.number.precision(.fractionLength(0))) + " pt",
-                value: $controller.inkWidth, range: 1...40)
+            PenControls(controller: controller)
             Toggle("Draw and Hold for Shapes", isOn: $controller.snapsToShapes)
             Toggle("Scratch to Erase", isOn: $controller.scratchesToErase)
                 .accessibilityIdentifier("scratchToErase")
@@ -87,8 +88,9 @@ struct InspectorView: View {
         if !values.lines.isEmpty { LineSection(editor: editor, values: values) }
         if items.count == 1, case .table(let table) = items[0].content {
             TableSection(editor: editor, id: items[0].id, table: table)
+            CellSection(model: model, controller: controller, id: items[0].id, table: table)
         }
-        if !values.textStyles.isEmpty { TextSection(editor: editor, values: values) }
+        if !values.textStyles.isEmpty { TextSection(model: model, editor: editor, values: values) }
         if values.shapes.count > 1 { combineSection }
         if editor.canBreakApart || editor.canJoin { piecesSection }
         SmartSection(model: model, editor: editor)

@@ -42,8 +42,18 @@ private final class Canvas {
 /// where the picture it was asked for begins.
 private func difference(_ a: [UInt8], _ b: [UInt8]) -> Int {
     guard a.count == b.count else { return .max }
-    return stride(from: 0, to: a.count, by: 4).count { i in
-        (i..<(i + 3)).contains { abs(Int(a[$0]) - Int(b[$0])) > 8 }
+    let stretch = 256
+    return stride(from: 0, to: a.count, by: stretch).reduce(0) { sum, start in
+        let bytes = start..<min(start + stretch, a.count)
+        // Most of a picture is the same, and going through it byte by byte is slow in a debug build.
+        let isSame = a.withUnsafeBytes { x in
+            b.withUnsafeBytes { y in memcmp(x.baseAddress! + start, y.baseAddress! + start, bytes.count) == 0 }
+        }
+        if isSame { return sum }
+        return sum
+            + stride(from: start, to: bytes.upperBound, by: 4).count { i in
+                (i..<(i + 3)).contains { abs(Int(a[$0]) - Int(b[$0])) > 8 }
+            }
     }
 }
 
@@ -124,18 +134,8 @@ private func crowded() -> Board {
 
 @MainActor
 struct CanvasCacheTests {
-    @Test func everyFrameLooksAsIfDrawnAfresh() throws {
-        let canvas = Canvas(crowded())
-        var last = try canvas.draw()
-        #expect(try difference(last, canvas.drawAfresh()) == 0)
-        for (name, act) in steps {
-            act(canvas)
-            let next = try canvas.draw()
-            #expect(difference(next, last) > 0, "\(name) should show")
-            let stale = try difference(next, canvas.drawAfresh())
-            #expect(stale == 0, "\(name) left something stale")
-            last = next
-        }
+    @Test func everyFrameLooksAsIfDrawnAfresh() async throws {
+        try await Canvas(crowded()).expectNothingStale(after: steps)
     }
 
     @Test func oneFrameCanTakeInManyChanges() throws {
@@ -219,6 +219,78 @@ struct CanvasCacheTests {
         #expect(try difference(canvas.draw(), before) == 0)
     }
 
+    @Test func aTableAndWhatItsCellsHoldAreDrawnWhereTheyEndUp() async throws {
+        var table = Table(frame: Rect(x: 20, y: 20, width: 160, height: 90), rows: 3, columns: 2)
+        table.cells = ["a", "b", "c", "d", "e", "f"]
+        let holder = Item(content: .table(table))
+        let stack = [holder, box(250, 30, .red, "in a cell"), ink(scrawl(230, 150)), box(60, 130, .green, "below")]
+        let canvas = Canvas(Board(title: "t", items: stack))
+        let cell = CellAnchor(table: holder.id, row: 0, column: 1)
+        try await canvas.expectNothingStale(after: [
+            // The table grows to fit, over the green shape.
+            ("put a shape in a cell", { $0.select(1).editor.put(in: cell) }),
+            ("put ink in it too", { $0.select(2).editor.put(in: cell) }),
+            ("move the table", { $0.select(0).editor.move(by: Point(x: 25, y: 15)) }),
+            ("fill a cell", { $0.editor.updateTable(holder.id) { $0.restyle([3]) { $0.fill = .yellow } } }),
+            ("widen a column", { $0.editor.updateTable(holder.id) { $0.setWidth(140, ofColumn: 0) } }),
+            ("add a row", { $0.editor.insertRow(at: 0, in: holder.id) }),
+            ("edit a cell", { ($0.frame.editing, $0.frame.editingCell) = (holder.id, 4) }),
+            ("edit another", { $0.frame.editingCell = 5 }),
+            ("stop editing", { $0.frame.editing = nil }),
+            ("take the shape out", { $0.select(2).editor.move(by: Point(x: 90, y: 60)) }),
+            ("undo", { $0.editor.undo() }),
+            ("delete the table and its contents", { $0.select(0).editor.delete() }),
+        ])
+    }
+
+    /// The writing is shown neater while the board stays as it is.
+    @Test func neaterWritingFollowsItsPreview() async throws {
+        let canvas = Canvas(crowded())
+        func show(_ height: Double) {
+            var neater = canvas.editor.board.items[2]
+            neater.content = .ink([scrawl(80, height, .red)])
+            canvas.frame.extras = [neater]
+        }
+        let before = try canvas.draw()
+        let revision = canvas.editor.revision
+        try await canvas.expectNothingStale(after: [
+            ("begin", { _ in show(60) }), ("stronger", { _ in show(45) }), ("much stronger", { _ in show(20) }),
+            ("give up", { $0.frame.extras = [] }),
+        ])
+        #expect(try canvas.editor.revision == revision && difference(canvas.draw(), before) == 0)
+    }
+
+    /// While a video plays on its card, what is in front of the card is drawn again over the video.
+    @Test func whatIsInFrontOfAPlayingCardLooksAsItDoesOnTheBoard() throws {
+        let card = Item(
+            content: .file(FileCard(frame: Rect(x: 60, y: 40, width: 200, height: 150), asset: "v", name: "v.mov")))
+        var board = Board(
+            title: "t", items: [box(10, 10, .orange), card, ink(scrawl(100, 90, width: 9, .red)), box(150, 100, .blue)])
+        board.showsGrid = false
+        let area = Rect(x: 0, y: 0, width: Canvas.size.width, height: Canvas.size.height)
+        let film = CGRect(x: 60, y: 40, width: 200, height: 150)
+        func draw(front: Bool, _ items: [Item]) throws -> [UInt8] {
+            try Canvas.bytes { context in
+                var under = board
+                under.items = items
+                BoardRenderer(scale: 2).draw(under, visible: area, in: context)
+                context.setFillColor(gray: 0.3, alpha: 1)
+                context.fill(film)
+                if front { BoardRenderer(scale: 2).draw(board, inFrontOf: card, visible: area, in: context) }
+            }
+        }
+        let playing = try draw(front: true, board.items)
+        let inFront = try difference(playing, draw(front: false, board.items))
+        #expect(inFront > 5_000, "the shape and the ink show over the film")
+        // Moving the shape away through the editor leaves only the ink in front.
+        let editor = Editor(board: board)
+        editor.selection = [board.items[3].id]
+        editor.move(by: Point(x: 500, y: 0))
+        board = editor.board
+        let inkOnly = try difference(draw(front: true, board.items), draw(front: false, board.items))
+        #expect(inkOnly > 0 && inkOnly < inFront / 2)
+    }
+
     @Test(arguments: [1e300, -.infinity, .nan])
     func aViewSentNowhereDrawsNothingAndRecovers(place: Double) throws {
         let canvas = Canvas(crowded())
@@ -242,6 +314,22 @@ struct CanvasCacheTests {
 
 @MainActor
 private extension Canvas {
+    /// Each step has to show, and to look as if everything had been drawn afresh.
+    func expectNothingStale(after steps: [(name: String, act: (Canvas) -> Void)]) async throws {
+        var last = try draw()
+        #expect(try difference(last, drawAfresh()) == 0)
+        for (name, act) in steps {
+            // Drawing is main actor only, and so are other tests, some of which are waiting for something.
+            await Task.yield()
+            act(self)
+            let next = try draw()
+            #expect(difference(next, last) > 0, "\(name) should show")
+            let stale = try difference(next, drawAfresh())
+            #expect(stale == 0, "\(name) left something stale")
+            last = next
+        }
+    }
+
     func select(_ positions: Int...) -> Canvas {
         editor.selection = Set(positions.map { editor.board.items[$0].id })
         return self

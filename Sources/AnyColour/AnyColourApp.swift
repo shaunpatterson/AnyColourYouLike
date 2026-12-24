@@ -49,7 +49,7 @@ struct AnyColourApp: App {
     var body: some Scene {
         WindowGroup("Any Colour You Like") {
             RootView(model: model)
-                .onOpenURL { url in Task { await model.handle(url) } }
+                .onOpenURL { model.opened($0) }
                 // A link is handled by a window that is already open.
                 .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
         }

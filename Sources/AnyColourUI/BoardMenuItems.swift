@@ -32,6 +32,7 @@ struct BoardEditItems: View {
                 .disabled(nothingSelected)
             Button("Duplicate") { model.editor?.duplicate() }.keyboardShortcut("d")
                 .disabled(nothingSelected)
+            NeatenButton(controller: model.controller)
         }
     }
 }
@@ -104,7 +105,6 @@ struct InsertItems: View {
         Button("Image or PDF File…", systemImage: "doc") { board.panels.importing = .media }
         Button("Video File…", systemImage: "film") { board.panels.importing = .video }
         Button("Record Audio", systemImage: "mic") {
-            board.panels.playing = nil
             Task { await model.startRecording() }
         }
         .disabled(model.recording != nil)

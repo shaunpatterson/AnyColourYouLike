@@ -159,47 +159,6 @@ public struct Connector: Codable, Equatable, Sendable {
     }
 }
 
-public struct Table: Codable, Equatable, Sendable {
-    public var frame: Rect
-    public var rows: Int
-    public var columns: Int
-    /// Row-major, `rows * columns` long.
-    public var cells: [String]
-    public var textStyle: TextStyle
-    public var lineColor: RGBA
-    /// Shades the first row and draws it bold.
-    public var header: Bool?
-
-    public init(
-        frame: Rect, rows: Int, columns: Int, textStyle: TextStyle = TextStyle(), lineColor: RGBA = .gray
-    ) {
-        (self.frame, self.rows, self.columns) = (frame, rows, columns)
-        (self.cells, self.textStyle, self.lineColor) =
-            (Array(repeating: "", count: rows * columns), textStyle, lineColor)
-    }
-
-    /// Index into `cells` of the cell under a point of the table's frame.
-    public func cell(at p: Point) -> Int {
-        let column = min(columns - 1, max(0, Int((p.x - frame.x) / frame.width * Double(columns))))
-        let row = min(rows - 1, max(0, Int((p.y - frame.y) / frame.height * Double(rows))))
-        return row * columns + column
-    }
-
-    public subscript(row: Int, column: Int) -> String {
-        get { cells[row * columns + column] }
-        set { cells[row * columns + column] = newValue }
-    }
-
-    /// Adds or removes rows and columns, keeping the text of cells that remain.
-    public mutating func resize(rows newRows: Int, columns newColumns: Int) {
-        var next = Array(repeating: "", count: newRows * newColumns)
-        for row in 0..<min(rows, newRows) {
-            for column in 0..<min(columns, newColumns) { next[row * newColumns + column] = self[row, column] }
-        }
-        (rows, columns, cells) = (newRows, newColumns, next)
-    }
-}
-
 public struct LinkCard: Codable, Equatable, Sendable {
     public var frame: Rect
     public var url: String

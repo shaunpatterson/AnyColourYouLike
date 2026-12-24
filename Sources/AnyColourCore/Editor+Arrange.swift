@@ -11,6 +11,8 @@ public extension Editor {
                 if let id = c.end.item, !selection.contains(id) { c.end.item = nil }
                 item.content = .connector(c)
             }
+            // Likewise, an item leaves its cell unless the table moves too.
+            if delta != .zero, let cell = item.meta.cell, !selection.contains(cell.table) { item.meta.cell = nil }
             item.frame = item.frame.offsetBy(delta)
         }
     }
@@ -112,8 +114,9 @@ public extension Editor {
     func ungroup() { updateSelected { $0.group = nil } }
 
     func delete() {
+        let going = selectionWithContents
         change { board in
-            let doomed = Set(board.items.filter { selection.contains($0.id) && board.isEditable($0) }.map(\.id))
+            let doomed = Set(board.items.filter { going.contains($0.id) && board.isEditable($0) }.map(\.id))
             board.items.removeAll { doomed.contains($0.id) }
         }
         forgetMissing()
