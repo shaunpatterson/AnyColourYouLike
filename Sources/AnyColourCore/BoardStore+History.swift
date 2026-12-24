@@ -39,6 +39,11 @@ extension BoardStore {
         try keep(readManifest(), label: label, date: date)
     }
 
+    /// Keeps a board that never was current here, such as another device's side of a conflict.
+    func keep(_ board: Board, label: String, date: Date) throws {
+        try keep(store(board).manifest, label: label, date: date)
+    }
+
     /// Keeps the board on disk if the newest version is older than `snapshotInterval`.
     func snapshotIfStale(at date: Date) throws {
         let newest = try newestVersionDate ?? versions().first?.date ?? .distantPast

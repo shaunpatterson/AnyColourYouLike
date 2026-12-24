@@ -1,7 +1,7 @@
 import Foundation
 
 /// When a register was written: a Lamport clock, with the writer breaking ties.
-struct CollaborationStamp: Codable, Equatable, Sendable, Comparable {
+struct CollaborationStamp: Codable, Hashable, Sendable, Comparable {
     var clock: Int
     var peer: UUID
 
@@ -9,7 +9,8 @@ struct CollaborationStamp: Codable, Equatable, Sendable, Comparable {
 }
 
 /// One element of a replicated list. Its contents and its place are written independently.
-struct CollaborationCell<ID: Codable & Sendable, Value: Codable & Sendable>: Codable, Sendable {
+struct CollaborationCell<ID, Value>: Codable, Equatable, Sendable
+where ID: Codable & Equatable & Sendable, Value: Codable & Equatable & Sendable {
     var id: ID
     /// Odd while the element exists. Deleting and restoring each add one, so an edit made without
     /// knowing of a deletion can never bring the element back.
@@ -33,7 +34,7 @@ struct CollaborationCell<ID: Codable & Sendable, Value: Codable & Sendable>: Cod
 
 /// A list that replicas can change independently and still agree on once they have seen the same changes.
 /// A part of a list is itself a list, so changes are sent as lists holding only the cells written.
-struct CollaborationList<ID, Value>: Sendable
+struct CollaborationList<ID, Value>: Equatable, Sendable
 where ID: Hashable & Comparable & Codable & Sendable, Value: Equatable & Codable & Sendable {
     typealias Cell = CollaborationCell<ID, Value>
     typealias Entry = (id: ID, value: Value)
@@ -86,6 +87,12 @@ where ID: Hashable & Comparable & Codable & Sendable, Value: Equatable & Codable
         return delta
     }
 
+    /// Undoes a deletion, putting the element back where it was.
+    mutating func revive(_ id: ID, as value: Value, at stamp: CollaborationStamp) {
+        guard cells[id]?.isAlive == false else { return }
+        _ = set(value, of: id, restoring: true, at: stamp)
+    }
+
     private mutating func set(_ value: Value, of id: ID, restoring: Bool, at stamp: CollaborationStamp) -> Bool {
         guard var cell = cells[id] else {
             cells[id] = Cell(id: id, life: 1, stamp: stamp, value: value, position: [], moved: stamp)
@@ -136,7 +143,8 @@ extension CollaborationList: Codable {
 
     func encode(to encoder: any Encoder) throws {
         var container = encoder.singleValueContainer()
-        try container.encode(Array(cells.values))
+        // In a fixed order, so that equal lists are stored as equal bytes.
+        try container.encode(cells.values.sorted { $0.id < $1.id })
     }
 }
 

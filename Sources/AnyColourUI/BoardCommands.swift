@@ -55,6 +55,7 @@ public struct BoardCommands: Commands {
         }
         CommandGroup(replacing: .importExport) {
             Menu("Export") { BoardMenu(board: board) { ExportItems(board: $0) } }
+            Menu("Sync") { SyncItems(syncing: model.syncing) }
         }
         CommandGroup(replacing: .printItem) { PrintButton(model: model).disabled(model.editor == nil) }
     }

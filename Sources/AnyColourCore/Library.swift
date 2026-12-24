@@ -25,15 +25,18 @@ public enum BoardSort: String, CaseIterable, Sendable { case modified, title }
 public actor Library {
     public static let retention: TimeInterval = 30 * 24 * 60 * 60
 
-    private struct Index: Codable {
+    struct Index: Codable, Equatable {
         var boards: [BoardInfo] = []
         var folders: [Folder] = []
     }
 
     let root: URL
     private let indexURL: URL
-    private var index: Index
-    private var stores: [UUID: BoardStore] = [:]
+    var index: Index
+    var stores: [UUID: BoardStore] = [:]
+    /// Boards somebody is working on, and how many times over; see `hold`.
+    var held: [UUID: Int] = [:]
+    var replacing: [UUID: Task<String?, any Error>] = [:]
     let now: @Sendable () -> Date
 
     @preconcurrency
@@ -145,6 +148,8 @@ public actor Library {
     }
 
     public func rename(_ id: UUID, to title: String) async throws {
+        await hold(id)
+        defer { release(id) }
         var board = try await open(id)
         board.title = title
         try await save(board)
@@ -215,7 +220,7 @@ public actor Library {
         return found
     }
 
-    private func writeIndex() throws {
+    func writeIndex() throws {
         try DurableFile.replace(indexURL, with: JSONEncoder().encode(index), flush: F_BARRIERFSYNC)
     }
 }
