@@ -185,22 +185,21 @@
         }
     }
 
-    /// A board in a window on the Mac, with its sheets.
+    /// The shape library over a board on the Mac.
+    ///
+    /// The question for a name is only tried on the iPad: the field of an alert takes the keys from every window of the
+    /// process, and so from the tests of the outline that type into another one meanwhile.
     @MainActor @Suite(.serialized)
     struct MyShapeWindowTests {
-        @Test func aShapeIsNamedAndThenPickedFromTheSheet() async throws {
+        @Test func aShapeIsPickedFromTheSheetWithOneTouch() async throws {
             let panels = BoardPanels()
             let screen = try await Screen { BoardView(model: $0, controller: $1, panels: panels) }
             let model = screen.model
             screen.editor.insert(redBox)
-            panels.namingShape = NewShape(contents: try await model.contentsOfSelection())
-            try await screen.sheetControl("Save").press()
-            try await eventually("it is kept") { model.myShapes.map(\.name) == ["My Shape"] }
-            try await eventually("the question is gone") { screen.sheet == nil }
-
+            try await model.keepShape(model.contentsOfSelection(), as: "Red Box")
             panels.sheet = .shapes
             let tile = try await screen.sheetControl("myShape")
-            #expect(tile.names.contains("My Shape"))
+            #expect(tile.names.contains("Red Box"))
             _ = try await screen.sheetControl("myShapeOptions")
             tile.press()
             try await eventually("a copy is on the board") { screen.editor.board.items.count == 2 }
