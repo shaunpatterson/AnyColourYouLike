@@ -89,6 +89,10 @@ struct SelectionBar: View {
             Button("Play or Pause", systemImage: "playpause") { controller.activatedItem = item.id }
                 .accessibilityIdentifier("quickPlay")
         }
+        if item.plot != nil {
+            Button("Edit Graph", systemImage: "function") { controller.askForGraph(in: item.id) }
+                .accessibilityIdentifier("quickGraph")
+        }
         if case .link = item.content {
             ShowWebPageButton { controller.activatedItem = item.id }.accessibilityIdentifier("quickWebPage")
         }

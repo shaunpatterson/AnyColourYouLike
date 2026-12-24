@@ -82,7 +82,9 @@ extension SVGWriter {
             body += " stroke-width=\"\(Self.number(Ruling.lineWidth))\"/>"
         }
         // A frame's title goes above it: see `titles`.
-        if shape.container != true {
+        if shape.plot != nil {
+            if let picture = GraphPicture.of(shape) { draw(picture, in: shape.frame) }
+        } else if shape.container != true {
             text(shape.text, shape.textStyle, shape.formatting, in: shape.frame, centred: true)
         }
     }

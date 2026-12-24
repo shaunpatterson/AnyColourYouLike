@@ -100,6 +100,10 @@ extension BoardRenderer {
             context.strokePath()
         }
         context.restoreGState()
+        if shape.plot != nil {
+            if let picture = GraphPicture.of(shape) { draw(picture, in: shape.frame, context) }
+            return
+        }
         guard showsText else { return }
         drawText(shape.text, shape.textStyle, shape.formatting, in: shape.frame, centred: true, context: context)
     }

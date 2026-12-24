@@ -5,7 +5,7 @@ import Foundation
 public extension AppModel {
     // MARK: Handwriting and sums
 
-    private var selectedStrokes: [Stroke] {
+    internal var selectedStrokes: [Stroke] {
         (editor?.selectedItems ?? []).flatMap { item -> [Stroke] in
             guard case .ink(let strokes) = item.content else { return [] }
             return strokes
@@ -48,13 +48,9 @@ public extension AppModel {
     /// Writes the answer after a selected sum, whether it was typed or handwritten.
     func solveSelection() async {
         guard let editor, let frame = editor.selectionFrame else { return }
-        let strokes = selectedStrokes
-        var sum = editor.selectedItems.first?.text ?? ""
-        if !strokes.isEmpty {
-            // Vision tends to read a handwritten times sign as the letter.
-            sum = ((try? await writing.text(strokes)) ?? "")
-                .replacingOccurrences(of: "x", with: "×", options: .caseInsensitive)
-        }
+        var (sum, isWritten) = await selectedWords()
+        // Vision tends to read a handwritten times sign as the letter.
+        if isWritten { sum = sum.replacingOccurrences(of: "x", with: "×", options: .caseInsensitive) }
         guard let answer = Arithmetic.answer(for: sum) else {
             error = "Select a sum such as 12 × 4 ="
             return

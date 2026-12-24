@@ -16,6 +16,7 @@ public extension Item {
         switch content {
         case .ink: "Drawing"
         case .shape(let shape) where shape.container == true: "Frame"
+        case .shape(let shape) where shape.graph != nil: "Graph"
         case .shape(let shape): shape.kind == .custom ? "Shape" : shape.kind.name
         case .sticky: "Sticky note"
         case .text: "Text box"

@@ -25,11 +25,13 @@ struct EverythingBoard {
         note.meta.source = PassageLink(
             item: picture.id, asset: pdf, page: 1, lines: [Rect(x: 0.1, y: 0.2, width: 0.3, height: 0.05)])
         var cover = Item(content: .shape(Self.outline), group: group)
+        var graph = Shape(kind: .rectangle, frame: Self.box(9), text: "y = sin x")
+        graph.graph = Graph(x: GraphSpan(from: -3, to: 3), y: GraphSpan(from: -1, to: 1), colors: [.red])
         cover.meta.cover = true
         var cell = Item(content: .text(Self.textBox))
         cell.meta.cell = CellAnchor(table: table.id, row: 1, column: 0)
         board.items = [
-            frame, table, picture, note, cover, cell, Item(content: .ink([Self.stroke])),
+            frame, table, picture, note, cover, cell, Item(content: .shape(graph)), Item(content: .ink([Self.stroke])),
             Item(content: .connector(Self.line(from: note.id, to: table.id))),
             Item(content: .picture(Picture(frame: Self.box(5), asset: image))),
             Item(content: .link(LinkCard(frame: Self.box(6), url: "https://example.com/a", title: "A page"))),

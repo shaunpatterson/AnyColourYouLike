@@ -38,7 +38,7 @@ public enum PathElement: Codable, Equatable, Sendable {
 /// How a line is drawn.
 public enum LineDash: String, Codable, Sendable, CaseIterable { case solid, dashed, dotted }
 
-public struct TextStyle: Codable, Equatable, Sendable {
+public struct TextStyle: Codable, Hashable, Sendable {
     public enum Alignment: String, Codable, Sendable, CaseIterable { case leading, center, trailing }
     public enum List: String, Codable, Sendable, CaseIterable { case plain, bullet, numbered }
 
@@ -94,6 +94,8 @@ public struct Shape: Codable, Equatable, Sendable {
     public var container: Bool?
     /// The lines printed on a page.
     public var ruling: Ruling?
+    /// Makes it a graph of the formulas in `text`.
+    public var graph: Graph?
 
     public init(
         kind: Kind, frame: Rect, fill: RGBA? = .blue, stroke: RGBA? = nil, lineWidth: Double = 2,

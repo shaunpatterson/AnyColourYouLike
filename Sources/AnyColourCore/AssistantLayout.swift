@@ -18,7 +18,8 @@ public extension Editor {
         Self.readingOrder(
             selectedItems.filter { item in
                 switch item.content {
-                case .sticky, .shape, .text: !item.text.isEmpty
+                // Formulas are not for rewriting in other words.
+                case .sticky, .shape, .text: !item.text.isEmpty && item.plot == nil
                 default: false
                 }
             })

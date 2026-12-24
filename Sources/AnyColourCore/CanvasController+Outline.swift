@@ -18,11 +18,15 @@ public extension CanvasController {
     /// Adds a note after what is in the frame being worked in, or beside the selection, or in the middle of `view`.
     @discardableResult
     func addNote(in view: Rect?) -> UUID {
+        add(.sticky(styles.sticky(frame: Self.stickySize)), size: Self.stickySize, in: view)
+    }
+
+    /// Adds something where a new note would go.
+    internal func add(_ content: Item.Content, size: Rect, in view: Rect?) -> UUID {
         putDownTool()
-        let size = Self.stickySize
         let middle = (view?.center ?? .zero) - size.center
         let start = editor.selectionFrame.map { Point(x: $0.maxX + TidyLayout.gap, y: $0.minY) } ?? middle
-        return editor.insert(.sticky(styles.sticky(frame: size)), inFrame: frameInUse, from: start)
+        return editor.insert(content, inFrame: frameInUse, from: start)
     }
 
     /// Adds a frame beside the selection and what that is in, or in the middle of `view`.

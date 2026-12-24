@@ -30,6 +30,9 @@ struct InspectorView: View {
                 if items.count == 1, items[0].isContainer {
                     FrameSection(model: model, editor: editor, item: items[0])
                 }
+                if items.count == 1, let shape = items[0].plot {
+                    GraphSection(controller: controller, item: items[0], shape: shape)
+                }
                 // Nothing here can change a locked item, so do not look as if it could.
                 styling(items).disabled(!items.contains(where: editor.board.isEditable))
                 SizeSection(editor: editor, items: items).disabled(!items.contains(where: editor.board.isEditable))
@@ -103,7 +106,7 @@ struct InspectorView: View {
             CellSection(model: model, controller: controller, id: items[0].id, table: table)
         }
         if !values.textStyles.isEmpty { TextSection(model: model, controller: controller, values: values) }
-        if values.shapes.count(where: { $0.container != true }) > 1 { combineSection }
+        if values.shapes.count(where: { $0.container != true && $0.graph == nil }) > 1 { combineSection }
         if editor.canBreakApart || editor.canJoin { piecesSection }
         SmartSection(model: model, editor: editor)
         if items.count == 1, case .picture(let picture) = items[0].content {

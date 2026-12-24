@@ -38,6 +38,18 @@ enum SampleBoards {
         return Board(title: "\(count) strokes, \(perItem) per item (\(items.count) items)", items: items)
     }
 
+    /// Graphs side by side, a few of them as dense as a curve can be.
+    static func graphs(_ count: Int) -> Board {
+        let formulas = [
+            "y = sin(x)/x\ny = 1/x", "y = tan(x)", "x^2 + y^2 = 9\ny = x^2 - 3", "y = floor(x)", "y = sin(1000x)",
+        ]
+        let items = (0..<count).map { i in
+            let frame = Rect(x: Double(i % 10) * 240, y: Double(i / 10) * 180, width: 230, height: 170)
+            return Item(content: .shape(Shape(Graph(), of: [formulas[i % formulas.count]], in: frame)))
+        }
+        return Board(title: "\(count) graphs", items: items)
+    }
+
     /// What a working board holds: notes, shapes, text, drawings, tables, cards, and arrows joining some of them.
     static func mixed(items count: Int) -> Board {
         let columns = Int(Double(count).squareRoot().rounded(.up))

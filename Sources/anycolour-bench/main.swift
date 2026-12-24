@@ -5,6 +5,7 @@ import Foundation
 //     swift run -c release anycolour-bench            every step on mixed boards and on 50,000 strokes
 //     swift run -c release anycolour-bench 5000       the same on one mixed board of 5,000 items
 //     swift run -c release anycolour-bench strokes 50000   on nothing but ink
+//     swift run -c release anycolour-bench graphs   on 50 graphs of functions
 //     swift run -c release anycolour-bench app        the same steps through the whole app in a window
 //     swift run -c release anycolour-bench export     only writing them as PDF, PNG and SVG
 //     swift run -c release anycolour-bench todo       opening the To Do list of 500 boards
@@ -22,6 +23,10 @@ if arguments.contains("check") {
     for strokes in sizes.isEmpty ? [10_000, 50_000] : sizes {
         for perItem in [1, 16, 100] { try await reportInk(strokes: strokes, perItem: perItem) }
     }
+} else if arguments.contains("graphs") {
+    let board = SampleBoards.graphs(sizes.first ?? 50)
+    try await CanvasSteps.report(board)
+    try await ExportSteps.report(board)
 } else {
     let perDrawing = 32
     let onlyInk = arguments.contains("strokes")

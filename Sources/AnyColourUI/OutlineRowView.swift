@@ -79,6 +79,7 @@ private struct OutlineRowLook: Equatable {
         case .link: "link"
         case .file: "paperclip"
         case .board: "rectangle.on.rectangle"
+        case .shape(let shape) where shape.plot != nil: "chart.xyaxis.line"
         case .shape, .connector, nil: "square.on.circle"
         }
     }

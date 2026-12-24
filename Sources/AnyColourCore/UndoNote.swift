@@ -94,7 +94,7 @@ struct BoardEdit {
     private static func name(_ content: Item.Content) -> String {
         switch content {
         case .ink: "Drawing"
-        case .shape(let shape): shape.container == true ? "Frame" : "Shape"
+        case .shape(let shape): shape.container == true ? "Frame" : shape.graph == nil ? "Shape" : "Graph"
         case .sticky: "Sticky Note"
         case .text: "Text"
         case .picture: "Picture"
