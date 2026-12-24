@@ -44,6 +44,10 @@ public struct ItemMeta: Codable, Equatable, Sendable {
     public var cell: CellAnchor?
     /// The container the item sits in, which takes it along.
     public var container: UUID?
+    /// The words of a PDF page that it quotes or highlights. Like every field, also read in `init(from:)`.
+    public var source: PassageLink?
+
+    enum CodingKeys: String, CodingKey { case opacity, link, layer, votes, comment, cover, cell, container, source }
 
     public init(
         opacity: Double? = nil, link: String? = nil, layer: UUID? = nil, votes: Int? = nil, comment: String? = nil

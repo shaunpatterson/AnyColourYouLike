@@ -110,6 +110,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F316 | Covers | Done | Hide an answer, touch to reveal it, one at a time or all in reading order. Exports leave covered answers out of the file unless you ask for them; JSON Canvas and Markdown drop what is even partly covered, and an annotated PDF refuses when a cover lies over a page. The board file itself still holds the answers |
 | F317 | Pages | Done | Frames the size of A4, A3, Letter or a 16:9 slide, either way up, with lined, grid or Cornell paper. They print and export at their real size |
 | F318 | Posters | Done | Any scale, over up to 500 sheets of A4, A3, Letter, Legal or Tabloid, with a shared strip, cut marks and a label on each. Lengths are checked in the PDF and in what the Mac hands its printer; nothing has been on real paper, and on iPad the paper is only suggested to the printer |
+| F319 | PDF passages that link back | Done | Select words on a PDF page by dragging, tapping or with the arrow keys; copy, highlight, or make a note whose Go to Source finds the words again after the page was moved, resized, turned or cropped, or in another copy of the page. Whole words only; scans have no text to select. A highlight is a shape grouped with its page. Not tried with a finger, a Pencil or VoiceOver on a device |
 
 ## Beyond the research list
 

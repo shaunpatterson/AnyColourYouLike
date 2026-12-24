@@ -50,7 +50,7 @@ public extension CanvasController {
     func routing(_ settings: TouchSettings) -> TouchRouting {
         TouchRouting(
             tool: tool, pencilDraws: settings.pencilDraws && !isReading, fingerDraws: settings.fingerDraws,
-            oneFingerScrolls: settings.oneFingerScrolls, editingText: editingItem != nil)
+            oneFingerScrolls: settings.oneFingerScrolls, editingText: editingItem != nil || isPickingWords)
     }
 
     /// Takes in touches that changed at the same moment. `date` is the time of day, by which strokes are dated:

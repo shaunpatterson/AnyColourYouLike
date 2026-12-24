@@ -18,6 +18,7 @@ struct BoardToolbar: ToolbarContent {
                 .keyboardShortcut("f")
                 .accessibilityIdentifier("find")
             outlineButton
+            if board.model.showsPDFs { SelectTextItem(model: board.model) }
             Button("Edit") { board.controller.isReading = false }.accessibilityIdentifier("stopReading")
         }
     }
@@ -66,6 +67,7 @@ struct BoardToolbar: ToolbarContent {
                 OutlineItems(board: board)
                 PresentItems(board: board)
                 CoverItems(board: board)
+                PassageItems(model: board.model)
                 ReadingItem(controller: board.controller, panels: board.panels)
                 BoardSettingsItem(board: board)
             }

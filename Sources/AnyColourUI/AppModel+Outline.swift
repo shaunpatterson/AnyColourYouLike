@@ -13,7 +13,7 @@ extension AppModel {
 
     /// Scrolls until what is selected can be seen, if it cannot be already.
     func revealSelection() {
-        if let box = controller?.selectionWithTitles { bringIntoView(box) }
+        if let box = controller?.passageFocus ?? controller?.selectionWithTitles { bringIntoView(box) }
     }
 
     /// Scrolls until an item can be seen, if it cannot be already.

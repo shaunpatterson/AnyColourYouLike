@@ -49,13 +49,17 @@
         /// The element of an item, which is brought into sight if it is not.
         func element(showing id: UUID) -> CanvasItemElement? {
             model.bringIntoView(id)
+            return element(of: id)
+        }
+
+        private func element(of id: UUID) -> CanvasItemElement? {
             _ = accessibilityChildren()
             return itemElements.node(id)
         }
 
         func carryOut(_ action: CanvasElement.Action, on id: UUID) -> Bool {
-            guard controller.perform(action, on: id) else { return false }
-            if case .follow(let target, _) = action, let element = element(showing: target) {
+            guard model.carryOut(action, on: id) else { return false }
+            if let target = action.destination, let element = element(of: target) {
                 NSAccessibility.post(element: element, notification: .focusedUIElementChanged)
             }
             return true

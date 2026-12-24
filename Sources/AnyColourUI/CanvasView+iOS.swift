@@ -101,7 +101,8 @@
         override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
             switch action {
             case #selector(paste(_:)), #selector(selectAll(_:)): true
-            case #selector(cut(_:)), #selector(copy(_:)), #selector(delete(_:)): !controller.editor.selection.isEmpty
+            case #selector(cut(_:)), #selector(copy(_:)), #selector(delete(_:)):
+                !controller.editor.selection.isEmpty || action == #selector(copy(_:)) && controller.passage != nil
             default: super.canPerformAction(action, withSender: sender)
             }
         }

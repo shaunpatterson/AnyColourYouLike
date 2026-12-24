@@ -27,6 +27,11 @@
         var isSelected: Bool { ask("isAccessibilitySelected") as? Bool ?? false }
         var isEnabled: Bool { ask("isAccessibilityEnabled") as? Bool ?? true }
 
+        /// The control itself or the first one in it with this identifier or label.
+        func find(_ name: String) -> Self? {
+            names.contains(name) ? self : children.lazy.compactMap { $0.find(name) }.first
+        }
+
         /// The AppKit view behind the node, when there is one.
         ///
         /// Its action is sent directly. AppKit's own accessibility press flashes the control and reads the
@@ -50,6 +55,14 @@
         }
     }
 
+    /// SwiftUI describes its controls only once assistive technology has asked for them.
+    @MainActor
+    func askForControls() {
+        NSApplication.shared.perform(
+            NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: kCFBooleanTrue,
+            with: "AXEnhancedUserInterface")
+    }
+
     /// Presses the real controls, found the way VoiceOver finds them.
     @MainActor
     final class Screen {
@@ -69,10 +82,7 @@
             window.isReleasedWhenClosed = false
             window.contentView = NSHostingView(rootView: content(model, controller))
             window.makeKeyAndOrderFront(nil)
-            // SwiftUI describes its controls only once assistive technology has asked for them.
-            NSApplication.shared.perform(
-                NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: kCFBooleanTrue,
-                with: "AXEnhancedUserInterface")
+            askForControls()
         }
 
         func close() async {
@@ -81,19 +91,14 @@
             try? FileManager.default.removeItem(at: root)
         }
 
-        private func find(_ name: String, under control: Control) -> Control? {
-            control.names.contains(name)
-                ? control : control.children.lazy.compactMap { self.find(name, under: $0) }.first
-        }
-
         func shows(_ name: String) -> Bool {
-            window.contentView.flatMap { find(name, under: Control(node: $0)) } != nil
+            window.contentView.flatMap { Control(node: $0).find(name) } != nil
         }
 
         func control(_ name: String) async throws -> Control {
             let deadline = ContinuousClock.now + patience
             while true {
-                if let view = window.contentView, let found = find(name, under: Control(node: view)) { return found }
+                if let view = window.contentView, let found = Control(node: view).find(name) { return found }
                 try #require(ContinuousClock.now < deadline, "no \(name) on screen")
                 // Not a fixed wait: SwiftUI has no "view appeared" callback, so poll, with a deadline.
                 // nosemgrep: acyl-test-no-sleep

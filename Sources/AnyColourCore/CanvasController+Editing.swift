@@ -61,6 +61,8 @@ extension CanvasController {
             dragFromCheckBox(start, to: p)
         } else if case .cover(_, let start) = drag {
             dragFromCover(start, to: p)
+        } else if case .passage(let anchor, _) = drag {
+            pickWords(from: anchor, to: p)
         } else if case .laser = drag {
             laserTrail = Array((laserTrail + [p]).suffix(Self.laserLength))
         }

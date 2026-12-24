@@ -27,6 +27,11 @@
             things = [.image(png)]
         }
 
+        func write(text: String) {
+            holdsBoardItems = false
+            things = [.text(text)]
+        }
+
         /// Another app copies something.
         func copiedElsewhere(_ things: [Incoming]) {
             holdsBoardItems = false
