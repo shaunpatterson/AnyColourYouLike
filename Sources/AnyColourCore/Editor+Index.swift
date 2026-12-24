@@ -11,7 +11,8 @@ extension Editor {
         CellLayout.arrange(&board)
         ContainerLayout.settle(&board)
         var find = ItemFinder(index: index)
-        reattach(&board, &find)
+        // An attached line is in its frame wherever it is, but one that has come loose has to be there itself.
+        if reattach(&board, &find) { ContainerLayout.settle(&board) }
     }
 
     /// Makes `next` the board. Returns `false`, changing nothing, when it is the same as before.

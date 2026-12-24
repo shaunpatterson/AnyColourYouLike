@@ -5,7 +5,8 @@ extension Editor {
     ///
     /// Lines do not hold on to each other. A file may say that they do, but then each would move after the other,
     /// for ever if they go round in a circle.
-    static func reattach(_ board: inout Board, _ find: inout ItemFinder) {
+    static func reattach(_ board: inout Board, _ find: inout ItemFinder) -> Bool {
+        var hasLoosened = false
         let items = board.items
         for i in items.indices {
             guard case .connector(let old) = items[i].content, old.start.item != nil || old.end.item != nil
@@ -20,8 +21,10 @@ extension Editor {
             let to = endFrame ?? Rect(c.end.point, c.end.point)
             if let startFrame { c.start.point = anchor(on: startFrame, facing: to, route: c.route) }
             if let endFrame { c.end.point = anchor(on: endFrame, facing: from, route: c.route) }
+            if (c.start.item, c.end.item) != (old.start.item, old.end.item) { hasLoosened = true }
             if c != old { board.items[i].content = .connector(c) }
         }
+        return hasLoosened
     }
 
     private static func anchor(on rect: Rect, facing other: Rect, route: Connector.Route) -> Point {
