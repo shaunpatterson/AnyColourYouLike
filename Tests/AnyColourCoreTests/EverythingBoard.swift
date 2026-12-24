@@ -26,7 +26,7 @@ struct EverythingBoard {
             item: picture.id, asset: pdf, page: 1, lines: [Rect(x: 0.1, y: 0.2, width: 0.3, height: 0.05)])
         var cover = Item(content: .shape(Self.outline), group: group)
         var graph = Shape(kind: .rectangle, frame: Self.box(9), text: "y = sin x")
-        graph.graph = Graph(x: GraphSpan(from: -3, to: 3), y: GraphSpan(from: -1, to: 1), colors: [.red])
+        graph.graph = Graph(x: GraphSpan(-3, 3), y: GraphSpan(-1, 1), colors: [.red])
         cover.meta.cover = true
         var cell = Item(content: .text(Self.textBox))
         cell.meta.cell = CellAnchor(table: table.id, row: 1, column: 0)
