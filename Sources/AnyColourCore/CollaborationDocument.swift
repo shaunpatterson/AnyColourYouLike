@@ -44,7 +44,12 @@ struct CollaborationRegister<Value: Codable & Sendable & Equatable>: Codable, Eq
 
     static func join(_ mine: inout Self?, _ theirs: Self?) {
         guard let theirs else { return }
-        if let current = mine, current.stamp >= theirs.stamp { return }
+        if let current = mine {
+            let isNewer = theirs.stamp > current.stamp
+            let isPreferred =
+                theirs.stamp == current.stamp && CollaborationStamp.prefers(theirs.value, to: current.value)
+            guard isNewer || isPreferred else { return }
+        }
         mine = theirs
     }
 }

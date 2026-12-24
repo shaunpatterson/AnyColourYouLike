@@ -83,4 +83,19 @@ struct CollaborationWireTests {
         endless.items.join(forged)
         #expect(CollaborationMessage(try CollaborationMessage.changes(endless).encoded()) == nil)
     }
+
+    /// Honest devices never write two values under one stamp, but everybody has to end up with the same one.
+    @Test func forgedChangesWithOneStampGiveTheSameBoardInAnyOrder() {
+        var (forged, other) = (sample, sample)
+        forged.title = "forged"
+        forged.items[0].locked = true
+        other.title = "other"
+        let peer = UUID()
+        let states = [sample, forged, other].map { CollaborationDocument(sharing: $0, peer: peer).state }
+        var (forwards, backwards) = (CollaborationState(), CollaborationState())
+        for state in states { forwards.join(state) }
+        for state in states.reversed() { backwards.join(state) }
+        #expect(forwards.fields == backwards.fields)
+        #expect(forwards.items.ordered.map(\.value) == backwards.items.ordered.map(\.value))
+    }
 }
