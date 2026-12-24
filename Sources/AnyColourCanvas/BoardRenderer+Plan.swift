@@ -80,8 +80,24 @@ extension BoardRenderer {
     func draw(_ plan: Plan, over area: Rect, in context: CGContext) {
         context.setFillColor(plan.canvas.cgColor)
         context.fill(area.cgRect)
-        if plan.board.showsGrid { drawPaper(plan.board, area, on: plan.canvas, in: context) }
+        if plan.board.showsGrid {
+            context.saveGState()
+            leaveOutPages(plan, over: area, in: context)
+            drawPaper(plan.board, area, on: plan.canvas, in: context)
+            context.restoreGState()
+        }
         for step in plan.steps { draw(step, plan.grid, in: context) }
+    }
+
+    /// A page has paper of its own, over which the pattern of the board would only be in the way.
+    private func leaveOutPages(_ plan: Plan, over area: Rect, in context: CGContext) {
+        for case .item(let item) in plan.steps where item.isPage {
+            var turn = CGAffineTransform(translationX: item.frame.midX, y: item.frame.midY)
+                .rotated(by: item.rotation).translatedBy(x: -item.frame.midX, y: -item.frame.midY)
+            context.addRect(area.cgRect)
+            context.addPath(CGPath(rect: item.frame.cgRect, transform: &turn))
+            context.clip(using: .evenOdd)
+        }
     }
 
     func draw(_ step: Plan.Step, _ grid: PixelGrid, in context: CGContext) {
@@ -165,6 +181,11 @@ private extension BoardRenderer.Scene {
 }
 
 private extension Item {
+    /// Frames are see-through but for a tint, and pages of paper have none.
+    var isPage: Bool {
+        if isContainer, case .shape(let shape) = content { shape.fill == nil } else { false }
+    }
+
     var isPlainInk: Bool {
         guard case .ink = content else { return false }
         return meta.isPlain

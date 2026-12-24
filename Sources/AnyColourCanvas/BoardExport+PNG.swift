@@ -8,14 +8,15 @@ public extension BoardExport {
     /// How many rows of pixels are drawn at a time.
     private static let bandHeight = 1_024
 
-    /// One picture of `part` of the board or of everything, as sharp as fits in 8192 pixels a side.
+    /// One picture of `part` of the board or of everything, as sharp as fits in 8192 pixels a side, or in fewer.
     @concurrent
     func png(
-        of part: Rect? = nil, to url: URL, progress: @escaping ProgressReport
+        of part: Rect? = nil, to url: URL, longestSide: Double? = nil,
+        progress: @escaping ProgressReport
     ) async throws -> [ExportNote] {
         let area = try part.map(Self.check) ?? contentArea()
         let artwork = Artwork(source)
-        let scale = min(2, Exporter.pixelLimit / max(area.width, area.height))
+        let scale = min(2, (longestSide ?? Exporter.pixelLimit) / max(area.width, area.height))
         let width = max(1, Int((area.width * scale).rounded(.up)))
         let height = max(1, Int((area.height * scale).rounded(.up)))
         var lost = 0

@@ -62,10 +62,10 @@ struct ExportItems: MenuContent {
 }
 
 struct PrintButton: MenuContent {
-    let model: AppModel
+    let board: BoardContext
 
     var entries: [MenuEntry] {
-        MenuCommand("Print…") { Task { await model.printBoard() } }
+        MenuCommand("Print…") { board.panels.sheet = .print }
             .keyboardShortcut("p")
             .accessibilityIdentifier("print")
     }
@@ -120,6 +120,7 @@ struct InsertItems: MenuContent {
         MenuCommand("Insert Time", systemImage: "clock") { model.insertTime() }
             .accessibilityIdentifier("insertTime")
         MenuCommand("Link…", systemImage: "link") { board.panels.addingLink = true }
+        PageItems(board: board)
         MenuCommand("Template…", systemImage: "square.grid.2x2") { board.panels.sheet = .templates }
         SubMenu("Link to Board", systemImage: "rectangle.on.rectangle") {
             for info in model.boards where !model.isOpen(info.id) && info.deleted == nil {

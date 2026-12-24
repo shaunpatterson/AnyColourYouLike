@@ -36,9 +36,9 @@
             await model.newBoard()
             model.insertTable()
             let operation = Printing.operation(
-                for: try #require(await model.export(.pdf, of: .board)).url, named: "Plan")
+                for: try #require(await model.export(.pdf, of: .board)).url, named: "Plan", on: .a4)
             #expect(operation?.jobTitle == "Plan")
-            #expect(Printing.operation(for: root.appending(path: "library.json"), named: "x") == nil)
+            #expect(Printing.operation(for: root.appending(path: "library.json"), named: "x", on: .a4) == nil)
         }
     }
 #endif

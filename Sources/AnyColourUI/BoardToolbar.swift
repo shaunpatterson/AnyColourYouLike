@@ -46,7 +46,7 @@ struct BoardToolbar: ToolbarContent {
             CollaborationMenu(model: board.model, panels: board.panels)
             Menu("Export", systemImage: "square.and.arrow.up") {
                 ExportItems(board: board)
-                PrintButton(model: board.model)
+                PrintButton(board: board)
             }
             .accessibilityIdentifier("export")
         }

@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 
 /// Which panel is open over the board.
 enum BoardSheet: String, Identifiable {
-    case scenes, templates, shapes, history
+    case scenes, templates, shapes, history, print
     var id: String { rawValue }
 }
 
@@ -18,6 +18,8 @@ enum BoardSheet: String, Identifiable {
 @Observable
 final class BoardPanels {
     var sheet: BoardSheet?
+    /// What to print once the sheet that chose it is gone, because the system's panel cannot open while it closes.
+    var printing: PrintSession?
     var importing: FileImport?
     var exporting: ExportedFile?
     var exportType = UTType.pdf
@@ -109,12 +111,13 @@ struct BoardView: View {
                 InspectorView(model: model, controller: controller, fingerDraws: $fingerDraws)
             }
         }
-        .sheet(item: $panels.sheet) { sheet in
+        .sheet(item: $panels.sheet, onDismiss: printChosen) { sheet in
             switch sheet {
             case .scenes: ScenesView(model: model, editor: editor)
             case .templates: TemplateGallery(model: model, editor: editor)
             case .shapes: ShapeLibrarySheet(model: model, editor: editor)
             case .history: HistoryView(model: model)
+            case .print: PrintView(model: model, editor: editor) { panels.printing = $0 }
             }
         }
         .sheet(item: $controller.dueRequest) { DueDateSheet(controller: controller, request: $0) }
@@ -176,6 +179,12 @@ struct BoardView: View {
             UndoNoteView(model: model, controller: controller).padding(.top, panels.finding ? 64 : 0)
         }
         .modifier(MediaPresentation(model: model, controller: controller))
+    }
+
+    private func printChosen() {
+        guard let session = panels.printing else { return }
+        panels.printing = nil
+        Task { await model.print(session) }
     }
 
     /// Whether an optional panel is showing; dismissing it clears it.

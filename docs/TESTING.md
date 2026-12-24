@@ -96,6 +96,12 @@ Only the Mac has been tested, by a program that presses keys. What decides is wh
 - Covers: Reveal Next, with a keyboard, down a page of ten answers: the order should be the one you would read in.
 - Export the page as PDF with an answer covered, choose to keep it covered, and search the file for the answer in Preview: it must not be found.
 
+## Pages and printing
+- Insert → New Page → A4 (or Letter, whichever your printer holds). Put a line on it whose length the inspector gives as 100 mm, print it, and measure: 100 mm, give or take one.
+- Print the same page with the other paper chosen in the panel of the system: nothing may be cut off.
+- Print a board as a poster of four sheets, cut along the marks and lay the sheets over each other: lines should go on without a step.
+- Turn the page in Dark Mode: its lines should be easy to see, and not in the way of what you write.
+
 ## Exports and backups
 - Export a board with thousands of strokes as PDF, then as PNG, and go on drawing meanwhile: a bar with Cancel should appear after a second, drawing should stay smooth, and the app should not be closed for using too much memory. Try Cancel half-way.
 - Print a large board, and check the preview.
