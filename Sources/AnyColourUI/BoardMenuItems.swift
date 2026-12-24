@@ -47,6 +47,8 @@ struct ExportItems: MenuContent {
         MenuSection {
             MenuCommand("Export PDF…") { board.export(.pdf, of: .board) }
             MenuCommand("Export PNG…") { board.export(.png, of: .board) }
+            MenuCommand("Export Web Page…") { board.exportWebPage(of: .board) }
+                .accessibilityIdentifier("exportWebPage")
             MenuCommand("Export SVG…") { board.export(.svg, of: .board) }
             MenuCommand("Export JSON Canvas…") { board.export(.jsonCanvas, of: .board) }
             MenuCommand("Export Outline as Markdown…") { board.export(.markdown, of: .board) }
@@ -54,6 +56,7 @@ struct ExportItems: MenuContent {
         MenuSection {
             MenuCommand("Export Selection as PDF…") { board.export(.pdf, of: .selection) }
             MenuCommand("Export Selection as PNG…") { board.export(.png, of: .selection) }
+            MenuCommand("Export Selection as Web Page…") { board.exportWebPage(of: .selection) }
         }
         .disabled(board.editor.selection.isEmpty)
         FrameExportItems(board: board)

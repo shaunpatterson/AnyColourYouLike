@@ -79,6 +79,40 @@ struct CoverExportTests {
         #expect(try count(.blue, in: picture) > 1_000)
     }
 
+    @Test func aCoveredWebPageHoldsNoneOfItAnywhere() async throws {
+        var board = quiz()
+        let clip = FileCard(frame: Rect(x: 0, y: 60, width: 90, height: 50), asset: "a", name: "Paris.m4a")
+        let place = try #require(board.items.firstIndex { $0.text == "Paris" })
+        board.items.insert(Item(content: .file(clip)), at: place)
+        board.appearance = .dark
+        func page(_ choice: CoverChoice) async throws -> String {
+            let export = BoardExport(board.asItLooks, images: [:], covers: choice)
+            let sounds = ["a": WebClip(type: "audio/mp4", data: Data("la".utf8))]
+            let data = try await written { try await export.webPage(to: $0, files: [:], clips: sounds) { _ in } }
+            return try #require(String(data: data, encoding: .utf8))
+        }
+        let (covered, revealed) = (try await page(.covered), try await page(.revealed))
+        for hidden in ["Paris", "Rome", Data("la".utf8).base64EncodedString()] {
+            #expect(!covered.contains(hidden) && revealed.contains(hidden), "\(hidden)")
+        }
+        #expect(covered.contains("Name"))
+    }
+
+    /// Words too long for a note go on below it, where a cover may be all there is over them.
+    @Test func wordsThatSpillUnderACoverAreHiddenToo() async throws {
+        let editor = Editor(board: Board(title: "Quiz"))
+        let note = Rect(x: 0, y: 0, width: 120, height: 40)
+        editor.insert(.sticky(Sticky(frame: note, text: "The capital of France is of course Paris")))
+        let below = Rect(x: -5, y: 50, width: 130, height: 200)
+        editor.insert(.shape(Shape(kind: .rectangle, frame: below, fill: .gray, stroke: nil)))
+        editor.setCover(true)
+        let export = BoardExport(editor.board, images: [:], covers: .covered)
+        let text = try words(try await written { try await export.pdf(to: $0) { _ in } })
+        #expect(!text.contains("Paris"))
+        let page = try await written { try await export.webPage(to: $0, files: [:], clips: [:]) { _ in } }
+        #expect(!page.contains(Data("Paris".utf8)))
+    }
+
     @Test func jsonCanvasLeavesOutWhatIsEvenPartlyCovered() {
         let board = quiz().withoutCovered
         #expect(board.items.map(\.text).filter { !$0.isEmpty } == ["Capital of France?", "Name"])

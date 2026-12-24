@@ -1,7 +1,7 @@
 import AnyColourCore
 
 /// How a white board looks while the system is in Dark Mode. Only drawing changes: stored colours
-/// stay as written, and exports are always light.
+/// stay as written, and exports are light, but for a web page of a board that is set to be dark.
 extension BoardRenderer {
     public static let darkBackground = RGBA(r: 0.11, g: 0.11, b: 0.12)
 
@@ -33,6 +33,16 @@ extension BoardRenderer {
         case .shape, .sticky, .picture, .table, .link, .file, .board: break
         }
         return item
+    }
+}
+
+public extension Board {
+    /// For what keeps the look of a board: one that is set to be dark, in the colors it is drawn with.
+    var asItLooks: Self {
+        guard isDark(inDarkMode: false) else { return self }
+        var next = self
+        (next.items, next.background) = (items.map(BoardRenderer.adapted), BoardRenderer.darkBackground)
+        return next
     }
 }
 

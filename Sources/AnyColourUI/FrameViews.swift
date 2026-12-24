@@ -62,6 +62,7 @@ struct FrameExportItems: MenuContent {
         MenuSection {
             MenuCommand("Export Frame as PDF…") { board.export(.pdf, of: .frames) }
             MenuCommand("Export Frame as PNG…") { board.export(.png, of: .frames) }
+            MenuCommand("Export Frame as Web Page…") { board.exportWebPage(of: .frames) }
         }
         .disabled(board.editor.framesInHand.isEmpty)
     }

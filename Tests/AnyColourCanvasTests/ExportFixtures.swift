@@ -26,7 +26,7 @@ final class ExportFolder {
 }
 
 enum ExportKind: CaseIterable {
-    case pdf, png, svg
+    case pdf, png, svg, webPage
 
     @discardableResult
     func write(_ board: Board, to url: URL) async throws -> [ExportNote] {
@@ -42,6 +42,7 @@ enum ExportKind: CaseIterable {
         case .pdf: try await export.pdf(to: url, progress: progress)
         case .png: try await export.png(to: url, progress: progress)
         case .svg: try await export.svg(to: url, files: [:], progress: progress)
+        case .webPage: try await export.webPage(to: url, files: [:], clips: [:], progress: progress)
         }
     }
 }
@@ -97,6 +98,15 @@ struct Raster {
         return stride(from: 0, to: bytes.count, by: 4).count { i in
             (i..<(i + 3)).contains { abs(Int(bytes[$0]) - Int(other.bytes[$0])) > 96 }
         }
+    }
+
+    /// The share of the picture that differs by more than `most` levels.
+    func share(unlike other: Self, by most: Int) -> Double {
+        guard bytes.count == other.bytes.count else { return 1 }
+        let count = stride(from: 0, to: bytes.count, by: 4).count { i in
+            (i..<(i + 3)).contains { abs(Int(bytes[$0]) - Int(other.bytes[$0])) > most }
+        }
+        return Double(count) / Double(width * height)
     }
 }
 

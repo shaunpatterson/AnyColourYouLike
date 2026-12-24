@@ -112,17 +112,19 @@ private extension Item {
         }
     }
 
-    /// Where there may be anything of it to see. Plain words are cut off at the edge of their box; formatted ones and
-    /// ink can go further.
+    /// Where there may be anything of it to see. That is its box, unless its words go on beyond it.
     var reach: Rect {
-        let isCutOff =
+        func fits(_ text: String, _ style: TextStyle, _ formatting: TextFormatting?, _ frame: Rect) -> Bool {
+            !TextLayout.isNeeded(for: style, formatting) && BoardRenderer.fits(text, style, in: frame)
+        }
+        let isInside =
             switch content {
-            case .shape(let shape): !TextLayout.isNeeded(for: shape.textStyle, shape.formatting)
-            case .sticky(let note): !TextLayout.isNeeded(for: note.textStyle, note.formatting)
-            case .text(let box): !TextLayout.isNeeded(for: box.style, box.formatting)
+            case .shape(let shape): fits(shape.text, shape.textStyle, shape.formatting, shape.frame)
+            case .sticky(let note): fits(note.text, note.textStyle, note.formatting, note.frame)
+            case .text(let box): fits(box.text, box.style, box.formatting, box.frame)
             default: false
             }
-        return isCutOff ? bounds : extent
+        return isInside ? bounds : extent
     }
 
     /// The edge of a cover.

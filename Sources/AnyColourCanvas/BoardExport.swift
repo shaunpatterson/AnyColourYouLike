@@ -24,12 +24,14 @@ public struct BoardExport: Sendable {
     let source: Artwork.Source
     /// Files that are on no disk, by asset name.
     let made: [String: Data]
+    /// Whether the board shows its paper, which only a web page does too.
+    let showsPaper: Bool
 
     /// `images` holds the pictures that could be read.
     public init(_ board: Board, images: Artwork = [:]) { self.init(board, images: images, made: [:]) }
 
     init(_ board: Board, images: Artwork, made: [String: Data]) {
-        self.board = board
+        (self.board, showsPaper) = (board, board.showsGrid)
         self.board.showsGrid = false
         self.made = made
         source = images.source(for: board)

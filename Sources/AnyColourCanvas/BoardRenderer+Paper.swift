@@ -1,6 +1,11 @@
 import AnyColourCore
 import CoreGraphics
 
+extension RGBA {
+    /// Whether paper of this color has light lines.
+    var isDim: Bool { r + g + b < 1.5 }
+}
+
 extension BoardRenderer {
     private static let dotSize = 1.5
 
@@ -8,8 +13,7 @@ extension BoardRenderer {
         // Spacing doubles as the board shrinks, so the pattern never merges into a fill.
         var spacing = board.gridSpacing
         while spacing * scale < 12 { spacing *= 2 }
-        let dimBackground = background.r + background.g + background.b < 1.5
-        let ink = dimBackground ? 1.0 : 0.0
+        let ink = background.isDim ? 1.0 : 0.0
         context.setFillColor(CGColor(gray: ink, alpha: 0.18))
         context.setStrokeColor(CGColor(gray: ink, alpha: 0.1))
         context.setLineWidth(1 / min(1, scale))
