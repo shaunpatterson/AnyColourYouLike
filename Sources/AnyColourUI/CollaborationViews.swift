@@ -112,7 +112,7 @@ private struct JoinCodeView: View {
             .navigationTitle("Share Live")
             .toolbar { Button("Done") { dismiss() } }
         }
-        .frame(minWidth: 340, minHeight: 280)
+        .sheetSize(width: 340, height: 280)
     }
 }
 
@@ -151,7 +151,7 @@ private struct JoinView: View {
                 }
             }
         }
-        .frame(minWidth: 380, minHeight: 360)
+        .sheetSize(width: 380, height: 360)
         .onAppear { browser.start() }
         .onDisappear { browser.stop() }
     }

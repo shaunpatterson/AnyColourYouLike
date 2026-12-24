@@ -9,4 +9,10 @@ uuid='[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}'
   -regex ".*/((bench|e2e|fuzz|gym|live|net|poster|send|sync|sync-app)-$uuid(\.mov)?|$uuid\.anycolour)" \
   -exec rm -rf {} + 2>/dev/null || true
 
-exec swift test "$@"
+# First the build, as the compiler does not find its macros under a borrowed identity.
+build=(--build-tests)
+if [[ " $* " == *" --enable-code-coverage "* ]]; then build+=(--enable-code-coverage); fi
+swift build "${build[@]}"
+# shellcheck source=scripts/identity.sh
+. "$(dirname "${BASH_SOURCE[0]}")/identity.sh"
+exec swift test --skip-build "$@"

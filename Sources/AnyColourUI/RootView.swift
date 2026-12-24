@@ -99,7 +99,7 @@ struct ScenesView: View {
                 Button("Done") { dismiss() }
             }
         }
-        .frame(minWidth: 380, minHeight: 320)
+        .sheetSize(width: 380, height: 320)
     }
 
     private func row(_ scene: BoardScene) -> some View {

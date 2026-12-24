@@ -1,3 +1,5 @@
+import AnyColourCanvas
+import AnyColourCore
 import Foundation
 import UniformTypeIdentifiers
 
@@ -16,6 +18,8 @@ protocol SystemPasteboard {
 /// One thing pasted or dropped from another app. It comes from a stranger, so it is bounded.
 package enum Incoming: Equatable, Sendable {
     case image(Data)
+    /// Handwriting, which stays handwriting.
+    case ink([Stroke])
     case pdf(Data)
     case text(String)
     case link(URL)
@@ -28,7 +32,9 @@ package enum Incoming: Equatable, Sendable {
     static let itemLimit = 50
 
     /// Picks what one thing is meant to be from the forms it is offered in.
-    static func of(image: Data?, pdf: Data?, url: URL?, text: String?) -> Self? {
+    static func of(ink: Data?, image: Data?, pdf: Data?, url: URL?, text: String?) -> Self? {
+        // Whoever copies ink adds a picture of it for other apps.
+        if let strokes = ink.map(Stroke.strokes(fromPencilKit:)), !strokes.isEmpty { return .ink(strokes) }
         let words = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let address = webAddress(words)
         let picture = image.map(Self.image) ?? pdf.map(Self.pdf)

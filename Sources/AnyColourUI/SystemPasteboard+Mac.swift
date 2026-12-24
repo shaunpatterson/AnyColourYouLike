@@ -1,4 +1,5 @@
 #if canImport(AppKit)
+    import AnyColourCanvas
     import AnyColourCore
     import AppKit
     import UniformTypeIdentifiers
@@ -6,10 +7,11 @@
     /// The Mac pasteboard, also used to read what is dragged in.
     struct GeneralPasteboard: SystemPasteboard {
         private static let boardItems = NSPasteboard.PasteboardType(Incoming.boardItemsType)
+        private static let ink = NSPasteboard.PasteboardType(Stroke.pasteboardType)
         private static let pictureTypes = [UTType.png, .jpeg, .heic, .gif]
             .map { NSPasteboard.PasteboardType($0.identifier) }
         static var dragTypes: [NSPasteboard.PasteboardType] {
-            [.fileURL, .URL, .string, .tiff, .pdf] + pictureTypes
+            [.fileURL, .URL, .string, .tiff, .pdf, ink] + pictureTypes
                 + NSFilePromiseReceiver.readableDraggedTypes.map { NSPasteboard.PasteboardType($0) }
         }
 
@@ -49,7 +51,8 @@
                 pictureTypes.lazy.compactMap(bytes).first
                 ?? bytes(.tiff).flatMap { NSBitmapImageRep(data: $0)?.representation(using: .png, properties: [:]) }
             return .of(
-                image: image, pdf: bytes(.pdf), url: item.string(forType: .URL).flatMap { URL(string: $0) },
+                ink: bytes(ink), image: image, pdf: bytes(.pdf),
+                url: item.string(forType: .URL).flatMap { URL(string: $0) },
                 text: item.string(forType: .string))
         }
 

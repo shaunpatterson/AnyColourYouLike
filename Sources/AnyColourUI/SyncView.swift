@@ -105,7 +105,7 @@ private struct SyncView: View {
                 }
             }
         }
-        .frame(minWidth: 400, minHeight: 420)
+        .sheetSize(width: 400, height: 420)
         .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.folder]) { result in
             if case .success(let url) = result { Task { await syncing.choose(url) } }
         }

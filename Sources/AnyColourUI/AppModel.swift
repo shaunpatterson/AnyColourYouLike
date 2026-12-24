@@ -49,6 +49,8 @@ public final class AppModel {
     var favoritePens: FavoritePens
     /// Text styles kept for every board.
     var textStyles: TextStyleBook
+    /// Where each board was left.
+    @ObservationIgnored var places: BoardPlaces
     /// The person's own shapes, by name.
     var myShapes: [MyShape] = []
     /// The voice note or video playing on the board, if one is.
@@ -104,6 +106,7 @@ public final class AppModel {
         scratch = Scratch(for: root)
         textStyles = Self.textStyles(in: root)
         favoritePens = Self.favoritePens(in: root)
+        places = Self.places(in: root)
         syncing = SyncSession(library: library, directory: root.appending(path: "Sync"))
         writing = WritingCoach(url: root.appending(path: "Handwriting.json"))
         inkText.recognize = { [writing] in try await writing.text($0) }
@@ -182,11 +185,9 @@ public final class AppModel {
             images = await pictures(for: board, in: store)
             savedRevision = 0
             let opened = CanvasController(editor: Editor(board: board))
-            if let area = Exporter.contentRect(board) {
-                opened.viewport.show(area, viewWidth: viewSize.width, viewHeight: viewSize.height)
-                opened.viewport.zoom = min(1, opened.viewport.zoom)
-            }
+            enter(board, in: opened)
             opened.checkBoxFinder = BoardRenderer.checkBox(in:at:reach:)
+            opened.strokeCutter = Stroke.cutter
             (opened.styles, opened.pens) = (savedStyles(), savedPens())
             (controller, openID, openInfo) = (opened, board.id, info)
             watch(opened.editor)
@@ -256,6 +257,7 @@ public final class AppModel {
 
     /// Returns once everything changed so far is on disk.
     public func flush() async {
+        rememberPlace()
         startSaving()
         await saving?.value
     }

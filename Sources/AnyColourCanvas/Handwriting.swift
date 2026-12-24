@@ -89,7 +89,7 @@ public enum Handwriting {
         }
     }
 
-    private static func isDrawable(_ stroke: Stroke) -> Bool {
+    static func isDrawable(_ stroke: Stroke) -> Bool {
         let t = stroke.transform
         let placed = [t.a, t.b, t.c, t.d, t.tx, t.ty].allSatisfy { abs($0) < coordinateLimit }
         return placed && !stroke.points.isEmpty && stroke.createdAt.isFinite

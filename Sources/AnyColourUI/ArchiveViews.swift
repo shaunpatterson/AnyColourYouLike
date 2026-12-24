@@ -67,7 +67,7 @@ private struct BackupView: View {
                 }
             }
         }
-        .frame(minWidth: 420, minHeight: 480)
+        .sheetSize(width: 420, height: 480)
         .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.folder]) { result in
             if case .success(let url) = result { archive.choose(url) }
         }
@@ -182,7 +182,7 @@ private struct RestoreView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
         }
-        .frame(minWidth: 420, minHeight: 480)
+        .sheetSize(width: 420, height: 480)
         .task { await archive.browse() }
         .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.folder]) { result in
             if case .success(let url) = result { Task { await archive.browse(url) } }

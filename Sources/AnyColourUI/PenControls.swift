@@ -51,6 +51,36 @@ struct PenControls: View {
     }
 }
 
+/// How the eraser is set. Choosing any of it also chooses the eraser.
+struct EraserItems: MenuContent {
+    let board: BoardContext
+
+    var entries: [MenuEntry] {
+        let eraser = board.controller.eraser
+        MenuSection {
+            MenuCommand("Whole Strokes") { change { $0.takesParts = false } }.ticked(!eraser.takesParts)
+                .accessibilityIdentifier("eraseStrokes")
+            MenuCommand("Part of a Stroke") { change { $0.takesParts = true } }.ticked(eraser.takesParts)
+                .accessibilityIdentifier("eraseParts")
+        }
+        MenuSection {
+            for (width, title) in [(Eraser.Width.small, "Small"), (.medium, "Medium"), (.large, "Large")] {
+                MenuCommand(title) { change { $0.width = width } }.ticked(eraser.width == width)
+            }
+        }
+        .disabled(!eraser.takesParts)
+        MenuSection {
+            MenuCommand("Highlighter Only") { change { $0.onlyMarker.toggle() } }.ticked(eraser.onlyMarker)
+                .accessibilityIdentifier("eraseHighlighter")
+        }
+    }
+
+    private func change(_ body: (inout Eraser) -> Void) {
+        body(&board.controller.eraser)
+        board.choose(.eraser)
+    }
+}
+
 /// The pens in the menu bar, the one in hand ticked. Choosing one also chooses the Draw tool.
 struct PenItems: MenuContent {
     let board: BoardContext
@@ -72,5 +102,6 @@ struct PenItems: MenuContent {
                 .ticked(board.controller.pens.kind == kind)
             }
         }
+        SubMenu("Eraser", systemImage: "eraser") { EraserItems(board: board) }
     }
 }

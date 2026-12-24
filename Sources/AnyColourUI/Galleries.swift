@@ -72,14 +72,3 @@ struct ShapeLibrarySheet: View {
         .sheetSize(width: 420, height: 520)
     }
 }
-
-extension View {
-    /// A Mac sheet is as big as its content asks; on iPad the window decides, and may be narrower than this.
-    func sheetSize(width: Double, height: Double) -> some View {
-        #if os(macOS)
-            frame(minWidth: width, minHeight: height)
-        #else
-            self
-        #endif
-    }
-}

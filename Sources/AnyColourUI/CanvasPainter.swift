@@ -208,6 +208,10 @@ package final class CanvasPainter {
             context.strokePath()
             context.restoreGState()
         }
+        if let spot = controller.eraserSpot {
+            context.setStrokeColor(RGBA.gray.cgColor)
+            context.strokeEllipse(in: spot.cgRect)
+        }
         paintLaser(controller.laserTrail, zoom: zoom, in: context)
     }
 

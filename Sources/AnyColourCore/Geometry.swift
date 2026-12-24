@@ -110,14 +110,6 @@ public extension Stroke {
             a: t.a * sx, b: t.b * sy, c: t.c * sx, d: t.d * sy,
             tx: target.x + (t.tx - source.x) * sx, ty: target.y + (t.ty - source.y) * sy)
     }
-
-    /// Whether `p` is within `tolerance` of the drawn line.
-    func isHit(at p: Point, tolerance: Double) -> Bool {
-        let all = boardPoints
-        let reach = tolerance + (points.first?.width ?? 0) / 2
-        guard all.count > 1 else { return all.first.map { $0.distance(to: p) <= reach } ?? false }
-        return zip(all, all.dropFirst()).contains { distance(from: p, toSegment: $0, $1) <= reach }
-    }
 }
 
 public func distance(from p: Point, toSegment a: Point, _ b: Point) -> Double {

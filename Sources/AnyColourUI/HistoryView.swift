@@ -29,7 +29,7 @@ struct HistoryView: View {
             .navigationTitle("History")
             .toolbar { Button("Done") { dismiss() } }
         }
-        .frame(minWidth: 360, minHeight: 480)
+        .sheetSize(width: 360, height: 480)
         .task { versions = await model.versions() }
     }
 

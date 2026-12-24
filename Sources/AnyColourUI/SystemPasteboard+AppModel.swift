@@ -114,6 +114,7 @@ extension AppModel {
     ) async throws -> [Item.Content] {
         switch incoming {
         case .text(let text): [styles.writing(text)]
+        case .ink(let strokes): [.ink(strokes)]
         case .link(let url):
             [
                 .link(

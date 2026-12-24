@@ -12,7 +12,7 @@ public final class CanvasController {
         case create(start: Point)
         case connect(start: Point, item: UUID?, arrow: Bool)
         case draw(Stroke)
-        case erase
+        case erase(last: Point)
         case lasso([Point])
         case laser
         case rotate(pivot: Point, last: Double)
@@ -176,7 +176,7 @@ public final class CanvasController {
             marquee = Rect(start, p)
             editor.select(in: Rect(start, p))
         case .draw(let stroke): extend(stroke, to: view, time: time)
-        case .erase: editor.erase(at: p, radius: Self.hitSlop / viewport.zoom)
+        case .erase(let last): erase(from: last, to: p)
         case .create, .rotate, .end, .lasso, .laser, .tick, .cover, .passage: adjust(to: p)
         case .connect(let start, _, let arrow):
             liveStroke = nil
@@ -198,6 +198,11 @@ public final class CanvasController {
         downPoint = view
         lastMoveTime = time
     }
+
+    /// What the eraser covers, while it rubs out parts of strokes.
+    public internal(set) var eraserSpot: Rect?
+    /// Cuts strokes for the eraser. Without one it takes them whole.
+    @ObservationIgnored public var strokeCutter: StrokeCutter?
 
     /// The line being dragged out by the connector tool.
     public private(set) var connectorPreview: Connector?
@@ -233,6 +238,7 @@ public final class CanvasController {
         guides = (nil, nil)
         (lassoPath, laserTrail) = ([], [])
         (dropCell, dropFrames) = (nil, [])
+        eraserSpot = nil
     }
 
     public func doubleClick(at view: Point) {
@@ -266,12 +272,6 @@ public final class CanvasController {
         } else {
             drag = .create(start: snapped(p))
         }
-    }
-
-    private func beginErasing(at p: Point) {
-        editor.beginTransaction()
-        editor.erase(at: p, radius: Self.hitSlop / viewport.zoom)
-        drag = .erase
     }
 
     // MARK: Ink

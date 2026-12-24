@@ -57,6 +57,8 @@ public struct Pen: Codable, Equatable, Sendable {
 public struct PenSet: Codable, Equatable, Sendable {
     public var inkType = PenKind.pen.rawValue
     private var changed: [String: Pen] = [:]
+    /// `nil` as long as it is as it was at first.
+    var eraser: Eraser?
 
     public init() {
         // Every pen starts with its standard look.

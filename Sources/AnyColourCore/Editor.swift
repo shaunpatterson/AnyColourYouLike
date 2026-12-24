@@ -160,23 +160,6 @@ public final class Editor {
         }
     }
 
-    /// Removes whole strokes touching `p`.
-    public func erase(at p: Point, radius: Double) {
-        var kept: [(position: Int, strokes: [Stroke])] = []
-        for i in index.positions(near: Rect(p, p).insetBy(-radius)) where board.isEditable(board.items[i]) {
-            guard case .ink(let strokes) = board.items[i].content else { continue }
-            let rest = strokes.filter { !$0.isHit(at: p, tolerance: radius) }
-            if rest.count != strokes.count { kept.append((i, rest)) }
-        }
-        if kept.isEmpty { return }
-        change { board in
-            for (i, strokes) in kept.reversed() {
-                if strokes.isEmpty { board.items.remove(at: i) } else { board.items[i].content = .ink(strokes) }
-            }
-        }
-        forgetMissing()
-    }
-
     /// Replaces the content of one item.
     public func update(_ id: UUID, _ body: (inout Item.Content) -> Void) {
         guard let i = index.position(of: id), board.isEditable(board.items[i]) else { return }

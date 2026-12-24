@@ -32,7 +32,8 @@ struct ExcalidrawImporter {
     }
 
     func items() -> [Item] {
-        elements.compactMap(item)
+        // Excalidraw draws a frame over what is in it, and here it goes behind.
+        elements.filter(\.isFrame).compactMap(item) + elements.filter { !$0.isFrame }.compactMap(item)
     }
 
     private func item(for element: ExcalidrawElement) -> Item? {
@@ -44,6 +45,7 @@ struct ExcalidrawImporter {
             default: true
             }
         var meta = ItemMeta(link: element.link.flatMap(ImportLimit.webLink))
+        if let frame = element.frameId, byID[frame]?.isFrame == true, !element.isFrame { meta.container = ids[frame] }
         if let opacity = element.opacity, opacity.isFinite, opacity < 100 { meta.opacity = max(0, opacity) / 100 }
         return Item(
             id: id, content: content, locked: element.locked ?? false,
@@ -61,6 +63,8 @@ struct ExcalidrawImporter {
         case "arrow", "line": linear(element)
         case "freedraw": ink(element)
         case "image": picture(element)
+        case "frame", "magicframe":
+            frame(element).map { .shape(Editor.frame($0, titled: ImportLimit.text(element.name ?? "Frame"))) }
         default: nil
         }
     }
