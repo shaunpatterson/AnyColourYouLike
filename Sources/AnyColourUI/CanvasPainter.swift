@@ -12,22 +12,35 @@ enum CanvasPainter {
         dark: Bool, in context: CGContext
     ) {
         let viewport = controller.viewport
-        let editor = controller.editor
-        let visible = Rect(viewport.origin, viewport.toBoard(Point(x: size.width, y: size.height)))
         context.saveGState()
-        context.scaleBy(x: viewport.zoom, y: viewport.zoom)
-        context.translateBy(x: -viewport.origin.x, y: -viewport.origin.y)
-
-        var board = editor.board
-        if let stroke = controller.liveStroke { board.items.append(Item(content: .ink([stroke]))) }
-        if let connector = controller.connectorPreview { board.items.append(Item(content: .connector(connector))) }
+        enterBoard(viewport, in: context)
+        let visible = Rect(viewport.origin, viewport.toBoard(Point(x: size.width, y: size.height)))
         BoardRenderer(
             images: images, scale: viewport.zoom * pixelScale, editing: controller.editingItem, dark: dark
         )
-        .draw(board, visible: visible, in: context)
+        .draw(boardBeingDrawn(controller), visible: visible, in: context)
+        paintMarks(controller, visible: visible, in: context)
+        context.restoreGState()
+    }
 
+    /// Switches from view points to board coordinates.
+    static func enterBoard(_ viewport: Viewport, in context: CGContext) {
+        context.scaleBy(x: viewport.zoom, y: viewport.zoom)
+        context.translateBy(x: -viewport.origin.x, y: -viewport.origin.y)
+    }
+
+    /// The board with whatever is being drawn on top.
+    static func boardBeingDrawn(_ controller: CanvasController) -> Board {
+        var board = controller.editor.board
+        if let stroke = controller.liveStroke { board.items.append(Item(content: .ink([stroke]))) }
+        if let connector = controller.connectorPreview { board.items.append(Item(content: .connector(connector))) }
+        return board
+    }
+
+    /// The selection, guides and trails.
+    static func paintMarks(_ controller: CanvasController, visible: Rect, in context: CGContext) {
         let accent = RGBA.blue.cgColor
-        let hairline = 1 / viewport.zoom
+        let hairline = 1 / controller.viewport.zoom
         context.setLineWidth(hairline)
         context.setStrokeColor(accent)
         paintSelection(controller, in: context)
@@ -44,7 +57,6 @@ enum CanvasPainter {
             context.strokeLineSegments(between: [CGPoint(x: visible.minX, y: y), CGPoint(x: visible.maxX, y: y)])
         }
         paintTrails(controller, in: context)
-        context.restoreGState()
     }
 
     /// Outlines and drag handles, sized in view points whatever the zoom.

@@ -28,7 +28,6 @@ final class BoardPanels {
     var collaboration: CollaborationSheet?
     var inspector = false
     var finding = false
-    var playing: MediaClip?
 }
 
 /// Which system file picker is open.
@@ -76,7 +75,7 @@ struct BoardView: View {
                 .overlay(alignment: .topTrailing) { TimerChip(model: model) }
                 .overlay(alignment: .bottom) { PresentationBar(model: model) }
                 .overlay(alignment: .bottomTrailing) { zoomMenu }
-                .modifier(MediaPresentation(model: model, controller: controller, clip: $panels.playing))
+                .modifier(MediaPresentation(model: model, controller: controller))
         }
         .navigationTitle(editor.board.title)
         #if os(iOS)
@@ -136,7 +135,7 @@ struct BoardView: View {
             case .media: await model.insertFile(data)
             case .video: await model.insertVideo(data, named: url.lastPathComponent)
             case .attachment: await model.attachFile(data, named: url.lastPathComponent)
-            case .drawing: model.importDrawing(data, fileExtension: url.pathExtension)
+            case .drawing: await model.importDrawing(data, fileExtension: url.pathExtension)
             }
         }
     }
@@ -146,12 +145,8 @@ struct BoardView: View {
         guard let id, let item = editor.item(id) else { return }
         controller.activatedItem = nil
         Task {
-            if case .file(let card) = item.content {
-                if let clip = await model.mediaClip(for: card, item: id) {
-                    panels.playing = clip
-                } else {
-                    preview = await model.previewURL(for: card)
-                }
+            if case .file(let card) = item.content, !(await model.play(card, item: id)) {
+                preview = await model.previewURL(for: card)
             }
             if case .board(let card) = item.content { await model.follow(card) }
         }

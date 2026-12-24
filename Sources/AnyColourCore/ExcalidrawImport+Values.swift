@@ -6,14 +6,18 @@ public enum InterchangeError: Error, Equatable { case unrecognised, tooLarge }
 /// Bounds on what an imported file may ask for. Such files come from strangers.
 enum ImportLimit {
     static let bytes = 32 << 20
+    /// For formats that carry their pictures inside them.
+    static let bytesWithPictures = 128 << 20
+    /// One picture of such a file.
+    static let pictureBytes = 20 << 20
     static let entries = 20_000
     static let coordinate = 1e7
     private static let characters = 100_000
     private static let linkBytes = 4_096
     private static let linkSchemes: Set = ["http", "https", "mailto"]
 
-    static func check(_ data: Data) throws {
-        guard data.count <= bytes else { throw InterchangeError.tooLarge }
+    static func check(_ data: Data, limit: Int) throws {
+        guard data.count <= limit else { throw InterchangeError.tooLarge }
     }
 
     static func allows(_ values: Double...) -> Bool {

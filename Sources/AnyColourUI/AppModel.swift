@@ -36,6 +36,8 @@ public final class AppModel {
     var recorder: any VoiceRecorder = Microphone()
     /// The voice note being recorded, if one is.
     var recording: VoiceRecording?
+    /// The voice note or video playing on the board, if one is.
+    var playback: MediaPlayback?
     let library: Library
     let root: URL
     let inkText = InkText()
@@ -116,6 +118,7 @@ public final class AppModel {
     }
 
     public func close() async {
+        stopPlayback()
         await finishRecording()
         if let shared = collaboration?.editor, shared === editor { stopCollaboration() }
         await flush()

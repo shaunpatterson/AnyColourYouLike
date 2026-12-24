@@ -116,7 +116,7 @@ private let drawing = Data(
     """.utf8)
 
 @Test func excalidrawDrawingImportsShapesTextAndAttachedArrows() throws {
-    let items = try Excalidraw.items(from: drawing)
+    let items = try Excalidraw.drawing(from: drawing).items().items
 
     #expect(items.count == 7, "bound text joins its container and deleted elements are dropped")
     let box = try item(items, saying: "Start here")
@@ -146,7 +146,7 @@ private let drawing = Data(
 }
 
 @Test func excalidrawLinesAndFreehandKeepTheirGeometry() throws {
-    let items = try Excalidraw.items(from: drawing)
+    let items = try Excalidraw.drawing(from: drawing).items().items
 
     let outlines = items.compactMap { item in
         if case .shape(let s) = item.content, s.kind == .custom { s } else { nil }
@@ -168,7 +168,7 @@ private let drawing = Data(
 
 @Test(arguments: ["", "not json", "[1,2]", "{\"elements\":5}", "{\"elements\":[NaN]}", "{\"type\":\"other\"}"])
 func excalidrawRejectsWhatIsNotADrawing(text: String) {
-    #expect(throws: (any Error).self) { try Excalidraw.items(from: Data(text.utf8)) }
+    #expect(throws: (any Error).self) { try Excalidraw.drawing(from: Data(text.utf8)) }
 }
 
 @Test func excalidrawSkipsBadElementsAndKeepsTheRest() throws {
@@ -190,7 +190,7 @@ func excalidrawRejectsWhatIsNotADrawing(text: String) {
         "endBinding":{"elementId":"b"}}
         ]}
         """.utf8)
-    let items = try Excalidraw.items(from: data)
+    let items = try Excalidraw.drawing(from: data).items().items
 
     #expect(items.count == 2)
     guard case .shape(let shape) = items[0].content else {
@@ -229,7 +229,7 @@ func excalidrawRejectsWhatIsNotADrawing(text: String) {
 }
 
 @Test func oversizedFilesAreRefusedBeforeParsing() {
-    let huge = Data(count: 33 << 20)
-    #expect(throws: InterchangeError.tooLarge) { try JSONCanvas.items(from: huge) }
-    #expect(throws: InterchangeError.tooLarge) { try Excalidraw.items(from: huge) }
+    #expect(throws: InterchangeError.tooLarge) { try JSONCanvas.items(from: Data(count: 33 << 20)) }
+    // Its pictures are inside the file, so an Excalidraw drawing may be larger.
+    #expect(throws: InterchangeError.tooLarge) { try Excalidraw.drawing(from: Data(count: 129 << 20)) }
 }

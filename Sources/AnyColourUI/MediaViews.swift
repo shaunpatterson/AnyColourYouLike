@@ -5,36 +5,24 @@ import SwiftUI
 struct MediaPresentation: ViewModifier {
     let model: AppModel
     let controller: CanvasController
-    @Binding var clip: MediaClip?
 
     func body(content: Content) -> some View {
         content
-            .overlay(alignment: .topLeading) { audioPlayer }
+            .overlay { PresentedPlayButtons(model: model, controller: controller) }
+            .overlay { InlinePlayer(model: model, controller: controller) }
             .overlay(alignment: .top) {
                 if let recording = model.recording { RecordingBar(model: model, started: recording.started) }
             }
-            .sheet(item: video) { clip in
-                if case .video(let url) = clip.source { VideoSheet(name: clip.name, url: url) }
+            .sheet(isPresented: expanded) {
+                if let playback = model.playback, let player = playback.film {
+                    VideoSheet(name: playback.name, player: player)
+                }
             }
             .task(id: model.missingPosters) { await model.loadPosters() }
     }
 
-    /// Over the card it belongs to; it goes away with the card.
-    @ViewBuilder private var audioPlayer: some View {
-        if let clip, case .audio(let player) = clip.source, let item = controller.editor.item(clip.id) {
-            let origin = controller.viewport.toView(Point(x: item.frame.x, y: item.frame.y))
-            AudioBar(name: clip.name, player: player) { self.clip = nil }
-                .id(ObjectIdentifier(player))
-                .offset(x: origin.x, y: origin.y)
-        }
-    }
-
-    private var video: Binding<MediaClip?> {
-        Binding(
-            get: {
-                if case .video = clip?.source { clip } else { nil }
-            },
-            set: { clip = $0 })
+    private var expanded: Binding<Bool> {
+        Binding(get: { model.playback?.expanded ?? false }, set: { model.playback?.expanded = $0 })
     }
 }
 

@@ -60,13 +60,14 @@ struct ExcalidrawImporter {
         case "text": textBox(element)
         case "arrow", "line": linear(element)
         case "freedraw": ink(element)
+        case "image": picture(element)
         default: nil
         }
     }
 
     // MARK: Boxes
 
-    private func frame(_ element: ExcalidrawElement) -> Rect? {
+    func frame(_ element: ExcalidrawElement) -> Rect? {
         let a = Point(x: element.x, y: element.y)
         let rect = Rect(a, a + Point(x: element.width ?? 0, y: element.height ?? 0))
         return rect.width > 0 && rect.height > 0 ? rect : nil
