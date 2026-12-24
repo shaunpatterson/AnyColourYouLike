@@ -17,6 +17,14 @@ final class SyncFixture {
         try SyncDevice(root: base.appending(path: name), folder: folder)
     }
 
+    /// Two devices that agree on one board.
+    func pair() async throws -> (devices: (ipad: SyncDevice, mac: SyncDevice), id: UUID) {
+        let (ipad, mac) = (try device("ipad"), try device("mac"))
+        let id = try await ipad.newBoard("Plans", "a", "b")
+        try await settle(ipad, mac)
+        return ((ipad, mac), id)
+    }
+
     /// Syncs everyone until they have all heard from each other.
     func settle(_ devices: SyncDevice...) async throws {
         for _ in 0..<3 { for device in devices { try await device.sync() } }

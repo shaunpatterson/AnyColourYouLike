@@ -5,27 +5,11 @@ import Testing
 
 /// Folders that are away, files that are late, damaged or not ours, and devices that stop part-way.
 @Suite struct SyncTroubleTests {
-    private struct Pair {
-        var ipad: SyncDevice
-        var mac: SyncDevice
-        var id = UUID()
-    }
-
     private let files = FileManager.default
-
-    /// Two devices that agree on one board.
-    private func pair(_ fixture: SyncFixture) async throws -> Pair {
-        var pair = Pair(ipad: try fixture.device("ipad"), mac: try fixture.device("mac"))
-        pair.id = try await pair.ipad.newBoard("Plans", "a", "b")
-        try await fixture.settle(pair.ipad, pair.mac)
-        return pair
-    }
 
     @Test func aBoardWaitsForItsPicturesThenShowsThem() async throws {
         let fixture = try SyncFixture()
-        let pair = try await pair(fixture)
-        let (ipad, mac) = (pair.ipad, pair.mac)
-        let id = pair.id
+        let ((ipad, mac), id) = try await fixture.pair()
         let asset = try await ipad.library.store(for: id).addAsset(Data("pixels".utf8))
         try await ipad.edit(id) { $0.items.append(syncedFile(asset)) }
         try await ipad.sync()
@@ -51,9 +35,7 @@ import Testing
 
     @Test func workGoesOnWhileTheFolderIsAway() async throws {
         let fixture = try SyncFixture()
-        let pair = try await pair(fixture)
-        let (ipad, mac) = (pair.ipad, pair.mac)
-        let id = pair.id
+        let ((ipad, mac), id) = try await fixture.pair()
         let away = fixture.base.appending(path: "Unplugged")
         try files.moveItem(at: fixture.folder, to: away)
         try await ipad.edit(id) { $0.reword("a", "offline") }
@@ -67,9 +49,7 @@ import Testing
 
     @Test func anEmptiedOrNewFolderIsFilledAgain() async throws {
         let fixture = try SyncFixture()
-        let pair = try await pair(fixture)
-        let (ipad, mac) = (pair.ipad, pair.mac)
-        let id = pair.id
+        let ((ipad, mac), id) = try await fixture.pair()
         try files.removeItem(at: fixture.shared)
         try await ipad.edit(id) { $0.reword("a", "x") }
         try await fixture.settle(mac, ipad)
@@ -86,9 +66,7 @@ import Testing
     @Test(arguments: Damage.allCases, [".board", "index", ".bin"])
     func aDamagedFileIsSkippedAndLaterReplaced(_ damage: Damage, _ suffix: String) async throws {
         let fixture = try SyncFixture()
-        let pair = try await pair(fixture)
-        let (ipad, mac) = (pair.ipad, pair.mac)
-        let id = pair.id
+        let ((ipad, mac), id) = try await fixture.pair()
         let before = Set(try fixture.contents().keys)
         let asset = try await ipad.library.store(for: id).addAsset(Data("pixels".utf8))
         try await ipad.edit(id) {
@@ -119,9 +97,7 @@ import Testing
 
     @Test func anIndexFromANewerVersionIsLeftAlone() async throws {
         let fixture = try SyncFixture()
-        let pair = try await pair(fixture)
-        let (ipad, mac) = (pair.ipad, pair.mac)
-        let id = pair.id
+        let ((ipad, mac), id) = try await fixture.pair()
         let device = await ipad.engine.state.device.uuidString
         let file = try #require(try fixture.files(ending: "index").first { $0.path.contains(device) })
         var index = try SyncFile.index(in: Data(contentsOf: file))
@@ -136,9 +112,7 @@ import Testing
 
     @Test func aCopiedLibraryBecomesADeviceOfItsOwn() async throws {
         let fixture = try SyncFixture()
-        let pair = try await pair(fixture)
-        let (ipad, mac) = (pair.ipad, pair.mac)
-        let id = pair.id
+        let ((ipad, mac), id) = try await fixture.pair()
         // Such as an iPad set up from another's backup, sync memory included.
         try files.copyItem(at: ipad.root, to: fixture.base.appending(path: "twin"))
         let twin = try fixture.device("twin")
@@ -153,9 +127,7 @@ import Testing
     /// `state.json` is written last, so a crash leaves an older one beside newer boards and replicas.
     @Test func stoppingPartWayLosesAndRepeatsNothing() async throws {
         let fixture = try SyncFixture()
-        let pair = try await pair(fixture)
-        let (ipad, mac) = (pair.ipad, pair.mac)
-        let id = pair.id
+        let ((ipad, mac), id) = try await fixture.pair()
         let state = mac.root.appending(path: "Sync/state.json")
         let old = try Data(contentsOf: state)
         try await ipad.edit(id) {
@@ -179,9 +151,7 @@ import Testing
 
     @Test func aBoardOnScreenChangesOnlyThroughItsEditor() async throws {
         let fixture = try SyncFixture()
-        let pair = try await pair(fixture)
-        let (ipad, mac) = (pair.ipad, pair.mac)
-        let id = pair.id
+        let ((ipad, mac), id) = try await fixture.pair()
         try await ipad.edit(id) { $0.reword("a", "x") }
         try await ipad.sync()
 
@@ -211,14 +181,13 @@ import Testing
 
     @Test func aBoardWithAMissingFileIsReportedAndTheOthersStillSync() async throws {
         let fixture = try SyncFixture()
-        let pair = try await pair(fixture)
-        let (ipad, mac) = (pair.ipad, pair.mac)
+        let ((ipad, mac), _) = try await fixture.pair()
         let broken = try await ipad.newBoard("Broken", "c")
         try await ipad.edit(broken) { $0.items.append(syncedFile(String(repeating: "0", count: 64))) }
         _ = try await ipad.newBoard("Fine", "d")
         let report = try await ipad.sync()
         #expect(report.problems == ["“Broken” is missing a picture or file, so it was not synced."])
-        try await mac.sync()
+        #expect(try await mac.sync().waiting == 0, "nobody is told to expect it")
         #expect(await mac.titles() == ["Fine", "Plans"])
     }
 }
