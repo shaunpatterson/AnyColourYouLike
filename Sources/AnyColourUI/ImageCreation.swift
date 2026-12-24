@@ -51,12 +51,12 @@ extension AppModel {
 }
 
 /// Opens Image Playground, where the device and the person's settings allow it.
-struct CreateImageButton: View {
+struct CreateImageButton: MenuContent {
     let board: BoardContext
-    @Environment(\.supportsImagePlayground) private var isSupported
 
-    var body: some View {
-        Button("Create Image…", systemImage: "apple.image.playground") {
+    var entries: [MenuEntry] {
+        let isSupported = ImagePlaygroundViewController.isAvailable
+        MenuCommand("Create Image…", systemImage: "apple.image.playground") {
             board.panels.creatingImage = board.model.imageRequest()
         }
         .disabled(!isSupported)

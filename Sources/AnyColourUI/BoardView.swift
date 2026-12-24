@@ -31,6 +31,10 @@ final class BoardPanels {
     var collaboration: CollaborationSheet?
     var inspector = false
     var finding = false
+    var findingTool = false
+
+    /// Whether a panel over the board is being typed in, when a letter is not a shortcut.
+    var isTyping: Bool { finding || findingTool }
 }
 
 /// Which system file picker is open.
@@ -76,6 +80,7 @@ struct BoardView: View {
                 .overlay(alignment: .top) {
                     if panels.finding { FindBar(model: model, editor: editor) { panels.finding = false } }
                 }
+                .overlay(alignment: .top) { if panels.findingTool { ToolFinder(board: context, query: "") } }
                 .overlay(alignment: .leading) { PenShelf(model: model, controller: controller) }
                 .overlay(alignment: .topTrailing) { TimerChip(model: model) }
                 .overlay(alignment: .bottom) { PresentationBar(model: model) }

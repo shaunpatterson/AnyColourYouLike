@@ -2,11 +2,11 @@ import AnyColourCore
 import SwiftUI
 
 /// Starts neatening the selected handwriting. In the inspector and in the Edit menu.
-struct NeatenButton: View {
+struct NeatenButton: MenuContent {
     let controller: CanvasController?
 
-    var body: some View {
-        Button("Neaten Handwriting…") { controller?.beginNeatening() }
+    var entries: [MenuEntry] {
+        MenuCommand("Neaten Handwriting…") { controller?.beginNeatening() }
             .disabled(controller?.canNeaten != true)
             .accessibilityIdentifier("neatenHandwriting")
     }

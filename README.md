@@ -50,6 +50,7 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 - Tables with their own cell colors and sizes, and items inside cells
 - Connectors that stay attached, with labels and dashes, and a shape picker where you let go
 - 14 templates and keyboard-friendly mind maps
+- Find a Tool (Command-K): type what you want to do, in your own words
 - Layers, groups, locking, snapping, align and distribute
 
 </td>

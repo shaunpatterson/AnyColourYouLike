@@ -87,6 +87,21 @@ final class BuildingUITests: XCTestCase, BoardDriver {
         expectCanvas("1 item")
     }
 
+    /// Someone who knows what they want, but not where it is.
+    func testFindingAToolByAnEverydayWord() {
+        tap("emptyNewBoard")
+        tap("more")
+        tap("findTool")
+        let field = element("toolField")
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.typeText("spreadsheet")
+        XCTAssertTrue(element("foundTool").waitForExistence(timeout: 10))
+        keep("finder")
+        field.typeText("\n")
+        expectCanvas("1 item")
+        XCTAssertFalse(element("toolField").exists)
+    }
+
     /// The pen kept is the one the system palette has in hand, and one touch brings it back.
     func testAFavoritePenComesBackAsItWas() {
         tap("emptyNewBoard")
