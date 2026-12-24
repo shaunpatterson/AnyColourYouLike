@@ -65,6 +65,16 @@ public final class TextSession {
         (selection, nextStyle) = (caret..<caret, nil)
     }
 
+    /// Puts words where the cursor is, in place of any selected.
+    func insert(_ words: String) {
+        // Letters still being composed come first.
+        onEnding?()
+        let (text, range) = (content.text, place)
+        let from = text.utf16.index(text.startIndex, offsetBy: range.lowerBound)
+        let to = text.utf16.index(from, offsetBy: range.count)
+        edited(text.replacingCharacters(in: from..<to, with: words), caret: range.lowerBound + words.utf16.count)
+    }
+
     /// Return on an empty line of a list leaves the list. `false` means the line break is still to be typed.
     public func returnKey() -> Bool {
         let (rich, caret) = (content, place.lowerBound)

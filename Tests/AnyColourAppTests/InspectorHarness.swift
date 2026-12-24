@@ -17,7 +17,9 @@
         }
 
         var children: [Self] {
-            (ask("accessibilityChildren") as? [Any] ?? []).compactMap { $0 as? NSObject }.map(Self.init)
+            // A list describes its rows, but not what is in them.
+            let own = (node as? NSTableView)?.subviews ?? ask("accessibilityChildren") as? [Any] ?? []
+            return own.compactMap { $0 as? NSObject }.map(Self.init)
         }
         var names: [String?] { [ask("accessibilityIdentifier") as? String, ask("accessibilityLabel") as? String] }
         var value: String { ask("accessibilityValue").map { "\($0)" } ?? "" }

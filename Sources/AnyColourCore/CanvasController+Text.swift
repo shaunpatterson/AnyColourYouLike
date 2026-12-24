@@ -1,11 +1,5 @@
 import Foundation
 
-/// The box of one line of a checklist on the board.
-struct CheckBox: Equatable {
-    var item: UUID
-    var line: Int
-}
-
 public extension CanvasController {
     /// View points from the middle of a box that still count as on it: half of Apple's 44 point target.
     private static let checkBoxReach = 22.0

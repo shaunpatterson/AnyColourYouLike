@@ -113,6 +113,7 @@ struct BoardView: View {
             case .history: HistoryView(model: model)
             }
         }
+        .sheet(item: $controller.dueRequest) { DueDateSheet(controller: controller, request: $0) }
         .modifier(PDFPageChoosing(model: model))
         .modifier(photoPicking)
         .modifier(cameraCapturing)

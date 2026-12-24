@@ -127,6 +127,13 @@
             controller.pointerUp(at: location(event), time: event.timestamp)
         }
 
+        /// Only the boxes of checklists have a menu of their own.
+        override func menu(for event: NSEvent) -> NSMenu? {
+            controller.checkBox(under: location(event)).map { box in
+                .menu(CheckBoxItems(controller: controller, box: box).entries)
+            }
+        }
+
         override func scrollWheel(with event: NSEvent) {
             if event.modifierFlags.contains(.command) {
                 painter.pinched { [weak self] in self?.needsDisplay = true }

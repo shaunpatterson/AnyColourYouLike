@@ -113,30 +113,34 @@ extension BoardRenderer {
         var result: [CFString: Any] = [
             kCTFontAttributeName: font(for: style),
             kCTForegroundColorAttributeName: style.color.cgColor,
-            kCTParagraphStyleAttributeName: paragraph(style.alignment, indent: indent),
+            kCTParagraphStyleAttributeName: paragraph(style.alignment, indent: indent, room: 0),
         ]
         if style.underline == true { result[kCTUnderlineStyleAttributeName] = CTUnderlineStyle.single.rawValue }
         return Dictionary(uniqueKeysWithValues: result.map { (NSAttributedString.Key($0 as String), $1) })
     }
 
-    private static func paragraph(_ alignment: TextStyle.Alignment, indent: Double) -> CTParagraphStyle {
+    /// `room` is left free under a paragraph.
+    static func paragraph(_ alignment: TextStyle.Alignment, indent: Double, room: Double) -> CTParagraphStyle {
         var side: CTTextAlignment =
             switch alignment {
             case .leading: .natural
             case .center: .center
             case .trailing: .right
             }
-        var start = CGFloat(indent)
+        var (start, under) = (CGFloat(indent), CGFloat(room))
         let size = MemoryLayout<CGFloat>.size
         return withUnsafePointer(to: &side) { side in
             withUnsafePointer(to: &start) { start in
-                let settings = [
-                    CTParagraphStyleSetting(
-                        spec: .alignment, valueSize: MemoryLayout<CTTextAlignment>.size, value: side),
-                    CTParagraphStyleSetting(spec: .firstLineHeadIndent, valueSize: size, value: start),
-                    CTParagraphStyleSetting(spec: .headIndent, valueSize: size, value: start),
-                ]
-                return CTParagraphStyleCreate(settings, settings.count)
+                withUnsafePointer(to: &under) { under in
+                    let settings = [
+                        CTParagraphStyleSetting(
+                            spec: .alignment, valueSize: MemoryLayout<CTTextAlignment>.size, value: side),
+                        CTParagraphStyleSetting(spec: .firstLineHeadIndent, valueSize: size, value: start),
+                        CTParagraphStyleSetting(spec: .headIndent, valueSize: size, value: start),
+                        CTParagraphStyleSetting(spec: .paragraphSpacing, valueSize: size, value: under),
+                    ]
+                    return CTParagraphStyleCreate(settings, settings.count)
+                }
             }
         }
     }

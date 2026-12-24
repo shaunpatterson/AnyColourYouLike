@@ -62,6 +62,12 @@ public extension RichText {
         change(index...index) { $0.checked = $0.checked != true }
     }
 
+    /// Says when a checklist line is due, or with `nil` that it no longer is. Other lines cannot be.
+    mutating func setDue(_ due: DueDate?, line index: Int) {
+        guard line(index).list == .checklist else { return }
+        change(index...index) { $0.due = due }
+    }
+
     private mutating func change(_ range: ClosedRange<Int>, _ body: (inout TextLine) -> Void) {
         let last = lineCount - 1
         guard range.lowerBound >= 0, range.lowerBound <= last else { return }
@@ -95,10 +101,14 @@ public extension RichText {
             lines.removeSubrange(first..<(first + removed))
             return
         }
+        // Two lines made into one are due when the first was, or else when the second was if any of it is left.
+        let isLeft = range.upperBound < length && unit(at: range.upperBound) != Self.lineBreak
+        let due = lines[first].due ?? (isLeft ? lines[first + removed].due : nil)
         lines.removeSubrange((first + 1)..<(first + 1 + removed))
-        // A new line continues the list, with nothing ticked on it yet.
+        lines[first].due = due
+        // A new line continues the list, with nothing ticked on it yet and no date.
         var fresh = lines[first]
-        fresh.checked = nil
+        (fresh.checked, fresh.due) = (nil, nil)
         let before = atStart && range.isEmpty && new.utf16.last == Self.lineBreak
         lines.insert(contentsOf: Array(repeating: fresh, count: added), at: before ? first : first + 1)
     }

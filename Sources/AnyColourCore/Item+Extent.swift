@@ -143,12 +143,16 @@ struct TextRoom {
 
     /// The widest thing that cannot be broken is a letter, which in a chosen font may be wider than it is tall.
     private static let widestLetter = 2.0
+    /// The longest way of writing a date and a time.
+    private static let date = 22.0
 
     private let size: Double
     private var indent = 0.0
     private var width = 0.0
     private var longestWord = 0.0
     private var paragraphs = 1.0
+    /// Dates that may be under their lines.
+    private var dates = 0.0
     private var letters = 0.0
     private var lineHeight: Double
 
@@ -173,6 +177,7 @@ struct TextRoom {
         indent = (Double(deepest) * Self.level + Self.marker) * biggest.size
         // A list has its first bullet or box before it has any words.
         letters = max(letters, 1)
+        dates = Double(lines.count { $0.due != nil })
     }
 
     init(_ text: String, _ style: TextStyle) {
@@ -208,14 +213,15 @@ struct TextRoom {
         // no line is short of the edge by more than the word that did not fit.
         var lines = paragraphs + 2 * width / available
         if longestWord < available { lines = min(lines, paragraphs + width / (available - longestWord)) }
-        let height = min(lines, letters + paragraphs) * lineHeight
+        let height = (min(lines, letters + paragraphs) + dates) * lineHeight
         let middle = box.midY
         let text =
             centred
             ? Rect(x: box.x, y: middle - height / 2, width: box.width, height: height)
             : Rect(x: box.x, y: box.y + Self.inset, width: box.width, height: height)
         // Moved in further than the box is wide, or with a single letter too wide for it, a line sticks out sideways.
-        let excess = max(0, 2 * Self.inset + indent + Self.widestLetter * size - box.width)
+        let widest = (dates > 0 ? Self.date : Self.widestLetter) * size
+        let excess = max(0, 2 * Self.inset + indent + widest - box.width)
         let whole = box.union(text).insetBy(-Overhang.edge)
         return Rect(x: whole.x - excess, y: whole.y, width: whole.width + 2 * excess, height: whole.height)
     }

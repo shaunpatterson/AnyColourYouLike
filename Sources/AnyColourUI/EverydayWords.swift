@@ -45,6 +45,8 @@ enum EverydayWords {
         "Record Audio": "voice sound microphone memo",
         "Attach File…": "document paperclip",
         "Import Canvas or Excalidraw…": "open obsidian",
+        "Insert Date": "today day calendar stamp",
+        "Insert Time": "now clock hour stamp",
         "Table": "grid rows columns spreadsheet",
         "Link…": "web website address url",
         "Template…": "layout ready start",
@@ -64,6 +66,9 @@ enum EverydayWords {
         "Strikethrough": "cross out",
         "List: Checklist": "to-do todo tick checkbox",
         "List: Bullets": "points",
+        "List: Due Today": "deadline date",
+        "List: Choose Due Date…": "deadline remind reminder calendar schedule",
+        "List: Remove Due Date": "clear deadline",
         "Highlight: Yellow": "marker",
         "Size: Bigger": "larger font",
         "Size: Smaller": "font",
@@ -116,6 +121,7 @@ enum EverydayWords {
         "Make Task Table": "ai todo to-do checklist actions",
         "Share This Board": "live together collaborate people nearby friend",
         "Join a Nearby Board…": "live together collaborate code connect",
+        "To Do": "tasks reminders overdue due today agenda open checklists",
         "Sync Settings…": "icloud dropbox devices folder mac ipad backup",
     ]
 

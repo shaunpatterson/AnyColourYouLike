@@ -6,7 +6,7 @@ import Observation
 
 /// What the library sidebar is showing.
 public enum LibraryFilter: Hashable, Sendable {
-    case all, favorites, recentlyDeleted
+    case all, favorites, toDo, recentlyDeleted
     case folder(UUID)
 }
 
@@ -20,7 +20,12 @@ public final class AppModel {
     /// Decoded pictures of the open board, by asset name.
     public internal(set) var images: Artwork = [:]
     public var error: String?
-    public var filter = LibraryFilter.all { didSet { Task { await refresh() } } }
+    public var filter = LibraryFilter.all {
+        didSet {
+            if filter == .toDo, oldValue != .toDo { toDos.begin() }
+            Task { await refresh() }
+        }
+    }
     public var sort = BoardSort.modified { didSet { Task { await refresh() } } }
     public var query = "" { didSet { Task { await refresh() } } }
     /// Size of the canvas on screen, reported by the platform view.
@@ -50,6 +55,8 @@ public final class AppModel {
     let pdfs = PDFDesk()
     /// Keeps the library the same on the person's other devices.
     public let syncing: SyncSession
+    /// What is still to be done on all the boards.
+    let toDos: ToDoSession
     /// Passwords and keys of encrypted boards.
     let vault: VaultSession
     /// How often the app has left the screen.
@@ -91,7 +98,11 @@ public final class AppModel {
         writing = WritingCoach(url: root.appending(path: "Handwriting.json"))
         inkText.recognize = { [writing] in try await writing.text($0) }
         writing.onLearning = { [inkText] in inkText.forget() }
+        toDos = ToDoSession(
+            library: library,
+            reminders: ReminderSession(settings: root.appending(path: "reminders.json"), center: SystemReminders()))
         syncing.model = self
+        toDos.model = self
         library.purgedEncrypted.forEach(keys.remove)
         warnOfReadable(library.foundReadable)
     }
@@ -117,10 +128,11 @@ public final class AppModel {
             switch filter {
             case .favorites: list = list.filter(\.favorite)
             case .folder(let id): list = list.filter { $0.folder == id }
-            case .all, .recentlyDeleted: break
+            case .all, .toDo, .recentlyDeleted: break
             }
         }
         boards = list
+        toDos.follow()
     }
 
     func attempt(_ action: () async throws -> Void) async {
@@ -239,7 +251,7 @@ public final class AppModel {
             if case .folder(let id) = filter { folder = id }
             let board = try await library.create(title: "Untitled", folder: folder)
             query = ""
-            if filter == .recentlyDeleted || filter == .favorites { filter = .all }
+            if [.recentlyDeleted, .favorites, .toDo].contains(filter) { filter = .all }
             await open(board.id)
         }
     }
@@ -279,20 +291,5 @@ public final class AppModel {
         let isEncrypted = await library.info(id)?.encrypted == true
         await attempt { try await library.deletePermanently(id) }
         if isEncrypted { vault.keys.remove(id) }
-    }
-
-    public func createFolder(named name: String) async {
-        var parent: UUID?
-        if case .folder(let id) = filter { parent = id }
-        await attempt { try await library.createFolder(name: name, parent: parent) }
-    }
-
-    public func renameFolder(_ id: UUID, to name: String) async {
-        await attempt { try await library.renameFolder(id, to: name) }
-    }
-
-    public func deleteFolder(_ id: UUID) async {
-        if filter == .folder(id) { filter = .all }
-        await attempt { try await library.deleteFolder(id) }
     }
 }

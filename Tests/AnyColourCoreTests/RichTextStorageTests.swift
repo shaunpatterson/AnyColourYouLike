@@ -17,6 +17,7 @@ private func formatted() -> Item.Content {
     rich.setList(.checklist, lines: 0...1)
     rich.indent(by: 2, lines: 1...1)
     rich.toggleCheck(line: 1)
+    rich.setDue(DueDate(year: 2_026, month: 12, day: 24, minute: 570), line: 0)
     content.richText = rich
     return content
 }

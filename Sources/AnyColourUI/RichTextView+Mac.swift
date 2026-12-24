@@ -10,12 +10,16 @@
         let shown: RichText
         let typing: TextStyle
         let scale: Double
+        /// Room across for the text, in board units.
+        let across: Double
         let minimumHeight: Double
         let finish: () -> Void
 
         func makeNSView(context _: Context) -> RichTextNSView { RichTextNSView(session: session, finish: finish) }
 
-        func updateNSView(_ view: RichTextNSView, context _: Context) { view.show(shown, typing: typing, scale: scale) }
+        func updateNSView(_ view: RichTextNSView, context _: Context) {
+            view.show(shown, typing: typing, across: across, scale: scale)
+        }
 
         func sizeThatFits(_ proposal: ProposedViewSize, nsView: RichTextNSView, context _: Context) -> CGSize? {
             let width = proposal.width ?? nsView.frame.width
@@ -58,13 +62,14 @@
         @available(*, unavailable)
         required init?(coder _: NSCoder) { nil }
 
-        func show(_ rich: RichText, typing: TextStyle, scale: Double) {
+        func show(_ rich: RichText, typing: TextStyle, across: Double, scale: Double) {
             // Letters still being composed belong to the input method.
             guard !hasMarkedText() else { return }
             isShowing = true
             defer { isShowing = false }
             let caret = session.selection
-            if text.show(rich, next: typing, caret: caret.lowerBound, scale: scale) || selectedRange() != NSRange(caret)
+            if text.show(rich, next: typing, caret: caret.lowerBound, width: across, scale: scale)
+                || selectedRange() != NSRange(caret)
             {
                 setSelectedRange(NSRange(caret.clamped(to: 0..<rich.length)))
             }

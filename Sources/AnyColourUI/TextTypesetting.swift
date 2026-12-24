@@ -41,11 +41,12 @@ final class TextTypesetting {
 
     // MARK: From the board to the screen
 
-    /// Shows the words as they now are. `next` is the style of the next letter typed.
+    /// Shows the words as they now are. `next` is the style of the next letter typed, and `width` the room across in
+    /// board units.
     /// Returns whether something other than this text view has changed them.
-    func show(_ rich: RichText, next: TextStyle, caret: Int, scale: Double) -> Bool {
+    func show(_ rich: RichText, next: TextStyle, caret: Int, width: Double, scale: Double) -> Bool {
         self.scale = scale
-        (leads, starts) = (TextLead.leads(of: rich), rich.lineStarts)
+        (leads, starts) = (TextLead.leads(of: rich, width: width), rich.lineStarts)
         let wanted = attributed(rich)
         let changed = !storage.string.utf16.elementsEqual(rich.text.utf16)
         storage.beginEditing()
@@ -66,7 +67,9 @@ final class TextTypesetting {
         }
         for (index, lead) in leads.enumerated() where lead.indent > 0 {
             let end = index + 1 < starts.count ? starts[index + 1] : result.length
-            let paragraph = paragraph(alignment, indent: lead.indent)
+            // Under the last line there is no other text to keep away: `height` makes the room.
+            let room = index + 1 < starts.count ? lead.due?.room ?? 0 : 0
+            let paragraph = paragraph(alignment, indent: lead.indent, room: room)
             result.addAttribute(.paragraphStyle, value: paragraph, range: NSRange(starts[index]..<end))
         }
         return result
@@ -85,7 +88,7 @@ final class TextTypesetting {
     ) -> [NSAttributedString.Key: Any] {
         var attributes: [NSAttributedString.Key: Any] = [
             .font: font(for: style) as PlatformFont,
-            .foregroundColor: Self.color(style.color), .paragraphStyle: paragraph(alignment, indent: indent),
+            .foregroundColor: Self.color(style.color), .paragraphStyle: paragraph(alignment, indent: indent, room: 0),
         ]
         if style.underline == true { attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue }
         if style.strikethrough == true { attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
@@ -110,7 +113,7 @@ final class TextTypesetting {
         #endif
     }
 
-    private func paragraph(_ alignment: TextStyle.Alignment, indent: Double) -> NSParagraphStyle {
+    private func paragraph(_ alignment: TextStyle.Alignment, indent: Double, room: Double) -> NSParagraphStyle {
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment =
             switch alignment {
@@ -119,6 +122,7 @@ final class TextTypesetting {
             case .trailing: .right
             }
         (paragraph.firstLineHeadIndent, paragraph.headIndent) = (indent * scale, indent * scale)
+        paragraph.paragraphSpacing = room * scale
         return paragraph
     }
 
@@ -127,26 +131,35 @@ final class TextTypesetting {
             container.size = CGSize(width: width, height: CGFloat.greatestFiniteMagnitude)
         }
         layout.ensureLayout(for: container)
-        return layout.usedRect(for: container).height.rounded(.up)
+        return (layout.usedRect(for: container).height + (leads.last?.due?.room ?? 0) * scale).rounded(.up)
     }
 
     // MARK: Markers
 
     /// Where a marker starts, on the line its letters stand on, in board units from the corner of the text.
     private func start(ofMarker marker: TextMarker, line: Int) -> CGPoint {
+        let place = place(of: starts[line], indent: leads[line].indent)
+        return CGPoint(x: place.x - marker.width, y: place.y)
+    }
+
+    /// Where a letter stands, in board units from the corner of the text.
+    private func place(of letter: Int, indent: Double) -> CGPoint {
         layout.ensureLayout(for: container)
-        var place: CGPoint
-        if starts[line] < storage.length {
-            let glyph = layout.glyphIndexForCharacter(at: starts[line])
-            let box = layout.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
-            place = layout.location(forGlyphAt: glyph)
-            (place.x, place.y) = (place.x + box.minX, place.y + box.minY)
-        } else {
+        guard letter < storage.length else {
             // The empty last line has no letters to go by.
             let used = layout.extraLineFragmentUsedRect
-            place = CGPoint(x: max(used.minX, leads[line].indent * scale), y: used.minY + typingAscent)
+            return CGPoint(x: max(used.minX / scale, indent), y: (used.minY + typingAscent) / scale)
         }
-        return CGPoint(x: place.x / scale - marker.width, y: place.y / scale)
+        let glyph = layout.glyphIndexForCharacter(at: letter)
+        let box = layout.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
+        var place = layout.location(forGlyphAt: glyph)
+        // A line break by itself is placed at the foot of its line.
+        if storage.mutableString.character(at: letter) == RichText.lineBreak,
+            let font = storage.attribute(.font, at: letter, effectiveRange: nil) as? PlatformFont
+        {
+            place.y = CTFontGetAscent(font as CTFont)
+        }
+        return CGPoint(x: (place.x + box.minX) / scale, y: (place.y + box.minY) / scale)
     }
 
     private struct Placed {
@@ -163,11 +176,23 @@ final class TextTypesetting {
         }
     }
 
+    /// Draws the markers of lists, and the dates of their lines.
     func drawMarkers(in context: CGContext) {
         context.saveGState()
         context.scaleBy(x: scale, y: scale)
         for placed in markers { placed.marker.draw(at: placed.start, in: context) }
+        for (due, start) in dues { due.draw(at: start, in: context) }
         context.restoreGState()
+    }
+
+    /// The dates of the lines, and where they go.
+    var dues: [(mark: DueMark, start: CGPoint)] {
+        leads.enumerated().compactMap { line, lead in
+            guard let due = lead.due, starts[line] <= storage.length else { return nil }
+            let end = line + 1 < starts.count ? starts[line + 1] - 1 : storage.length
+            let last = place(of: max(starts[line], end - 1), indent: lead.indent)
+            return (due, CGPoint(x: due.x, y: last.y + due.drop))
+        }
     }
 
     /// The checklist line whose box is under a point of the text view, with the space around it.

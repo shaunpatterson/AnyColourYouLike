@@ -7,6 +7,7 @@ struct TextEditorOverlay: View {
     let item: Item
     @State private var text = ""
     @State private var cell = 0
+    @State private var selection: TextSelection?
     @FocusState private var focused: Bool
 
     /// Return moves along the row, then down; after the last cell it finishes.
@@ -23,7 +24,7 @@ struct TextEditorOverlay: View {
     }
 
     private var field: some View {
-        TextField("Text", text: $text, axis: .vertical)
+        TextField("Text", text: $text, selection: $selection, prompt: nil, axis: .vertical)
             .textFieldStyle(.roundedBorder)
             .focused($focused)
             .accessibilityIdentifier("textEditor")
@@ -33,6 +34,17 @@ struct TextEditorOverlay: View {
                 if item.isContainer, text.contains(where: \.isNewline) { controller.editingItem = nil }
             }
             .onSubmit { nextCell() }
+            .onChange(of: controller.wordsForField) { insertWords() }
+    }
+
+    /// Puts words from a menu where the cursor is, or at the end if it is nowhere.
+    private func insertWords() {
+        guard let words = controller.wordsForField else { return }
+        controller.wordsForField = nil
+        var spot = text.endIndex..<text.endIndex
+        if case .selection(let range) = selection?.indices, range.upperBound <= text.endIndex { spot = range }
+        text.replaceSubrange(spot, with: words)
+        selection = nil
     }
 
     var body: some View {

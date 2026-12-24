@@ -8,6 +8,8 @@ struct CanvasElement: Equatable, Identifiable {
         case editText, delete, duplicate, moveUp, moveDown, moveLeft, moveRight
         /// Ticks or unticks one line of a checklist.
         case tick(line: Int, name: String)
+        /// Asks when one line of a checklist is due.
+        case date(line: Int, name: String)
 
         /// What can be done to any item.
         static let common: [Self] = [.editText, .delete, .duplicate, .moveUp, .moveDown, .moveLeft, .moveRight]
@@ -21,7 +23,7 @@ struct CanvasElement: Equatable, Identifiable {
             case .moveDown: "Move down"
             case .moveLeft: "Move left"
             case .moveRight: "Move right"
-            case .tick(_, let name): name
+            case .tick(_, let name), .date(_, let name): name
             }
         }
     }
@@ -132,13 +134,20 @@ extension CanvasController {
         return true
     }
 
+    /// What is done to one line of a checklist leaves the selection alone.
+    private func perform(_ action: CanvasElement.Action, onLineOf id: UUID) -> Bool {
+        switch action {
+        case .tick(let line, _): editor.toggleCheck(line: line, of: id)
+        case .date(let line, _): askForDue(of: [CheckBox(item: id, line: line)])
+        default: return false
+        }
+        return true
+    }
+
     /// Carries out a VoiceOver action on one item and whatever is grouped with it.
     @discardableResult
     func perform(_ action: CanvasElement.Action, on id: UUID) -> Bool {
-        if case .tick(let line, _) = action {
-            editor.toggleCheck(line: line, of: id)
-            return true
-        }
+        if perform(action, onLineOf: id) { return true }
         guard let item = editor.item(id), action == .duplicate || editor.board.isEditable(item), activate(id)
         else { return false }
         let step = CanvasElement.step
@@ -152,7 +161,7 @@ extension CanvasController {
         case .moveDown: editor.move(by: Point(x: 0, y: step))
         case .moveLeft: editor.move(by: Point(x: -step, y: 0))
         case .moveRight: editor.move(by: Point(x: step, y: 0))
-        case .tick: break
+        case .tick, .date: break
         }
         return true
     }
