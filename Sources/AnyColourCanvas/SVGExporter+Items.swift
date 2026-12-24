@@ -9,7 +9,7 @@ extension SVGWriter {
         case .ink(let strokes): draw(strokes)
         case .shape(let shape): draw(shape)
         case .sticky(let sticky): draw(sticky)
-        case .text(let box): text(box.text, box.style, in: box.frame, centred: false)
+        case .text(let box): text(box.text, box.style, box.formatting, in: box.frame, centred: false)
         case .picture(let picture): draw(picture)
         case .connector(let connector): draw(connector)
         case .table(let table): draw(table)
@@ -48,7 +48,7 @@ extension SVGWriter {
     }
 
     /// Makes what `content` draws a link, when the address is safe to follow.
-    private mutating func linked(to address: String, _ content: (inout Self) -> Void) {
+    mutating func linked(to address: String, _ content: (inout Self) -> Void) {
         let href = Self.webLink(address)
         if let href { body += "<a href=\"\(Self.escape(href))\">" }
         content(&self)
@@ -73,12 +73,12 @@ extension SVGWriter {
         }
         if shape.shadow == true { attributes += " filter=\"url(#shadow)\"" }
         body += "<path d=\"\(outline)\"\(attributes)/>"
-        text(shape.text, shape.textStyle, in: shape.frame, centred: true)
+        text(shape.text, shape.textStyle, shape.formatting, in: shape.frame, centred: true)
     }
 
     private mutating func draw(_ sticky: Sticky) {
         body += "<rect\(Self.geometry(sticky.frame))\(Self.paint("fill", sticky.color)) filter=\"url(#shadow)\"/>"
-        text(sticky.text, sticky.textStyle, in: sticky.frame, centred: false)
+        text(sticky.text, sticky.textStyle, sticky.formatting, in: sticky.frame, centred: false)
     }
 
     private mutating func card(_ frame: Rect, _ words: String, tint: RGBA) {

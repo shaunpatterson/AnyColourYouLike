@@ -99,7 +99,9 @@ public extension CanvasController {
             return
         }
         writing = nil
-        if let item = editor.hit(first, tolerance: Self.hitSlop / viewport.zoom) {
+        if let box = checkBox(at: first) {
+            editor.toggleCheck(line: box.line, of: box.item)
+        } else if let item = editor.hit(first, tolerance: Self.hitSlop / viewport.zoom) {
             tool = .select
             // The second tap of a pair must not disturb the text it has just opened.
             if !editor.selection.contains(item.id) { editor.select(item.id) }
