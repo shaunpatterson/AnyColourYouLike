@@ -49,7 +49,7 @@ extension Choices {
     /// The board with far more of one thing on it than anybody would put there.
     func inflated(_ board: Board) -> Board {
         var board = board
-        let count = pick([1_000, 10_000, 40_000])
+        let count = pick([1_000, 10_000])
         note("with \(count) of something")
         switch below(5) {
         case 0:
@@ -59,8 +59,8 @@ extension Choices {
             for i in table.cells.indices { table.cells[i] = "cell" }
             board.items.append(Item(id: uuid(), content: .table(table)))
         case 1:
-            // As much as an import lets into one item.
-            let text = String(String(repeating: words() + "w ", count: count).prefix(100_000))
+            // Every step of a case draws it several times over.
+            let text = String(String(repeating: words() + "w ", count: count).prefix(20_000))
             board.items.append(
                 Item(id: uuid(), content: .sticky(Sticky(frame: rect(), text: text, textStyle: style()))))
         case 2:

@@ -47,6 +47,13 @@ enum SyncTargets {
         let file = choices.pick(files)
         let data = try Data(contentsOf: file)
         choices.note("damaging \(file.lastPathComponent)")
+        do { try harm(file, data, choices) } catch {
+            // It was harmed before, and no longer says anything that could be changed.
+            try choices.damagedBytes(data).put(at: file)
+        }
+    }
+
+    private static func harm(_ file: URL, _ data: Data, _ choices: Choices) throws {
         if file.pathExtension == "json" {
             try choices.damagedFile(data).put(at: file)
         } else if choices.below(3) == 0 || file.pathExtension == "bin" {
