@@ -155,7 +155,7 @@ struct RichTextDrawingTests {
         #expect(light.differences(from: night).allSatisfy { $0.x == 0 || $0.y == 0 || $0.x > 198 || $0.y > 198 })
     }
 
-    @Test func strangersFormattingCanBeDrawn() throws {
+    @Test func strangersFormattingCanBeDrawn() async throws {
         var wild = TextFormat(link: "x")
         (wild.size, wild.font) = (1e9, "No Such Font")
         let runs = [TextRun(start: 1, length: .max, format: wild), TextRun(start: -3, length: 4, format: wild)]
@@ -165,7 +165,7 @@ struct RichTextDrawingTests {
             var content = text("")
             content.richText = rich
             _ = try Pixels(Item(content: content))
-            _ = try SVGExporter.svg(Board(title: "t", items: [Item(content: content)]))
+            _ = try await svgData(Board(title: "t", items: [Item(content: content)]), images: [:])
         }
     }
 }

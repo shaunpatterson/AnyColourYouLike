@@ -25,12 +25,18 @@ public struct RootView: View {
                 } actions: {
                     Button("New Board") { Task { await model.newBoard() } }
                         .accessibilityIdentifier("emptyNewBoard")
+                    if model.filter == .all, model.query.isEmpty {
+                        Button("Start Here") { Task { await model.startHere() } }
+                            .accessibilityIdentifier("emptyStartHere")
+                    }
                 }
             }
         }
         .task { await model.refresh() }
         .modifier(SyncPresentation(syncing: model.syncing))
         .modifier(VaultPresentation(model: model))
+        .modifier(ArchivePresentation(archive: model.archive))
+        .modifier(LongTaskPresentation(tasks: [model.work, model.archive.work]))
         .modifier(UnsupportedDeviceNotice())
         #if os(iOS)
             // An open board gets the whole screen; the library is one tap away.

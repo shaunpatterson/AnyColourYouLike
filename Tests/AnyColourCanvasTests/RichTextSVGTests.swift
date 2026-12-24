@@ -17,11 +17,11 @@ private final class Elements: NSObject, XMLParserDelegate {
     private(set) var all: [Element] = []
     private var open: [Int] = []
 
-    init(_ rich: RichText) throws {
+    init(_ rich: RichText) async throws {
         super.init()
         var content = Item.Content.text(TextBox(frame: area))
         content.richText = rich
-        let parser = XMLParser(data: try SVGExporter.svg(Board(title: "t", items: [Item(content: content)])))
+        let parser = XMLParser(data: try await svgData(Board(title: "t", items: [Item(content: content)]), images: [:]))
         parser.delegate = self
         try #require(parser.parse(), "\(String(describing: parser.parserError))")
     }
@@ -46,12 +46,12 @@ private final class Elements: NSObject, XMLParserDelegate {
 
 @Suite
 struct RichTextSVGTests {
-    @Test func partsOfTheTextKeepTheirLook() throws {
+    @Test func partsOfTheTextKeepTheirLook() async throws {
         var rich = RichText("plain b<ld struck marked")
         rich.restyle(6..<10) { ($0.bold, $0.size, $0.font, $0.color) = (true, 24, "Georgia", .red) }
         rich.restyle(11..<17) { ($0.strikethrough, $0.underline, $0.italic) = (true, true, true) }
         rich.restyle(18..<24) { $0.highlight = RGBA(r: 1, g: 1, b: 0) }
-        let svg = try Elements(rich)
+        let svg = try await Elements(rich)
         let bold = svg.around("b<ld")
         #expect(bold["font-weight"] == "bold" && bold["font-size"] == "24" && bold["fill"] == "#ed4236")
         #expect(bold["font-family"]?.hasPrefix("'Georgia'") == true)
@@ -62,22 +62,22 @@ struct RichTextSVGTests {
         #expect(Double(mark.attributes["width"] ?? "").map { $0 > 40 && $0 < 80 } == true)
     }
 
-    @Test func webLinksCanBeFollowedAndOthersCannot() throws {
+    @Test func webLinksCanBeFollowedAndOthersCannot() async throws {
         var rich = RichText("good bad")
         rich.setLink("https://a.example/?a=1&b=2", in: 0..<4)
         rich.setLink("javascript:alert(1)", in: 5..<8)
-        let svg = try Elements(rich)
+        let svg = try await Elements(rich)
         #expect(svg.all.filter { $0.name == "a" }.map(\.attributes) == [["href": "https://a.example/?a=1&b=2"]])
         #expect(svg.around("bad")["text-decoration"] == "underline")
     }
 
-    @Test func listsHaveTheirMarkersBesideTheWords() throws {
+    @Test func listsHaveTheirMarkersBesideTheWords() async throws {
         var rich = RichText("dot\nfirst\nsecond\ndone\nopen")
         rich.setList(.bullet, lines: 0...0)
         rich.setList(.numbered, lines: 1...2)
         rich.setList(.checklist, lines: 3...4)
         rich.toggleCheck(line: 3)
-        let svg = try Elements(rich)
+        let svg = try await Elements(rich)
         #expect(!svg.around("• ").isEmpty && !svg.around("1. ").isEmpty && !svg.around("2. ").isEmpty)
         let boxes = svg.all.filter { $0.name == "rect" && $0.attributes["rx"] != nil }
         #expect(boxes.map { $0.attributes["fill"] } == ["#000000", "none"])
@@ -87,11 +87,11 @@ struct RichTextSVGTests {
         #expect(words > left + 15)
     }
 
-    @Test func alignedLinesAreHeldWhereTheyAreAligned() throws {
+    @Test func alignedLinesAreHeldWhereTheyAreAligned() async throws {
         for (alignment, anchor, x) in [(TextStyle.Alignment.center, "middle", 150.0), (.trailing, "end", 292)] {
             var rich = RichText("some words", style: TextStyle(alignment: alignment))
             rich.restyle(0..<4) { $0.bold = true }
-            let line = try #require(try Elements(rich).all.first { $0.name == "text" }?.attributes)
+            let line = try #require(try await Elements(rich).all.first { $0.name == "text" }?.attributes)
             #expect(line["text-anchor"] == anchor)
             #expect(line["x"].flatMap(Double.init).map { abs($0 - x) < 1 } == true)
         }

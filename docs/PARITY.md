@@ -97,9 +97,12 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F303 | Pricing | Done | Free, Apache-2.0 |
 | F304 | Frames | Done | Titled regions that hold items; nest, export alone, become scenes; not rotatable; not imported from other apps |
 | F305 | Tidy Up | Done | Row, column or grid in reading order; sticky notes stacked by color; loose lines stay put |
+| F309 | First minutes | Done | A Start Here board whose list ticks itself; new people start with a short tool strip and can show every tool. Not yet watched with real newcomers |
 | F306 | Find a Tool | Done | Every command, by its name or an everyday word, with where it lives |
 | F307 | Two-finger undo, three-finger redo | Done | iPad, unverified on a device. A note says what changed; can be turned off |
 | F308 | Left-handed layout | Done | iPad. Moves the pens, map, zoom, timer and selection bar; the tool strip stays across the top |
+| F310 | Reading View | Done | Hides the tools and lets nothing change; a tap opens cards |
+| F311 | Audience View | Done | The board alone on a second screen or in a Mac window, following the presenter or the scene; playing videos and live web pages do not show there. Not tried with a real second screen |
 
 ## Beyond the research list
 

@@ -78,6 +78,14 @@ struct StyleTests {
         let e = everyKind()
         for item in e.board.items { e.setText("x", of: item.id, cell: 1) }
         #expect(e.board.items.map(\.text) == ["x", "x", "x", "x", "x", "", "x https://example.com", ""])
+        for card in [
+            Item.Content.file(FileCard(frame: frame, asset: "a", name: "n")),
+            .board(BoardCard(frame: frame, board: UUID(), title: "t")),
+        ] {
+            let id = e.insert(card)
+            e.setText("renamed", of: id)
+            #expect(e.item(id)?.text == "renamed")
+        }
         e.setText("ignored", of: e.board.items[3].id, cell: 9)
         #expect(e.board.items[3].text == "x")
     }

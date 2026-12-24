@@ -28,6 +28,10 @@ public final class AppModel {
 
     /// The scene being presented, as an index into the board's scenes.
     public internal(set) var presenting: Int?
+    /// The second screen.
+    let audience = AudienceScreen()
+    /// What to do about covers in a file, asked when there are any.
+    let coverQuestion = CoverQuestion()
     /// When the facilitation timer runs out.
     public internal(set) var timerEnd: Date?
     /// The live session with other devices, if there is one.
@@ -48,6 +52,10 @@ public final class AppModel {
     let pdfs = PDFDesk()
     /// Keeps the library the same on the person's other devices.
     public let syncing: SyncSession
+    /// Exports of the open board.
+    let work = LongTask()
+    /// Backups, and exports of the whole library.
+    let archive: ArchiveSession
     /// Passwords and keys of encrypted boards.
     let vault: VaultSession
     /// How often the app has left the screen.
@@ -89,7 +97,9 @@ public final class AppModel {
         writing = WritingCoach(url: root.appending(path: "Handwriting.json"))
         inkText.recognize = { [writing] in try await writing.text($0) }
         writing.onLearning = { [inkText] in inkText.forget() }
+        archive = ArchiveSession(library: library, directory: root.appending(path: "Backup"))
         syncing.model = self
+        archive.model = self
         library.purgedEncrypted.forEach(keys.remove)
         warnOfReadable(library.foundReadable)
     }
@@ -152,9 +162,7 @@ public final class AppModel {
             let board = try await library.open(id)
             let store = await library.store(for: id)
             let info = await library.info(id)
-            var loaded = try await Artwork.of(board) { try await store.asset($0) }
-            loaded.merge(await posters(for: board, in: store))
-            images = loaded
+            images = await pictures(for: board, in: store)
             savedRevision = 0
             let opened = CanvasController(editor: Editor(board: board))
             if let area = Exporter.contentRect(board) {
@@ -186,9 +194,15 @@ public final class AppModel {
         let released = held
         held = []
         for id in released {
-            if await library.info(id)?.locked == true { forgetContents(of: id) }
+            if await library.info(id)?.locked == true {
+                forgetContents(of: id)
+                // Nor may a readable file of it be made or stay behind.
+                work.cancel()
+                scratch.removeExports()
+            }
             await library.release(id)
         }
+        if !released.isEmpty { archive.boardClosed() }
     }
 
     /// Saves after every change. Changes made while a save runs are picked up by the next pass.
@@ -277,20 +291,5 @@ public final class AppModel {
         let isEncrypted = await library.info(id)?.encrypted == true
         await attempt { try await library.deletePermanently(id) }
         if isEncrypted { vault.keys.remove(id) }
-    }
-
-    public func createFolder(named name: String) async {
-        var parent: UUID?
-        if case .folder(let id) = filter { parent = id }
-        await attempt { try await library.createFolder(name: name, parent: parent) }
-    }
-
-    public func renameFolder(_ id: UUID, to name: String) async {
-        await attempt { try await library.renameFolder(id, to: name) }
-    }
-
-    public func deleteFolder(_ id: UUID) async {
-        if filter == .folder(id) { filter = .all }
-        await attempt { try await library.deleteFolder(id) }
     }
 }

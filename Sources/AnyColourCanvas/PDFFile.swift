@@ -20,6 +20,8 @@ public final class PDFFile {
     private static let sides = 1.0...20_000.0
 
     public let pageCount: Int
+    /// For opening it again, as one file cannot be drawn from two threads at once.
+    let data: Data
     private let document: PDFDocument
     /// Pictures of pages seen from afar, when there may be hundreds in sight.
     private var previews: [Preview: CGImage] = [:]
@@ -37,7 +39,7 @@ public final class PDFFile {
         // Files that only restrict printing or editing open with an empty password.
         guard !opened.isLocked || opened.unlock(withPassword: "") else { throw .locked }
         guard opened.pageCount > 0 else { throw .damaged }
-        (document, pageCount) = (opened, opened.pageCount)
+        (self.data, document, pageCount) = (data, opened, opened.pageCount)
     }
 
     // MARK: Pages, counted from 1

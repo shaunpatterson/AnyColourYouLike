@@ -68,7 +68,7 @@ struct BoardView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if model.presenting == nil {
+            if model.presenting == nil, !controller.isReading {
                 ToolStrip(board: context)
                 Divider()
             }
@@ -82,6 +82,7 @@ struct BoardView: View {
                 }
                 .overlay(alignment: .top) { if panels.findingTool { ToolFinder(board: context, query: "") } }
                 .modifier(EdgeControls(model: model, controller: controller))
+                .background { StarterWatch(controller: controller) }
                 .overlay(alignment: .bottom) { PresentationBar(model: model) }
                 .overlay(alignment: .bottom) { NeatenBar(controller: controller) }
                 .overlay(alignment: .top) {
@@ -112,6 +113,7 @@ struct BoardView: View {
             }
         }
         .modifier(PDFPageChoosing(model: model))
+        .modifier(CoverQuestionPresentation(question: model.coverQuestion))
         .modifier(photoPicking)
         .modifier(cameraCapturing)
         .fileImporter(
@@ -122,7 +124,10 @@ struct BoardView: View {
         .fileExporter(
             isPresented: presence(\.exporting), document: panels.exporting, contentType: panels.exportType,
             defaultFilename: editor.title
-        ) { _ in panels.exporting = nil }
+        ) { result in
+            if case .success = result { model.work.note(panels.exporting?.notes ?? []) }
+            panels.exporting = nil
+        }
         .alert("Add Link", isPresented: $panels.addingLink) {
             TextField("Web address", text: $address)
             Button("Add") {

@@ -7,7 +7,7 @@ import SwiftUI
 @MainActor
 enum CommandPlace: CaseIterable {
     case tools, pens, insert, shapes, stickers, edit, format, arrange, zoom
-    case export, board, playback, web, assistant, share, sync
+    case export, library, board, playback, web, assistant, share, sync
 
     /// Where to find it without searching. An iPad has no menu bar in sight, so there it is the button to touch.
     var title: String {
@@ -29,6 +29,7 @@ enum CommandPlace: CaseIterable {
             case .assistant: "Board menu, Assistant"
             case .share: "Board menu, Share Live"
             case .sync: "File menu, Sync"
+            case .library: "File menu, Library"
             }
         #else
             switch self {
@@ -46,6 +47,7 @@ enum CommandPlace: CaseIterable {
             case .assistant: "Assistant button"
             case .share: "Share Live button"
             case .sync: "Your boards, Sync"
+            case .library: "Your boards, Library Options"
             }
         #endif
     }
@@ -71,6 +73,8 @@ enum CommandPlace: CaseIterable {
             FrameItems(board: board)
         case .zoom:
             InspectorItem(panels: board.panels)
+            AllToolsItem()
+            ReadingItem(controller: board.controller, panels: board.panels)
             ZoomItems(model: model)
         case .export:
             NewBoardItem(model: model)
@@ -80,6 +84,7 @@ enum CommandPlace: CaseIterable {
             PresentItems(board: board)
             CoverItems(board: board)
             BoardSettingsItem(board: board)
+            StartHereItem(model: model)
         case .playback: PlaybackItems(model: model)
         case .web: WebPageItems(model: model)
         case .assistant:
@@ -88,62 +93,7 @@ enum CommandPlace: CaseIterable {
                 isReady: board.assistant.model.unavailableReason == nil)
         case .share: CollaborationItems(model: model, panels: board.panels)
         case .sync: SyncItems(syncing: model.syncing)
+        case .library: ArchiveItems(archive: model.archive)
         }
-    }
-}
-
-struct UndoItems: MenuContent {
-    let model: AppModel
-
-    var entries: [MenuEntry] {
-        MenuCommand("Undo", systemImage: "arrow.uturn.backward") { model.editor?.undo() }.keyboardShortcut("z")
-            .disabled(model.editor?.canUndo != true)
-        MenuCommand("Redo", systemImage: "arrow.uturn.forward") { model.editor?.redo() }
-            .keyboardShortcut("z", modifiers: [.command, .shift])
-            .disabled(model.editor?.canRedo != true)
-    }
-}
-
-struct FindItem: MenuContent {
-    let panels: BoardPanels?
-
-    var entries: [MenuEntry] {
-        MenuCommand("Find on Board…", systemImage: "magnifyingglass") { panels?.finding.toggle() }
-            .keyboardShortcut("f")
-            .disabled(panels == nil)
-    }
-}
-
-struct InspectorItem: MenuContent {
-    let panels: BoardPanels?
-
-    var entries: [MenuEntry] {
-        MenuCommand(panels?.inspector == true ? "Hide Format Inspector" : "Show Format Inspector") {
-            panels?.inspector.toggle()
-        }
-        .keyboardShortcut("i", modifiers: [.command, .option])
-        .disabled(panels == nil)
-    }
-}
-
-struct NewBoardItem: MenuContent {
-    let model: AppModel
-
-    var entries: [MenuEntry] {
-        MenuCommand("New Board") { Task { await model.newBoard() } }.keyboardShortcut("n")
-    }
-}
-
-/// The settings of the board are in the inspector, but only while nothing is selected, which is easy to miss.
-struct BoardSettingsItem: MenuContent {
-    let board: BoardContext
-
-    var entries: [MenuEntry] {
-        MenuCommand("Paper and Board Settings…") {
-            board.controller.editingItem = nil
-            board.editor.selection = []
-            board.panels.inspector = true
-        }
-        .accessibilityIdentifier("boardSettings")
     }
 }

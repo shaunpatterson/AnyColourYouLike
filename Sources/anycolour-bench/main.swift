@@ -6,6 +6,7 @@ import Foundation
 //     swift run -c release anycolour-bench 5000       the same on one mixed board of 5,000 items
 //     swift run -c release anycolour-bench strokes 50000   on nothing but ink
 //     swift run -c release anycolour-bench app        the same steps through the whole app in a window
+//     swift run -c release anycolour-bench export     only writing them as PDF, PNG and SVG
 //     swift run -c release anycolour-bench ink 10000  what PencilKit charges to draw and save bare strokes
 //     swift run -c release anycolour-bench check      fails if a step has become slower on large boards than on small
 
@@ -26,10 +27,13 @@ if arguments.contains("check") {
     }
     if sizes.isEmpty { boards.append(SampleBoards.ink(strokes: 50_000, perItem: perDrawing)) }
     for board in boards {
-        if arguments.contains("app") {
+        if arguments.contains("export") {
+            try await ExportSteps.report(board)
+        } else if arguments.contains("app") {
             try await AppSteps.report(board)
         } else {
             try await CanvasSteps.report(board)
+            try await ExportSteps.report(board)
         }
     }
 }

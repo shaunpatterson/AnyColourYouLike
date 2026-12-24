@@ -27,7 +27,7 @@ struct BoardEditItems: MenuContent {
 
     var entries: [MenuEntry] {
         MenuSection {
-            MenuCommand("Copy as Image") { model.copyAsImage(to: GeneralPasteboard()) }
+            MenuCommand("Copy as Image") { Task { await model.copyAsImage(to: GeneralPasteboard()) } }
                 .keyboardShortcut("c", modifiers: [.command, .shift])
                 .disabled(nothingSelected)
             MenuCommand("Duplicate") { model.editor?.duplicate() }.keyboardShortcut("d")
@@ -44,14 +44,14 @@ struct ExportItems: MenuContent {
 
     var entries: [MenuEntry] {
         MenuSection {
-            MenuCommand("Export PDF…") { board.export(.pdf, model.exportPDF()) }
-            MenuCommand("Export PNG…") { board.export(.png, model.exportPNG()) }
-            MenuCommand("Export SVG…") { Task { board.export(.svg, await model.exportSVG()) } }
-            MenuCommand("Export JSON Canvas…") { board.export(.jsonCanvas, model.exportJSONCanvas()) }
+            MenuCommand("Export PDF…") { board.export(.pdf, of: .board) }
+            MenuCommand("Export PNG…") { board.export(.png, of: .board) }
+            MenuCommand("Export SVG…") { board.export(.svg, of: .board) }
+            MenuCommand("Export JSON Canvas…") { board.export(.jsonCanvas, of: .board) }
         }
         MenuSection {
-            MenuCommand("Export Selection as PDF…") { board.export(.pdf, model.selectionPDF()) }
-            MenuCommand("Export Selection as PNG…") { board.export(.png, model.selectionPNG()) }
+            MenuCommand("Export Selection as PDF…") { board.export(.pdf, of: .selection) }
+            MenuCommand("Export Selection as PNG…") { board.export(.png, of: .selection) }
         }
         .disabled(board.editor.selection.isEmpty)
         FrameExportItems(board: board)
@@ -64,13 +64,9 @@ struct PrintButton: MenuContent {
     let model: AppModel
 
     var entries: [MenuEntry] {
-        MenuCommand("Print…") {
-            if let editor = model.editor, let data = model.exportPDF() {
-                Printing.present(data, named: editor.board.title)
-            }
-        }
-        .keyboardShortcut("p")
-        .accessibilityIdentifier("print")
+        MenuCommand("Print…") { Task { await model.printBoard() } }
+            .keyboardShortcut("p")
+            .accessibilityIdentifier("print")
     }
 }
 
@@ -83,6 +79,7 @@ struct PresentItems: MenuContent {
             MenuCommand("Scenes…") { board.panels.sheet = .scenes }.accessibilityIdentifier("scenes")
             MenuCommand("Present Scenes") { board.model.present(0) }
                 .keyboardShortcut(.return, modifiers: [.command, .shift])
+            AudienceItem(model: board.model)
             SubMenu("Timer") {
                 for minutes in [1, 3, 5, 10, 15, 30] {
                     MenuCommand("\(minutes) min") { board.model.startTimer(minutes: Double(minutes)) }

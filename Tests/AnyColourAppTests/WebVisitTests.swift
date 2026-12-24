@@ -205,9 +205,9 @@
         func exportsShowTheCard() async throws {
             let app = try await Fixture()
             app.model.showWebPage(on: app.card)
-            let live = try #require(app.model.exportPNG())
+            let live = try await exported(app.model, .png, of: .board)
             app.model.closeWebPage()
-            #expect(app.model.exportPNG() == live)
+            #expect(try await exported(app.model, .png, of: .board) == live)
             await app.finish()
         }
 

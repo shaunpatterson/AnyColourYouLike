@@ -8,6 +8,9 @@ enum EverydayWords {
 
     private static let tools = [
         "Select": "pointer move pick arrow cursor",
+        "Show All Tools": "more missing simple advanced",
+        "Start Here Board": "help tutorial learn how beginner guide lesson",
+        "Reading View": "read only look view mode hide tools full screen safe",
         "Lasso": "circle around several select",
         "Pan": "hand scroll move around",
         "Draw": "pen pencil write ink sketch handwriting",
@@ -90,6 +93,9 @@ enum EverydayWords {
     private static let sharing = [
         "Export PDF…": "save file document share",
         "Export PNG…": "save picture image photo share",
+        "Export All…": "save everything every board whole library files folder",
+        "Back Up Library…": "backup copy save everything safe daily",
+        "Restore from Backup…": "get back lost deleted recover backup old",
         "Export Annotated PDF…": "save marked up notes",
         "Show Web Page on Board": "website browser internet embed live",
         "Export SVG…": "save vector",
@@ -101,6 +107,7 @@ enum EverydayWords {
         "Covers: Reveal All": "show answers uncover",
         "Covers: Cover All": "hide answers quiz again",
         "Scenes…": "slides pages views",
+        "Audience View": "projector second screen external display tv airplay clean presenter monitor",
         "Present Scenes": "slideshow show start slides presentation",
         "Timer: 5 min": "countdown clock minutes alarm",
         "Timer: Stop Timer": "countdown clock",

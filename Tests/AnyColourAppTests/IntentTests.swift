@@ -51,7 +51,7 @@
                 if closed { await model.close() }
                 let file = try #require(try await export.perform().value)
                 #expect(file.filename == "Ideas - 2027.pdf")
-                #expect(file.data.starts(with: Data("%PDF".utf8)))
+                #expect(try Data(contentsOf: try #require(file.fileURL)).starts(with: Data("%PDF".utf8)))
             }
 
             let query = BoardQuery()

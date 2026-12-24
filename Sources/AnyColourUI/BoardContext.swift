@@ -1,6 +1,5 @@
 import AnyColourCore
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// The open board and its panels, for the menus shared by the toolbar, the tool strip and the menu bar.
 @MainActor
@@ -12,9 +11,13 @@ struct BoardContext {
 
     var editor: Editor { controller.editor }
 
-    func export(_ type: UTType, _ data: Data?) {
-        panels.exportType = type
-        panels.exporting = data.map(ExportedFile.init)
+    /// Writes the board, or part of it, to a file and asks where to put it.
+    func export(_ format: ExportFormat, of scope: ExportScope) {
+        Task {
+            guard let made = await model.export(format, of: scope) else { return }
+            panels.exportType = format.type
+            panels.exporting = made
+        }
     }
 
     /// Changes tool, which ends any typing.

@@ -24,10 +24,21 @@ extension Library {
     /// Lets the board be read and changed until it is released.
     @discardableResult
     public func unlock(_ id: UUID, password: String) async throws -> BoardKey {
-        try await store(for: id).unlock(password: password)
+        let key = try await store(for: id).unlock(password: password)
+        try await settle(id)
+        return key
     }
 
-    public func unlock(_ id: UUID, with key: BoardKey) async throws { try await store(for: id).unlock(with: key) }
+    public func unlock(_ id: UUID, with key: BoardKey) async throws {
+        try await store(for: id).unlock(with: key)
+        try await settle(id)
+    }
+
+    private func settle(_ id: UUID) async throws {
+        guard info(id)?.isUnsettled == true else { return }
+        try await store(for: id).settle(as: id)
+        try edit(id) { $0.isUnsettled = nil }
+    }
 
     /// Encrypts everything about a board but its title, along with `replica`, which sync keeps of it.
     ///

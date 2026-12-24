@@ -4,7 +4,7 @@ import CoreGraphics
 import Foundation
 
 public extension AppModel {
-    // MARK: Insert and export
+    // MARK: Insert and navigate
 
     /// The board rectangle now visible.
     var visibleRect: Rect? {
@@ -65,17 +65,5 @@ public extension AppModel {
 
     func zoom(by factor: Double) {
         controller?.viewport.zoom(by: factor, at: Point(x: viewSize.width / 2, y: viewSize.height / 2))
-    }
-
-    func exportPDF() -> Data? { export { try Exporter.pdf($0, images: images) } }
-
-    func exportPNG() -> Data? { export { try Exporter.png($0, images: images) } }
-
-    private func export(_ render: (Board) throws -> Data) -> Data? {
-        guard let board = editor?.board else { return nil }
-        do { return try render(board) } catch {
-            self.error = "Nothing to export."
-            return nil
-        }
     }
 }

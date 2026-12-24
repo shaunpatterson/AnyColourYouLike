@@ -48,25 +48,10 @@ extension AppModel {
 
     // MARK: Selection only
 
-    func copyAsImage(to pasteboard: any SystemPasteboard) {
-        if let data = selectionPNG() { pasteboard.write(png: data) }
-    }
-
-    func selectionPNG() -> Data? { exportSelection { try Exporter.png($0, images: images) } }
-
-    func selectionPDF() -> Data? { exportSelection { try Exporter.pdf($0, images: images) } }
-
-    private func exportSelection(_ render: (Board) throws -> Data) -> Data? {
-        guard let editor, !editor.selection.isEmpty else {
-            error = "Select something first."
-            return nil
-        }
-        var board = editor.board
-        (board.items, board.scenes) = (editor.selectedWithContents, [])
-        do { return try render(board) } catch {
-            self.error = "Nothing to export."
-            return nil
-        }
+    func copyAsImage(to pasteboard: any SystemPasteboard) async {
+        guard let made = await export(.png, of: .selection) else { return }
+        defer { made.discard() }
+        if let data = try? Data(contentsOf: made.url) { pasteboard.write(png: data) }
     }
 
     // MARK: Arrivals from other apps

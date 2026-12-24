@@ -66,6 +66,7 @@ struct EditorTests {
         }
         #expect(c.start.item == copies[0].id && c.end.item == copies[1].id)
         #expect(copies[0].group != nil && copies[0].group != e.board.items[0].group)
+        #expect(copies[1].group == copies[0].group)
     }
 
     @Test func deletingAConnectedShapeDetachesTheLine() {
@@ -185,34 +186,5 @@ struct CanvasControllerTests {
         #expect(c.editor.selection == [c.editor.board.items[0].id])
         drag(c, Point(x: 50, y: 50), Point(x: 50, y: 247))
         #expect(c.editor.board.items[0].frame.y == 200, "snapped to the neighbour's top edge")
-    }
-}
-
-struct LibraryTests {
-    @Test func deletedBoardsArePurgedAfterThirtyDays() async throws {
-        let root = FileManager.default.temporaryDirectory.appending(path: "lib-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: root) }
-        let library = try Library(root: root)
-        let old = try await library.create(title: "old")
-        _ = try await library.create(title: "kept")
-        try await library.delete(old.id)
-
-        let soon = try Library(root: root) { Date().addingTimeInterval(29 * 86_400) }
-        #expect(await soon.boards(deleted: true).map(\.title) == ["old"])
-        let later = try Library(root: root) { Date().addingTimeInterval(31 * 86_400) }
-        #expect(await later.boards(deleted: true).isEmpty)
-        #expect(await later.boards().map(\.title) == ["kept"])
-        #expect(!FileManager.default.fileExists(atPath: root.appending(path: "\(old.id.uuidString).anycolour").path))
-    }
-
-    @Test func removingAFolderKeepsItsBoards() async throws {
-        let root = FileManager.default.temporaryDirectory.appending(path: "lib-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: root) }
-        let library = try Library(root: root)
-        let outer = try await library.createFolder(name: "outer")
-        let inner = try await library.createFolder(name: "inner", parent: outer.id)
-        _ = try await library.create(title: "b", folder: inner.id)
-        try await library.deleteFolder(inner.id)
-        #expect(await library.boards().first?.folder == outer.id)
     }
 }

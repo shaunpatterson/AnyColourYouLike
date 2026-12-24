@@ -42,6 +42,27 @@ public struct Artwork: ExpressibleByDictionaryLiteral {
 
     public mutating func add(_ file: PDFFile, as asset: String) { pdfs[asset] = file }
 
+    /// Everything here in a form that another thread can make its own artwork from.
+    struct Source: Sendable {
+        var images: [String: CGImage] = [:]
+        var pdfs: [String: Data] = [:]
+    }
+
+    /// Only what `board` shows.
+    func source(for board: Board) -> Source {
+        var source = Source()
+        for asset in Set(board.assets) {
+            if let image = images[asset] { source.images[asset] = image }
+            if let file = pdfs[asset] { source.pdfs[asset] = file.data }
+        }
+        return source
+    }
+
+    init(_ source: Source) {
+        images = source.images
+        pdfs = source.pdfs.compactMapValues { try? PDFFile($0) }
+    }
+
     /// Adds the images that are not there yet.
     public mutating func merge(_ more: [String: CGImage]) { images.merge(more) { known, _ in known } }
 

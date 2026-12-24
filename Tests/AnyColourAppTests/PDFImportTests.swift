@@ -9,14 +9,14 @@
 
     /// A PDF with these words on its pages, one page each.
     @MainActor
-    private func document(_ words: [String]) throws -> Data {
+    private func document(_ words: [String]) async throws -> Data {
         var board = Board(title: "d")
         for (i, word) in words.enumerated() {
             let frame = Rect(x: 0, y: Double(i) * 1_000, width: 200, height: 260)
             board.items.append(Item(content: .text(TextBox(frame: frame, text: word))))
             board.scenes.append(BoardScene(name: word, rect: frame))
         }
-        return try Exporter.pdf(board)
+        return try await pdfData(board, images: [:])
     }
 
     private func locked(_ data: Data) throws -> Data {
@@ -62,7 +62,7 @@
         @Test
         func theChosenPagesArriveTogetherFromOneFile() async throws {
             let app = try await Fixture()
-            await app.model.insertFile(try document(["one", "two", "three"]))
+            await app.model.insertFile(try await document(["one", "two", "three"]))
             #expect(app.pictures.isEmpty && !app.editor.canUndo, "nothing until the pages are chosen")
             let asked = try #require(app.model.pdfs.waiting.first)
             #expect(asked.file.pageCount == 3)
@@ -86,7 +86,7 @@
         @Test
         func decliningAddsNothingAndClosingTheBoardForgetsTheQuestion() async throws {
             let app = try await Fixture()
-            let data = try document(["one", "two"])
+            let data = try await document(["one", "two"])
             await app.model.place([.pdf(data), .text("note"), .pdf(data)], at: nil)
             #expect(app.editor.board.items.count == 1, "the note need not wait")
             #expect(app.model.pdfs.waiting.count == 2)
@@ -100,7 +100,7 @@
         @Test
         func filesThatCannotBeShownSayWhy() async throws {
             let app = try await Fixture()
-            let good = try document(["one"])
+            let good = try await document(["one"])
             await app.model.insertFile(try locked(good))
             #expect(app.model.error?.contains("password") == true)
             await app.model.insertFile(good.prefix(60))
@@ -121,7 +121,7 @@
             let app = try await Fixture()
             let url = URL.temporaryDirectory.appending(path: "huge-\(UUID().uuidString).pdf")
             defer { try? FileManager.default.removeItem(at: url) }
-            try document(["one"]).write(to: url)
+            try await document(["one"]).write(to: url)
             let handle = try FileHandle(forWritingTo: url)
             // All holes, so it takes no room.
             try handle.truncate(atOffset: UInt64(Incoming.byteLimit) + 1)
@@ -135,7 +135,7 @@
         @Test
         func wordsInPagesAreFoundOnTheBoardAndInTheLibrary() async throws {
             let app = try await Fixture()
-            try await app.importAll(try document(["Quarterly figures", "Annual summary"]))
+            try await app.importAll(try await document(["Quarterly figures", "Annual summary"]))
             await app.model.readHandwriting()
             #expect(app.model.find("annual SUMMARY").map(\.id) == [app.editor.board.items[1].id])
             #expect(app.model.find("missing").isEmpty)
@@ -160,7 +160,7 @@
         @Test
         func textIsCopiedExactlyFromThePartThatShows() async throws {
             let app = try await Fixture()
-            await app.model.insertFile(try document(["Exact words"]))
+            await app.model.insertFile(try await document(["Exact words"]))
             let page = try #require(app.editor.board.items.first)
             app.model.inkText.recognizePicture = { _ in "a guess" }
             app.editor.selection = [page.id]
@@ -170,7 +170,7 @@
         }
 
         /// A PDF that holds only a picture of its page, as a scanner makes.
-        private func scan(_ text: String) throws -> Data {
+        private func scan(_ text: String) async throws -> Data {
             let sheet = Rect(x: 0, y: 0, width: 400, height: 300)
             let words = TextBox(
                 frame: Rect(x: 20, y: 40, width: 360, height: 100), text: text, style: TextStyle(size: 48, bold: true))
@@ -178,7 +178,7 @@
             var pictures = Artwork()
             pictures.add(png, as: "scan")
             let page = Board(title: "", items: [Item(content: .picture(Picture(frame: sheet, asset: "scan")))])
-            return try Exporter.pdf(page, images: pictures)
+            return try await pdfData(page, images: pictures)
         }
 
         @Test
@@ -189,7 +189,7 @@
                 readings += 1
                 return try await Handwriting.recognize(image: image)
             }
-            await app.model.insertFile(try scan("PLATFORM NINE"))
+            await app.model.insertFile(try await scan("PLATFORM NINE"))
             let id = try #require(app.editor.board.items.first?.id)
             await app.model.readHandwriting()
             #expect(app.model.find("platform nine").map(\.id) == [id])
@@ -209,7 +209,7 @@
         @Test
         func nothingALockedPDFSaysIsRememberedOnceItIsClosed() async throws {
             let app = try await Fixture()
-            await app.model.insertFile(try document(["salaries"]))
+            await app.model.insertFile(try await document(["salaries"]))
             let page = try #require(app.editor.board.items.first)
             try await app.model.encryptForTest(app.editor.board.id)
             await app.model.readHandwriting()
@@ -224,7 +224,7 @@
         @Test
         func turningKeepsThePageAndOtherAdjustmentsMakeItAnImage() async throws {
             let app = try await Fixture()
-            await app.model.insertFile(try document(["words"]))
+            await app.model.insertFile(try await document(["words"]))
             let id = try #require(app.editor.board.items.first?.id)
             let original = try #require(app.pictures.first)
             await app.model.apply(.rotate, to: id)
@@ -241,13 +241,13 @@
         @Test
         func theAnnotatedCopyHoldsTheChosenPages() async throws {
             let app = try await Fixture()
-            #expect(app.model.annotatedPDF(selectionOnly: false) == nil && app.model.error != nil)
+            #expect(await app.model.export(.pdf, of: .pages) == nil && app.model.error != nil)
             app.model.error = nil
-            try await app.importAll(try document(["one", "two"]))
-            let all = try #require(app.model.annotatedPDF(selectionOnly: false).flatMap(PDFDocument.init))
+            try await app.importAll(try await document(["one", "two"]))
+            let all = try #require(PDFDocument(data: try await exported(app.model, .pdf, of: .pages)))
             #expect(all.pageCount == 2 && all.findString("two", withOptions: []).count == 1)
             app.editor.selection = [app.editor.board.items[1].id]
-            let one = try #require(app.model.annotatedPDF(selectionOnly: true).flatMap(PDFDocument.init))
+            let one = try #require(PDFDocument(data: try await exported(app.model, .pdf, of: .selectedPages)))
             #expect(one.pageCount == 1 && one.string?.contains("two") == true)
             #expect(app.model.error == nil)
             await app.finish()
@@ -264,7 +264,7 @@
             NSApplication.shared.perform(
                 NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: kCFBooleanTrue,
                 with: "AXEnhancedUserInterface")
-            await harness.model.insertFile(try document(["one", "two"]))
+            await harness.model.insertFile(try await document(["one", "two"]))
             func find(_ name: String, under control: Control) -> Control? {
                 control.names.contains(name)
                     ? control : control.children.lazy.compactMap { find(name, under: $0) }.first

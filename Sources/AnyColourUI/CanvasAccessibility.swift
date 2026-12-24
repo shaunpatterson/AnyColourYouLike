@@ -66,7 +66,7 @@ extension CanvasElement {
                     + (item.isCover ? controller.isOpen(item) ? ", open" : ", closed" : ""),
                 frame: frame(box, within: size), selected: controller.editor.selection.contains(item.id),
                 actions: (item.isCover ? [.toggleCover(isOpen: controller.isOpen(item))] : [])
-                    + actions(for: item, on: board))
+                    + (controller.isReading ? [] : actions(for: item, on: board)))
         }
     }
 
@@ -132,7 +132,11 @@ extension CanvasController {
     /// Selects the item, as a tap on it would. False when it is no longer on the board.
     @discardableResult
     func activate(_ id: UUID) -> Bool {
-        guard editor.item(id) != nil else { return false }
+        guard let item = editor.item(id) else { return false }
+        if isReading {
+            if item.isMedia { activatedItem = id }
+            return true
+        }
         // Text being typed elsewhere is its own undo step.
         editingItem = nil
         editor.endTransaction()

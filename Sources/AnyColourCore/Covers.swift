@@ -30,6 +30,25 @@ public extension Item {
 }
 
 public extension Board {
+    /// Whether any page of a PDF is at least partly under a cover.
+    var hasCoveredPages: Bool {
+        items.indices.contains { i in
+            guard case .picture(let picture) = items[i].content, picture.page != nil else { return false }
+            return items[(i + 1)...].contains { $0.isCover && $0.bounds.overlaps(items[i].bounds) }
+        }
+    }
+
+    /// The board without its covers and anything they hide even part of, for files that can hold no half items.
+    var withoutCovered: Self {
+        var next = self
+        next.items = items.indices.filter { i in
+            let isUnder = items[(i + 1)...].contains { $0.isCover && $0.bounds.overlaps(items[i].bounds) }
+            return items[i].isCover || items[i].isContainer || !isUnder
+        }
+        .map { items[$0] }
+        return next
+    }
+
     var hasCovers: Bool { items.contains(where: \.isCover) }
 
     /// The covers on show, in reading order.
@@ -138,10 +157,16 @@ public extension CanvasController {
             editor.toggleCheck(line: box.line, of: box.item)
             return
         }
-        guard view.distance(to: downPoint) <= Self.tapSlop, let cover = cover(at: viewport.toBoard(view)) else {
-            return
+        guard view.distance(to: downPoint) <= Self.tapSlop, let item = item(at: viewport.toBoard(view)) else { return }
+        if item.isCover {
+            toggleCover(item.id)
+        } else if isReading {
+            // One tap opens what takes two while editing.
+            switch item.content {
+            case .file, .board, .link: activatedItem = item.id
+            default: break
+            }
         }
-        toggleCover(cover.id)
     }
 }
 

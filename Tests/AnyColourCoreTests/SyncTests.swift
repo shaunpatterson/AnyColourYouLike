@@ -48,6 +48,23 @@ import Testing
         #expect(conflicts.isEmpty)
     }
 
+    @Test func aLineJoinsWhatItJoinedAfterBothItsEndsWereMoved() async throws {
+        let fixture = try SyncFixture()
+        let ((ipad, mac), id) = try await fixture.pair()
+        try await ipad.edit(id) { board in
+            let ends = board.items.map { Connector.End(item: $0.id, point: .zero) }
+            board.items.append(Item(content: .connector(Connector(start: ends[0], end: ends[1]))))
+        }
+        try await fixture.settle(ipad, mac)
+        try await ipad.edit(id) { $0.items[0].frame.y = 400 }
+        try await mac.edit(id) { $0.items[1].frame = Rect(x: 600, y: 400, width: 50, height: 50) }
+        try await fixture.settle(ipad, mac)
+        for device in [ipad, mac] {
+            guard case .connector(let line) = try await device.board(id).items[2].content else { return }
+            #expect(line.start.point == Point(x: 50, y: 425) && line.end.point == Point(x: 600, y: 425))
+        }
+    }
+
     @Test func strokesAddedToTheSameInkAreAllKept() async throws {
         let fixture = try SyncFixture()
         let (ipad, mac) = (try fixture.device("ipad"), try fixture.device("mac"))
@@ -111,6 +128,14 @@ import Testing
         #expect(try await mac.names(id) == ["", "b, edited"])
         #expect(sharedSeeds(try await mac.board(id)) == [7])
         #expect(try await ipad.board(id) == mac.board(id))
+
+        // What came back can be changed again, by either.
+        for device in [mac, ipad] {
+            try await device.edit(id) { $0.items[$0.items.count - 1].meta.votes = ($0.items.last?.meta.votes ?? 0) + 1 }
+            try await fixture.settle(mac, ipad)
+            #expect(try await ipad.board(id) == mac.board(id))
+        }
+        #expect(try await ipad.board(id).items.last?.meta.votes == 2)
 
         // Deleted by somebody who had seen the edit, it stays deleted.
         try await ipad.edit(id) { $0.remove("b, edited") }

@@ -34,6 +34,10 @@ public final class CanvasController {
     public let editor: Editor
     public var tool = Tool.select {
         didSet {
+            if isReading, tool != .hand, tool != .laser {
+                tool = .hand
+                return
+            }
             finishNeatening()
             if tool != .select { editor.selection = [] }
             (writing, lastTap) = (nil, nil)
@@ -51,6 +55,18 @@ public final class CanvasController {
     public var scratchesToErase = true
     /// Held while dragging (Shift): one axis, fixed aspect, 45 degree lines.
     public var constrains = false
+    /// The board is only looked at: fingers and the Pencil scroll, and a tap opens a card.
+    public var isReading = false {
+        didSet {
+            guard isReading != oldValue else { return }
+            // What was being typed is kept.
+            editingItem = nil
+            editor.endTransaction()
+            editor.selection = []
+            tool = isReading ? .hand : .select
+            editor.isReadOnly = isReading
+        }
+    }
     /// The looks given to newly created items.
     public var styles = InsertStyles()
     /// The loop being drawn with the lasso, in board coordinates.

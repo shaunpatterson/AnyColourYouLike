@@ -15,6 +15,9 @@ public struct BoardInfo: Codable, Equatable, Sendable, Identifiable {
     public var encrypted: Bool?
     /// Whether encrypting a board that is only locked has been suggested.
     public var encryptionOffered: Bool?
+    /// Restored from a backup without being decrypted, so what is inside still says it is the board it was copied
+    /// from. That is put right when it is first unlocked.
+    public var isUnsettled: Bool?
     public var tags: [String]?
 }
 
@@ -48,6 +51,8 @@ public actor Library {
     /// Titles of boards that were encrypted when this library was last used, and now are not: removing the lock was
     /// interrupted, or somebody has replaced the files.
     nonisolated public let foundReadable: [String]
+    /// Whether there were any boards, deleted ones included, when the app started.
+    nonisolated public let hadBoards: Bool
     /// Told how far encrypting or decrypting a board has come. For tests.
     var watcher: BoardStore.Watcher = { _ in }
 
@@ -75,6 +80,7 @@ public actor Library {
         foundReadable = saved.matchLocks { root.appending(path: "\($0.uuidString).anycolour") }
         if saved != before { try? Self.write(saved, to: list) }
         index = saved
+        hadBoards = !saved.boards.isEmpty
     }
 
     public var folders: [Folder] { index.folders }

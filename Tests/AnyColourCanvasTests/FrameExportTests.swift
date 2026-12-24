@@ -37,7 +37,7 @@ struct FrameExportTests {
         return count
     }
 
-    @Test func aFrameIsExportedAloneAndToItsEdges() throws {
+    @Test func aFrameIsExportedAloneAndToItsEdges() async throws {
         let editor = Editor(board: Board(title: "t"))
         let frame = editor.addFrame(box(100, 100, 300, 200))
         editor.insert(.sticky(Sticky(frame: box(120, 120, 60, 60), color: .red)))
@@ -46,30 +46,32 @@ struct FrameExportTests {
         let item = try #require(editor.item(frame))
         let (board, area) = try #require(editor.board.excerpt(of: [item]))
         #expect(area == box(100, 100, 300, 200) && board.items.count == 2)
-        let picture = try Pixels(Exporter.png(board, rect: area))
+        let picture = try Pixels(await written { try await BoardExport(board).png(of: area, to: $0) { _ in } })
         #expect(picture.width == 600 && picture.height == 400)
         let note = picture.at(100, 100)
         #expect(note[0] > 200 && note[1] < 100)
         #expect(picture.at(580, 200).allSatisfy { $0 > 220 }, "what lay over it is left out")
 
-        let pdf = try Exporter.pdf(board)
+        let pdf = try await written { try await BoardExport(board).pdf(to: $0) { _ in } }
         let provider = try #require(CGDataProvider(data: pdf as CFData))
         let document = try #require(CGPDFDocument(provider))
         #expect(document.numberOfPages == 1)
         #expect(document.page(at: 1)?.getBoxRect(.mediaBox) == CGRect(x: 0, y: 0, width: 300, height: 200))
     }
 
-    @Test func theTitleIsAboveTheFrameAndNotInIt() throws {
+    @Test func theTitleIsAboveTheFrameAndNotInIt() async throws {
         let editor = Editor(board: Board(title: "t"))
         let frame = editor.addFrame(box(20, 50, 200, 100))
         editor.setText("Wide MMMM", of: frame)
         let area = box(0, 0, 300, 200)
-        let named = try Pixels(Exporter.png(editor.board, rect: area))
+        let named = try Pixels(
+            await written { [board = editor.board] in try await BoardExport(board).png(of: area, to: $0) { _ in } })
         #expect(darkness(named, in: box(20, 24, 120, 22)) > 200)
         #expect(darkness(named, in: box(30, 60, 180, 80)) == 0)
         // Too long a title ends at the frame's side.
         editor.setText(String(repeating: "MMMM ", count: 40), of: frame)
-        let long = try Pixels(Exporter.png(editor.board, rect: area))
+        let long = try Pixels(
+            await written { [board = editor.board] in try await BoardExport(board).png(of: area, to: $0) { _ in } })
         #expect(darkness(long, in: box(150, 24, 60, 22)) > 100 && darkness(long, in: box(222, 0, 70, 50)) == 0)
         #expect(darkness(long, in: box(0, 0, 300, 24)) == 0, "it stays on one line")
     }
@@ -81,12 +83,12 @@ struct FrameExportTests {
         }
     }
 
-    @Test func svgAndJSONCanvasKeepTheFrameAndItsTitle() throws {
+    @Test func svgAndJSONCanvasKeepTheFrameAndItsTitle() async throws {
         let editor = Editor(board: Board(title: "t"))
         let frame = editor.addFrame(box(0, 0, 300, 200))
         editor.setText("Plans & <more>", of: frame)
         let note = editor.insert(.sticky(Sticky(frame: box(20, 20, 60, 60), text: "one")))
-        let svg = String(bytes: try SVGExporter.svg(editor.board), encoding: .utf8) ?? ""
+        let svg = String(bytes: try await svgData(editor.board, images: [:]), encoding: .utf8) ?? ""
         #expect(svg.components(separatedBy: "Plans &amp; &lt;more&gt;").count == 2, "once, above the frame")
 
         let json = try JSONSerialization.jsonObject(with: JSONCanvas.export(editor.board)) as? [String: Any]
