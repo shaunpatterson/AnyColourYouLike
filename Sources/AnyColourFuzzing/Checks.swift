@@ -14,7 +14,11 @@ enum Checks {
             try require(turned.isFinite, "the box of a turned item is not finite \(moment): \(kind(item)) \(bounds)")
             try require(item.rotation.isFinite, "a rotation is not finite \(moment)")
         }
-        do { _ = try PackageFiles(board, assets: [:]) } catch { throw Broken("cannot be written \(moment): \(error)") }
+        do {
+            let files = try PackageFiles(board, assets: [:])
+            let isRead = ([files.manifest] + files.chunks.values).allSatisfy(BoardStore.isBounded)
+            try require(isRead, "has numbers that are not read again \(moment)")
+        } catch let broken as Broken { throw broken } catch { throw Broken("cannot be written \(moment): \(error)") }
     }
 
     /// What follows from a change has been done, so doing it again changes nothing.

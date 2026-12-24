@@ -26,6 +26,7 @@ extension Choices {
         if once(in: 3) { board.background = color() }
         board.showsGrid = below(2) == 0
         board.paper = maybe { pick(Paper.self) }
+        board.scale = maybe(scale)
         board.appearance = maybe { pick([.light, .dark]) }
         let editor = Editor(board: board)
         editor.change { $0.title += "." }
@@ -143,16 +144,23 @@ extension Choices {
         return content
     }
 
+    func scale() -> BoardScale { BoardScale(unit: pick(BoardScale.Unit.self), ratio: pick([1, 0.001, 50, 1_000_000])) }
+
+    func due() -> DueDate? {
+        DueDate(year: 1 + below(9_999), month: 1 + below(13), day: 1 + below(31), minute: maybe { below(1_440) })
+    }
+
     func format(_ text: inout RichText) {
         let start = below(text.length + 1)
         let range = start..<(start + below(text.length - start + 1))
-        switch below(5) {
+        switch below(6) {
         case 0:
             let (big, bright) = (number(4...80), color())
             text.restyle(range) { style in (style.size, style.bold, style.highlight) = (big, true, bright) }
         case 1: text.setLink("https://example.com/", in: range)
         case 2: text.setList(pick(TextLine.List.self), lines: text.lines(in: range))
         case 3: text.indent(by: below(5) - 1, lines: text.lines(in: range))
+        case 4: text.setDue(due(), line: text.lines(in: range).lowerBound)
         default: text.toggleCheck(line: text.lines(in: range).lowerBound)
         }
     }
@@ -180,6 +188,7 @@ extension Choices {
             start: end(), end: end(), route: pick(Connector.Route.self), color: color(), lineWidth: number(0.5...20))
         line.dash = maybe { pick(LineDash.self) }
         line.label = maybe(words)
+        line.showsLength = maybe { true }
         return line
     }
 

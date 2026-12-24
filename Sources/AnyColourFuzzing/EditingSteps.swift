@@ -58,6 +58,21 @@ enum EditingSteps {
 
     private static let arranging: [Step] = [
         ("move", { $0.move(by: $1.point()) }), ("resize", { $0.resize(to: $1.rect()) }),
+        (
+            "type a size",
+            { editor, choices in
+                let typed = choices.pick(["1", "0.01 mm", "12 ft 3 in", "9999999", "99999999999999999999 m"])
+                guard let length = (editor.board.scale ?? BoardScale(unit: .points)).length(typed) else { return }
+                if choices.below(2) == 0 {
+                    editor.setSelectionSize(
+                        width: choices.maybe { length }, height: choices.maybe { length },
+                        keepingProportions: choices.once(in: 2))
+                } else {
+                    let angle = choices.pick([choices.number(-400...400), .nan, .infinity])
+                    one(editor, choices).map { editor.setLine($0, length: length, angle: angle) }
+                }
+            }
+        ),
         ("set the frame", { $0.setFrame($1.rect()) }), ("rotate", { $0.rotate(by: $1.number(-4...4)) }),
         ("turn back", { editor, _ in editor.resetRotation() }), ("match sizes", { editor, _ in editor.matchSize() }),
         ("align", { $0.align($1.pick(Editor.Alignment.self)) }),
@@ -100,6 +115,20 @@ enum EditingSteps {
         ("link", { $0.setLink($1.pick(["", "example.com", "x"])) }),
         ("comment", { editor, choices in one(editor, choices).map { editor.setComment(choices.words(), of: $0) } }),
         (
+            "due",
+            { editor, choices in
+                let boxes = editor.board.toDos.map(\.id.box)
+                if !boxes.isEmpty { editor.setDue(choices.due(), of: [choices.pick(boxes)]) }
+            }
+        ),
+        (
+            "tick",
+            { editor, choices in
+                let toDos = editor.board.toDos
+                if !toDos.isEmpty { _ = editor.setTicked(choices.once(in: 2), choices.pick(toDos)) }
+            }
+        ),
+        (
             "text",
             { editor, choices in
                 one(editor, choices).map { editor.setText(choices.words(), of: $0, cell: choices.below(6)) }
@@ -117,63 +146,6 @@ enum EditingSteps {
                 let width = choices.number(0...30)
                 editor.setShapeStyle { $0.lineWidth = width }
                 editor.setLineStyle { $0.lineWidth = width }
-            }
-        ),
-    ]
-
-    private static let tables: [Step] = [
-        ("insert table", { $0.insert(.table($1.table())) }),
-        ("put in cell", { editor, choices in choices.cell(on: editor.board).map(editor.put) }),
-        ("take out of cells", { editor, _ in editor.takeOutOfCells() }),
-        (
-            "insert row",
-            { editor, choices in
-                choices.cell(on: editor.board).map { editor.insertRow(at: $0.row, in: $0.table) }
-            }
-        ),
-        (
-            "insert column",
-            { editor, choices in
-                choices.cell(on: editor.board).map { editor.insertColumn(at: $0.column + 1, in: $0.table) }
-            }
-        ),
-        (
-            "remove row",
-            { editor, choices in
-                choices.cell(on: editor.board).map { editor.removeRow($0.row, from: $0.table) }
-            }
-        ),
-        (
-            "remove column",
-            { editor, choices in
-                choices.cell(on: editor.board).map { editor.removeColumn($0.column, from: $0.table) }
-            }
-        ),
-        (
-            "resize table",
-            { editor, choices in
-                let (rows, columns) = (choices.below(6), choices.below(6))
-                choices.cell(on: editor.board).map {
-                    editor.updateTable($0.table) { $0.resize(rows: rows, columns: columns) }
-                }
-            }
-        ),
-        (
-            "cell sizes",
-            { editor, choices in
-                let size = choices.number(-10...400)
-                choices.cell(on: editor.board).map { cell in
-                    editor.updateTable(cell.table) { table in
-                        table.setWidth(size, ofColumn: cell.column)
-                        table.setHeight(size, ofRow: cell.row)
-                    }
-                }
-            }
-        ),
-        (
-            "even out",
-            { editor, choices in
-                choices.cell(on: editor.board).map { editor.updateTable($0.table) { $0.evenOut() } }
             }
         ),
     ]
@@ -218,7 +190,8 @@ enum EditingSteps {
 
     private static let board: [Step] = [
         ("rename", { $0.rename($1.words()) }), ("background", { $0.setBackground($1.color()) }),
-        ("paper", { $0.setPaper($1.pick(Paper.self)) }), ("grid", { $0.setShowsGrid($1.once(in: 2)) }),
+        ("scale", { $0.setScale($1.maybe($1.scale)) }), ("paper", { $0.setPaper($1.pick(Paper.self)) }),
+        ("grid", { $0.setShowsGrid($1.once(in: 2)) }),
         ("add scene", { $0.addScene(named: $1.words(), rect: $1.rect()) }),
         (
             "move scene",

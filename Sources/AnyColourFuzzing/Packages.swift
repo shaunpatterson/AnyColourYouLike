@@ -41,7 +41,7 @@ struct PackageFiles {
             Manifest(
                 id: board.id, title: board.title, items: entries, background: board.background,
                 showsGrid: board.showsGrid, scenes: board.scenes, layers: board.layers, paper: board.paper,
-                appearance: board.appearance))
+                appearance: board.appearance, scale: board.scale))
         (chunks, self.assets) = (ink, assets)
     }
 
@@ -74,7 +74,7 @@ struct PackageFiles {
         var board = Board(
             id: read.id, title: read.title, items: items, background: read.background, showsGrid: read.showsGrid,
             scenes: read.scenes, layers: read.layers)
-        (board.paper, board.appearance) = (read.paper, read.appearance)
+        (board.paper, board.appearance, board.scale) = (read.paper, read.appearance, read.scale)
         return board
     }
 
@@ -107,6 +107,7 @@ struct PackageFiles {
         var layers: [Layer]
         var paper: Paper?
         var appearance: BoardAppearance?
+        var scale: BoardScale?
     }
 }
 
