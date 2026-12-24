@@ -53,6 +53,23 @@ public enum PencilGesture: Sendable {
     }
 }
 
+/// Where and when the Pencil last wrote. A tap that follows closely is part of the writing, such as the dot
+/// of an "i" or a full stop, and not a choice of the item underneath.
+struct RecentWriting {
+    /// Seconds between lifting the Pencil and the next mark.
+    static let pause = 1.5
+    /// View points around the writing; divided by zoom to get board units.
+    static let reach = 40.0
+
+    /// In board coordinates.
+    var area: Rect
+    var end: Double
+
+    func continues(at place: Point, time: Double, zoom: Double) -> Bool {
+        abs(time - end) <= Self.pause && area.insetBy(-Self.reach / zoom).contains(place)
+    }
+}
+
 public extension CanvasController {
     /// Whether a press at `view` would take hold of the selection: to turn or resize it, or move a line's end.
     func isOnHandle(_ view: Point) -> Bool {
@@ -67,29 +84,47 @@ public extension CanvasController {
     }
 
     /// Takes in a stroke the Pencil has finished. With Select or Pan chosen, a tap picks the item under it
-    /// or clears the selection; anything else is ink.
+    /// or clears the selection; anything else is ink. So is a tap in the middle of writing, unless it is held.
     func finishPencil(_ stroke: Stroke, heldStill: Bool) {
         let points = stroke.boardPoints
-        guard tool != .pen, let first = points.first,
-            points.allSatisfy({ $0.distance(to: first) * viewport.zoom <= Self.hitSlop })
-        else {
+        guard tool != .pen, let first = points.first else {
             commit(stroke, heldStill: heldStill)
             return
         }
+        let isTap = points.allSatisfy { $0.distance(to: first) * viewport.zoom <= Self.hitSlop }
+        let isWriting = writing?.continues(at: first, time: stroke.createdAt, zoom: viewport.zoom) == true
+        if !isTap || (isWriting && !heldStill) {
+            write(stroke, points: points, heldStill: heldStill, continuing: isWriting)
+            return
+        }
+        writing = nil
         if let item = editor.hit(first, tolerance: Self.hitSlop / viewport.zoom) {
             tool = .select
             // The second tap of a pair must not disturb the text it has just opened.
             if !editor.selection.contains(item.id) { editor.select(item.id) }
         } else if editor.selection.isEmpty {
-            commit(stroke, heldStill: heldStill)
+            write(stroke, points: points, heldStill: heldStill, continuing: false)
         } else {
             editor.selection = []
         }
     }
 
-    /// Opens the item under two quick Pencil taps. On empty canvas they are two dots, not a new text box.
-    func pencilDoubleTap(at view: Point) {
-        guard editor.hit(viewport.toBoard(view), tolerance: Self.hitSlop / viewport.zoom) != nil else { return }
+    /// Adds a stroke to the board and remembers it as writing, if it stayed there as ink.
+    private func write(_ stroke: Stroke, points: [Point], heldStill: Bool, continuing: Bool) {
+        let before = continuing ? writing : nil
+        writing = nil
+        guard commit(stroke, heldStill: heldStill), let first = points.first else { return }
+        let area = points.reduce(before?.area ?? Rect(first, first)) { $0.union(Rect($1, $1)) }
+        writing = RecentWriting(area: area, end: stroke.createdAt + (stroke.points.last?.timeOffset ?? 0))
+    }
+
+    /// Opens the item under two quick Pencil taps. On empty canvas, or in the middle of writing, they are
+    /// two dots. `time` is in seconds since 1970, like a stroke's own.
+    func pencilDoubleTap(at view: Point, time: Double) {
+        let place = viewport.toBoard(view)
+        guard writing?.continues(at: place, time: time, zoom: viewport.zoom) != true,
+            editor.hit(place, tolerance: Self.hitSlop / viewport.zoom) != nil
+        else { return }
         doubleClick(at: view)
     }
 

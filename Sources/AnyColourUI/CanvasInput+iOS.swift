@@ -59,7 +59,7 @@
             let p = gesture.location(in: self)
             let place = Point(x: p.x, y: p.y)
             if pencilTouched, pencilDraws {
-                controller.pencilDoubleTap(at: place)
+                controller.pencilDoubleTap(at: place, time: Date.now.timeIntervalSince1970)
             } else {
                 controller.doubleClick(at: place)
             }

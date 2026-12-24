@@ -53,9 +53,9 @@ struct PencilOnTheBoardTests {
     private let controller = CanvasController(editor: Editor(board: Board(title: "b")))
     private var editor: Editor { controller.editor }
 
-    private func stroke(_ points: [(Double, Double)]) -> Stroke {
+    private func stroke(_ points: [(Double, Double)], at time: Double = 0) -> Stroke {
         Stroke(
-            inkType: "com.apple.ink.pen", color: .black, createdAt: 0, randomSeed: 0,
+            inkType: "com.apple.ink.pen", color: .black, createdAt: time, randomSeed: 0,
             points: points.enumerated().map { i, p in
                 StrokePoint(
                     x: p.0, y: p.1, timeOffset: Double(i) / 60, width: 4, height: 4, opacity: 1, force: 1,
@@ -104,15 +104,81 @@ struct PencilOnTheBoardTests {
 
     @Test func twoTapsOpenAnItemButNeverAddATextBox() {
         let id = note(selected: false)
-        controller.pencilDoubleTap(at: Point(x: 600, y: 600))
+        controller.pencilDoubleTap(at: Point(x: 600, y: 600), time: 0)
         #expect(controller.editingItem == nil && editor.board.items.count == 1)
-        controller.pencilDoubleTap(at: Point(x: 200, y: 200))
+        controller.pencilDoubleTap(at: Point(x: 200, y: 200), time: 0)
         #expect(controller.editingItem == id)
         // The second dot arrives after the note has opened.
         controller.finishPencil(stroke([(200, 200)]), heldStill: false)
         #expect(controller.editingItem == id && editor.board.items.count == 1)
         controller.perform(.switchEraser, previous: nil)
         #expect(controller.tool == .select, "a squeeze does not interrupt typing")
+    }
+
+    private var strokeCount: Int {
+        editor.board.items.reduce(0) { count, item in
+            if case .ink(let strokes) = item.content { count + strokes.count } else { count }
+        }
+    }
+
+    /// The stem of an "i" in the middle of a note, finished at about `time`.
+    private func writeStem(at time: Double) {
+        controller.finishPencil(stroke([(200, 180), (200, 195), (200, 210)], at: time), heldStill: false)
+    }
+
+    @Test(arguments: [Tool.select, .hand])
+    func dottingAnIOnANoteDraws(tool: Tool) {
+        _ = note(selected: false)
+        controller.tool = tool
+        writeStem(at: 100)
+        controller.finishPencil(stroke([(200, 165)], at: 100.6), heldStill: false)
+        #expect(strokeCount == 2 && editor.selection.isEmpty && controller.tool == tool)
+        // A full stop, timed from the dot.
+        controller.finishPencil(stroke([(215, 210)], at: 101.9), heldStill: false)
+        #expect(strokeCount == 3)
+    }
+
+    @Test func aDotReachesBackOverTheWholeWord() {
+        _ = note(selected: true)
+        for i in 0..<6 {
+            let x = 120 + Double(i) * 30
+            controller.finishPencil(stroke([(x, 200), (x + 15, 215)], at: 100 + Double(i)), heldStill: false)
+        }
+        controller.finishPencil(stroke([(120, 180)], at: 105.8), heldStill: false)
+        #expect(strokeCount == 7)
+    }
+
+    @Test func twoDotsWhileWritingDoNotOpenTheNote() {
+        _ = note(selected: false)
+        writeStem(at: 100)
+        controller.finishPencil(stroke([(195, 165)], at: 100.5), heldStill: false)
+        controller.pencilDoubleTap(at: Point(x: 205, y: 165), time: 100.8)
+        controller.finishPencil(stroke([(205, 165)], at: 100.75), heldStill: false)
+        #expect(strokeCount == 3 && controller.editingItem == nil && editor.selection.isEmpty)
+    }
+
+    @Test(arguments: [(200.0, 165.0, 102.0, false), (120, 120, 100.5, false), (200, 165, 100.5, true)])
+    func laterFartherOrHeldTapsStillSelect(x: Double, y: Double, time: Double, held: Bool) {
+        let id = note(selected: false)
+        writeStem(at: 100)
+        controller.finishPencil(stroke([(x, y)], at: time), heldStill: held)
+        #expect(editor.selection == [id] && strokeCount == 1)
+    }
+
+    @Test func aTapSelectsAfterChangingToolOrScratchingOut() {
+        let id = note(selected: false)
+        writeStem(at: 100)
+        controller.tool = .pen
+        controller.tool = .select
+        controller.finishPencil(stroke([(200, 165)], at: 100.5), heldStill: false)
+        #expect(editor.selection == [id] && strokeCount == 1)
+
+        controller.tool = .hand
+        let zigzag = (0...16).map { (180 + Double($0) * 3, $0.isMultiple(of: 2) ? 170.0 : 220.0) }
+        controller.finishPencil(stroke(zigzag, at: 110), heldStill: false)
+        #expect(strokeCount == 0, "scratched out")
+        controller.finishPencil(stroke([(200, 190)], at: 110.6), heldStill: false)
+        #expect(editor.selection == [id] && strokeCount == 0)
     }
 
     /// Everywhere the Pencil is kept from drawing, pressing really does take hold of something.

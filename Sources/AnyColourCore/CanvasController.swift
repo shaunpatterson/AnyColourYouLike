@@ -31,6 +31,7 @@ public final class CanvasController {
     public var tool = Tool.select {
         didSet {
             if tool != .select { editor.selection = [] }
+            writing = nil
         }
     }
     public var viewport = Viewport()
@@ -66,6 +67,8 @@ public final class CanvasController {
     var drag: Drag?
     var downPoint = Point.zero
     var lastMoveTime = 0.0
+    /// What the Pencil has just written with Select or Pan chosen.
+    @ObservationIgnored var writing: RecentWriting?
 
     public init(editor: Editor) {
         self.editor = editor
@@ -206,11 +209,15 @@ public final class CanvasController {
 
     /// Adds a finished stroke, turning it into a shape if it was held and looks like one,
     /// or erasing what it was scribbled over.
-    public func commit(_ stroke: Stroke, heldStill: Bool) {
+    /// Returns whether the stroke stayed on the board as ink.
+    @discardableResult
+    public func commit(_ stroke: Stroke, heldStill: Bool) -> Bool {
         if snapsToShapes, heldStill, let content = ShapeRecognizer.recognize(stroke) {
             editor.insert(content, select: false)
-        } else if !scratchesToErase || !editor.scratchOut(stroke, minimumSize: 40 / viewport.zoom) {
-            editor.addStroke(stroke)
+            return false
         }
+        if scratchesToErase, editor.scratchOut(stroke, minimumSize: 40 / viewport.zoom) { return false }
+        editor.addStroke(stroke)
+        return true
     }
 }
