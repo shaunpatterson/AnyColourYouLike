@@ -27,10 +27,9 @@
             try await withBoard { board in
                 let all = FoundCommand.all(board)
                 #expect(all.count > 150)
-                for command in all {
-                    let found = FoundCommand.matching(command.title, on: board)
-                    #expect(found.contains { $0.id == command.id }, "\(command.title)")
-                }
+                let entries = all.map(\.searchEntry)
+                let lost = all.indices.filter { !CommandSearch.matches(all[$0].title, in: entries).contains($0) }
+                #expect(lost.map { all[$0].title }.isEmpty)
                 #expect(Set(all.map(\.id)).count == all.count, "two commands cannot be told apart")
             }
         }
@@ -42,21 +41,39 @@
             }
         }
 
-        @Test(arguments: [
-            ("undo", "Undo"), ("print", "Print…"), ("line up left", "Align: Left"), ("circle", "Ellipse"),
-            ("post-it", "Sticky Note"), ("rubber", "Erase"), ("mirror", "Flip Horizontal"),
-            ("slideshow", "Present Scenes"), ("5 minutes", "Timer: 5 min"), ("dark mode", "Paper and Board Settings…"),
-            ("spreadsheet", "Table"), ("star", "Star"), ("todo", "List: Checklist"), ("rocket", "🚀"),
-            ("bigger font", "Size: Bigger"), ("icloud", "Sync Settings…"), ("fit", "Zoom to Fit"),
-        ])
-        func peopleFindWhatTheyMean(query: String, title: String) async throws {
+        /// What people say, and what they mean by it.
+        private static let phrases = [
+            ("undo", "Undo"),
+            ("print", "Print…"),
+            ("line up left", "Align: Left"),
+            ("circle", "Ellipse"),
+            ("post-it", "Sticky Note"),
+            ("rubber", "Erase"),
+            ("mirror", "Flip Horizontal"),
+            ("slideshow", "Present Scenes"),
+            ("5 minutes", "Timer: 5 min"),
+            ("dark mode", "Paper and Board Settings…"),
+            ("spreadsheet", "Table"),
+            ("star", "Star"),
+            ("todo", "List: Checklist"),
+            ("rocket", "🚀"),
+            ("bigger font", "Size: Bigger"),
+            ("icloud", "Sync Settings…"),
+            ("fit", "Zoom to Fit"),
+            ("password", "Lock Board…"),
+        ]
+
+        @Test func peopleFindWhatTheyMean() async throws {
             try await withBoard { board in
-                // Something of each kind selected, so that what can be done is not hidden by what cannot.
-                board.editor.insert(.sticky(Sticky(frame: Rect(x: 0, y: 0, width: 99, height: 99))))
-                board.editor.insert(.sticky(Sticky(frame: Rect(x: 200, y: 0, width: 99, height: 99))))
+                // Something selected, so that what can be done is not hidden by what cannot.
+                for x in [0.0, 200] {
+                    board.editor.insert(.sticky(Sticky(frame: Rect(x: x, y: 0, width: 99, height: 99))))
+                }
                 board.editor.selectAll()
-                let found = FoundCommand.matching(query, on: board).prefix(3).map(\.title)
-                #expect(found.contains(title), "\(query) found \(found)")
+                for (query, title) in Self.phrases {
+                    let found = FoundCommand.matching(query, on: board).prefix(3).map(\.title)
+                    #expect(found.contains(title), "\(query) found \(found)")
+                }
             }
         }
 
@@ -64,7 +81,8 @@
             try await withBoard { board in
                 let found = FoundCommand.matching("copy", on: board)
                 let firstOff = found.firstIndex { !$0.command.isEnabled } ?? found.count
-                #expect(!found[firstOff...].contains(where: \.command.isEnabled))
+                let onAfterwards = found[firstOff...].filter(\.command.isEnabled)
+                #expect(onAfterwards.isEmpty)
                 #expect(found.contains { $0.title == "Duplicate" && !$0.command.isEnabled })
             }
         }

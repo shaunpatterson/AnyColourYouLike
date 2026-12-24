@@ -8,8 +8,13 @@ public struct BoardInfo: Codable, Equatable, Sendable, Identifiable {
     public var modified: Date
     /// Set while the board is in Recently Deleted.
     public var deleted: Date?
-    /// Needs the device owner to open. This guards the app's screens; it does not encrypt the files.
+    /// Needs the device owner, or its password, to open.
     public var locked: Bool?
+    /// Its files are encrypted, tags included. Boards locked by earlier versions of the app, or by another
+    /// device, are locked without this: only the app's screens guard them.
+    public var encrypted: Bool?
+    /// Whether encrypting a board that is only locked has been suggested.
+    public var encryptionOffered: Bool?
     public var tags: [String]?
 }
 
@@ -38,23 +43,38 @@ public actor Library {
     var held: [UUID: Int] = [:]
     var replacing: [UUID: Task<String?, any Error>] = [:]
     let now: @Sendable () -> Date
+    /// Encrypted boards deleted for good just now, whose keys nobody needs any more.
+    nonisolated public let purgedEncrypted: [UUID]
+    /// Titles of boards that were encrypted when this library was last used, and now are not: removing the lock was
+    /// interrupted, or somebody has replaced the files.
+    nonisolated public let foundReadable: [String]
+    /// Told how far encrypting or decrypting a board has come. For tests.
+    var watcher: BoardStore.Watcher = { _ in }
 
     @preconcurrency
     public init(root: URL, now: @escaping @Sendable () -> Date = { Date() }) throws {
         (self.root, self.now) = (root, now)
-        indexURL = root.appending(path: "library.json")
+        let list = root.appending(path: "library.json")
+        indexURL = list
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        if FileManager.default.fileExists(atPath: indexURL.path) {
-            index = try JSONDecoder().decode(Index.self, from: Data(contentsOf: indexURL))
-        } else {
-            index = Index()
+        var saved = Index()
+        if FileManager.default.fileExists(atPath: list.path) {
+            saved = try JSONDecoder().decode(Index.self, from: Data(contentsOf: list))
         }
         // Purge what has been in Recently Deleted past the retention period.
         let cutoff = now().addingTimeInterval(-Self.retention)
-        for info in index.boards where info.deleted.map({ $0 < cutoff }) ?? false {
+        var purged: [UUID] = []
+        for info in saved.boards where info.deleted.map({ $0 < cutoff }) ?? false {
+            if info.encrypted == true { purged.append(info.id) }
             try? FileManager.default.removeItem(at: root.appending(path: "\(info.id.uuidString).anycolour"))
         }
-        index.boards.removeAll { $0.deleted.map { $0 < cutoff } ?? false }
+        purgedEncrypted = purged
+        saved.boards.removeAll { $0.deleted.map { $0 < cutoff } ?? false }
+        DurableFile.deleteLeftovers(in: root)
+        let before = saved
+        foundReadable = saved.matchLocks { root.appending(path: "\($0.uuidString).anycolour") }
+        if saved != before { try? Self.write(saved, to: list) }
+        index = saved
     }
 
     public var folders: [Folder] { index.folders }
@@ -104,35 +124,43 @@ public actor Library {
     @discardableResult
     public func create(title: String, folder: UUID? = nil) async throws -> Board {
         let board = Board(title: title)
-        try await add(board, folder: folder)
+        try await add(board, folder: folder, locked: nil)
         return board
     }
 
-    private func add(_ board: Board, folder: UUID?) async throws {
-        try await store(for: board.id).save(board)
-        index.boards.append(
-            BoardInfo(id: board.id, title: board.title, folder: folder, favorite: false, modified: now()))
+    private func add(_ board: Board, folder: UUID?, locked: Bool?) async throws {
+        let store = store(for: board.id)
+        try await store.save(board)
+        var info = BoardInfo(id: board.id, title: board.title, folder: folder, favorite: false, modified: now())
+        if await store.key != nil { (info.locked, info.encrypted) = (true, true) } else { info.locked = locked }
+        index.boards.append(info)
         try writeIndex()
     }
 
+    /// The copy of a locked board is locked too, and has the same password if it has one.
     @discardableResult
     public func duplicate(_ id: UUID) async throws -> Board {
         let source = store(for: id)
         var board = try await source.load()
         board.id = UUID()
         board.title += " copy"
-        try await add(board, copying: source, folder: index.boards.first { $0.id == id }?.folder)
+        let vault = try await sharedVault(of: source, for: board.id)
+        let info = index.boards.first { $0.id == id }
+        try await add(board, copying: source, folder: info?.folder, vault: vault, locked: info?.locked)
         return board
     }
 
     /// Adds `board` as a new package, bringing its files from `source`. Leaves nothing behind on failure.
-    func add(_ board: Board, copying source: BoardStore, folder: UUID?) async throws {
+    func add(
+        _ board: Board, copying source: BoardStore, folder: UUID?, vault: OpenVault?, locked: Bool?
+    ) async throws {
         do {
             let target = store(for: board.id)
+            if let vault { try await target.begin(vault.vault, key: vault.key) }
             for asset in Set(board.assets) {
                 _ = try await target.addAsset(try await source.asset(asset))
             }
-            try await add(board, folder: folder)
+            try await add(board, folder: folder, locked: locked)
         } catch {
             index.boards.removeAll { $0.id == board.id }
             stores[board.id] = nil
@@ -141,7 +169,7 @@ public actor Library {
         }
     }
 
-    private func edit(_ id: UUID, _ body: (inout BoardInfo) -> Void) throws {
+    func edit(_ id: UUID, _ body: (inout BoardInfo) -> Void) throws {
         guard let i = index.boards.firstIndex(where: { $0.id == id }) else { return }
         body(&index.boards[i])
         try writeIndex()
@@ -149,10 +177,15 @@ public actor Library {
 
     public func rename(_ id: UUID, to title: String) async throws {
         await hold(id)
-        defer { release(id) }
-        var board = try await open(id)
-        board.title = title
-        try await save(board)
+        do {
+            var board = try await open(id)
+            board.title = title
+            try await save(board)
+        } catch {
+            await release(id)
+            throw error
+        }
+        await release(id)
     }
 
     public func setFavorite(_ id: UUID, _ favorite: Bool) throws { try edit(id) { $0.favorite = favorite } }
@@ -163,6 +196,8 @@ public actor Library {
 
     /// Tags are words without spaces or `#`, kept once each regardless of case.
     public func setTags(_ id: UUID, _ tags: [String]) throws {
+        // The list of boards can be read by anyone who can read the disk.
+        guard info(id)?.encrypted != true else { throw VaultError.locked }
         var seen: Set<String> = []
         let clean = tags.flatMap { $0.split { $0.isWhitespace || $0 == "," || $0 == "#" } }
             .map { String($0.prefix(40)) }
@@ -220,7 +255,9 @@ public actor Library {
         return found
     }
 
-    func writeIndex() throws {
-        try DurableFile.replace(indexURL, with: JSONEncoder().encode(index), flush: F_BARRIERFSYNC)
+    func writeIndex() throws { try Self.write(index, to: indexURL) }
+
+    private static func write(_ index: Index, to url: URL) throws {
+        try DurableFile.replace(url, with: JSONEncoder().encode(index), flush: F_BARRIERFSYNC)
     }
 }

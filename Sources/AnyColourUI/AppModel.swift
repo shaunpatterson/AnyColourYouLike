@@ -44,6 +44,13 @@ public final class AppModel {
     var playback: MediaPlayback?
     /// Keeps the library the same on the person's other devices.
     public let syncing: SyncSession
+    /// Passwords and keys of encrypted boards.
+    let vault: VaultSession
+    /// How often the app has left the screen.
+    var departures = 0
+    /// The library's entry for the open board, whatever the library is showing.
+    private(set) var openInfo: BoardInfo?
+    let scratch: Scratch
     /// Boards being opened or on screen, which sync leaves alone or changes through the editor.
     private var held: [UUID] = []
     /// Files opened from other apps, on their way in.
@@ -56,9 +63,7 @@ public final class AppModel {
     private var saving: Task<Void, Never>?
     private var savedRevision = 0
     /// Small renderings of boards, remembered until the board changes.
-    private var thumbnails: [UUID: (modified: Date, image: CGImage?)] = [:]
-    /// A board with more items than this keeps its old picture while it is open.
-    private static let liveThumbnailLimit = 500
+    var thumbnails: [UUID: (modified: Date, image: CGImage?)] = [:]
 
     public var editor: Editor? { controller?.editor }
     /// The open board. Unlike `editor.board.id`, it does not count as changed when something on the board is.
@@ -67,9 +72,13 @@ public final class AppModel {
     /// Confirms the device owner before a locked board is shown. Replaced in tests.
     public var authenticate: (String) async -> Bool = OwnerCheck.device
 
-    public init(root: URL) throws {
+    public convenience init(root: URL) throws { try self.init(root: root, keys: DeviceKeychain()) }
+
+    init(root: URL, keys: any BoardKeyKeeper) throws {
         library = try Library(root: root)
+        vault = VaultSession(keys: keys)
         self.root = root
+        scratch = Scratch(for: root)
         textStyles = Self.textStyles(in: root)
         favoritePens = Self.favoritePens(in: root)
         syncing = SyncSession(library: library, directory: root.appending(path: "Sync"))
@@ -77,6 +86,8 @@ public final class AppModel {
         inkText.recognize = { [writing] in try await writing.text($0) }
         writing.onLearning = { [inkText] in inkText.forget() }
         syncing.model = self
+        library.purgedEncrypted.forEach(keys.remove)
+        warnOfReadable(library.foundReadable)
     }
 
     /// `ANYCOLOUR_LIBRARY` points tests at a throwaway directory.
@@ -89,6 +100,7 @@ public final class AppModel {
 
     public func refresh() async {
         folders = await library.folders
+        openInfo = if let id = editor?.board.id { await library.info(id) } else { nil }
         var list: [BoardInfo] =
             if query.isEmpty {
                 await library.boards(deleted: filter == .recentlyDeleted, sortedBy: sort)
@@ -106,7 +118,7 @@ public final class AppModel {
     }
 
     func attempt(_ action: () async throws -> Void) async {
-        do { try await action() } catch { self.error = String(describing: error) }
+        do { try await action() } catch { self.error = Self.words(for: error) }
         syncing.schedule()
         await refresh()
     }
@@ -114,13 +126,28 @@ public final class AppModel {
     // MARK: Open board
 
     public func open(_ id: UUID) async {
-        guard await mayOpen(id, reason: "Open this board") else { return }
+        // Held, so that the key is forgotten if it does not get as far as being shown.
+        await library.hold(id)
+        let departure = departures
+        // Going back to an earlier version opens the board on screen again.
+        var isAllowed = editor?.board.id == id
+        if !isAllowed { isAllowed = await mayOpen(id, reason: "Open this board") }
+        if isAllowed { await openUnlocked(id) }
+        // Left while it was being opened.
+        if departure != departures { await closeIfLocked() } else { await offerEncryption(of: id) }
+        await library.release(id)
+    }
+
+    /// Opens a board whose owner has just confirmed.
+    func openUnlocked(_ id: UUID) async {
+        // First, because closing the same board would forget its key.
+        await library.hold(id)
         await close()
         held.append(id)
-        await library.hold(id)
         await attempt {
             let board = try await library.open(id)
             let store = await library.store(for: id)
+            let info = await library.info(id)
             var loaded: [String: CGImage] = [:]
             for case .picture(let picture) in board.items.map(\.content) {
                 loaded[picture.asset] = Exporter.decode(try await store.asset(picture.asset))
@@ -134,7 +161,7 @@ public final class AppModel {
             }
             opened.checkBoxFinder = BoardRenderer.checkBox(in:at:reach:)
             (opened.styles, opened.pens) = (savedStyles(), savedPens())
-            (controller, openID) = (opened, board.id)
+            (controller, openID, openInfo) = (opened, board.id, info)
             watch(opened.editor)
             rememberPens(of: opened)
         }
@@ -151,9 +178,13 @@ public final class AppModel {
         (controller, openID) = (nil, nil)
         images = [:]
         presenting = nil
+        scratch.removeCopies()
         let released = held
         held = []
-        for id in released { await library.release(id) }
+        for id in released {
+            if await library.info(id)?.locked == true { forgetContents(of: id) }
+            await library.release(id)
+        }
     }
 
     /// Saves after every change. Changes made while a save runs are picked up by the next pass.
@@ -177,7 +208,7 @@ public final class AppModel {
                 do {
                     try await library.save(editor.board)
                 } catch {
-                    self.error = "Could not save: \(error)"
+                    self.error = "Could not save: \(Self.words(for: error))"
                     break
                 }
                 savedRevision = revision
@@ -209,7 +240,11 @@ public final class AppModel {
 
     public func duplicate(_ id: UUID) async {
         await flush()
-        await attempt { try await library.duplicate(id) }
+        await withOwner(of: id, reason: "Duplicate this board") {
+            let copy = try await library.duplicate(id)
+            vault.keep(await library.key(of: copy.id), for: copy.id)
+            await library.release(copy.id)
+        }
     }
 
     public func rename(_ id: UUID, to title: String) async {
@@ -217,7 +252,7 @@ public final class AppModel {
             editor?.rename(title)
             await flush()
         } else {
-            await attempt { try await library.rename(id, to: title) }
+            await withOwner(of: id, reason: "Rename this board") { try await library.rename(id, to: title) }
         }
     }
 
@@ -234,7 +269,11 @@ public final class AppModel {
 
     public func restore(_ id: UUID) async { await attempt { try await library.restore(id) } }
 
-    public func deletePermanently(_ id: UUID) async { await attempt { try await library.deletePermanently(id) } }
+    public func deletePermanently(_ id: UUID) async {
+        let isEncrypted = await library.info(id)?.encrypted == true
+        await attempt { try await library.deletePermanently(id) }
+        if isEncrypted { vault.keys.remove(id) }
+    }
 
     public func createFolder(named name: String) async {
         var parent: UUID?
@@ -249,33 +288,5 @@ public final class AppModel {
     public func deleteFolder(_ id: UUID) async {
         if filter == .folder(id) { filter = .all }
         await attempt { try await library.deleteFolder(id) }
-    }
-
-    func isOpen(_ id: UUID) -> Bool { openID == id }
-
-    /// Drawing thousands of items after every save would hold up whoever is making the changes.
-    private func isLargeAndOpen(_ id: UUID) -> Bool {
-        isOpen(id) && (editor?.board.items.count ?? 0) > Self.liveThumbnailLimit
-    }
-
-    /// A picture of everything on the board, or `nil` when it is empty.
-    public func thumbnail(for info: BoardInfo) async -> CGImage? {
-        // A locked board shows nothing of itself.
-        if info.locked == true { return nil }
-        if let cached = thumbnails[info.id], cached.modified == info.modified || isLargeAndOpen(info.id) {
-            return cached.image
-        }
-        var image: CGImage?
-        if let board = try? await library.open(info.id) {
-            let store = await library.store(for: info.id)
-            var pictures: [String: CGImage] = [:]
-            for case .picture(let picture) in board.items.map(\.content) {
-                pictures[picture.asset] = (try? await store.asset(picture.asset)).flatMap(Exporter.decode)
-            }
-            pictures.merge(await posters(for: board, in: store)) { picture, _ in picture }
-            image = (try? Exporter.png(board, images: pictures, longestSide: 320)).flatMap(Exporter.decode)
-        }
-        thumbnails[info.id] = (info.modified, image)
-        return image
     }
 }

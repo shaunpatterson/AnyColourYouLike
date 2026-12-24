@@ -18,6 +18,8 @@ public enum BoardStoreError: Error, Equatable {
 ///       objects/<sha256>.json   immutable stroke arrays, named by content hash
 ///       versions/<uuid>.json    earlier manifests, see `BoardVersion`
 ///
+/// In an encrypted package every file but `vault.json` is encrypted, see `BoardFiles` and `BoardVault`.
+///
 /// Pictures are `objects/<sha256>.bin`. Chunks are written before the manifest, and every file
 /// reaches the disk before it atomically takes its name, so a save that fails, is killed or loses
 /// power part-way leaves the previous board readable.
@@ -26,9 +28,7 @@ public actor BoardStore {
     /// Hex digits in a chunk name.
     static let hashLength = SHA256.byteCount << 1
 
-    let manifestURL: URL
-    let objectsURL: URL
-    let versionsURL: URL
+    var files: BoardFiles
     /// Date of the latest version, once it has been looked up.
     var newestVersionDate: Date?
     /// Unused files may only be deleted before this store writes anything; see `collectGarbage`.
@@ -37,9 +37,7 @@ public actor BoardStore {
     private var saved: [UUID: (strokes: [Stroke], chunk: String)] = [:]
 
     public init(url: URL) {
-        manifestURL = url.appending(path: "manifest.json")
-        objectsURL = url.appending(path: "objects", directoryHint: .isDirectory)
-        versionsURL = url.appending(path: "versions", directoryHint: .isDirectory)
+        files = BoardFiles(url)
     }
 
     public func save(_ board: Board) throws {
@@ -48,10 +46,13 @@ public actor BoardStore {
         saved = ink
     }
 
+    /// Lets go of the ink kept to compare with.
+    func forgetSaved() { saved = [:] }
+
     /// Writes the ink of `board` and returns the manifest that would make it current.
     func store(_ board: Board) throws -> (manifest: Manifest, ink: [UUID: (strokes: [Stroke], chunk: String)]) {
         mayCollect = false
-        try FileManager.default.createDirectory(at: objectsURL, withIntermediateDirectories: true)
+        try files.makeFolders()
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
 
@@ -85,25 +86,24 @@ public actor BoardStore {
         mayCollect = false
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
-        try DurableFile.replace(manifestURL, with: encoder.encode(manifest), flush: F_FULLFSYNC)
+        try files.write(encoder.encode(manifest), to: BoardFiles.manifest, flush: F_FULLFSYNC)
     }
 
     /// Returns the chunk holding `strokes`, writing it unless it is already on disk.
     private func store(_ strokes: [Stroke], of id: UUID, using encoder: JSONEncoder) throws -> String {
-        let files = FileManager.default
-        if let old = saved[id], old.strokes == strokes, files.fileExists(atPath: chunkURL(old.chunk).path) {
+        if let old = saved[id], old.strokes == strokes, try files.exists(Self.chunkPath(old.chunk)) {
             return old.chunk
         }
         let data = try encoder.encode(strokes)
         let name = Self.hash(data)
-        let url = chunkURL(name)
-        if !files.fileExists(atPath: url.path) { try DurableFile.replace(url, with: data, flush: F_BARRIERFSYNC) }
+        let path = Self.chunkPath(name)
+        if try !files.exists(path) { try files.write(data, to: path, flush: F_BARRIERFSYNC) }
         return name
     }
 
     public func load() throws -> Board { try board(from: readManifest()) }
 
-    func readManifest() throws -> Manifest { try Self.manifest(in: Data(contentsOf: manifestURL)) }
+    func readManifest() throws -> Manifest { try Self.manifest(in: files.read(BoardFiles.manifest)) }
 
     static func manifest(in data: Data) throws -> Manifest {
         let decoder = JSONDecoder()
@@ -145,15 +145,15 @@ public actor BoardStore {
     /// Stores picture bytes and returns the name items refer to them by.
     public func addAsset(_ data: Data) throws -> String {
         mayCollect = false
-        try FileManager.default.createDirectory(at: objectsURL, withIntermediateDirectories: true)
+        try files.makeFolders()
         let name = Self.hash(data)
-        try DurableFile.replace(assetURL(name), with: data, flush: F_FULLFSYNC)
+        try files.write(data, to: Self.assetPath(name), flush: F_FULLFSYNC)
         return name
     }
 
     public func asset(_ name: String) throws -> Data {
         try Self.validate(name)
-        let data = try Data(contentsOf: assetURL(name))
+        let data = try files.read(Self.assetPath(name))
         guard Self.hash(data) == name else { throw BoardStoreError.corruptChunk(name) }
         return data
     }
@@ -175,16 +175,14 @@ public actor BoardStore {
         }
     }
 
-    func assetURL(_ name: String) -> URL {
-        objectsURL.appending(path: "\(name).bin")
-    }
+    static func assetPath(_ name: String) -> String { "\(BoardFiles.objects)/\(name).bin" }
 
-    func chunkURL(_ name: String) -> URL {
-        objectsURL.appending(path: "\(name).json")
-    }
+    static func chunkPath(_ name: String) -> String { "\(BoardFiles.objects)/\(name).json" }
 
-    static func hash(_ data: Data) -> String {
-        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    static func hash(_ data: Data) -> String { hex(SHA256.hash(data: data)) }
+
+    static func hex(_ bytes: some Sequence<UInt8>) -> String {
+        bytes.map { String(format: "%02x", $0) }.joined()
     }
 
     private struct Version: Decodable { var version: Int }
@@ -211,29 +209,5 @@ public actor BoardStore {
         var layers: [Layer]?
         var paper: Paper?
         var appearance: BoardAppearance?
-    }
-}
-
-/// Replaces a file so that a crash or power loss leaves either the old contents or the new.
-enum DurableFile {
-    /// `F_BARRIERFSYNC` puts the bytes on disk ahead of anything written later, the rename included.
-    /// `F_FULLFSYNC` also empties the drive's cache, making everything written so far permanent.
-    static func replace(_ url: URL, with data: Data, flush: Int32) throws {
-        let temporary = url.deletingLastPathComponent().appending(path: ".\(UUID().uuidString).tmp")
-        do {
-            // Atomic by the rename below, after a flush that `.atomic` would not do.
-            // nosemgrep: acyl-board-writes-are-atomic
-            try data.write(to: temporary)
-            let handle = try FileHandle(forWritingTo: temporary)
-            defer { try? handle.close() }
-            // Some volumes refuse the Apple-specific calls; plain fsync is the most they offer.
-            if fcntl(handle.fileDescriptor, flush) == -1 { try handle.synchronize() }
-            guard rename(temporary.path, url.path) == 0 else {
-                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
-            }
-        } catch {
-            try? FileManager.default.removeItem(at: temporary)
-            throw error
-        }
     }
 }

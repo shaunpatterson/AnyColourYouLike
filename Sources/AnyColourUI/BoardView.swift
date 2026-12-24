@@ -131,7 +131,11 @@ struct BoardView: View {
         }
         .quickLookPreview($preview)
         .modifier(ImageCreation(model: model, request: $panels.creatingImage))
-        .fileMover(isPresented: presence(\.sending), file: panels.sending) { _ in panels.sending = nil }
+        .fileMover(isPresented: presence(\.sending), file: panels.sending) { _ in
+            model.scratch.removeOutgoing()
+        } onCancellation: {
+            model.scratch.removeOutgoing()
+        }
         .onChange(of: controller.activatedItem) { open(controller.activatedItem) }
     }
 

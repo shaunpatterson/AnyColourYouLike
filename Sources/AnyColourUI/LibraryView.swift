@@ -123,9 +123,7 @@ struct LibraryView: View {
                     }
                 }
                 Spacer()
-                if info.locked == true {
-                    Image(systemName: "lock.fill").foregroundStyle(.secondary).accessibilityLabel("Locked")
-                }
+                LockBadge(info: info)
                 if info.favorite {
                     Image(systemName: "star.fill").foregroundStyle(.yellow).accessibilityLabel("Favorite")
                 }
@@ -147,10 +145,10 @@ struct LibraryView: View {
                 name = (info.tags ?? []).joined(separator: " ")
                 tagging = info
             }
+            // They are encrypted too, and come back when the lock is removed.
+            .disabled(info.encrypted == true)
             Button("Duplicate") { Task { await model.duplicate(info.id) } }
-            Button(info.locked == true ? "Remove Lock" : "Lock Board") {
-                Task { await model.setLocked(info.id, info.locked != true) }
-            }
+            LockItems(model: model, info: info)
             Button(info.favorite ? "Remove Favorite" : "Favorite") {
                 Task { await model.setFavorite(info.id, !info.favorite) }
             }

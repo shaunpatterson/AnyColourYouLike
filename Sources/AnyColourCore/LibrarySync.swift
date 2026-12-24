@@ -7,6 +7,8 @@ public struct SyncReport: Equatable, Sendable {
     public var waiting = 0
     /// What was left out, and why. Nothing here has been lost.
     public var problems: [String] = []
+    /// Locked boards that this device no longer puts in the folder, but others may still have there.
+    public var exposed: Set<UUID> = []
 }
 
 /// The board on screen has an editor, which has to take in changes itself.
@@ -41,7 +43,7 @@ public struct SyncScreen: Sendable {
 /// knows to wait. A file being absent never means that anything was deleted.
 ///
 /// The library stays the source of truth. A locked board is not put in the folder, where its lock would not
-/// guard it.
+/// guard it, and one that is encrypted is left alone altogether.
 public actor LibrarySync {
     static let devices = "devices"
     static let assets = "assets"
@@ -72,6 +74,8 @@ public actor LibrarySync {
         /// The last file taken in from each other device.
         @KeyedByID var merged: [UUID: String] = [:]
         var locked = false
+        /// The encrypted board file whose changes have been counted.
+        var sealedRevision: String?
     }
 
     let library: Library
@@ -84,8 +88,17 @@ public actor LibrarySync {
     public init(library: Library, directory: URL) {
         (self.library, self.directory) = (library, directory)
         // Without it, everything is compared afresh, as on a device that has never synced.
-        let saved = try? Data(contentsOf: directory.appending(path: "state.json"))
-        state = saved.flatMap { try? JSONDecoder().decode(State.self, from: $0) } ?? State()
+        let saved = try? Data(contentsOf: Self.stateURL(directory))
+        DurableFile.deleteLeftovers(in: directory)
+        var memory = saved.flatMap { try? JSONDecoder().decode(State.self, from: $0) } ?? State()
+        // The app may have been killed between encrypting a board and forgetting what was on it.
+        let hidden = memory.catalog.boards.keys.filter { BoardFiles.isEncrypted(library.packageURL(for: $0)) }
+        for id in hidden {
+            memory.forgetContents(of: id)
+            try? FileManager.default.removeItem(at: Self.replicaURL(id, in: directory))
+        }
+        if !hidden.isEmpty { try? Self.remember(try JSONEncoder().encode(memory), at: Self.stateURL(directory)) }
+        state = memory
     }
 
     /// Exchanges changes with whatever other devices have left in the `chosen` folder. Save open boards first.
@@ -147,13 +160,17 @@ public actor LibrarySync {
         let locks = state.boards.mapValues(\.locked)
         // A library whose list was lost still has its boards. Only one that is really gone was deleted.
         let gone = Set(locks.keys.filter { !FileManager.default.fileExists(atPath: library.packageURL(for: $0).path) })
-        let (old, device) = (state.catalog, state.device)
+        let hidden = Set(state.catalog.boards.keys.filter(isEncrypted))
+        let (old, device, date) = (state.catalog, state.device, library.now())
         let (catalog, purged) = try await library.updateIndex { index, held in
             var catalog = old
             let listed = Set(index.boards.map(\.id))
             catalog.record(index, locks: locks, gone: gone.subtracting(listed), by: device)
             let mine = catalog
             for other in others { catalog.join(other.index.catalog) }
+            // Other devices may not know yet that these are locked.
+            catalog = catalog.hidingDetails(of: hidden)
+            catalog.spare(hidden, by: device, at: date)
             return (catalog, catalog.apply(to: &index, after: mine, held: held))
         }
         state.catalog = catalog
@@ -170,14 +187,19 @@ public actor LibrarySync {
 
     func path(_ file: String) -> String { "\(Self.devices)/\(state.device.uuidString)/\(file)" }
 
-    func replicaURL(_ id: UUID) -> URL { directory.appending(path: "\(id.uuidString).board") }
+    func replicaURL(_ id: UUID) -> URL { Self.replicaURL(id, in: directory) }
 
-    func saveState() throws {
-        try remember(try JSONEncoder().encode(state), at: directory.appending(path: "state.json"))
+    private static func replicaURL(_ id: UUID, in directory: URL) -> URL {
+        directory.appending(path: "\(id.uuidString).board")
     }
 
-    func remember(_ data: Data, at url: URL) throws {
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    static func stateURL(_ directory: URL) -> URL { directory.appending(path: "state.json") }
+
+    func saveState() throws { try Self.remember(try JSONEncoder().encode(state), at: Self.stateURL(directory)) }
+
+    static func remember(_ data: Data, at url: URL) throws {
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try DurableFile.replace(url, with: data, flush: F_BARRIERFSYNC)
     }
 

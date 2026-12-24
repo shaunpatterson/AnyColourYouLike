@@ -95,6 +95,7 @@ enum EverydayWords {
         "Timer: 5 min": "countdown clock minutes alarm",
         "Timer: Stop Timer": "countdown clock",
         "Version History…": "earlier restore backup old lost",
+        "Lock Board…": "password encrypt private secret hide protect face id",
         "Play or Pause": "video sound recording listen watch",
         "Mute or Unmute": "sound quiet silent volume",
         "Open Full Player": "video big screen",

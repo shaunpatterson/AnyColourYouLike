@@ -38,14 +38,14 @@ struct FoundCommand: Identifiable {
         }
     }
 
+    var searchEntry: CommandSearch.Entry {
+        CommandSearch.Entry(title: title, words: EverydayWords.words(for: title), place: place.title)
+    }
+
     /// The commands that answer to `query`, best first. What cannot be done now comes after what can.
     static func matching(_ query: String, on board: BoardContext) -> [Self] {
         let commands = all(board)
-        let entries = commands.map { found in
-            CommandSearch.Entry(
-                title: found.title, words: EverydayWords.words(for: found.title), place: found.place.title)
-        }
-        let matches = CommandSearch.matches(query, in: entries).map { commands[$0] }
+        let matches = CommandSearch.matches(query, in: commands.map(\.searchEntry)).map { commands[$0] }
         return matches.filter(\.command.isEnabled) + matches.filter { !$0.command.isEnabled }
     }
 }
