@@ -72,7 +72,7 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 - Search typed text, handwriting and the words in pictures
 - Version history and Recently Deleted
 - Boards that link to boards
-- Face ID lock for private boards
+- Locked boards are encrypted, and open with Face ID or a password
 
 </td>
 </tr>
@@ -127,6 +127,8 @@ A free Apple ID works; the app then stops opening after 7 days until you run it 
 
 To try it on a Mac without an iPad: `make run`.
 
+`scripts/release.sh 0.1` builds an unsigned `.ipa` for AltStore or SideStore, and a Mac app that is not notarized, into `.build/release`.
+
 ## Develop
 
 ```bash
@@ -134,6 +136,7 @@ make setup     # tools (Homebrew), OpenGrep, habit-hooks, git hooks
 make check     # lint, rules, tests and the coverage floor
 make e2e-ipad  # XCUITests in an iPad simulator
 make bench     # time scrolling, zooming, dragging, drawing, undo, saving and opening on large boards
+make bench-check # fail if a step has become slow on large boards
 ```
 
 | Path | What is there |

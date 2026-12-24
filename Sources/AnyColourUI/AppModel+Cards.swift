@@ -30,11 +30,12 @@ public extension AppModel {
     func previewURL(for card: FileCard) async -> URL? {
         guard let board = editor?.board.id else { return nil }
         let name = URL(filePath: card.name).lastPathComponent
-        let folder = URL.temporaryDirectory.appending(path: "preview-\(card.asset)", directoryHint: .isDirectory)
-        let url = folder.appending(path: name.isEmpty || name == "/" || name == ".." ? "attachment" : name)
         do {
             let data = try await library.store(for: board).asset(card.asset)
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            // Closing the board has already deleted the previews.
+            guard editor?.board.id == board else { return nil }
+            let url = try scratch.makePreviewFolder(for: card.asset)
+                .appending(path: name.isEmpty || name == "/" || name == ".." ? "attachment" : name)
             try data.write(to: url, options: .atomic)
             return url
         } catch {
@@ -62,6 +63,15 @@ public extension AppModel {
             let styles = try? JSONDecoder().decode(InsertStyles.self, from: data)
         else { return InsertStyles() }
         return styles
+    }
+
+    /// Earlier versions of the app kept the words of an item along with its look.
+    internal func forgetStyleWords() {
+        let saved = savedStyles()
+        var styles = saved
+        styles.forgetWords()
+        controller?.styles.forgetWords()
+        if styles != saved { try? JSONEncoder().encode(styles).write(to: stylesURL, options: .atomic) }
     }
 
     /// Makes the selected item's look the one new items of its kind get.

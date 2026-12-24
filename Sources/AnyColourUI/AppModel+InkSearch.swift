@@ -68,8 +68,9 @@ final class InkText {
         let crop = CGRect(
             x: picture.crop.x * width, y: picture.crop.y * height, width: picture.crop.width * width,
             height: picture.crop.height * height)
+        let started = generation
         guard let part = image.cropping(to: crop), let text = try? await recognizePicture(part) else { return nil }
-        pictures[PicturePart(picture)] = text
+        if started == generation { pictures[PicturePart(picture)] = text }
         return text
     }
 
@@ -79,15 +80,26 @@ final class InkText {
         boards = [:]
     }
 
+    /// Goes up when readings are forgotten, so that one still under way then is not remembered after all.
+    @ObservationIgnored private(set) var generation = 0
+
+    /// Remembers nothing of what a locked board says. Readings do not tell which board they are from, so all go.
+    func forgetReadings(of board: UUID) {
+        generation += 1
+        (drawings, readings, pictures) = ([:], [:], [:])
+        boards[board] = nil
+    }
+
     func known(_ strokes: [Stroke]) -> String? { readings[Self.fingerprint(strokes)] }
 
     /// The words in the ink, on one line, or `nil` if it could not be read this time.
     func read(_ strokes: [Stroke]) async -> String? {
         let key = Self.fingerprint(strokes)
         if let text = readings[key] { return text }
+        let started = generation
         guard let text = try? await recognize(strokes) else { return nil }
         let line = text.replacingOccurrences(of: "\n", with: " ")
-        readings[key] = line
+        if started == generation { readings[key] = line }
         return line
     }
 
@@ -139,7 +151,7 @@ extension AppModel {
         inkText.drawings = Dictionary(items.compactMap { item in inkText.known(item).map { (item.id, $0) } }) { $1 }
         for item in items where inkText.drawings[item.id] == nil {
             let text = await inkText.read(item) { images[$0] }
-            if Task.isCancelled { return }
+            if Task.isCancelled || self.editor !== editor { return }
             inkText.drawings[item.id] = text
         }
     }
@@ -188,6 +200,7 @@ extension AppModel {
 
     private func index(_ info: BoardInfo) async {
         // A board that cannot be loaded has nothing to find until it changes.
+        let started = inkText.generation
         let store = await library.store(for: info.id)
         let items = (try? await store.load())?.items ?? []
         var lines: [String] = []
@@ -196,6 +209,8 @@ extension AppModel {
                 (try? await store.asset(asset)).flatMap { Exporter.decode($0) }
             }
             if let text { lines.append(text) }
+            // It may be this board that has just been locked. If not, the next search reads it again.
+            guard started == inkText.generation else { return }
         }
         inkText.boards[info.id] = (info.modified, lines.joined(separator: "\n"))
     }

@@ -70,7 +70,9 @@ None of this has met a real hand. The numbers that decide are guesses, all in `T
 - Send one app to the background and come back.
 
 ## System
-- Lock a board and reopen it with Face ID.
+- Lock a board, then reopen it with Face ID, with the device passcode after Face ID fails, and by cancelling. Only cancelling should leave it shut, without asking for the password.
+- Remove the app, install it again and import a copy sent earlier: only the password should open it.
+- With a locked board open, go to the app switcher: it should show a lock, not the board. Try it again with Version History, a previewed file and a full-screen video open over the board, and with two windows.
 - Find "Any Colour You Like" actions in the Shortcuts app. Open `anycolour://note?text=hello` from Safari.
 - Assistant → Brainstorm (needs Apple Intelligence switched on).
 - VoiceOver: swipe through the items on a board.
