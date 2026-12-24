@@ -27,6 +27,29 @@ import Testing
         #expect(f.frame(note).minY > f.frame(f.shape).maxY && f.frame(note).maxY < cell.maxY)
     }
 
+    @Test func aCellIsAsWideAsItsWidestItemAndSpacesThemEvenly() {
+        let f = TableFixture()
+        let sizes = [(50.0, 30.0), (160, 40), (90, 50)]
+        let items = sizes.map { f.editor.insert(.sticky(Sticky(frame: tableBox(0, 900, $0.0, $0.1)))) }
+        for item in items { f.put(item, row: 1, column: 0) }
+        let cell = TableGrid(f.grid).frame(row: 1, column: 0)
+        #expect(abs(cell.width - 176) < 1e-6 && cell.height == 152)
+        #expect(items.map { f.frame($0).minY.rounded() } == [48, 86, 134])
+        #expect(items.allSatisfy { abs(f.frame($0).midX - cell.midX) < 1e-6 })
+    }
+
+    @Test func anItemTakenOutStaysWhereItIsAndNoLongerFollows() {
+        let f = TableFixture()
+        f.put(f.shape, row: 1, column: 0)
+        let place = f.frame(f.shape)
+        f.editor.selection = [f.shape]
+        f.editor.takeOutOfCells()
+        #expect(f.editor.item(f.shape)?.meta.cell == nil && f.frame(f.shape) == place)
+        f.editor.selection = [f.table]
+        f.editor.move(by: Point(x: 300, y: 0))
+        #expect(f.frame(f.shape) == place)
+    }
+
     @Test func contentsFollowTheTable() {
         let f = TableFixture()
         f.put(f.shape, row: 2, column: 1)

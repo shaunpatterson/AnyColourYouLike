@@ -84,5 +84,38 @@ import Testing
         f.editor.setText("one two three four five six seven eight nine ten", of: f.table, cell: 2)
         let grid = TableGrid(f.grid)
         #expect(grid.heights[1] > 100 && grid.heights[0] == 40 && grid.widths == [100, 100])
+        f.editor.setText("tall", of: f.table, cell: 0)
+        f.editor.updateTable(f.table) { $0.restyleText([0]) { $0.size = 60 } }
+        #expect(TableGrid(f.grid).heights[0] == 166, "and for larger text")
+    }
+
+    /// Devices sharing a board each work the sizes out, so another answer here would pull them apart.
+    @Test(arguments: [
+        ("one two three four five six seven eight nine ten", 100.0, 143.5), ("a\n\nb", 100, 79.75), ("abc", 5, 79.75),
+        ("one two three", 1_000, 37.25), ("", 100, 0),
+    ])
+    func textNeedsTheSameRoomInEveryVersion(text: String, width: Double, height: Double) {
+        #expect(abs(Table.textHeight(text, TextStyle(size: 17), width: width) - height) < 1e-9)
+    }
+
+    @Test(arguments: [0, -5, .infinity, .nan] as [Double])
+    func aSizeThatMakesNoSenseIsNotSet(size: Double) {
+        var table = Table(frame: tableBox(0, 0, 200, 120), rows: 3, columns: 2)
+        let before = table
+        table.setWidth(size, ofColumn: 0)
+        table.setHeight(size, ofRow: 0)
+        table.setWidth(50, ofColumn: 2)
+        table.setHeight(50, ofRow: 3)
+        #expect(table == before)
+    }
+
+    @Test func aColumnTakenOutTakesItsTextAndWidthWithIt() {
+        let f = TableFixture()
+        f.editor.updateTable(f.table) { table in
+            table.cells = ["a", "b", "c", "d", "e", "f"]
+            table.setWidth(60, ofColumn: 0)
+        }
+        f.editor.removeColumn(0, from: f.table)
+        #expect(f.grid.cells == ["b", "d", "f"] && f.grid.columns == 1 && f.grid.frame.width == 100)
     }
 }

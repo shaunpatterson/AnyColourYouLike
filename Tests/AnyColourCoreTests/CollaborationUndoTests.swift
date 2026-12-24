@@ -122,6 +122,64 @@ struct CollaborationUndoTests {
     }
 }
 
+extension CollaborationUndoTests {
+    @Test func whatSomeoneTypesIntoTheItemBeingDraggedIsNotUndoneWithTheDrag() throws {
+        var a = Replica(sharing: sharedShapes(["one", "two"]))
+        var b = try Replica(joining: a)
+        let id = a.editor.board.items[0].id
+        try b.receive(
+            a.edit { e in
+                e.select(id)
+                e.beginTransaction()
+                e.move(by: Point(x: 5, y: 0))
+            })
+        try a.receive(b.edit { $0.setText("one by b", of: id) })
+        a.edit { $0.endTransaction() }
+        a.edit { $0.undo() }
+        #expect(sharedTexts(a.shared) == ["one by b", "two"])
+    }
+
+    @Test func undoLeavesLinesAttachedToWhereOthersHaveMovedThings() throws {
+        var board = sharedShapes(["one", "two"])
+        let ends = board.items.map { Connector.End(item: $0.id, point: .zero) }
+        board.items.append(Item(content: .connector(Connector(start: ends[0], end: ends[1]))))
+        var a = Replica(sharing: Editor(board: board).board)
+        var b = try Replica(joining: a)
+        let ids = a.editor.board.items.map(\.id)
+        try b.receive(
+            a.edit { e in
+                e.select(ids[0])
+                e.move(by: Point(x: 0, y: 400))
+            })
+        try a.receive(
+            b.edit { e in
+                e.select(ids[1])
+                e.move(by: Point(x: 300, y: 0))
+            })
+        a.edit { $0.undo() }
+        // Level with each other again: from the right side of one to the left side of two.
+        guard case .connector(let line) = a.editor.board.items[2].content else { return }
+        #expect(line.start.point == Point(x: 50, y: 25) && line.end.point == Point(x: 400, y: 25))
+    }
+
+    @Test func whatSomeoneElseRemovedIsNoLongerSelectedOrDrawnOn() throws {
+        var a = Replica(sharing: sharedShapes(["one", "two"]))
+        var b = try Replica(joining: a)
+        let ids = a.editor.board.items.map(\.id)
+        try b.receive(a.edit { $0.addLayer(named: "notes") })
+        a.edit { $0.selection = Set(ids) }
+        try a.receive(b.edit { $0.rename("still here") })
+        #expect(a.editor.activeLayer != nil && a.editor.selection.count == 2)
+        try a.receive(
+            b.edit { e in
+                e.removeLayer(e.board.layers[0].id)
+                e.select(ids[0])
+                e.delete()
+            })
+        #expect(a.editor.activeLayer == nil && a.editor.selection == [ids[1]])
+    }
+}
+
 /// Long sessions and large boards.
 struct CollaborationScaleTests {
     @Test func manyInsertionsAtEitherEndAndInTheMiddleKeepTheirOrder() throws {
