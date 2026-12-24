@@ -556,7 +556,8 @@ class Tests:
         self.environment = {
             **os.environ, "DYLD_FRAMEWORK_PATH": f"{platform}/Library/Frameworks",
             "DYLD_LIBRARY_PATH": f"{platform}/usr/lib",
-            "CFProcessPath": output("bash", "-c", ". scripts/identity.sh; echo $CFProcessPath"),
+            "CFProcessPath": output(
+                "bash", "-c", '. "$0"; echo "$CFProcessPath"', str(ROOT / "scripts" / "identity.sh")),
         }
         self.window = threading.Lock()  # Tests with windows share the screen and the clipboard.
         listed = output("swift", "test", "list", "--skip-build").splitlines()
