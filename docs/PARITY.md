@@ -25,7 +25,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F016 | Scribble | Partial | System text fields only (unverified) |
 | F017 to F019, F021 | Handwriting recognition, refine, maths, scratch-out | Partial | Convert to text, solve sums, scratch to erase; the Handwriting Gym learns one person's words; Neaten Handwriting evens baseline, slant, size and word spacing with a strength slider; synthetic ink only in tests |
 | F020 | Draw with finger toggle | Done | iPad, unverified. Starts as the system's Apple Pencil setting says. A resting hand is ignored and what it moved is put back; one-finger scrolling stops once a Pencil is used, unless turned back on |
-| F030 to F033 | Text, sticky notes, text in shapes, styles and lists | Done | Formatting on part of the text: bold, italic, underline, strikethrough, color, highlight, size, font and web links; bullets, numbers and checklists per line with indents, ticked by a tap on the canvas. Table cells have one style each; typing on iPad is unverified |
+| F030 to F033 | Text, sticky notes, text in shapes, styles and lists | Done | Formatting on part of the text: bold, italic, underline, strikethrough, color, highlight, size, font and web links; bullets, numbers and checklists per line with indents, ticked by a tap on the canvas. Table cells have one style each; typing on iPad is unverified; checklist lines can carry a due date, with or without a time; Insert Date and Insert Time |
 | F040 | Shape library | Done | 337 shapes in 10 categories, searchable |
 | F041 | Shape handles | Done | Corner and side handles; Shift keeps the aspect on Mac |
 | F042 | Combine shapes | Done | Unite, intersect, subtract, exclude, break apart |
@@ -104,6 +104,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F310 | Reading View | Done | Hides the tools and lets nothing change; a tap opens cards |
 | F311 | Audience View | Done | The board alone on a second screen or in a Mac window, following the presenter or the scene; playing videos and live web pages do not show there. Not tried with a real second screen |
 | F312 | Drawing to scale | Partial | Units and scales such as 1:50, typed sizes and angles, sizes shown while drawing, lengths on lines, paper ruled in round numbers; no set squares or protractor beyond the PencilKit ruler |
+| F313 | To Do across boards | Done | Unticked checklist lines on every board under Overdue, Today, Later and No Date, with due dates and optional reminders; ticking works in both places; locked boards are left out and counted. Notifications and the long-press menu are not tried on a device |
 
 ## Beyond the research list
 
