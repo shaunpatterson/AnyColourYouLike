@@ -25,6 +25,7 @@ final class BoardPanels {
     var pickingPhoto = false
     var capturing: CameraCapture?
     var addingLink = false
+    var creatingImage: ImageRequest?
     /// Asking for the address the selected words should link to.
     var linkingText = false
     var collaboration: CollaborationSheet?
@@ -120,6 +121,7 @@ struct BoardView: View {
             Button("Cancel", role: .cancel) {}
         }
         .quickLookPreview($preview)
+        .modifier(ImageCreation(model: model, request: $panels.creatingImage))
         .fileMover(isPresented: presence(\.sending), file: panels.sending) { _ in panels.sending = nil }
         .onChange(of: controller.activatedItem) { open(controller.activatedItem) }
     }
