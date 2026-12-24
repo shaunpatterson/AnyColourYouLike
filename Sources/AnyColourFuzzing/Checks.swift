@@ -37,7 +37,9 @@ enum Checks {
         let items = editor.board.items
         let index = editor.index
         for (i, item) in items.enumerated() where index.position(of: item.id) == i {
-            try require(index.extents[i] == item.extent, "the index has an item in the wrong place \(moment)")
+            try require(
+                index.extents[i] == item.extent,
+                "the index has an item in the wrong place \(moment): \(kind(item)) \(index.extents[i]) \(item.extent)")
         }
         try require(index.extents.count == items.count, "the index has lost count \(moment)")
         let shown = editor.outline.rows.filter { $0.position != nil }.count

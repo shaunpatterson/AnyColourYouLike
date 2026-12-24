@@ -192,6 +192,10 @@ public struct Table: Codable, Equatable, Sendable {
         }
     }
 
+    /// Far more than anybody writes in a cell. A file may ask for letters of any size, and a board with a row as high
+    /// as the largest of them could not be read again.
+    private static let tallestText = 1e6
+
     /// The room text needs in a cell, margins included. An estimate: every device must get the same answer,
     /// whatever fonts it has.
     static func textHeight(_ text: String, _ style: TextStyle, width: Double) -> Double {
@@ -201,7 +205,7 @@ public struct Table: Codable, Equatable, Sendable {
         let lines = text.split(separator: "\n", omittingEmptySubsequences: false).reduce(0.0) {
             $0 + max(1, (Double($1.count) / perLine).rounded(.up))
         }
-        return lines * style.size * line + 2 * margin
+        return min(Self.tallestText, lines * style.size * line + 2 * margin)
     }
 }
 

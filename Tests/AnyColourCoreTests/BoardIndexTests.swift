@@ -238,6 +238,18 @@ struct BoardIndexTests {
 }
 
 struct ExtentTests {
+    /// Swift takes both ways of writing an accent for the same text, so to the index nothing has changed.
+    @Test func bothWaysOfWritingAnAccentTakeAsMuchRoom() {
+        let words = String(repeating: "re\u{301}sume\u{301} ", count: 9)
+        let editor = Editor(board: Board(title: "t", items: [Item(content: sharedBox(0, words))]))
+        editor.change { board in
+            board.items[0].content = sharedBox(0, words.precomposedStringWithCanonicalMapping)
+            // By itself the first would be no change at all.
+            board.items.append(Item(content: sharedBox(1, "another")))
+        }
+        #expect(editor.index.extents == editor.board.items.map(\.extent))
+    }
+
     @Test func turnedShapesAndMirroredOutlinesStayInside() {
         var arrow = Shape(kind: .custom, frame: Rect(x: 0, y: 0, width: 100, height: 100), lineWidth: 4)
         // A tail that leaves the frame to the right, and so to the left once mirrored.

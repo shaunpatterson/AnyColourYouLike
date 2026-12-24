@@ -16,44 +16,93 @@ enum GraphTarget {
 
     // MARK: Values
 
+    /// What a formula comes to, and how far off that may be: each step rounds, and later ones may make more of it.
+    /// The sine of a large number is decided by its last digits.
+    private struct Worth {
+        var value: Double
+        /// Infinite when rounding decides even whether there is a value.
+        var slack = 0.0
+
+        /// What a step makes of the slack of what goes in, and what it adds by itself.
+        init(_ value: Double, slack: Double) {
+            self.value = value
+            let rounding = value == 0 || !value.isFinite ? 0 : 4 * value.ulp
+            self.slack = slack.isNaN ? .infinity : slack + rounding
+        }
+
+        init(exactly value: Double) { self.value = value }
+
+        static func + (a: Self, b: Self) -> Self { Self(a.value + b.value, slack: a.slack + b.slack) }
+        static func - (a: Self, b: Self) -> Self { Self(a.value - b.value, slack: a.slack + b.slack) }
+
+        static func * (a: Self, b: Self) -> Self {
+            let off =
+                (a.slack == 0 ? 0 : a.slack * abs(b.value)) + (b.slack == 0 ? 0 : b.slack * abs(a.value))
+                + a.slack * b.slack
+            return Self(a.value * b.value, slack: off)
+        }
+
+        static func / (a: Self, b: Self) -> Self {
+            let ratio = a.value / b.value
+            // Exactly nothing below the line is no value, and nearly nothing may be anything.
+            if a.slack == 0, b.slack == 0 { return Self(ratio, slack: 0) }
+            let least = abs(b.value) - b.slack
+            return Self(ratio, slack: least > 0 ? (a.slack + abs(ratio) * b.slack) / least : .infinity)
+        }
+
+        var root: Self {
+            if slack == 0 { return Self(value.squareRoot(), slack: 0) }
+            // Below zero there is none.
+            if abs(value) <= slack { return Self(value.squareRoot(), slack: .infinity) }
+            return Self(value.squareRoot(), slack: value > 0 ? slack / value.squareRoot() : 0)
+        }
+
+        var sine: Self { Self(sin(value), slack: slack) }
+        var size: Self { Self(abs(value), slack: slack) }
+    }
+
     /// A formula and what it comes to, worked out while it is made up.
     private static func worksOut(_ choices: Choices) throws {
-        let (text, value) = formula(choices, depth: 1 + choices.below(5))
-        choices.note("\(text) is \(value)")
-        // Longer than a formula may be.
-        guard text.utf8.count <= 1_000 else { return }
+        let (text, worth) = formula(choices, depth: 1 + choices.below(5))
+        let value = worth.value
+        choices.note("\(text) is \(value), give or take \(worth.slack)")
+        // Longer than a formula may be, or decided by rounding.
+        guard text.utf8.count <= 1_000, worth.slack.isFinite else { return }
         let found = GraphScale.number(text)
         guard value.isFinite else {
             try require(found == nil, "“\(text)” has no value, but came to \(found ?? 0)")
             return
         }
         guard let found else { throw Broken("a formula was not understood: “\(text)”") }
-        // What nearly cancels out has few digits left.
-        try require(abs(found - value) <= 1e-9 * max(1, abs(value)), "“\(text)” is \(value) and not \(found)")
+        let limit = max(1e-9 * max(1, abs(value)), worth.slack)
+        try require(abs(found - value) <= limit, "“\(text)” is \(value) and not \(found)")
         let words = GraphScale.words(for: value)
         guard (1e-6...1e12).contains(abs(value)) else { return }
         let again = GraphScale.number(words) ?? .nan
         try require(abs(again - value) <= 1e-3 * abs(value), "\(value) is written as “\(words)”")
     }
 
-    private static func formula(_ choices: Choices, depth: Int) -> (String, Double) {
+    private static func formula(_ choices: Choices, depth: Int) -> (String, Worth) {
         guard depth > 0 else {
-            return choices.pick([("1", 1), ("2", 2), ("0.5", 0.5), (".25", 0.25), ("pi", .pi), ("e", M_E), ("0", 0)])
+            let (text, value) = choices.pick([
+                ("1", 1), ("2", 2), ("0.5", 0.5), (".25", 0.25), ("pi", .pi), ("e", M_E), ("0", 0),
+            ])
+            return (text, Worth(exactly: value))
         }
         let (a, x) = formula(choices, depth: depth - 1)
         switch choices.below(9) {
-        case 0: return ("sin(\(a))", sin(x))
-        case 1: return ("√(\(a))", x.squareRoot())
-        case 2: return ("|\(a)|", abs(x))
+        case 0: return ("sin(\(a))", x.sine)
+        case 1: return ("√(\(a))", x.root)
+        case 2: return ("|\(a)|", x.size)
         // A minus is weaker than a power.
-        case 3: return ("(-(\(a))^2)", -(x * x))
-        case 4: return ("2(\(a))", 2 * x)
+        case 3: return ("(-(\(a))^2)", Worth(exactly: 0) - x * x)
+        case 4: return ("2(\(a))", Worth(exactly: 2) * x)
         case 5: return ("(\(a))³", x * x * x)
         default:
             let (b, y) = formula(choices, depth: depth - 1)
             return choices.pick([
                 ("(\(a)+\(b))", x + y), ("(\(a) − \(b))", x - y), ("(\(a))(\(b))", x * y), ("(\(a))/(\(b))", x / y),
-                ("(1+\(a)×\(b))", 1 + x * y),
+                ("(1+\(a)×\(b))", Worth(exactly: 1) + x * y),
             ])
         }
     }

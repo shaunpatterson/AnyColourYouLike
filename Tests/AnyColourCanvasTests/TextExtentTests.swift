@@ -14,6 +14,8 @@ struct TextExtentTests {
         "Donaudampfschifffahrtsgesellschaftskapitän", "one\ntwo\n\nthree\n", "漢字かな交じり文は折り返しが違う",
         "👩‍👩‍👧‍👦🎉🎉🎉 emoji", "ภาษาไทยไม่มีช่องว่าง", "a b c d e f g h i j k l m n o p q r s t u v w x y z",
         String(repeating: "w ", count: 5_000), String(repeating: "漢字", count: 5_000),
+        // Two accents on each letter, written after it.
+        String(repeating: "e\u{302}\u{301}", count: 1_400),
     ]
 
     private static let styles = [
