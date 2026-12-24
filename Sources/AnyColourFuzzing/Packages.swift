@@ -40,7 +40,8 @@ struct PackageFiles {
         manifest = try encoder.encode(
             Manifest(
                 id: board.id, title: board.title, items: entries, background: board.background,
-                showsGrid: board.showsGrid, scenes: board.scenes, layers: board.layers, paper: board.paper))
+                showsGrid: board.showsGrid, scenes: board.scenes, layers: board.layers, paper: board.paper,
+                appearance: board.appearance))
         (chunks, self.assets) = (ink, assets)
     }
 
@@ -73,7 +74,7 @@ struct PackageFiles {
         var board = Board(
             id: read.id, title: read.title, items: items, background: read.background, showsGrid: read.showsGrid,
             scenes: read.scenes, layers: read.layers)
-        board.paper = read.paper
+        (board.paper, board.appearance) = (read.paper, read.appearance)
         return board
     }
 
@@ -105,6 +106,7 @@ struct PackageFiles {
         var scenes: [BoardScene]
         var layers: [Layer]
         var paper: Paper?
+        var appearance: BoardAppearance?
     }
 }
 

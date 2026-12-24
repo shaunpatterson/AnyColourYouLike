@@ -60,9 +60,10 @@ struct CollaborationFields: Codable, Equatable, Sendable {
     var background: CollaborationRegister<RGBA>?
     var showsGrid: CollaborationRegister<Bool>?
     var paper: CollaborationRegister<Paper?>?
+    var appearance: CollaborationRegister<BoardAppearance?>?
 
     var stamps: [CollaborationStamp] {
-        [title?.stamp, background?.stamp, showsGrid?.stamp, paper?.stamp].compactMap(\.self)
+        [title?.stamp, background?.stamp, showsGrid?.stamp, paper?.stamp, appearance?.stamp].compactMap(\.self)
     }
 
     mutating func join(_ other: Self) {
@@ -70,6 +71,7 @@ struct CollaborationFields: Codable, Equatable, Sendable {
         CollaborationRegister.join(&background, other.background)
         CollaborationRegister.join(&showsGrid, other.showsGrid)
         CollaborationRegister.join(&paper, other.paper)
+        CollaborationRegister.join(&appearance, other.appearance)
     }
 }
 
@@ -132,7 +134,8 @@ public struct CollaborationDocument: Sendable {
             title: .init(stamp: stamp, value: board.title),
             background: .init(stamp: stamp, value: board.background),
             showsGrid: .init(stamp: stamp, value: board.showsGrid),
-            paper: .init(stamp: stamp, value: board.paper))
+            paper: .init(stamp: stamp, value: board.paper),
+            appearance: .init(stamp: stamp, value: board.appearance))
     }
 
     /// Whether changes from a stranger can have been written by somebody working on this board. Everybody's next
@@ -161,6 +164,9 @@ public struct CollaborationDocument: Sendable {
         if old.background != new.background { changes.fields.background = .init(stamp: stamp, value: new.background) }
         if old.showsGrid != new.showsGrid { changes.fields.showsGrid = .init(stamp: stamp, value: new.showsGrid) }
         if old.paper != new.paper { changes.fields.paper = .init(stamp: stamp, value: new.paper) }
+        if old.appearance != new.appearance {
+            changes.fields.appearance = .init(stamp: stamp, value: new.appearance)
+        }
         state.fields.join(changes.fields)
         return changes.isEmpty ? nil : changes
     }
@@ -215,6 +221,7 @@ public struct CollaborationDocument: Sendable {
             showsGrid: fields.showsGrid?.value ?? local.showsGrid,
             scenes: state.scenes.ordered.map(\.value), layers: state.layers.ordered.map(\.value))
         board.paper = if let paper = fields.paper { paper.value } else { local.paper }
+        board.appearance = if let next = fields.appearance { next.value } else { local.appearance }
         return board
     }
 }

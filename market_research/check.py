@@ -14,6 +14,7 @@ DOCS = [
     "03-feature-matrix.md",
     "04-user-demand.md",
     "05-recommended-features.md",
+    "06-second-round.md",
 ]
 HEADERS = {
     "sources": "id,title,url,publisher,type,accessed",
@@ -22,8 +23,13 @@ HEADERS = {
     "matrix": "feature_id,product,support,source_ids",
     "demand": "id,theme,request,channel,url,date,signal_type,signal_value,feature_id,shipped",
     "priorities": "feature_id,demand,gap,differentiation,effort,score,tier",
+    "candidates": "rank,id,name,groups,demand,distinctiveness,effort,risk,score,source_ids",
+    "demand-2": "id,tags,request,channel,review_id,url,date,signal_type,signal_value",
 }
 SUPPORT = {"yes", "partial", "no", "paid", "unknown"}
+# Tags in demand-2 other than the id of a candidate.
+PROBLEMS = {"crash", "lag", "loss", "heat", "export", "pdf-fails", "lost-user"}
+WANTS = {"no-ai", "smudge", "animation", "remote", "mirror", "freeform-import"}
 
 for doc in DOCS:
     if not (root / doc).is_file():
@@ -64,8 +70,11 @@ sources = {k[0] for k in unique("sources", "id")}
 features = {k[0] for k in unique("features", "id")}
 products = {k[0] for k in unique("competitors", "product")}
 cells = unique("matrix", "feature_id", "product")
-unique("demand", "id")
+posts = {k[0] for k in unique("demand", "id") | unique("demand-2", "id")}
+if len(posts) != len(tables["demand"]) + len(tables["demand-2"]):
+    errors.append("demand-2: an id is already used in demand")
 unique("priorities", "feature_id")
+ideas = {k[0] for k in unique("candidates", "id")}
 
 for row in tables["sources"]:
     if not re.match(r"https?://", row["url"]):
@@ -73,7 +82,7 @@ for row in tables["sources"]:
     if not re.fullmatch(r"\d{4}-\d\d-\d\d", row["accessed"]):
         errors.append(f"sources {row['id']}: bad accessed date")
 
-for name in ("features", "competitors", "matrix"):
+for name in ("features", "competitors", "matrix", "candidates"):
     for row in tables[name]:
         ids = row["source_ids"].split()
         label = f"{name} {list(row.values())[:2]}"
@@ -116,11 +125,30 @@ for row in tables["priorities"]:
     elif score != round((d + g + x) / e, 2):
         errors.append(f"priorities {fid}: score {score} != {round((d + g + x) / e, 2)}")
 
+for row in tables["demand-2"]:
+    if not re.match(r"https?://", row["url"]):
+        errors.append(f"demand-2 {row['id']}: bad url")
+    for tag in row["tags"].split() or [""]:
+        if tag not in ideas | PROBLEMS | WANTS:
+            errors.append(f"demand-2 {row['id']}: unknown tag {tag!r}")
+
+ranks = [row["rank"] for row in tables["candidates"]]
+if ranks != [str(n) for n in range(1, len(ranks) + 1)]:
+    errors.append("candidates: ranks are not 1, 2, 3 and so on")
+for row in tables["candidates"]:
+    d, x, e, r = (int(row[k]) for k in ("demand", "distinctiveness", "effort", "risk"))
+    if not (0 <= d <= 3 and 0 <= x <= 3 and 1 <= e <= 5 and 1 <= r <= 3):
+        errors.append(f"candidates {row['id']}: input out of range")
+    elif float(row["score"]) != round((2 * d + x) / (e + r), 2):
+        errors.append(f"candidates {row['id']}: score {row['score']} != {round((2 * d + x) / (e + r), 2)}")
+
 for path in sorted(root.glob("*.md")):
     text = path.read_text(encoding="utf-8")
     for sid in set(re.findall(r"\bS\d{3}\b", text)):
         if sid not in sources:
             errors.append(f"{path.name}: unknown citation {sid}")
+    for post in set(re.findall(r"\bD\d{3}\b", text)) - posts:
+        errors.append(f"{path.name}: unknown post {post}")
     for target in re.findall(r"\]\(([^)\s]+)\)", text):
         if re.match(r"[a-z]+:|#", target):
             continue

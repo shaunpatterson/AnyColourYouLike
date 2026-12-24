@@ -149,6 +149,12 @@ enum FileTargets {
             pens.inkType = kind.rawValue
             pens.current.width = choices.number(1...40)
         }
+        var favorites = FavoritePens()
+        favorites.add(pens)
+        if var kept = try reread(favorites, choices), let first = kept.all.last {
+            kept.move(first.id, by: choices.below(20) - 10)
+            try draw(on: Board(title: ""), with: .pen) { $0.pickUp(first) }
+        }
         guard let damaged = try reread(pens, choices) else { return }
         try draw(on: choices.board(atMost: 2), with: .pen) { $0.pens = damaged }
     }

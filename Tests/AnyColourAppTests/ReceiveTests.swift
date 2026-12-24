@@ -179,10 +179,9 @@
 
         @Test func aLockedBoardIsNeverWrittenTo() async throws {
             let sender = try Sender()
-            sender.model.authenticate = { _ in true }
             await sender.model.newBoard()
             let locked = try #require(sender.model.editor?.board.id)
-            await sender.model.setLocked(locked, true)
+            try await sender.model.encryptForTest(locked)
 
             // Unlocked by its owner and on screen, and still not for other apps to write on.
             for (name, text) in [("note.txt", "hello"), ("plan.canvas", canvas)] {

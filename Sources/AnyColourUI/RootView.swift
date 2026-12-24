@@ -30,6 +30,7 @@ public struct RootView: View {
         }
         .task { await model.refresh() }
         .modifier(SyncPresentation(syncing: model.syncing))
+        .modifier(VaultPresentation(model: model))
         .modifier(UnsupportedDeviceNotice())
         #if os(iOS)
             // An open board gets the whole screen; the library is one tap away.
@@ -37,8 +38,8 @@ public struct RootView: View {
         #endif
         .onChange(of: phase) { _, next in
             Task {
-                await model.flush()
                 if next == .background { await model.closeIfLocked() }
+                await model.flush()
             }
         }
         .alert(

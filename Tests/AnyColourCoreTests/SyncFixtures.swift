@@ -102,7 +102,7 @@ extension BoardStore {
     /// What a version holds, without making it current.
     func peek(_ version: UUID) throws -> Board {
         struct Kept: Decodable { var manifest: Manifest }
-        let data = try Data(contentsOf: versionsURL.appending(path: "\(version.uuidString).json"))
+        let data = try files.read("\(BoardFiles.versions)/\(version.uuidString).json")
         return try board(from: JSONDecoder().decode(Kept.self, from: data).manifest)
     }
 }

@@ -1,7 +1,7 @@
 # Commands are the same locally, in git hooks and in CI.
 SWIFT_PATHS := Sources Tests App Package.swift
 
-.PHONY: setup format lint test coverage bench fuzz habits check run app e2e-ipad
+.PHONY: setup format lint test coverage bench bench-check fuzz habits check run app e2e-ipad
 
 setup:
 	brew bundle
@@ -32,6 +32,10 @@ bench:
 # SEED picks other cases. With TARGET, a SEED from a failure (its number, or the .case file) plays that case again.
 fuzz:
 	scripts/fuzz.sh
+
+# Fails if a step that used to cost the same on any board now grows with it.
+bench-check:
+	swift run -c release anycolour-bench check
 
 habits:
 	habit-hooks --branch origin/main

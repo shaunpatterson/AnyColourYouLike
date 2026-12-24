@@ -55,7 +55,6 @@
             let root = temporaryRoot()
             defer { try? FileManager.default.removeItem(at: root) }
             let (model, counter) = try model(at: root)
-            model.authenticate = { _ in true }
             await model.newBoard()
             let board = try #require(model.editor?.board.id)
             await model.insertFile(try sign("PLATFORM NINE"))
@@ -69,7 +68,7 @@
             }
             #expect(await search("platf") == [board])
             #expect(await search("platform") == [board] && counter.readings == 1)
-            await model.setLocked(board, true)
+            try await model.encryptForTest(board)
             #expect(await search("platform").isEmpty)
             await model.close()
         }

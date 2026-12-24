@@ -26,6 +26,7 @@ extension Choices {
         if once(in: 3) { board.background = color() }
         board.showsGrid = below(2) == 0
         board.paper = maybe { pick(Paper.self) }
+        board.appearance = maybe { pick([.light, .dark]) }
         let editor = Editor(board: board)
         editor.change { $0.title += "." }
         return editor.board

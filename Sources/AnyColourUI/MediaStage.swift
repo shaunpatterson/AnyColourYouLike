@@ -95,7 +95,8 @@ final class MediaFront: PassiveView {
         withObservationTracking {
             guard let controller = model.controller, let playing = model.playback?.item else { return }
             CanvasPainter.paint(
-                controller, inFrontOf: playing, images: model.images, pixelScale: pixelScale, dark: dark, in: context)
+                controller, inFrontOf: playing, images: model.images, pixelScale: pixelScale,
+                dark: controller.editor.board.isDark(inDarkMode: dark), in: context)
         } onChange: { [weak self] in
             Task { @MainActor in self?.redraw() }
         }
