@@ -1,0 +1,25 @@
+name: Release
+# Pushing a tag such as v0.2 builds both apps and prepares a draft release. Nothing is public until the draft is
+# published by hand.
+on:
+  push:
+    tags: ["v[0-9]*"]
+permissions:
+  contents: write
+jobs:
+  draft:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the build number is the number of commits
+      - run: brew install xcodegen
+      - name: Build
+        run: scripts/release.sh "${GITHUB_REF_NAME#v}"
+      - name: Prepare a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --draft --generate-notes --title "Any Colour You Like ${GITHUB_REF_NAME#v}" \
+            .build/release/*.ipa .build/release/*.zip .build/release/SHA256SUMS

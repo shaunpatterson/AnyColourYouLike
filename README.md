@@ -127,6 +127,8 @@ A free Apple ID works; the app then stops opening after 7 days until you run it 
 
 To try it on a Mac without an iPad: `make run`.
 
+`scripts/release.sh 0.1` builds an unsigned `.ipa` for AltStore or SideStore, and a Mac app that is not notarized, into `.build/release`.
+
 ## Develop
 
 ```bash
