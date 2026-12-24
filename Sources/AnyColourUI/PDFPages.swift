@@ -5,6 +5,8 @@ import UniformTypeIdentifiers
 
 enum PDFPages {
     private static let pageLimit = 50
+    /// Longest side of a page in pixels: a small file can claim to be a page of any size.
+    private static let sideLimit = 8_192.0
 
     /// Each page as PNG bytes, or `nil` when the data is not a PDF.
     static func render(_ data: Data) -> [Data]? {
@@ -18,14 +20,16 @@ enum PDFPages {
 
     private static func png(_ page: CGPDFPage) -> Data? {
         let box = page.getBoxRect(.cropBox)
-        let scale = 2.0
-        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+        let scale = min(2, sideLimit / max(box.width, box.height))
+        let (width, height) = ((box.width * scale).rounded(.down), (box.height * scale).rounded(.down))
+        guard width >= 1, height >= 1, max(width, height) <= sideLimit,
+            let space = CGColorSpace(name: CGColorSpace.sRGB),
             let context = CGContext(
-                data: nil, width: Int(box.width * scale), height: Int(box.height * scale), bitsPerComponent: 8,
-                bytesPerRow: 0, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+                data: nil, width: Int(width), height: Int(height), bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
         else { return nil }
         context.setFillColor(CGColor(gray: 1, alpha: 1))
-        context.fill(CGRect(x: 0, y: 0, width: box.width * scale, height: box.height * scale))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         context.scaleBy(x: scale, y: scale)
         context.translateBy(x: -box.minX, y: -box.minY)
         context.drawPDFPage(page)
