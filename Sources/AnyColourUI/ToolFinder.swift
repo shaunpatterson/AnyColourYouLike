@@ -27,7 +27,8 @@ struct FoundCommand: Identifiable {
                 let name = menu.isEmpty ? one.title : "\(menu): \(one.title)"
                 return [
                     Self(
-                        title: name, place: place, command: one.disabled(!isEnabled), id: "\(place) \(name)")
+                        title: name, place: place, command: one.disabled(!isEnabled),
+                        id: "\(place) \(name) \(one.identifier)")
                 ]
             case .menu(let inner):
                 return list(inner.entries(), in: place, under: inner.title, isEnabled: isEnabled && inner.isEnabled)

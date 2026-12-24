@@ -38,21 +38,33 @@ private extension AppModel {
             switch await reading.value {
             case .board(let package): boards.append(package)
             case .drawing(let drawing): drawings.append(drawing)
+            case .shapes(let data): await take(shapes: data)
             case .item(let item): items.append(item)
             case nil: unreadable.append(url.lastPathComponent)
             }
         }
-        if !items.isEmpty || !drawings.isEmpty, let first = urls.first,
-            await readyBoard(titled: first.deletingPathExtension().lastPathComponent)
-        {
-            if !items.isEmpty { await place(items, at: clearCentre) }
-            for drawing in drawings { await place(drawing, at: nil) }
-        }
+        await place(items, drawings, from: urls)
         // Last, as each opens the board it brings.
         for package in boards { await importBoard(from: package) }
         urls.forEach(arrivals.discard)
         if !unreadable.isEmpty {
             error = "Could not open \(unreadable.formatted(.list(type: .and))). The file may be damaged or too large."
+        }
+    }
+
+    /// Puts what several files held on one board, named after the first if there is none yet.
+    func place(_ items: [Incoming], _ drawings: [ImportedDrawing], from urls: [URL]) async {
+        guard !items.isEmpty || !drawings.isEmpty, let first = urls.first,
+            await readyBoard(titled: first.deletingPathExtension().lastPathComponent)
+        else { return }
+        if !items.isEmpty { await place(items, at: clearCentre) }
+        for drawing in drawings { await place(drawing, at: nil) }
+    }
+
+    /// Adds shapes from another person to one's own. They go on no board until they are wanted there.
+    func take(shapes data: Data) async {
+        await attempt {
+            work.notice = LongTask.Notice(title: "Shapes Imported", message: try await importShapes(data))
         }
     }
 

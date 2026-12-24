@@ -2,7 +2,7 @@ import Foundation
 
 /// Putting this device's side in the shared folder.
 extension LibrarySync {
-    private typealias Listing = [String: SyncFolder.Entry]
+    typealias Listing = [String: SyncFolder.Entry]
 
     /// `others` is what the other devices have there, or `nil` if not all of it could be read.
     func publish(to folder: SyncFolder, others: [SyncIndex]?) async throws {
@@ -25,7 +25,8 @@ extension LibrarySync {
                 }
             }
         }
-        let index = SyncIndex(catalog: state.catalog.hidingDetails(of: locked), boards: copies)
+        let shapes = try await sendShapes(to: folder, assets: present)
+        let index = SyncIndex(catalog: state.catalog.hidingDetails(of: locked), boards: copies, shapes: shapes)
         try await send(index, to: folder, mine: mine)
         let current = Set(copies.values.map { "\($0.file).board" })
         for name in mine.keys where name.hasSuffix(".board") && !current.contains(name) {
@@ -69,7 +70,7 @@ extension LibrarySync {
         if state.published.last == hash, Self.has(mine, Self.index, of: data.count) { return }
         // Remembered first: an index in the folder that this device does not know is taken for another's.
         state.published = [state.published.last, hash].compactMap(\.self)
-        for copy in index.boards.values { state.shared.formUnion(copy.assets) }
+        state.shared.formUnion(index.assets)
         try saveState()
         try await folder.write(data, to: path(Self.index))
     }
@@ -77,7 +78,7 @@ extension LibrarySync {
     /// Deletes pictures and files that this device put there and no device needs any more.
     private func removeAssets(from folder: SyncFolder, present: Listing, keeping indexes: [SyncIndex]) async throws {
         var unused = state.shared
-        for index in indexes { for copy in index.boards.values { unused.subtract(copy.assets) } }
+        for index in indexes { unused.subtract(index.assets) }
         for name in unused {
             if present["\(name).bin"] != nil { try await folder.remove("\(Self.assets)/\(name).bin") }
             state.shared.remove(name)
@@ -85,7 +86,7 @@ extension LibrarySync {
     }
 
     /// Whether a file is there and whole. The size gives away one that was cut short.
-    private static func has(_ listing: Listing, _ name: String, of size: Int) -> Bool {
+    static func has(_ listing: Listing, _ name: String, of size: Int) -> Bool {
         guard let entry = listing[name] else { return false }
         return entry.size.map { $0 == size } ?? true
     }

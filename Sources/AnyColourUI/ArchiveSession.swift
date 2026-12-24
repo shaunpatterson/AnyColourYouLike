@@ -176,20 +176,21 @@ public final class ArchiveSession {
         pending = nil
     }
 
-    /// Adds copies of some boards of a backup to the library.
-    func restore(_ backup: Backup, boards: Set<UUID>) async {
+    /// Adds copies of some boards of a backup to the library, and the shapes in it that are not in My Shapes.
+    func restore(_ backup: Backup, boards: Set<UUID>, withShapes: Bool) async {
         guard let folder = browsing ?? settings.folder else { return }
         let engine = LibraryBackup(library)
         do {
             let report = try await open(folder) { _ in
                 try await self.work.run("Restoring…", isQuiet: false) { progress in
-                    try await engine.restore(backup, boards: boards, progress: progress)
+                    try await engine.restore(backup, boards: boards, withShapes: withShapes, progress: progress)
                 }
             }
             var lines = report.damaged.map { "“\($0)” is damaged in this backup, so it was left out." }
+            if withShapes { lines.insert(Self.words(forShapes: report.shapes), at: 0) }
             if let name = report.folder { lines.insert("They are in the folder “\(name)”.", at: 0) }
-            pending = LongTask.Notice(
-                title: "\(Self.count(report.restored)) Restored", message: lines.joined(separator: "\n"))
+            let title = boards.isEmpty ? "Shapes Restored" : "\(Self.count(report.restored)) Restored"
+            pending = LongTask.Notice(title: title, message: lines.joined(separator: "\n"))
             if panel == nil { panelClosed() } else { panel = nil }
         } catch is CancellationError {
             // The boards that were already added are whole, and stay.
@@ -242,6 +243,14 @@ public final class ArchiveSession {
     }
 
     static func count(_ boards: Int) -> String { boards == 1 ? "1 Board" : "\(boards) Boards" }
+
+    private static func words(forShapes added: Int) -> String {
+        switch added {
+        case 0: "Nothing was missing from My Shapes."
+        case 1: "1 shape was added to My Shapes."
+        default: "\(added) shapes were added to My Shapes."
+        }
+    }
 
     static func remarks(on backup: Backup) -> [String] {
         lines(backup.leftOut)

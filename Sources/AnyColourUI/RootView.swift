@@ -17,7 +17,7 @@ public struct RootView: View {
                 .navigationSplitViewColumnWidth(min: 220, ideal: 260)
         } detail: {
             if let controller = model.controller {
-                BoardView(model: model, controller: controller)
+                BoardView(model: model, controller: controller, panels: BoardPanels())
                     .id(model.openID)
             } else if model.showsToDos {
                 ToDoPage(model: model)

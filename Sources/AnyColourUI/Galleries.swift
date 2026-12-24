@@ -41,6 +41,8 @@ struct ShapeLibrarySheet: View {
         let found = query.isEmpty ? ShapeLibrary.entries : ShapeLibrary.search(query)
         NavigationStack {
             ScrollView {
+                MyShapesSection(model: model, query: query) { dismiss() }
+                    .padding([.horizontal, .top])
                 ShapeDescriptionView(model: model, describer: describer) { dismiss() }
                     .padding([.horizontal, .top])
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 64))], spacing: 12, pinnedViews: .sectionHeaders) {

@@ -16,6 +16,7 @@ public struct LeftOutBoard: Codable, Equatable, Sendable {
 ///       backup.json                 this
 ///       Boards/<uuid>.json          the files of one board, with their checksums
 ///       Boards/<uuid>.anycolour/    the board as it is in the library, with its versions
+///       Shapes/<sha256>.json        what one of the person's own shapes is made of
 ///
 /// Until it is finished and has been read back, "(Incomplete)" is part of the folder's name.
 struct BackupRecord: Codable, Sendable {
@@ -40,9 +41,12 @@ struct BackupRecord: Codable, Sendable {
     var leftOut: [LeftOutBoard] = []
     /// Titles of boards with pictures or files that were missing or damaged already.
     var missingFiles: [String] = []
+    /// `nil` when there were none.
+    var shapes: ShapeCatalog?
 
     static func list(of board: UUID) -> String { "\(folder)/\(board.uuidString).json" }
     static func package(of board: UUID) -> String { "\(folder)/\(board.uuidString).anycolour" }
+    static func shape(_ file: String) -> String { "\(ShapeShelf.folder)/\(file).json" }
 
     /// Anyone could have written the file.
     init?(_ data: Data) {
@@ -90,6 +94,8 @@ public struct Backup: Identifiable, Sendable {
     public var boards: [BoardInfo] { record.boards }
     public var leftOut: [LeftOutBoard] { record.leftOut }
     public var missingFiles: [String] { record.missingFiles }
+    /// The person's own shapes, by name.
+    public var shapes: [MyShape] { record.shapes?.shapes ?? [] }
     /// Whether it was finished, rather than stopped part-way.
     public var isFinished: Bool { record.state == .finished }
     /// Finished, with every board but those that are locked and not encrypted.

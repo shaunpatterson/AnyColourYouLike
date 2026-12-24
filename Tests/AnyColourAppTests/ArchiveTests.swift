@@ -105,7 +105,7 @@ struct ArchiveTests {
         let original = try #require(desk.model.boards.first)
         await desk.archive.browse()
         let backup = try #require(desk.archive.found?.backups.first)
-        await desk.archive.restore(backup, boards: Set(backup.boards.map(\.id)))
+        await desk.archive.restore(backup, boards: Set(backup.boards.map(\.id)), withShapes: false)
         #expect(desk.model.boards.map(\.title) == ["Plans", "Plans"])
         #expect(desk.model.boards.contains(original))
         let folder = try #require(desk.model.folders.first)

@@ -49,6 +49,8 @@ public final class AppModel {
     var favoritePens: FavoritePens
     /// Text styles kept for every board.
     var textStyles: TextStyleBook
+    /// The person's own shapes, by name.
+    var myShapes: [MyShape] = []
     /// The voice note or video playing on the board, if one is.
     var playback: MediaPlayback?
     /// The web page showing on the board, if one is.
@@ -83,6 +85,8 @@ public final class AppModel {
     private var savedRevision = 0
     /// Small renderings of boards, remembered until the board changes.
     var thumbnails: [UUID: (modified: Date, image: CGImage?)] = [:]
+    /// Small renderings of the person's own shapes, by the file they are in.
+    @ObservationIgnored var shapePictures: [String: CGImage] = [:]
 
     public var editor: Editor? { controller?.editor }
     /// The open board. Unlike `editor.board.id`, it does not count as changed when something on the board is.
@@ -124,6 +128,7 @@ public final class AppModel {
     }
 
     public func refresh() async {
+        await showShapes()
         folders = await library.folders
         openInfo = if let id = editor?.board.id { await library.info(id) } else { nil }
         var list: [BoardInfo] =

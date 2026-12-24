@@ -15,14 +15,22 @@ extension Editor {
     public func paste() {
         let copies = Self.clones(of: clipboard, offset: Self.pasteOffset)
         guard !copies.isEmpty else { return }
-        change { $0.items.append(contentsOf: copies) }
-        selection = Set(copies.map(\.id))
-        deselectContents()
+        add(copies)
         clipboard = copies
     }
 
-    public func duplicate() {
-        let copies = Self.clones(of: selectedWithContents, offset: Self.pasteOffset)
+    public func duplicate() { add(Self.clones(of: selectedWithContents, offset: Self.pasteOffset)) }
+
+    /// Adds what a shape of the person's own is made of, with `centre` in the middle of it.
+    public func insert(_ contents: ShapeContents, around centre: Point) {
+        guard !isReadOnly, let area = contents.area else { return }
+        var copies = Self.clones(of: contents.items, offset: centre - area.center)
+        for i in copies.indices { copies[i].meta.layer = activeLayer }
+        add(copies)
+    }
+
+    /// Adds copies as one undo step, and selects them.
+    private func add(_ copies: [Item]) {
         guard !copies.isEmpty else { return }
         change { $0.items.append(contentsOf: copies) }
         selection = Set(copies.map(\.id))

@@ -52,6 +52,7 @@ extension LibraryBackup {
             try record.write(in: backup.url)
         }
         for board in record.boards { try remove(board.id, from: backup.url) }
+        try removeShapes(record, from: backup.url)
         removeFolder(backup.url.appending(path: BackupRecord.folder))
         try delete(backup.url.appending(path: BackupRecord.file))
         removeFolder(backup.url)
@@ -76,12 +77,12 @@ extension LibraryBackup {
         try delete(list)
     }
 
-    private static func delete(_ file: URL) throws {
+    static func delete(_ file: URL) throws {
         guard unlink(file.path) == 0 || errno == ENOENT else { throw WriteError.last }
     }
 
     /// Deletes a folder with nothing left in it but what the system or an interrupted write put there.
-    private static func removeFolder(_ url: URL) {
+    static func removeFolder(_ url: URL) {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: url.path)) ?? []
         if names.allSatisfy({ $0 == ".DS_Store" || DurableFile.isLeftover($0) }) {
             for name in names { unlink(url.appending(path: name).path) }

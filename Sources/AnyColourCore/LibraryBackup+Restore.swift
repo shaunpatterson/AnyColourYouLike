@@ -15,7 +15,9 @@ extension LibraryBackup {
         /// The folder the boards are in.
         public var folder: String?
         public var restored = 0
-        /// Titles of boards that could not be read.
+        /// How many of the person's own shapes were added.
+        public var shapes = 0
+        /// Titles of boards, and names of shapes, that could not be read.
         public var damaged: [String] = []
     }
 
@@ -29,12 +31,13 @@ extension LibraryBackup {
     /// then, so `BoardStore.settle` does the rest, and their cards go on leading to the originals.
     @concurrent
     public func restore(
-        _ backup: Backup, boards wanted: Set<UUID>, progress: @escaping ProgressReport
+        _ backup: Backup, boards wanted: Set<UUID>, withShapes: Bool = false, progress: @escaping ProgressReport
     ) async throws -> RestoreReport {
         let boards = backup.boards.filter { wanted.contains($0.id) }
         let copies = Dictionary(boards.map { ($0.id, UUID()) }) { first, _ in first }
         var folders = RestoredFolders(library: library, backup: backup)
         var report = RestoreReport()
+        if withShapes { try await restoreShapes(backup, noting: &report) }
         for (index, info) in boards.enumerated() {
             let staged = URL.temporaryDirectory.appending(path: "restore-\(UUID().uuidString)")
             defer { try? FileManager.default.removeItem(at: staged) }

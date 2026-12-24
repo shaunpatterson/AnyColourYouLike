@@ -41,11 +41,14 @@ public struct LibraryBackup: Sendable {
         }
         let boards = all.filter { !isExposed($0) }
         var record = BackupRecord(maker: options.maker, name: name, date: date, boards: boards, folders: folders)
+        let shapes = await library.shapes.catalog.living
+        if !shapes.entries.isEmpty { record.shapes = shapes }
         record.leftOut = all.filter(isExposed)
             .map { LeftOutBoard(title: $0.title, reason: .locked) }
         do {
             try record.write(in: url)
             try await copy(boards, to: url, noting: &record, progress: progress)
+            try await copyShapes(to: url, noting: &record)
             // Everything has to be on the disk before the record says that it is.
             sync_volume_np(url.path, SYNC_VOLUME_FULLSYNC | SYNC_VOLUME_WAIT)
             record.state = .finished

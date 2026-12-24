@@ -95,10 +95,17 @@
             window.contentView.flatMap { Control(node: $0).find(name) } != nil
         }
 
-        func control(_ name: String) async throws -> Control {
+        /// What is open over the window.
+        var sheet: NSWindow? { window.attachedSheet }
+
+        func control(_ name: String) async throws -> Control { try await control(name) { window } }
+
+        func sheetControl(_ name: String) async throws -> Control { try await control(name) { window.attachedSheet } }
+
+        private func control(_ name: String, in place: () -> NSWindow?) async throws -> Control {
             let deadline = ContinuousClock.now + patience
             while true {
-                if let view = window.contentView, let found = Control(node: view).find(name) { return found }
+                if let view = place()?.contentView, let found = Control(node: view).find(name) { return found }
                 try #require(ContinuousClock.now < deadline, "no \(name) on screen")
                 // Not a fixed wait: SwiftUI has no "view appeared" callback, so poll, with a deadline.
                 // nosemgrep: acyl-test-no-sleep

@@ -48,6 +48,7 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 
 ### 🧱 Build
 - 337 shapes, searchable, with boolean combine
+- My Shapes: keep your own parts, use them on any board and every device, and give them away as a file
 - Sticky notes and text with real formatting, checklists you can tick, and reusable styles
 - Tables with their own cell colors and sizes, and items inside cells
 - Connectors that stay attached, with labels and dashes, and a shape picker where you let go

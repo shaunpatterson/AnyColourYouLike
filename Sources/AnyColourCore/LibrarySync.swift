@@ -36,7 +36,7 @@ public struct SyncScreen: Sendable {
 ///     AnyColourSync/
 ///       devices/<device>/index           what the device has: `SyncIndex`
 ///       devices/<device>/<hash>.board    a `CollaborationState`, compressed
-///       assets/<hash>.bin                pictures and files, as in a board package
+///       assets/<hash>.bin                pictures and files, as in a board package, and `ShapeContents`
 ///
 /// A device only ever writes in its own folder, so no two write the same file. Files named by their contents
 /// are written before the index that names them, so a device that sees some of the files but not others
@@ -122,6 +122,7 @@ public actor LibrarySync {
         await captureAll()
         try await reconcile(with: others)
         await mergeBoards(from: others, in: folder, screen: screen)
+        await mergeShapes(from: others, in: folder)
         try await publish(to: folder, others: isComplete ? others.map(\.index) : nil)
         return report
     }

@@ -24,12 +24,11 @@ public enum ShapeLibrary {
     /// Shapes whose name or category contains every word of `query`, ignoring case and accents.
     /// An empty query returns everything.
     public static func search(_ query: String) -> [Entry] {
-        let words = query.split(whereSeparator: \.isWhitespace)
-        guard !words.isEmpty else { return entries }
-        return entries.filter { entry in
-            let text = "\(entry.name) \(entry.category)"
-            return words.allSatisfy { text.localizedStandardContains($0) }
-        }
+        entries.filter { matches(query, "\($0.name) \($0.category)") }
+    }
+
+    static func matches(_ query: String, _ text: String) -> Bool {
+        query.split(whereSeparator: \.isWhitespace).allSatisfy { text.localizedStandardContains($0) }
     }
 
     /// A new board shape drawing `entry` inside `frame`.

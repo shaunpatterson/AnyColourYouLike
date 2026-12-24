@@ -113,6 +113,15 @@ Only the Mac has been tested, by a program that presses keys. What decides is wh
 - Print a board as a poster of four sheets, cut along the marks and lay the sheets over each other: lines should go on without a step.
 - Turn the page in Dark Mode: its lines should be easy to see, and not in the way of what you write.
 
+## My Shapes
+- Group a few shapes with an arrow between them and some handwriting, then Shapes → Save to My Shapes…, and give it a name. On another board, open the Shape Library and touch it: it should be in the middle of the view, selected, and the arrow should follow when you move one of the shapes. One undo should take it away.
+- Touch the name under a shape: Rename, Export and Delete. Hold the picture for the same. In Dark Mode the pictures stay on white.
+- Try to save a PDF page, a video, a large photo, and something on a locked board: each should say why it cannot be kept.
+- Two devices with the same sync folder: add a different shape on each while offline, then reconnect: both should have both. Delete one while the other device is offline: it should not come back.
+- Export All My Shapes…, send the file to another person with AirDrop, and open it there: the shapes should be in their My Shapes, and opening it again should add nothing.
+- Find a Tool, and type the name of a shape.
+- VoiceOver: a shape says its name, and "Options for …" comes after it.
+
 ## Exports and backups
 - Export a board with thousands of strokes as PDF, then as PNG, and go on drawing meanwhile: a bar with Cancel should appear after a second, drawing should stay smooth, and the app should not be closed for using too much memory. Try Cancel half-way.
 - Print a large board, and check the preview.
@@ -120,7 +129,7 @@ Only the Mac has been tested, by a program that presses keys. What decides is wh
 - Library Options → Back Up Library…, choose a folder and tap Back Up Now. Look at the backup in Files, then turn on Back Up Every Day, restart the iPad, change a board and close it: there should be a second backup, without the folder having been chosen again.
 - Back up a library with an encrypted board, restore it, and open the copy with the password. Write on the copy: the original must not change.
 - Close a board and go to the Home Screen at once while the daily backup runs. If iPadOS stops it, the folder's name should end in "(Incomplete)", and the next backup should clear it away.
-- Library Options → Restore from Backup…, on this iPad and on another that has never seen the folder. Restored boards should be copies in a folder of their own.
+- Library Options → Restore from Backup…, on this iPad and on another that has never seen the folder. Restored boards should be copies in a folder of their own, and shapes you have deleted since should be back in My Shapes.
 
 ## Two devices
 - Share Live on one, Join a Nearby Board on the other. Edit the same board from both, then undo on one.
