@@ -105,6 +105,7 @@ public final class Editor {
     }
 
     public func redo() {
+        endTransaction()
         while let step = redoStack.popLast() {
             undoStack.append(step)
             if move(from: step.before.board, to: step.after.board) { break }
