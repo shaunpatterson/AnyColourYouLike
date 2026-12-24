@@ -93,7 +93,7 @@ public struct Board: Equatable, Sendable {
     }
 
     package func isVisible(_ item: Item) -> Bool {
-        item.meta.layer == nil || !layers.contains { $0.hidden && $0.id == item.meta.layer }
+        layers.isEmpty || !layers.contains { $0.hidden && $0.id == item.meta.layer }
     }
 
     /// Whether the boards differ in nothing but their items.
@@ -147,7 +147,21 @@ public struct Item: Equatable, Sendable, Identifiable {
     public var group: UUID?
     /// Radians clockwise about the centre of `frame`. Ink and lines rotate their points instead.
     public var rotation: Double
-    public var meta: ItemMeta
+    /// Most items have none of it, so it is kept apart and only when there is some. Every item is copied and compared
+    /// at each step of a drag, and what is in here is large.
+    public var meta: ItemMeta {
+        get { rare?.meta ?? ItemMeta() }
+        set { rare = newValue == ItemMeta() ? nil : Rare(newValue) }
+    }
+    private var rare: Rare?
+
+    private final class Rare: Equatable, Sendable {
+        let meta: ItemMeta
+
+        init(_ meta: ItemMeta) { self.meta = meta }
+
+        static func == (a: Rare, b: Rare) -> Bool { a === b || a.meta == b.meta }
+    }
 
     public init(
         id: UUID = UUID(), content: Content, locked: Bool = false, group: UUID? = nil, rotation: Double = 0,
@@ -158,7 +172,7 @@ public struct Item: Equatable, Sendable, Identifiable {
     }
 
     public static func == (a: Self, b: Self) -> Bool {
-        a.id == b.id && a.locked == b.locked && a.group == b.group && a.rotation == b.rotation && a.meta == b.meta
+        a.id == b.id && a.locked == b.locked && a.group == b.group && a.rotation == b.rotation && a.rare == b.rare
             && (a.content.isCopy(of: b.content) || a.content == b.content)
     }
 }
