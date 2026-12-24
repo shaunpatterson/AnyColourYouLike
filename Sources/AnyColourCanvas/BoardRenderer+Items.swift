@@ -145,35 +145,36 @@ extension BoardRenderer {
         context.saveGState()
         let line = Item(content: .connector(connector)).frame.cgRect
         Self.setDash(connector.dash, width: connector.lineWidth, along: line, in: context)
-        context.addLines(between: points)
+        context.addLines(
+            between: ArrowHead.shaft(of: connector, connector.polyline).map { CGPoint(x: $0.x, y: $0.y) })
         context.strokePath()
         context.restoreGState()
-        let length = Self.arrowLength + connector.lineWidth
+        let length = ArrowHead.length(connector.lineWidth)
         func head(at tip: CGPoint, from previous: CGPoint) {
             let angle = atan2(tip.y - previous.y, tip.x - previous.x)
             context.move(to: tip)
             for side in [-1.0, 1.0] {
-                let a = angle + .pi - side * .pi / 7
+                let a = angle + .pi - side * ArrowHead.angle
                 context.addLine(to: CGPoint(x: tip.x + length * cos(a), y: tip.y + length * sin(a)))
             }
             context.fillPath()
         }
         if connector.end.arrow { head(at: points[points.count - 1], from: points[points.count - 2]) }
         if connector.start.arrow { head(at: points[0], from: points[1]) }
-        if showsText, let label = connector.label { draw(label: label, along: connector.polyline, in: context) }
+        if showsText, let label = connector.label { draw(label: label, at: connector.middle, in: context) }
     }
 
-    private func draw(label: String, along line: [Point], in context: CGContext) {
-        // The middle vertex pair straddles the middle of every route.
-        let a = line[(line.count - 1) / 2]
-        let b = line[line.count / 2]
-        let middle = Point(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
-        let width = Double(label.count) * 8 + 24
-        let box = Rect(x: middle.x - width / 2, y: middle.y - 16, width: width, height: 32)
-        context.setFillColor(CGColor(gray: 1, alpha: 1))
-        context.addPath(CGPath(roundedRect: box.cgRect, cornerWidth: 8, cornerHeight: 8, transform: nil))
+    private func draw(label: String, at middle: Point, in context: CGContext) {
+        let plate = LabelPlate(label, at: middle)
+        context.setFillColor(canvas.cgColor)
+        context.addPath(
+            CGPath(
+                roundedRect: plate.ground.cgRect, cornerWidth: plate.corner, cornerHeight: plate.corner, transform: nil)
+        )
         context.fillPath()
-        drawText(label, TextStyle(size: 13, alignment: .center), in: box, centred: true, context: context)
+        var style = LabelPlate.style
+        style.color = LabelPlate.ink(on: canvas)
+        drawText(label, style, in: plate.words, centred: true, context: context)
     }
 
     private func draw(_ table: Table, showsText: Bool, in context: CGContext) {

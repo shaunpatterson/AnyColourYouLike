@@ -86,7 +86,9 @@ extension BoardRenderer {
             drawPaper(plan.board, area, on: plan.canvas, in: context)
             context.restoreGState()
         }
-        for step in plan.steps { draw(step, plan.grid, in: context) }
+        var renderer = self
+        renderer.canvas = plan.canvas
+        for step in plan.steps { renderer.draw(step, plan.grid, in: context) }
     }
 
     /// A page has paper of its own, over which the pattern of the board would only be in the way.

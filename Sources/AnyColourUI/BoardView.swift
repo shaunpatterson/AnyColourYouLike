@@ -136,6 +136,7 @@ struct BoardView: View {
         }
         .sheet(item: $controller.dueRequest) { DueDateSheet(controller: controller, request: $0) }
         .sheet(item: $controller.graphRequest) { GraphSheet(model: model, controller: controller, request: $0) }
+        .sheet(item: $controller.mapRequest) { MapSheet(model: model, controller: controller, request: $0) }
         .modifier(PDFPageChoosing(model: model))
         .modifier(CoverQuestionPresentation(question: model.coverQuestion))
         .modifier(ShapeNaming(model: model, panels: panels))

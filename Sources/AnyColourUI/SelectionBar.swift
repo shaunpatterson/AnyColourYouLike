@@ -50,6 +50,7 @@ struct SelectionBar: View {
             Button("Duplicate Selection", systemImage: "plus.square.on.square") { editor.duplicate() }
                 .accessibilityIdentifier("quickDuplicate")
             if editor.canTidy { tidyButton }
+            if editor.selectedItems.contains(where: { $0.meta.part != nil }) { mapMenu }
             Button("Bring Selection to Front", systemImage: "square.3.layers.3d.top.filled") { editor.bringToFront() }
             Button(locked ? "Unlock Selection" : "Lock Selection", systemImage: locked ? "lock.fill" : "lock.open") {
                 editor.setLocked(!locked)
@@ -78,7 +79,11 @@ struct SelectionBar: View {
         TextLinkMenu(controller: controller)
         if Self.canConnect(item.content) {
             Button("Add Connected Shape", systemImage: "arrow.right.square") {
-                editor.addMindMapChild(of: item.id)
+                if item.meta.part == nil {
+                    editor.addMindMapChild(of: item.id)
+                } else {
+                    controller.addConnectedNode(to: item.id)
+                }
             }
             .accessibilityIdentifier("quickConnect")
         }
@@ -96,6 +101,16 @@ struct SelectionBar: View {
         if case .link = item.content {
             ShowWebPageButton { controller.activatedItem = item.id }.accessibilityIdentifier("quickWebPage")
         }
+    }
+
+    private var mapMenu: some View {
+        Menu("Knowledge Map", systemImage: "point.3.connected.trianglepath.dotted") {
+            MapItems(controller: controller)
+        }
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .accessibilityIdentifier("quickMap")
     }
 
     private var tidyButton: some View {

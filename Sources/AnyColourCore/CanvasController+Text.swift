@@ -27,10 +27,15 @@ public extension CanvasController {
     /// Typing into one item, however long, is one undo step.
     internal func changeTyping(from old: UUID?) {
         typing?.onEnding?()
-        if old != nil { editor.endTransaction() }
+        if let old {
+            editor.growToFit(old)
+            editor.endTransaction()
+        }
+        (naming, afterLabel) = (nil, nil)
         typing = editingItem.flatMap { id in
             editor.item(id)?.content.richText == nil ? nil : TextSession(editor: editor, item: id)
         }
+        if isNaming { typing?.onReturn = { [weak self] in self?.finishName() ?? false } }
     }
 
     /// Changes the plain text of the item being edited, or of one of its cells.

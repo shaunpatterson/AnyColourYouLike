@@ -70,6 +70,7 @@ enum CommandPlace: CaseIterable {
         case .arrange:
             ArrangeItems(editor: board.editor)
             FrameItems(board: board)
+            SubMenu("Knowledge Map") { MapItems(controller: board.controller) }
         case .zoom:
             InspectorItem(panels: board.panels)
             AllToolsItem()

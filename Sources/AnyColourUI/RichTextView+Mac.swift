@@ -104,9 +104,9 @@
 
         func textView(_: NSTextView, doCommandBy selector: Selector) -> Bool {
             switch selector {
-            case #selector(insertNewline(_:)): session.returnKey()
+            case #selector(insertNewline(_:)): session.endsName() || session.returnKey()
             case #selector(deleteBackward(_:)): session.deleteKey()
-            case #selector(insertTab(_:)): session.tabKey(back: false)
+            case #selector(insertTab(_:)): session.endsName() || session.tabKey(back: false)
             case #selector(insertBacktab(_:)): session.tabKey(back: true)
             case #selector(cancelOperation(_:)): end()
             default: false

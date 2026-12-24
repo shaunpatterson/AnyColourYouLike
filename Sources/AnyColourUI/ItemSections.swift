@@ -151,6 +151,15 @@ struct SmartSection: View {
         editor.selectedItems.contains { if case .ink = $0.content { true } else { false } }
     }
 
+    /// A node of a knowledge map leads to another node, and anything else to a box of a mind map.
+    private func addChild(to id: UUID) {
+        if editor.item(id)?.meta.part == nil {
+            editor.addMindMapChild(of: id)
+        } else {
+            model.controller?.addConnectedNode(to: id)
+        }
+    }
+
     private var topic: UUID? {
         guard editor.selectedItems.count == 1, let item = editor.selectedItems.first else { return nil }
         switch item.content {
@@ -179,7 +188,7 @@ struct SmartSection: View {
                     Button("Graph It") { Task { await model.graphSelection() } }.accessibilityIdentifier("graphIt")
                 }
                 if let topic {
-                    Button("Add Child Topic") { editor.addMindMapChild(of: topic) }
+                    Button("Add Child Topic") { addChild(to: topic) }
                         .keyboardShortcut(for: .addChild)
                         .accessibilityIdentifier("addChild")
                     Button("Add Sibling Topic") { editor.addMindMapSibling(of: topic) }

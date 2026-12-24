@@ -107,35 +107,36 @@ extension SVGWriter {
     private mutating func draw(_ connector: Connector) {
         let points = connector.polyline
         let width = connector.lineWidth
-        let line = points.map { "\(Self.number($0.x)),\(Self.number($0.y))" }.joined(separator: " ")
+        let line = ArrowHead.shaft(of: connector, points).map { "\(Self.number($0.x)),\(Self.number($0.y))" }
+            .joined(separator: " ")
         body += "<polyline points=\"\(line)\" fill=\"none\"\(Self.paint("stroke", connector.color))"
         body += " stroke-width=\"\(Self.number(width))\" stroke-linecap=\"round\" stroke-linejoin=\"round\""
         body += "\(Self.dash(connector.dash, width: width, along: Item(content: .connector(connector)).frame.cgRect))/>"
-        let length = BoardRenderer.arrowLength + width
+        let length = ArrowHead.length(width)
         if connector.end.arrow {
             arrowhead(at: points[points.count - 1], from: points[points.count - 2], length, connector.color)
         }
         if connector.start.arrow { arrowhead(at: points[0], from: points[1], length, connector.color) }
-        if let label = connector.label, !label.isEmpty { draw(label: label, along: points) }
+        if let label = connector.label, !label.isEmpty { draw(label: label, at: connector.middle) }
     }
 
     private mutating func arrowhead(at tip: Point, from previous: Point, _ length: Double, _ color: RGBA) {
         let angle = atan2(tip.y - previous.y, tip.x - previous.x)
         let sides = [-1.0, 1.0].map { side in
-            let a = angle + .pi - side * .pi / 7
+            let a = angle + .pi - side * ArrowHead.angle
             return "L\(Self.number(tip.x + length * cos(a))) \(Self.number(tip.y + length * sin(a)))"
         }
         body += "<path d=\"M\(Self.number(tip.x)) \(Self.number(tip.y))\(sides.joined())Z\""
         body += "\(Self.paint("fill", color))/>"
     }
 
-    private mutating func draw(label: String, along line: [Point]) {
-        let a = line[(line.count - 1) / 2]
-        let b = line[line.count / 2]
-        let width = Double(label.count) * 8 + 24
-        let box = Rect(x: (a.x + b.x) / 2 - width / 2, y: (a.y + b.y) / 2 - 16, width: width, height: 32)
-        body += "<rect\(Self.geometry(box)) rx=\"8\" fill=\"#ffffff\"/>"
-        text(label, TextStyle(size: 13, alignment: .center), in: box, centred: true)
+    private mutating func draw(label: String, at middle: Point) {
+        let plate = LabelPlate(label, at: middle)
+        body += "<rect\(Self.geometry(plate.ground)) rx=\"\(Self.number(plate.corner))\""
+        body += "\(Self.paint("fill", canvas))/>"
+        var style = LabelPlate.style
+        style.color = LabelPlate.ink(on: canvas)
+        text(label, style, in: plate.words, centred: true)
     }
 
     private mutating func draw(_ table: Table) {

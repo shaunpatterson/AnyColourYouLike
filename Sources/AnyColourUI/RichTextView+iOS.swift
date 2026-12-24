@@ -124,8 +124,8 @@
 
         func textView(_: UITextView, shouldChangeTextIn _: NSRange, replacementText text: String) -> Bool {
             switch text {
-            case "\n": !session.returnKey()
-            case "\t": !session.tabKey(back: false)
+            case "\n": !(session.endsName() || session.returnKey())
+            case "\t": !(session.endsName() || session.tabKey(back: false))
             default: true
             }
         }

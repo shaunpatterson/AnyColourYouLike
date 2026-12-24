@@ -53,6 +53,10 @@ enum EditingSteps {
         ("notes", { _ = $0.addStickies([$1.words(), $1.words(), "third"], centredOn: $1.point()) }),
         ("mind map child", { editor, choices in one(editor, choices).map { _ = editor.addMindMapChild(of: $0) } }),
         ("mind map sibling", { editor, choices in one(editor, choices).map { _ = editor.addMindMapSibling(of: $0) } }),
+        ("arrange a map", { $0.arrangeMap(biggerHubs: $1.once(in: 2)) }),
+        ("map theme", { $0.setMapTheme($1.pick(MapTheme.all)) }),
+        ("node kind", { $0.setNodeKind($1.pick(NodeKind.self)) }),
+        ("line kind", { $0.setLineKind($1.pick(LineKind.self)) }),
         ("tidy mind map", { editor, choices in one(editor, choices).map(editor.tidyMindMap) }),
     ]
 

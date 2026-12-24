@@ -28,8 +28,12 @@ private func overlaps(_ items: [Item]) -> Int {
     }
 }
 
-private func touches(_ point: Point, _ rect: Rect) -> Bool {
-    rect.insetBy(-0.01).contains(point) && !rect.insetBy(0.01).contains(point)
+private func touches(_ point: Point, _ item: Item) -> Bool {
+    let rect = item.bounds
+    if case .shape(let shape) = item.content, shape.kind == .ellipse, rect.width == rect.height {
+        return abs(point.distance(to: rect.center) - rect.width / 2) < 0.01
+    }
+    return rect.insetBy(-0.01).contains(point) && !rect.insetBy(0.01).contains(point)
 }
 
 private func node(_ x: Double = 0, _ y: Double = 0, _ width: Double = 120, _ height: Double = 60) -> Item {
@@ -64,10 +68,10 @@ struct TemplateTests {
         #expect(Set(ids).count == ids.count)
         let scenes = template.scenes(at: .zero) + template.scenes(at: .zero)
         #expect(Set(scenes.map(\.id)).count == scenes.count)
-        let frames = Dictionary(uniqueKeysWithValues: first.map { ($0.id, $0.bounds) })
+        let items = Dictionary(uniqueKeysWithValues: first.map { ($0.id, $0) })
         for end in connectors(first).flatMap({ [$0.start, $0.end] }) {
             guard let target = end.item else { continue }
-            #expect(frames[target].map { touches(end.point, $0) } == true)
+            #expect(items[target].map { touches(end.point, $0) } == true)
         }
     }
 

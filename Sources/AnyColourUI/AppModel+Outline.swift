@@ -16,6 +16,12 @@ extension AppModel {
         if let box = controller?.passageFocus ?? controller?.selectionWithTitles { bringIntoView(box) }
     }
 
+    /// Goes further away if what is selected is larger than the view, and else only brings it in sight.
+    func showWholeSelection() {
+        guard let area = editor?.selectionFrame, let view = visibleRect else { return }
+        if area.width > view.width || area.height > view.height { zoomToSelection() } else { revealSelection() }
+    }
+
     /// Scrolls until an item can be seen, if it cannot be already.
     func bringIntoView(_ id: UUID) {
         guard let controller, let item = controller.editor.item(id) else { return }

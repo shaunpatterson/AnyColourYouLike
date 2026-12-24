@@ -92,6 +92,7 @@ public extension CanvasController {
             }
         }
         if let handle = rotationHandle, handle.distance(to: view) <= Self.handleSlop { return true }
+        if linkHandle(at: view) != nil { return true }
         return handle(at: view) != nil
     }
 

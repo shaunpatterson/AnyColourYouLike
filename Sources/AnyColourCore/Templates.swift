@@ -68,6 +68,9 @@ public enum Templates {
     ]
 
     public static let others: [BoardTemplate] = [
+        BoardTemplate(
+            "knowledge-map", "Knowledge Map", "Things, and what they have to do with each other",
+            TemplateBuilder.knowledgeMap),
         BoardTemplate("kanban", "Kanban", "Work to do, doing and done", TemplateBuilder.kanban),
         BoardTemplate("timeline", "Timeline", "Dates in a row, and what happens on them", TemplateBuilder.timeline),
         BoardTemplate("habit-tracker", "Habit Tracker", "Tick off each day of the week", TemplateBuilder.habitTracker),

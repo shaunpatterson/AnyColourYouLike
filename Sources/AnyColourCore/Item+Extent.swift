@@ -103,11 +103,10 @@ private extension Connector {
         // As wide as any length can be: which one it is depends on the board.
         let words = (label ?? "") + (showsLength == true ? ", 0,000,000,000.00 mm" : "")
         guard !words.isEmpty else { return area }
-        // The middle of the line, wherever its route goes, is inside its box.
-        let half = Double(words.count) * 4 + 12
+        let (half, middle) = (Double(words.count) * 4 + 12, bend == nil ? box.center : self.middle)
         let place = Rect(
-            Point(x: box.midX - half, y: box.midY - Overhang.labelHeight / 2),
-            Point(x: box.midX + half, y: box.midY + Overhang.labelHeight / 2))
+            Point(x: middle.x - half, y: middle.y - Overhang.labelHeight / 2),
+            Point(x: middle.x + half, y: middle.y + Overhang.labelHeight / 2))
         return area.union(TextRoom(words, .label).spill(from: place, centred: true))
     }
 }

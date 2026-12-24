@@ -65,7 +65,7 @@ struct LineSection: View {
             SharedPicker("Route", values.line(\.route), options: Connector.Route.allCases) {
                 $0.rawValue.capitalized
             } set: { route in
-                editor.setLineStyle { $0.route = route }
+                editor.setLineStyle { ($0.route, $0.bend) = (route, nil) }
             }
             SharedToggle("Start Arrow", values.line(\.start.arrow)) { on in editor.setLineStyle { $0.start.arrow = on }
             }

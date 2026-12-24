@@ -26,7 +26,8 @@ public struct FuzzTarget: Sendable {
         Self("wire", shortRun: 40, SharingTargets.wire),
         Self("replicas", shortRun: 25, SharingTargets.replicas), Self("session", shortRun: 6, SharingTargets.session),
         Self("sync", shortRun: 3, SyncTargets.sync), Self("interchange", shortRun: 40, ImportTargets.interchange),
-        Self("text", shortRun: 60, TextTargets.text), Self("picture", shortRun: 25, ImportTargets.picture),
+        Self("text", shortRun: 60, TextTargets.text), Self("knowledge", shortRun: 60, TextTargets.knowledge),
+        Self("picture", shortRun: 25, ImportTargets.picture),
         Self("arrival", shortRun: 60, ImportTargets.arrival), Self("settings", shortRun: 40, FileTargets.settings),
         Self("editor", shortRun: 30, EditingTargets.editor), Self("pointer", shortRun: 30, EditingTargets.pointer),
     ]

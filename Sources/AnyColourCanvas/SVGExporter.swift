@@ -23,6 +23,7 @@ public extension BoardExport {
 
     /// Everything on the board, back to front.
     internal func write(to sink: FileSink, with writer: inout SVGWriter, progress: ProgressReport) throws {
+        writer.canvas = board.background
         let items = board.visibleItems
         for (index, item) in items.enumerated() {
             try Task.checkCancellation()
@@ -50,6 +51,8 @@ struct SVGWriter {
     var body = ""
     /// The last data URI made, so a picture drawn in two steps is only encoded once. Empty when unreadable.
     var latest: (key: String, uri: String)?
+    /// What the board is drawn on, for the words of lines to stand on.
+    var canvas = RGBA.white
     /// Pictures shown as grey.
     var unreadable = 0
     /// The numbers of the sounds and videos that can be played where this is shown, by asset name.

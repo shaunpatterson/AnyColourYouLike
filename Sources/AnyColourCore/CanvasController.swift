@@ -17,6 +17,8 @@ public final class CanvasController {
         case laser
         case rotate(pivot: Point, last: Double)
         case end(connector: UUID, isStart: Bool)
+        /// Draws a line, and perhaps a new node, out of the one selected.
+        case link(NodeLink)
         /// A press on the box of a checklist line, which ticks it unless the pointer then moves.
         case tick(CheckBox, start: Point)
         /// A press on a cover, which opens or closes it unless the pointer then moves.
@@ -92,6 +94,16 @@ public final class CanvasController {
     public var dueRequest: DueRequest?
     /// Set when somebody wants to make or change a graph, for the app to ask what of.
     public var graphRequest: GraphRequest?
+    /// Set when somebody wants to type a knowledge map, for the app to ask.
+    public var mapRequest: MapRequest?
+    /// The line and the node being drawn out of another, before they are on the board.
+    public internal(set) var linkPreview: [Item] = []
+    /// The node whose name is typed right after it was made.
+    @ObservationIgnored var naming: NodeNaming?
+    /// Whether the press that is going on ended some typing, and was not for what it uncovered.
+    @ObservationIgnored var endsTyping = false
+    /// What to select once the words of a line are typed.
+    @ObservationIgnored var afterLabel: UUID?
     /// Words for the plain field being typed in, which only that field knows where to put.
     public var wordsForField: String?
     /// Finds the checklist line whose box is within reach of a point of the board. Only drawing knows where they are.
@@ -142,6 +154,7 @@ public final class CanvasController {
         finishNeatening()
         downPoint = view
         lastMoveTime = time
+        endsTyping = editingItem != nil
         editingItem = nil
         connectedItemOffer = nil
         if beginPassage(at: view, extending: extending) { return }
@@ -181,7 +194,7 @@ public final class CanvasController {
             editor.select(in: Rect(start, p))
         case .draw(let stroke): extend(stroke, to: view, time: time)
         case .erase(let last): erase(from: last, to: p)
-        case .create, .rotate, .end, .lasso, .laser, .tick, .cover, .passage: adjust(to: p)
+        case .create, .rotate, .end, .link, .lasso, .laser, .tick, .cover, .passage: adjust(to: p)
         case .connect(let start, _, let arrow):
             liveStroke = nil
             marquee = nil
@@ -222,10 +235,9 @@ public final class CanvasController {
         case .create(let start): create(from: start, to: constrained(snapped(p), from: start))
         case .connect(let start, let item, let arrow):
             connect(start, item: item, to: constrained(p, from: start), arrow: arrow)
-        case .draw(var stroke):
-            if stroke.points.count == 1 { stroke.points.append(pens.point(p, at: time - stroke.createdAt)) }
-            commit(stroke, heldStill: time - lastMoveTime > Self.holdTime)
+        case .draw(let stroke): finish(stroke, at: p, time: time)
         case .lasso(let points): editor.finishLasso(points + [p])
+        case .link(let link): finishLink(link, at: view)
         case .move:
             if let dropCell { editor.put(in: dropCell) }
             if view.distance(to: downPoint) <= Self.tapSlop { pickCell(at: p) }
@@ -234,9 +246,16 @@ public final class CanvasController {
         }
     }
 
+    private func finish(_ stroke: Stroke, at p: Point, time: Double) {
+        var stroke = stroke
+        if stroke.points.count == 1 { stroke.points.append(pens.point(p, at: time - stroke.createdAt)) }
+        commit(stroke, heldStill: time - lastMoveTime > Self.holdTime)
+    }
+
     /// Forgets the drag and all that is shown while it lasts.
     func letGo() {
         (drag, tappedWriting) = (nil, nil)
+        if !linkPreview.isEmpty { linkPreview = [] }
         marquee = nil
         liveStroke = nil
         connectorPreview = nil

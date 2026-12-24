@@ -12,29 +12,47 @@ struct TextEditorOverlay: View {
 
     /// Return moves along the row, then down; after the last cell it finishes.
     private func nextCell() {
+        if isLabel { finishLabel() }
         guard case .table(let table) = item.content else { return }
         if cell + 1 < table.cells.count { cell += 1 } else { controller.editingItem = nil }
     }
 
+    /// Return may come before SwiftUI has said that the last letters were typed.
+    private func finishLabel() {
+        controller.type(text.filter { !$0.isNewline }, cell: 0)
+        controller.finishLabel()
+    }
+
+    private var isLabel: Bool { if case .connector = item.content { true } else { false } }
+
     /// The item, or the cell of it being typed into.
     private var place: Rect {
+        if case .connector(let line) = item.content {
+            // On the line, where the words will be.
+            let (middle, unit) = (line.middle, controller.unit)
+            return Rect(x: middle.x - 90 * unit, y: middle.y - 14 * unit, width: 0, height: 0)
+        }
         if item.isContainer { return FrameTitle.field(for: item, unit: controller.unit) }
         guard case .table(let table) = item.content, table.cells.indices.contains(cell) else { return item.frame }
         return TableGrid(table).frame(row: cell / table.columns, column: cell % table.columns)
     }
 
     private var field: some View {
-        TextField("Text", text: $text, selection: $selection, prompt: nil, axis: .vertical)
-            .textFieldStyle(.roundedBorder)
-            .focused($focused)
-            .accessibilityIdentifier("textEditor")
-            .onChange(of: text) {
-                controller.type(text, cell: cell)
-                // A title is one line, so Return ends it, also where the field would start a new one.
-                if item.isContainer, text.contains(where: \.isNewline) { controller.editingItem = nil }
-            }
-            .onSubmit { nextCell() }
-            .onChange(of: controller.wordsForField) { insertWords() }
+        TextField(
+            isLabel ? "Words on the Line" : "Text", text: $text, selection: $selection,
+            prompt: isLabel ? Text("Words on the line") : nil, axis: .vertical
+        )
+        .textFieldStyle(.roundedBorder)
+        .focused($focused)
+        .accessibilityIdentifier("textEditor")
+        .onChange(of: text) {
+            controller.type(text, cell: cell)
+            // A title is one line, so Return ends it, also where the field would start a new one.
+            if item.isContainer, text.contains(where: \.isNewline) { controller.editingItem = nil }
+            if isLabel, text.contains(where: \.isNewline) { finishLabel() }
+        }
+        .onSubmit { nextCell() }
+        .onChange(of: controller.wordsForField) { insertWords() }
     }
 
     /// Puts words from a menu where the cursor is, or at the end if it is nowhere.
@@ -64,7 +82,7 @@ struct TextEditorOverlay: View {
                     controller.editingCell = cell
                 }
             }
-            Button("Done") { controller.editingItem = nil }
+            Button("Done") { if isLabel { finishLabel() } else { controller.editingItem = nil } }
                 .accessibilityIdentifier("textDone")
         }
         .frame(width: max(180, frame.width * zoom))

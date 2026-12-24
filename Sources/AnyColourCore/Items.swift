@@ -12,6 +12,9 @@ public struct Point: Codable, Equatable, Sendable {
     public static func + (lhs: Self, rhs: Self) -> Self { Self(x: lhs.x + rhs.x, y: lhs.y + rhs.y) }
     public static func - (lhs: Self, rhs: Self) -> Self { Self(x: lhs.x - rhs.x, y: lhs.y - rhs.y) }
 
+    static func += (lhs: inout Self, rhs: Self) { lhs = lhs + rhs }
+    static func -= (lhs: inout Self, rhs: Self) { lhs = lhs - rhs }
+
     public func distance(to other: Self) -> Double { hypot(x - other.x, y - other.y) }
 }
 
@@ -178,6 +181,8 @@ public struct Connector: Codable, Equatable, Sendable {
     public var dash: LineDash?
     /// Text shown at the middle of the line.
     public var label: String?
+    /// Makes a curve of it that goes past to one side, instead of its `route`.
+    public var bend: LineBend?
     /// Shows how long it is, in the board's own units.
     public var showsLength: Bool?
 

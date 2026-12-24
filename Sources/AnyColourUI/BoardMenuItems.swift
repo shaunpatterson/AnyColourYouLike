@@ -132,6 +132,10 @@ struct InsertItems: MenuContent {
         MenuCommand("Table", systemImage: "tablecells") { model.insertTable() }
         MenuCommand("Graph…", systemImage: "chart.xyaxis.line") { board.controller.askForGraph() }
             .accessibilityIdentifier("insertGraph")
+        MenuCommand("Knowledge Map…", systemImage: "point.3.connected.trianglepath.dotted") {
+            board.controller.askForMap()
+        }
+        .accessibilityIdentifier("insertMap")
         MenuCommand("Insert Date", systemImage: "calendar") { model.insertDate() }
             .accessibilityIdentifier("insertDate")
         MenuCommand("Insert Time", systemImage: "clock") { model.insertTime() }

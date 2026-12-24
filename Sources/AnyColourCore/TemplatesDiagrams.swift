@@ -20,6 +20,21 @@ extension TemplateBuilder {
         }
     }
 
+    static func knowledgeMap(_ b: inout TemplateBuilder) {
+        b.map(
+            """
+            Main: Water
+            Detail: Sun, Wind
+            Water -> Sea, Clouds, Rain, Rivers
+            Sea -rises into-> Clouds
+            Clouds -turn into-> Rain
+            Rain -fills-> Rivers
+            Rivers -flow to-> Sea
+            Sun -- warms -- Sea
+            Wind -- moves -- Clouds
+            """, theme: .earth, kept: "Water")
+    }
+
     static func flowchart(_ b: inout TemplateBuilder) {
         let start = b.shape(.ellipse, Rect(x: 20, y: 0, width: 160, height: 64), "Start", fill: Tint.green)
         let step = b.shape(.rectangle, Rect(x: 10, y: 124, width: 180, height: 80), "Do the work", fill: Tint.blue)

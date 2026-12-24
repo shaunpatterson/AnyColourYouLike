@@ -14,6 +14,8 @@ public final class TextSession {
     private var nextStyle: TextStyle?
     /// Called just before typing ends, for the text view to hand over letters still being composed.
     @ObservationIgnored public var onEnding: (() -> Void)?
+    /// What Return does in the name of a node, which is one line. `nil` for all other text.
+    @ObservationIgnored var onReturn: (() -> Bool)?
 
     init(editor: Editor, item: UUID) {
         (self.editor, self.item) = (editor, item)
@@ -74,6 +76,9 @@ public final class TextSession {
         let to = text.utf16.index(from, offsetBy: range.count)
         edited(text.replacingCharacters(in: from..<to, with: words), caret: range.lowerBound + words.utf16.count)
     }
+
+    /// Return or Tab in the name of a node ends it. `false` means that the key does what it always does.
+    public func endsName() -> Bool { onReturn?() ?? false }
 
     /// Return on an empty line of a list leaves the list. `false` means the line break is still to be typed.
     public func returnKey() -> Bool {

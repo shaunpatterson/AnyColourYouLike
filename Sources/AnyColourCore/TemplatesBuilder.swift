@@ -90,6 +90,13 @@ struct TemplateBuilder {
         add(.connector(connector))
     }
 
+    /// A knowledge map from its text. What is `kept` is no example.
+    mutating func map(_ text: String, theme: MapTheme, kept: String) {
+        let made = MapDraft().result(KnowledgeText(text), theme: theme, biggerHubs: false)
+        items += made.lines + made.nodes
+        examples.formUnion((made.lines + made.nodes).filter { $0.text != kept }.map(\.id))
+    }
+
     /// A dashed divider attached to nothing.
     mutating func divider(from start: Point, to end: Point, label: String) {
         var connector = Connector(

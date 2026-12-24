@@ -51,6 +51,17 @@ None of this has met a real hand. The numbers that decide are guesses, all in `T
 - Format → Writing Hand → Left: the favorite pens, map, zoom and timer go to the right, and the bar beside a selection reaches to the right. Nothing should be under your hand. Try it with a left-handed writer, and one who hooks the hand above the line.
 - Scroll and pinch with a trackpad, and scroll with a mouse wheel.
 
+## Knowledge maps
+- Insert → Knowledge Map…: type `Ann`, tap the arrow button, type `Ben, Cy`. Is the preview in sight above the keyboard, and is what is wrong said where you look?
+- Rebuild the picture of a map you know from typed facts, with a clock running. Under a minute for 15 nodes?
+- On the board tap a node. Drag the plus beside it to empty board: a new node should follow your finger and then wait for its name. Return should lead to the words of its line, and Return again back to the new node. Is the plus easy to hit, and clear of the handles that resize?
+- Drag the plus to another node: a line, ready for its words. Do it twice between the same two: the lines should not touch.
+- With a keyboard: Option-Command-Right Arrow adds a node, Tab goes from its name to its line.
+- Select one node, open the map menu in the bar beside it, and choose each theme, in light and in Dark Mode.
+- Lock two nodes, choose Arrange Nodes: they stay, and the rest goes round them.
+- Edit as Text…: rename a node, add a fact, delete one. Everything else should stay where it was. Undo once.
+- With VoiceOver, a node should say what it leads to.
+
 ## New boards
 - Show New Board to five people who have never seen the app. Say nothing. Do four of them choose something within ten seconds, and can they say what they would use it for?
 - Choose Trip. Move one of the notes, write on another by hand, then tap Clear Examples: those two should stay and the other examples go. Undo: they should come back, and so should the question.

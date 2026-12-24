@@ -110,6 +110,7 @@ package final class CanvasPainter {
         if let connector = controller.connectorPreview {
             items.append(Item(id: editor.board.id, content: .connector(connector)))
         }
+        items += controller.linkPreview
         return items
     }
 
@@ -162,6 +163,7 @@ package final class CanvasPainter {
         if controller.selectionRotation == 0 {
             for box in editor.selectedBounds where box.intersects(visible) { context.stroke(box.cgRect) }
         }
+        paintLinkHandles(controller, in: context)
         let corners = [Handle.topLeft, .topRight, .bottomRight, .bottomLeft]
             .compactMap { controller.position(of: $0) }
             .map { CGPoint(x: $0.x, y: $0.y) }
@@ -177,6 +179,27 @@ package final class CanvasPainter {
             context.strokeLineSegments(between: [CGPoint(x: frame.midX, y: frame.minY), CGPoint(x: p.x, y: p.y)])
             knob(p, round: true)
         }
+    }
+
+    /// Discs with a plus, to draw a line or a new node out of what is selected.
+    private static func paintLinkHandles(_ controller: CanvasController, in context: CGContext) {
+        guard !controller.isDragging else { return }
+        let point = 1 / controller.viewport.zoom
+        context.saveGState()
+        for handle in controller.linkHandles {
+            let p = controller.viewport.toBoard(handle)
+            let disc = CGRect(x: p.x, y: p.y, width: 0, height: 0).insetBy(dx: -11 * point, dy: -11 * point)
+            context.setFillColor(RGBA.blue.cgColor)
+            context.fillEllipse(in: disc)
+            context.setStrokeColor(CGColor(gray: 1, alpha: 1))
+            context.setLineWidth(2 * point)
+            context.setLineCap(.round)
+            context.strokeLineSegments(between: [
+                CGPoint(x: p.x - 5 * point, y: p.y), CGPoint(x: p.x + 5 * point, y: p.y),
+                CGPoint(x: p.x, y: p.y - 5 * point), CGPoint(x: p.x, y: p.y + 5 * point),
+            ])
+        }
+        context.restoreGState()
     }
 
     /// The cell that was tapped, and the cell a dragged item would drop into.

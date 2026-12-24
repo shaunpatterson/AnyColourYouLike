@@ -84,13 +84,14 @@ enum PointerSteps {
     /// Mostly something that matters: an item, or a handle of the selection.
     private static func interest(_ controller: CanvasController, _ choices: Choices) -> Point {
         let items = controller.editor.board.items
-        switch choices.below(5) {
+        switch choices.below(6) {
         case 1 where !items.isEmpty: return controller.viewport.toView(choices.pick(items).bounds.center)
         case 2 where !items.isEmpty:
             let box = choices.pick(items).frame
             return controller.viewport.toView(Point(x: box.minX + 12, y: box.minY + 16))
         case 3: return controller.position(of: choices.pick(Handle.self)).map(controller.viewport.toView) ?? .zero
         case 4: return controller.rotationHandle ?? .zero
+        case 5: return controller.linkHandles.last ?? .zero
         default: return Point(x: choices.number(-100...1_000), y: choices.number(-100...1_000))
         }
     }
@@ -176,6 +177,24 @@ enum PointerSteps {
             { controller, choices, _ in _ = controller.addConnectedItem(choices.pick(ConnectedItem.common)) }
         ),
         (
+            "connected node",
+            { controller, _, _ in
+                if let id = controller.editor.selection.first { controller.addConnectedNode(to: id) }
+            }
+        ),
+        (
+            "map from text",
+            { controller, choices, _ in
+                if choices.once(in: 2) { controller.askForMap() } else { controller.askForMapText() }
+                guard let request = controller.mapRequest else { return }
+                controller.mapRequest = nil
+                let text = KnowledgeText(TextTargets.facts(choices, from: request.draft.text.written))
+                controller.answer(
+                    request, with: text, theme: choices.maybe { choices.pick(MapTheme.all) },
+                    biggerHubs: choices.once(in: 2), in: choices.maybe(choices.rect))
+            }
+        ),
+        (
             "another note",
             { controller, _, _ in
                 guard case .sticky(let note) = controller.editor.selectedItems.first?.content else { return }
@@ -218,7 +237,7 @@ enum PointerSteps {
             { controller, choices, _ in
                 guard let session = controller.typing else { return }
                 switch choices.below(3) {
-                case 0: _ = session.returnKey()
+                case 0: _ = session.endsName() || session.returnKey()
                 case 1: _ = session.deleteKey()
                 default: _ = session.tabKey(back: choices.once(in: 2))
                 }

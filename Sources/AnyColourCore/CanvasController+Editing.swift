@@ -53,6 +53,8 @@ extension CanvasController {
             turn(to: p, around: pivot, from: last)
         } else if case .end(let id, let isStart) = drag {
             moveEnd(of: id, isStart: isStart, to: p)
+        } else if case .link(let link) = drag {
+            dragLink(link, to: p)
         } else if case .create(let start) = drag {
             marquee = Rect(start, constrained(snapped(p), from: start))
         } else if case .lasso(let points) = drag {
@@ -93,7 +95,7 @@ extension CanvasController {
     // MARK: Selection
 
     func beginSelection(at p: Point, extending: Bool) {
-        if beginAdjusting(at: viewport.toView(p)) { return }
+        if beginAdjusting(at: viewport.toView(p)) || beginLink(at: viewport.toView(p)) { return }
         if let handle = handle(at: viewport.toView(p)), let frame = handleFrame,
             editor.selectedItems.contains(where: { !$0.locked })
         {
@@ -194,6 +196,7 @@ extension CanvasController {
     public func cancelTouch() {
         tappedWriting = nil
         if case .tick = drag { drag = nil }
+        if case .link = drag { (drag, linkPreview) = (nil, []) }
         guard case .lasso = drag else { return }
         drag = nil
         lassoPath = []

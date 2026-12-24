@@ -23,9 +23,16 @@ extension Editor {
             // A loose end counts as a box of no size.
             let from = start?.bounds ?? Rect(c.start.point, c.start.point)
             let to = end?.bounds ?? Rect(c.end.point, c.end.point)
-            let aside = shared.shift(for: old, from, to, gap: parallelGap)
-            if let start { c.start.point = anchor(on: start, from, facing: to, route: c.route, aside) }
-            if let end { c.end.point = anchor(on: end, to, facing: from, route: c.route, aside) }
+            if let bend = c.bend {
+                // It leaves for the top of its curve and not for the other item.
+                let top = bend.pull(from: from.center, to: to.center)
+                c.start.point = start?.edge(from: from.center, toward: top - from.center) ?? c.start.point
+                c.end.point = end?.edge(from: to.center, toward: top - to.center) ?? c.end.point
+            } else {
+                let aside = shared.shift(for: old, from, to, gap: parallelGap)
+                c.start.point = start.map { anchor(on: $0, from, facing: to, route: c.route, aside) } ?? c.start.point
+                c.end.point = end.map { anchor(on: $0, to, facing: from, route: c.route, aside) } ?? c.end.point
+            }
             if (c.start.item, c.end.item) != (old.start.item, old.end.item) { hasLoosened = true }
             if c != old { board.items[i].content = .connector(c) }
         }
@@ -53,7 +60,7 @@ private struct SharedLines {
         let high: UUID
 
         init?(_ line: Connector) {
-            guard let a = line.start.item, let b = line.end.item, a != b else { return nil }
+            guard line.bend == nil, let a = line.start.item, let b = line.end.item, a != b else { return nil }
             (low, high) = a < b ? (a, b) : (b, a)
         }
     }
