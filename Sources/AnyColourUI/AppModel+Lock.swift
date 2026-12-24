@@ -132,6 +132,7 @@ public extension AppModel {
 
     /// Forgets what is kept in memory of a board to show or search it while it is closed.
     internal func forgetContents(of id: UUID) {
+        audience.blank(id)
         inkText.forgetReadings(of: id)
         thumbnails[id] = nil
         toDos.forget(board: id)

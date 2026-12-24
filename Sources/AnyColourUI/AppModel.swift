@@ -138,6 +138,7 @@ public final class AppModel {
     }
 
     public func refresh() async {
+        await checkHeldPicture()
         await showShapes()
         folders = await library.folders
         openInfo = if let id = editor?.board.id { await library.info(id) } else { nil }
@@ -199,6 +200,8 @@ public final class AppModel {
             (controller, openID, openInfo) = (opened, board.id, info)
             watch(opened.editor)
             rememberPens(of: opened)
+            // Another board has other pages.
+            if audience.mode == .wholePage { showAudience(.wholePage) }
         }
         // Not opened after all, so sync may have it back.
         if controller == nil { await close() }
