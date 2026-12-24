@@ -92,6 +92,21 @@ struct ExamplesTests {
         #expect(lines(editor.board).count == 1)
     }
 
+    @Test func aNoteWrittenOnByHandStaysWithTheWriting() throws {
+        let template = try #require(Templates.all.first { $0.id == "kanban" })
+        let (board, ids) = template.fill(Board(title: ""))
+        let controller = CanvasController(editor: Editor(board: board))
+        controller.examples = Examples(ids, on: board)
+        let note = try #require(board.items.first { $0.text == "Build the prototype" })
+        let middle = note.frame.center
+        controller.editor.addStroke(inkLine(middle.x - 20, middle.y, to: middle.x + 20, middle.y))
+        controller.clearExamples()
+        let left = Set(controller.editor.board.items.map(\.id)).subtracting(board.items.map(\.id))
+        #expect(left.count == 1 && controller.editor.item(note.id) != nil)
+        let others = ids.subtracting([note.id])
+        #expect(others.allSatisfy { controller.editor.item($0) == nil })
+    }
+
     @Test func deletingAnExampleOrMovingTheRestIsNoReasonToKeepTheOthers() throws {
         let map = try mindMap()
         let controller = map.controller

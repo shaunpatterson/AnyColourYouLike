@@ -12,7 +12,7 @@ struct NewBoardSheet: View {
     @AccessibilityFocusState private var isMoreHeard: Bool
 
     private static let corner = 12.0
-    private static let blankWidth = 200.0
+    private static let blankWidth = 170.0
     private static let more = "more"
 
     var body: some View {
@@ -38,7 +38,7 @@ struct NewBoardSheet: View {
         #if os(iOS)
             .presentationSizing(.page)
         #else
-            .frame(width: 740, height: 660)
+            .frame(width: 740, height: 700)
         #endif
     }
 

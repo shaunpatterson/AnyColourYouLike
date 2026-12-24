@@ -55,7 +55,8 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 - Connectors that stay attached, with labels and dashes, and a shape picker where you let go
 - Frames that hold what you put in them, and Tidy Up
 - Pages with their real size, and lined, grid or Cornell paper
-- 14 templates and keyboard-friendly mind maps
+- New boards that start from a lesson, a week, a meeting, a trip, a game map and more, with examples you clear in one tap
+- 18 templates and keyboard-friendly mind maps
 - A Start Here board that ticks itself, and a short tool strip until you want every tool
 - Reading View that nothing can change, and an Audience View for a second screen that follows you, stands still while you look something up, or shows the whole page
 - Find a Tool (Command-K): type what you want to do, in your own words

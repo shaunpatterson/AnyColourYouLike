@@ -51,6 +51,16 @@ None of this has met a real hand. The numbers that decide are guesses, all in `T
 - Format → Writing Hand → Left: the favorite pens, map, zoom and timer go to the right, and the bar beside a selection reaches to the right. Nothing should be under your hand. Try it with a left-handed writer, and one who hooks the hand above the line.
 - Scroll and pinch with a trackpad, and scroll with a mouse wheel.
 
+## New boards
+- Show New Board to five people who have never seen the app. Say nothing. Do four of them choose something within ten seconds, and can they say what they would use it for?
+- Choose Trip. Move one of the notes, write on another by hand, then tap Clear Examples: those two should stay and the other examples go. Undo: they should come back, and so should the question.
+- Tap a note to write on it: the question should make room for the keyboard and return afterwards.
+- With a hardware keyboard, Command-N should make a blank board at once. Tap New Board and press Return: the same.
+- Turn on Always Start Blank: New Board should no longer ask. Library Options → New Board from Template… should still open the sheet, where it can be turned off.
+- Turn on Dark Mode with the sheet open: the pictures should turn dark. At the largest text size there should be a list without pictures, and nothing cut off.
+- In a narrow window, look at the question at the bottom: both buttons should fit, and it should not hide the examples.
+- VoiceOver: each choice should be read with its name and its words, and the board should say that there are examples. After All Templates, it should go on at More Templates.
+
 ## Large text and small windows
 - Settings → Accessibility → Larger Text at its largest: nothing in the inspector, tool strip or selection bar should be cut off.
 - Portrait, half and a third of the screen: every tool should be on the strip or in one of its menus.

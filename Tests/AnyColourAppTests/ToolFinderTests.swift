@@ -44,6 +44,8 @@
         /// What people say, and what they mean by it.
         private static let phrases = [
             ("undo", "Undo"),
+            ("blank", "New Board"),
+            ("lecture", "New Board from Template…"),
             ("print", "Print…"),
             ("line up left", "Align: Left"),
             ("circle", "Ellipse"),
