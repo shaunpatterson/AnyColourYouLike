@@ -51,6 +51,29 @@ struct LibraryTests {
         }
     }
 
+    @Test func boardsAreListedByDateOrTitleAndFoundByWhatTheySay() async throws {
+        let library = try shelf.library()
+        var ids: [String: UUID] = [:]
+        for (title, words) in [("Plan 10", "secret garden"), ("plan 9", "budget"), ("Alps", "a Garden shed")] {
+            var board = try await library.create(title: title)
+            board.items = [memo(words)]
+            try await library.save(board)
+            ids[title] = board.id
+        }
+        #expect(await library.boards().map(\.title) == ["Alps", "plan 9", "Plan 10"], "newest first")
+        #expect(await library.boards(sortedBy: .title).map(\.title) == ["Alps", "plan 9", "Plan 10"])
+        try await library.save(try await library.open(try #require(ids["Plan 10"])))
+        #expect(await library.boards().map(\.title) == ["Plan 10", "Alps", "plan 9"])
+        #expect(await library.search("garden").map(\.title) == ["Plan 10", "Alps"])
+
+        try await library.setLocked(try #require(ids["Plan 10"]), true)
+        #expect(await library.search("GARDEN").map(\.title) == ["Alps"], "what a locked board says is not given away")
+        try await library.setTags(try #require(ids["plan 9"]), ["#home,garden", "Garden"])
+        #expect(await library.search("#garden").map(\.title) == ["plan 9"])
+        #expect(await library.boards(sortedBy: .title)[1].tags == ["home", "garden"])
+        #expect(await library.search("plan").map(\.title) == ["Plan 10", "plan 9"])
+    }
+
     @Test func whatIsDeletedForGoodStaysDeleted() async throws {
         let library = try shelf.library()
         let board = try await library.create(title: "b")
@@ -78,13 +101,14 @@ struct LibraryTests {
 
     @Test func aCopyThatCannotBeFinishedLeavesNothingBehind() async throws {
         let library = try shelf.library()
-        for missing in 0...1 {
+        // Files are copied in no fixed order, so some tries fail at the first and some half way.
+        for attempt in 0..<8 {
             var board = try await library.create(title: "b")
             let store = await library.store(for: board.id)
             for name in ["one", "two"] { board.items.append(syncedFile(try await store.addAsset(Data(name.utf8)))) }
             try await library.save(board)
             let (files, boards) = (try shelf.files(), await library.boards())
-            let file = library.packageURL(for: board.id).appending(path: "objects/\(board.assets[missing]).bin")
+            let file = library.packageURL(for: board.id).appending(path: "objects/\(board.assets[attempt % 2]).bin")
             try FileManager.default.removeItem(at: file)
             await #expect(throws: (any Error).self) { try await library.duplicate(board.id) }
             #expect(try shelf.files() == files)

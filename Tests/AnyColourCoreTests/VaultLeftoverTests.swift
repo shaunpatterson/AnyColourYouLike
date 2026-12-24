@@ -53,6 +53,24 @@ import Testing
         #expect(try await relaunched.open(board.id) == board)
     }
 
+    @Test func aDuplicateIsListedAsEncryptedAndAnExpiredBoardLosesItsKeyToo() async throws {
+        defer { fixture.remove() }
+        let library = try fixture.library()
+        let plain = try await library.create(title: "Plain")
+        try await library.noteEncryptionOffered(plain.id)
+        #expect(try await fixture.library().info(plain.id)?.encryptionOffered == true, "asked once, not at every start")
+        let board = try await fixture.locked(in: library)
+        try await library.unlock(board.id, password: VaultFixture.password)
+        let copy = try await library.duplicate(board.id)
+        let listed = try #require(await library.info(copy.id))
+        #expect(listed.encrypted == true && listed.locked == true)
+
+        for id in [plain.id, copy.id] { try await library.delete(id) }
+        let later = try Library(root: fixture.root) { Date().addingTimeInterval(31 * 86_400) }
+        #expect(later.purgedEncrypted == [copy.id], "so that its key can be deleted")
+        #expect(await later.boards().map(\.id) == [board.id])
+    }
+
     @Test func whetherABoardWasEverSharedIsKnownBoardByBoard() async throws {
         let shared = try SyncFixture()
         let ((ipad, _), id) = try await shared.pair()
