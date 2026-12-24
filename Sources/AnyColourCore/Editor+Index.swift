@@ -9,6 +9,7 @@ extension Editor {
     /// `index` says where items were before the change, which is where most still are. It may be empty.
     static func followUp(_ board: inout Board, from index: BoardIndex) {
         CellLayout.arrange(&board)
+        ContainerLayout.settle(&board)
         var find = ItemFinder(index: index)
         reattach(&board, &find)
     }

@@ -45,6 +45,8 @@ public extension Rect {
 
     func contains(_ p: Point) -> Bool { p.x >= minX && p.x <= maxX && p.y >= minY && p.y <= maxY }
 
+    func encloses(_ o: Self) -> Bool { minX <= o.minX && minY <= o.minY && maxX >= o.maxX && maxY >= o.maxY }
+
     func intersects(_ o: Self) -> Bool { minX <= o.maxX && o.minX <= maxX && minY <= o.maxY && o.minY <= maxY }
 
     /// Whether there is more than `gap` between the two both across and down.
@@ -232,6 +234,9 @@ public extension Item {
             zip(c.polyline, c.polyline.dropFirst()).contains {
                 distance(from: p, toSegment: $0, $1) <= tolerance + c.lineWidth / 2
             }
+        // Only by its edge, so that what is inside can be picked, and boxes drawn around it.
+        case .shape(let v) where v.container == true:
+            v.frame.insetBy(-tolerance).contains(p) && !v.frame.insetBy(tolerance).contains(p)
         default: frame.insetBy(-tolerance).contains(p.rotated(by: -rotation, around: frame.center))
         }
     }

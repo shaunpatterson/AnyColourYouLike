@@ -33,6 +33,9 @@ struct InspectorView: View {
                 boardSection
                 drawingSection
             } else {
+                if items.count == 1, items[0].isContainer {
+                    FrameSection(model: model, editor: editor, item: items[0])
+                }
                 // Nothing here can change a locked item, so do not look as if it could.
                 styling(items).disabled(!items.contains(where: editor.board.isEditable))
                 Section("Arrange") { ArrangeItems(editor: editor) }
@@ -106,7 +109,7 @@ struct InspectorView: View {
             CellSection(model: model, controller: controller, id: items[0].id, table: table)
         }
         if !values.textStyles.isEmpty { TextSection(model: model, controller: controller, values: values) }
-        if values.shapes.count > 1 { combineSection }
+        if values.shapes.count(where: { $0.container != true }) > 1 { combineSection }
         if editor.canBreakApart || editor.canJoin { piecesSection }
         SmartSection(model: model, editor: editor)
         if items.count == 1, case .picture(let picture) = items[0].content {

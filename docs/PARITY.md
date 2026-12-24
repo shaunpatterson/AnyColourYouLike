@@ -53,7 +53,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F102 | Multi-select | Done | Marquee, lasso, Select All; Shift-click on Mac |
 | F103 to F106 | Align, distribute, group, order, lock, snapping and guides | Done | |
 | F110 to F116 | Collaboration | Partial | Nearby devices only, join with a code; not tried on two real devices |
-| F120 | Scenes | Done | |
+| F120 | Scenes | Done | A frame can be made a scene |
 | F121 | Scene export and print | Done | One page per scene |
 | F130 | Folders and subfolders | Done | |
 | F131 | Favourites, duplicate, sort, grid | Done | Grid with thumbnails when no board is open |
@@ -95,6 +95,9 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F301 | Data safety | Done | Flushed atomic saves and version history; power loss untested |
 | F302 | Sync and sharing reliability | Partial | Live nearby sharing, and folder sync tested for offline edits, conflicts, deletions, and late or damaged files; not yet tried on real devices |
 | F303 | Pricing | Done | Free, Apache-2.0 |
+| F304 | Frames | Done | Titled regions that hold items; nest, export alone, become scenes; not rotatable; not imported from other apps |
+| F305 | Tidy Up | Done | Row, column or grid in reading order; sticky notes stacked by color; loose lines stay put |
+| F306 | Find a Tool | Done | Every command, by its name or an everyday word, with where it lives |
 
 ## Beyond the research list
 

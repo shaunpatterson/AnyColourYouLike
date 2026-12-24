@@ -87,6 +87,29 @@ final class BuildingUITests: XCTestCase, BoardDriver {
         expectCanvas("1 item")
     }
 
+    /// Taking the frame away leaves the note that was put in it.
+    func testANoteInAFrameOutlivesTheFrame() {
+        tap("emptyNewBoard")
+        tap("tool-Frame")
+        drag(from: (0.3, 0.3), to: (0.7, 0.7))
+        expectCanvas("1 item: Frame 1")
+        tap("tool-Sticky Note")
+        point(0.5, 0.5).tap()
+        tap("textEditor")
+        app.typeText("Buy paint")
+        tap("textDone")
+        expectCanvas(NSPredicate(format: "value BEGINSWITH '2 items' AND value CONTAINS 'Buy paint'"))
+        keep("frame-note")
+        tap("tool-Select")
+        // The edge of the frame, away from the note.
+        point(0.3, 0.6).tap()
+        tap("more")
+        tap("findTool")
+        XCTAssertTrue(element("toolField").waitForExistence(timeout: 10))
+        element("toolField").typeText("remove frame\n")
+        expectCanvas("1 item: Buy paint")
+    }
+
     /// Someone who knows what they want, but not where it is.
     func testFindingAToolByAnEverydayWord() {
         tap("emptyNewBoard")

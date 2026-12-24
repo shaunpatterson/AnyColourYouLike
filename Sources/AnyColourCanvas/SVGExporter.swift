@@ -9,6 +9,7 @@ public enum SVGExporter {
         guard let area = Exporter.contentRect(board) else { throw Exporter.Failure.nothingToExport }
         var writer = SVGWriter(images: images)
         for item in board.visibleItems { writer.add(item) }
+        writer.titles(board)
         return Data(writer.document(area, background: board.background).utf8)
     }
 }

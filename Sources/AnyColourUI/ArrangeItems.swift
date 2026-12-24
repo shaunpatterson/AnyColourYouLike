@@ -28,6 +28,7 @@ struct ArrangeItems: MenuContent {
             MenuCommand("Match Size") { editor.matchSize() }
         }
         .disabled(items.count < 2)
+        TidyItems(editor: editor)
         MenuSection {
             MenuCommand("Group") { editor.group() }.keyboardShortcut("g").disabled(items.count < 2)
             MenuCommand("Ungroup") { editor.ungroup() }.keyboardShortcut("g", modifiers: [.command, .shift])
@@ -37,6 +38,7 @@ struct ArrangeItems: MenuContent {
             MenuCommand("Unlock") { editor.setLocked(false) }.accessibilityIdentifier("unlock")
                 .disabled(!items.contains(where: \.locked))
         }
+        // Frames stay upright.
         MenuSection {
             MenuCommand("Flip Horizontal") { editor.flip(.horizontal) }.accessibilityIdentifier("flipHorizontal")
             MenuCommand("Flip Vertical") { editor.flip(.vertical) }
@@ -44,6 +46,6 @@ struct ArrangeItems: MenuContent {
             MenuCommand("Rotate Right") { editor.rotate(by: .pi / 12) }.accessibilityIdentifier("rotateRight")
             MenuCommand("Reset Rotation") { editor.resetRotation() }.disabled(!items.contains { $0.rotation != 0 })
         }
-        .disabled(items.isEmpty)
+        .disabled(items.allSatisfy(\.isContainer))
     }
 }

@@ -74,7 +74,10 @@ extension SVGWriter {
         }
         if shape.shadow == true { attributes += " filter=\"url(#shadow)\"" }
         body += "<path d=\"\(outline)\"\(attributes)/>"
-        text(shape.text, shape.textStyle, shape.formatting, in: shape.frame, centred: true)
+        // A frame's title goes above it: see `titles`.
+        if shape.container != true {
+            text(shape.text, shape.textStyle, shape.formatting, in: shape.frame, centred: true)
+        }
     }
 
     private mutating func draw(_ sticky: Sticky) {

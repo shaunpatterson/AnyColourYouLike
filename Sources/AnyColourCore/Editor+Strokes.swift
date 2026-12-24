@@ -13,6 +13,7 @@ public extension Editor {
         let inside = index.positions(near: reach).filter { i in
             let (item, bounds) = (board.items[i], index.bounds[i])
             guard board.isEditable(item), bounds.intersects(reach) else { return false }
+            if item.isContainer { return bounds.corners.allSatisfy { $0.isInside(loop) } }
             if item.group == nil, case .ink(let strokes) = item.content {
                 return strokes.allSatisfy { $0.isSurrounded(by: loop) }
             }

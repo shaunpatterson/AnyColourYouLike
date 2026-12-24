@@ -66,7 +66,9 @@ enum CommandPlace: CaseIterable {
             EditItems(model: model)
             FindItem(panels: board.panels)
         case .format: TextFormatItems(board: board)
-        case .arrange: ArrangeItems(editor: board.editor)
+        case .arrange:
+            ArrangeItems(editor: board.editor)
+            FrameItems(board: board)
         case .zoom:
             InspectorItem(panels: board.panels)
             ZoomItems(model: model)

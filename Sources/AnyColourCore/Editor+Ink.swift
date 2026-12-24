@@ -33,7 +33,7 @@ public extension Editor {
             guard board.isEditable(item) else { return false }
             return switch item.content {
             case .ink(let strokes): strokes.count > 1
-            case .shape(let shape): shape.kind == .custom && (shape.path ?? []).subpaths.count > 1
+            case .shape(let shape): !shape.outlines.isEmpty
             default: false
             }
         }
@@ -212,7 +212,7 @@ private extension Item {
 private extension Shape {
     /// One custom shape for each outline of a compound shape, or none if it has only one.
     var outlines: [Shape] {
-        guard kind == .custom, let path else { return [] }
+        guard kind == .custom, container != true, let path else { return [] }
         let upright = path.map { element in
             element.mapped { p in
                 Point(x: flipHorizontal == true ? 1 - p.x : p.x, y: flipVertical == true ? 1 - p.y : p.y)

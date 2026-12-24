@@ -61,6 +61,8 @@
             ("icloud", "Sync Settings…"),
             ("fit", "Zoom to Fit"),
             ("password", "Lock Board…"),
+            ("organize", "Tidy Up"),
+            ("website", "Show Web Page on Board"),
         ]
 
         @Test func peopleFindWhatTheyMean() async throws {

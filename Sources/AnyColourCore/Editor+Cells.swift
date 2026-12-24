@@ -14,10 +14,12 @@ extension Item {
         content = .table(table)
     }
 
-    /// Tables cannot nest, and a line's ends already belong to what they point at.
+    /// Tables cannot nest, a frame may hold a table but not the reverse, and a line's ends already belong to what
+    /// they point at.
     var fitsInCell: Bool {
         switch content {
         case .table, .connector: false
+        case .shape(let shape) where shape.container == true: false
         default: group == nil
         }
     }
@@ -52,10 +54,10 @@ public extension Editor {
     /// Takes the selection out of its cells, leaving it where it is.
     func takeOutOfCells() { updateSelected { $0.meta.cell = nil } }
 
-    /// The selection, and whatever sits in the cells of selected tables.
+    /// The selection, and whatever sits in selected frames and in the cells of selected tables.
     internal var selectionWithContents: Set<UUID> {
-        selection.union(
-            board.items.filter { $0.meta.cell.map { selection.contains($0.table) } ?? false }.map(\.id))
+        // Most items hold nothing, and finding out what others hold takes a look at the whole board.
+        selectedItems.contains(where: \.canHold) ? selection.union(board.contents(of: selection)) : selection
     }
 
     // MARK: Table changes

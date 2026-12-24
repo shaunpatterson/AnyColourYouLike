@@ -84,7 +84,12 @@ public enum JSONCanvas {
     private static func groupNodes(_ items: [Item], written: inout Written) -> [Node] {
         let grouped = Dictionary(grouping: items.filter { $0.group != nil }) { $0.group }
         var seen: Set<UUID> = []
-        var nodes: [Node] = []
+        var nodes = items.filter(\.isContainer).map { item in
+            var node = Node(id: item.id.uuidString, type: "group", frame: item.frame)
+            node.label = FrameTitle.text(of: item)
+            written[item.id] = (node.id, item.frame)
+            return node
+        }
         for group in items.compactMap(\.group) where seen.insert(group).inserted {
             let members = grouped[group] ?? []
             let frames = members.filter(isGroupFrame)
