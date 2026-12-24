@@ -21,7 +21,7 @@ public extension Editor {
                 return kept.isEmpty ? nil : next
             }
         }
-        selection.formIntersection(board.items.map(\.id))
+        forgetMissing()
         return revision != before
     }
 

@@ -49,6 +49,7 @@
         private let hold = HoldWatcher()
 
         let itemElements = CanvasElementCache<CanvasItemElement>()
+        let painter = CanvasPainter()
         lazy var backgroundElement = CanvasBackgroundElement(canvas: self)
 
         init(model: AppModel, controller: CanvasController) {
@@ -166,7 +167,7 @@
         override func draw(_: CGRect) {
             guard let context = UIGraphicsGetCurrentContext() else { return }
             withObservationTracking {
-                CanvasPainter.paint(
+                painter.paint(
                     controller, images: model.images, size: bounds.size,
                     pixelScale: traitCollection.displayScale,
                     dark: isDarkCanvas, in: context)

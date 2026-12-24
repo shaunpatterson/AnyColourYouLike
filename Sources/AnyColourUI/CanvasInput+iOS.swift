@@ -49,6 +49,7 @@
         @objc
         func pinch(_ gesture: UIPinchGestureRecognizer) {
             let p = gesture.location(in: self)
+            painter.pinched { [weak self] in self?.setNeedsDisplay() }
             controller.viewport.zoom(by: gesture.scale, at: Point(x: p.x, y: p.y))
             gesture.scale = 1
         }

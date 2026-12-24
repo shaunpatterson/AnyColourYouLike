@@ -75,10 +75,10 @@ struct BoardView: View {
                 }
                 .overlay(alignment: .topTrailing) { TimerChip(model: model) }
                 .overlay(alignment: .bottom) { PresentationBar(model: model) }
-                .overlay(alignment: .bottomTrailing) { zoomMenu }
+                .overlay(alignment: .bottomTrailing) { ZoomMenu(model: model, controller: controller) }
                 .modifier(MediaPresentation(model: model, controller: controller, clip: $panels.playing))
         }
-        .navigationTitle(editor.board.title)
+        .navigationTitle(editor.title)
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -87,7 +87,10 @@ struct BoardView: View {
         .modifier(AssistantPresentation(model: model, session: assistant))
         .modifier(CollaborationPresentation(model: model, sheet: $panels.collaboration))
         .inspector(isPresented: $panels.inspector) {
-            InspectorView(model: model, controller: controller, fingerDraws: $fingerDraws)
+            // SwiftUI would keep a hidden inspector up to date too, for every step of a drag.
+            if panels.inspector {
+                InspectorView(model: model, controller: controller, fingerDraws: $fingerDraws)
+            }
         }
         .sheet(item: $panels.sheet) { sheet in
             switch sheet {
@@ -106,7 +109,7 @@ struct BoardView: View {
         }
         .fileExporter(
             isPresented: presence(\.exporting), document: panels.exporting, contentType: panels.exportType,
-            defaultFilename: editor.board.title
+            defaultFilename: editor.title
         ) { _ in panels.exporting = nil }
         .alert("Add Link", isPresented: $panels.addingLink) {
             TextField("Web address", text: $address)
@@ -178,24 +181,6 @@ struct BoardView: View {
         #else
             EmptyModifier()
         #endif
-    }
-
-    private var zoomMenu: some View {
-        let percent = ValueSlider.percent(controller.viewport.zoom)
-        return Menu {
-            ZoomItems(model: model)
-        } label: {
-            Text(percent).monospacedDigit().padding(.horizontal, 8).hitTarget()
-        }
-        .menuStyle(.button)
-        .menuIndicator(.hidden)
-        .buttonStyle(.plain)
-        .background(.regularMaterial, in: Capsule())
-        .fixedSize()
-        .padding(8)
-        .accessibilityLabel("Zoom")
-        .accessibilityValue(percent)
-        .accessibilityIdentifier("zoom")
     }
 
     /// A field placed over the item being edited.

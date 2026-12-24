@@ -115,7 +115,7 @@ struct LibraryView: View {
                 Thumbnail(model: model, info: info)
                     .frame(width: 44, height: 32)
                 VStack(alignment: .leading) {
-                    Text(info.title).fontWeight(model.editor?.board.id == info.id ? .bold : .regular)
+                    Text(info.title).fontWeight(model.isOpen(info.id) ? .bold : .regular)
                     Text(info.modified, style: .date).font(.caption).foregroundStyle(.secondary)
                     if let tags = info.tags {
                         Text(tags.map { "#\($0)" }.joined(separator: " ")).font(.caption).foregroundStyle(.tint)
