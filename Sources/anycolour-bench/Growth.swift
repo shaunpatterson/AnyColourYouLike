@@ -14,6 +14,8 @@ enum Growth {
     private static let limitForEverything = 20.0
     private static let visitsEverything = [
         "zoom all", "no drawing", "read from disk",
+        // The list of all items is one file. Written away from the main thread, so nobody waits for it.
+        "autosave after one change",
         // Once at the end of a drag, when every item may have joined or left the frame.
         "let go of the frame",
     ]
