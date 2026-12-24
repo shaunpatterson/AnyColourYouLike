@@ -1,3 +1,4 @@
+import AnyColourCanvas
 import AnyColourCore
 import CoreGraphics
 import Foundation
@@ -5,7 +6,7 @@ import Foundation
 /// One item on the canvas, as VoiceOver meets it.
 struct CanvasElement: Equatable, Identifiable {
     enum Action: Equatable {
-        case editText, delete, duplicate, moveUp, moveDown, moveLeft, moveRight
+        case editText, editGraph, delete, duplicate, moveUp, moveDown, moveLeft, moveRight
         /// Ticks or unticks one line of a checklist.
         case tick(line: Int, name: String)
         /// Shows what is under a cover, or hides it again.
@@ -25,6 +26,7 @@ struct CanvasElement: Equatable, Identifiable {
         var name: String {
             switch self {
             case .editText: "Edit text"
+            case .editGraph: "Edit Graph"
             case .delete: "Delete"
             case .duplicate: "Duplicate"
             case .moveUp: "Move up"
@@ -105,9 +107,12 @@ extension CanvasElement {
     ) -> String {
         let text = lines(of: item).joined(separator: ", ").trimmingCharacters(in: .whitespaces)
         let route = item.isConnector ? outline.route(of: item.id) : outline.connections(of: item.id)
+        let axes = item.plot.flatMap(BoardRenderer.graphScale)?.words ?? ""
         // Which of the words can be seen is not known, and one too many gives the answer away.
         let said = isPartlyCovered ? "partly covered" : text.isEmpty ? outline.words[item.id] ?? "" : text
-        var parts = [item.isCover ? "Cover" : item.kindName, said, route].filter { !$0.isEmpty }
+        var parts = [item.isCover ? "Cover" : item.kindName, said, isPartlyCovered ? "" : axes, route].filter {
+            !$0.isEmpty
+        }
         if !board.isEditable(item) { parts.append("locked") }
         if item.group != nil { parts.append("grouped") }
         if let id = item.meta.container, outline.row(id) != nil { parts.append("in \(outline.name(of: id))") }
@@ -134,6 +139,8 @@ extension CanvasElement {
         guard board.isEditable(item) else { return [.duplicate] }
         switch item.content {
         case .ink, .picture: return Action.common.filter { $0 != .editText }
+        case .shape(let shape) where shape.plot != nil:
+            return [.editGraph] + Action.common.filter { $0 != .editText }
         case .table(let table) where table.cells.isEmpty: return Action.common.filter { $0 != .editText }
         case .shape, .sticky, .text, .table, .connector, .link, .file, .board: return Action.common + ticks(of: item)
         }
@@ -190,6 +197,7 @@ extension CanvasController {
         case .editText:
             editingCell = 0
             editingItem = id
+        case .editGraph: askForGraph(in: id)
         case .delete: editor.delete()
         case .duplicate: editor.duplicate()
         default: if let shift = action.shift { editor.move(by: shift) }
@@ -206,7 +214,7 @@ private extension CanvasElement.Action {
         case .moveDown: Point(x: 0, y: CanvasElement.step)
         case .moveLeft: Point(x: -CanvasElement.step, y: 0)
         case .moveRight: Point(x: CanvasElement.step, y: 0)
-        case .editText, .delete, .duplicate, .tick, .date, .toggleCover, .follow, .selectText, .source: nil
+        case .editText, .editGraph, .delete, .duplicate, .tick, .date, .toggleCover, .follow, .selectText, .source: nil
         }
     }
 }

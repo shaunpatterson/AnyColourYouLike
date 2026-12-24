@@ -10,16 +10,6 @@ final class PrintUITests: XCTestCase, BoardDriver {
     // swiftlint:disable:next unneeded_throws_rethrows
     override func tearDown() async throws { app.terminate() }
 
-    private func command(_ words: String, _ title: String) {
-        tap("more")
-        tap("findTool")
-        XCTAssertTrue(element("toolField").waitForExistence(timeout: 10))
-        element("toolField").typeText(words)
-        let found = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
-        XCTAssertTrue(found.waitForExistence(timeout: 10), "missing \(title)")
-        found.tap()
-    }
-
     private func expectSummary(_ words: String) {
         let summary = element("printSummary")
         let matches = XCTNSPredicateExpectation(

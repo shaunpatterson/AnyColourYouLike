@@ -169,7 +169,7 @@ private extension Item.Content {
 }
 
 /// Extended-range sRGB, so wide-gamut colours survive (components may fall outside 0...1).
-public struct RGBA: Codable, Equatable, Sendable {
+public struct RGBA: Codable, Hashable, Sendable {
     public var r, g, b, a: Double
 
     public init(r: Double, g: Double, b: Double, a: Double = 1) {

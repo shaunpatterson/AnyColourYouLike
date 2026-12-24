@@ -125,7 +125,8 @@ public extension Editor {
     /// Replaces the selected shapes with their boolean combination, styled like the back-most one.
     func combine(_ operation: ShapeOperation) {
         let shapes: [(id: UUID, shape: Shape)] = selectedItems.compactMap { item in
-            guard !item.locked, !item.isContainer, case .shape(let shape) = item.content else { return nil }
+            guard !item.locked, !item.isContainer, item.plot == nil, case .shape(let shape) = item.content
+            else { return nil }
             return (item.id, shape)
         }
         guard shapes.count > 1 else { return }

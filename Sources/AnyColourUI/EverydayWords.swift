@@ -49,6 +49,7 @@ enum EverydayWords {
         "Insert Date": "today day calendar stamp",
         "Insert Time": "now clock hour stamp",
         "Table": "grid rows columns spreadsheet",
+        "Graph…": "plot function formula equation curve math axes parabola sine calculator",
         "Link…": "web website address url",
         "Template…": "layout ready start",
         "Shape Library…": "icons symbols",

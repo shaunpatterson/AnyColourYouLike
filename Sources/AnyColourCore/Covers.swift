@@ -21,7 +21,7 @@ public extension Item {
         if case .shape(let shape) = content { outline = shape }
         if case .sticky(let note) = content { outline.fill = note.color }
         (outline.stroke, outline.fill) = (outline.fill ?? .gray, nil)
-        (outline.lineWidth, outline.dash, outline.shadow, outline.text) = (2, .dashed, nil, "")
+        (outline.lineWidth, outline.dash, outline.shadow, outline.text, outline.graph) = (2, .dashed, nil, "", nil)
         var item = self
         item.content = .shape(outline)
         item.meta.opacity = nil

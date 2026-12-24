@@ -42,6 +42,17 @@ extension BoardDriver {
         button.tap()
     }
 
+    /// Finds a command by what somebody types, and runs it.
+    func command(_ words: String, _ title: String) {
+        tap("more")
+        tap("findTool")
+        XCTAssertTrue(element("toolField").waitForExistence(timeout: 10))
+        element("toolField").typeText(words)
+        let found = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+        XCTAssertTrue(found.waitForExistence(timeout: 10), "missing \(title)")
+        found.tap()
+    }
+
     /// A place on the canvas, as fractions of its width and height.
     func point(_ x: Double, _ y: Double) -> XCUICoordinate {
         canvas.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))

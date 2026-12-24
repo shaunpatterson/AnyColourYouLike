@@ -174,7 +174,10 @@ struct SmartSection: View {
                     }
                     .accessibilityIdentifier("fillDrawing")
                 }
-                Button("Solve Sum") { Task { await model.solveSelection() } }
+                if !editor.selectedItems.contains(where: { $0.plot != nil }) {
+                    Button("Solve Sum") { Task { await model.solveSelection() } }
+                    Button("Graph It") { Task { await model.graphSelection() } }.accessibilityIdentifier("graphIt")
+                }
                 if let topic {
                     Button("Add Child Topic") { editor.addMindMapChild(of: topic) }
                         .keyboardShortcut(.return, modifiers: .command)

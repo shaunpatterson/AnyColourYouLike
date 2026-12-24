@@ -15,8 +15,8 @@ public struct InsertStyles: Codable, Equatable, Sendable {
     @discardableResult
     public mutating func remember(_ content: Item.Content) -> Bool {
         switch content {
-        // Or every new shape would be a frame.
-        case .shape(let v) where v.container == true: return false
+        // Or every new shape would be a frame or a graph.
+        case .shape(let v) where v.container == true || v.graph != nil: return false
         case .shape(var v):
             v.text = ""
             shape = v

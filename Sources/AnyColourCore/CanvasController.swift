@@ -90,6 +90,8 @@ public final class CanvasController {
     public internal(set) var typing: TextSession?
     /// Set when somebody wants to choose when checklist lines are due, for the app to ask.
     public var dueRequest: DueRequest?
+    /// Set when somebody wants to make or change a graph, for the app to ask what of.
+    public var graphRequest: GraphRequest?
     /// Words for the plain field being typed in, which only that field knows where to put.
     public var wordsForField: String?
     /// Finds the checklist line whose box is within reach of a point of the board. Only drawing knows where they are.
@@ -251,6 +253,7 @@ public final class CanvasController {
     /// Opens an item for typing, or a card that stands for something else.
     func open(_ item: Item) {
         switch item.content {
+        case .shape(let shape) where shape.plot != nil: askForGraph(in: item.id)
         case .shape, .sticky, .text, .link, .connector, .table: if !isReading { editingItem = item.id }
         case .file, .board: activatedItem = item.id
         case .ink, .picture: break

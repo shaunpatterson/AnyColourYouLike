@@ -115,6 +115,8 @@ struct InsertItems: MenuContent {
             board.panels.importing = .drawing
         }
         MenuCommand("Table", systemImage: "tablecells") { model.insertTable() }
+        MenuCommand("Graph…", systemImage: "chart.xyaxis.line") { board.controller.askForGraph() }
+            .accessibilityIdentifier("insertGraph")
         MenuCommand("Insert Date", systemImage: "calendar") { model.insertDate() }
             .accessibilityIdentifier("insertDate")
         MenuCommand("Insert Time", systemImage: "clock") { model.insertTime() }

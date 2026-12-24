@@ -107,6 +107,16 @@ Only the Mac has been tested, by a program that presses keys. What decides is wh
 - Covers: Reveal Next, with a keyboard, down a page of ten answers: the order should be the one you would read in.
 - Export the page as PDF with an answer covered, choose to keep it covered, and search the file for the answer in Preview: it must not be found.
 
+## Graphs
+- Insert → Graph…: type `y = sin(x)/x`, then add `y = 1/x`. The preview should follow every letter, and the keyboard must not hide the field you type in. Is it easy to find `^` and `|` on the iPad's keyboard?
+- Type `y = mx`: it should say what is wrong, and Add should be gray until it is put right.
+- Turn Automatic x Range off and type `-2pi` and `2pi`.
+- Double-tap the graph on the board with a finger, then with the Pencil: the formulas should open. Change one, tap Done, and undo.
+- Pinch in as far as it goes on a curve: it should stay a sharp line. Resize the graph: the numbers should stay the same size and get more or fewer.
+- Write `y = 2x + 1` by hand, select it, Format → Graph It. Try `x²` and a fraction too: how much has to be put right?
+- Turn on Dark Mode: the card should turn dark, with every curve easy to see.
+- VoiceOver: the graph should be read with its formulas and ranges, and have Edit Graph among its actions.
+
 ## Pages and printing
 - Insert → New Page → A4 (or Letter, whichever your printer holds). Put a line on it whose length the inspector gives as 100 mm, print it, and measure: 100 mm, give or take one.
 - Print the same page with the other paper chosen in the panel of the system: nothing may be cut off.

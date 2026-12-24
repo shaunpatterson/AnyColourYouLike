@@ -25,14 +25,20 @@ extension BoardRenderer {
             line.color = adapted(line.color)
             item.content = .connector(line)
         case .text: item.content.adaptText()
-        case .shape(var shape) where shape.fill == nil:
-            shape.stroke = shape.stroke.map(adapted)
+        case .shape(var shape) where shape.fill == nil || shape.isGraphOnPaper:
+            (shape.fill, shape.stroke) = (shape.fill.map(adapted), shape.stroke.map(adapted))
+            if let graph = shape.graph { shape.graph?.colors = graph.colors.map { $0.map(adapted) } }
             item.content = .shape(shape)
             item.content.adaptText()
         case .shape, .sticky, .picture, .table, .link, .file, .board: break
         }
         return item
     }
+}
+
+private extension Shape {
+    /// Whether it is a graph on a white or black card, which changes together with all that is on it.
+    var isGraphOnPaper: Bool { plot != nil && fill.map { BoardRenderer.adapted($0) != $0 } == true }
 }
 
 private extension Item.Content {
