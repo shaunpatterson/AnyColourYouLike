@@ -28,10 +28,7 @@ public extension Stroke {
     private var shown: CGPath {
         if let mask { return CGPath.from(mask.elements).normalized(using: mask.evenOdd ? .evenOdd : .winding) }
         let reach = points.reduce(0) { max($0, $1.width, $1.height) } + 4
-        let xs = points.map(\.x), ys = points.map(\.y)
-        let box = CGRect(
-            x: xs.min() ?? 0, y: ys.min() ?? 0, width: (xs.max() ?? 0) - (xs.min() ?? 0),
-            height: (ys.max() ?? 0) - (ys.min() ?? 0))
+        let box = points.reduce(CGRect.null) { $0.union(CGRect(x: $1.x, y: $1.y, width: 0, height: 0)) }
         return CGPath(rect: box.insetBy(dx: -reach, dy: -reach), transform: nil)
     }
 }

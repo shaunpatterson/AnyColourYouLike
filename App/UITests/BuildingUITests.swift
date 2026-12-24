@@ -139,6 +139,7 @@ final class BuildingUITests: XCTestCase, BoardDriver {
         drag(from: (0.3, 0.3), to: (0.6, 0.6))
         expectCanvas("1 item")
         tap("more")
+        reveal("readingView")
         tap("readingView")
         XCTAssertTrue(element("stopReading").waitForExistence(timeout: 10))
         XCTAssertFalse(element("tool-Draw").exists)

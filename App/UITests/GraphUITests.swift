@@ -20,7 +20,7 @@ final class GraphUITests: XCTestCase, BoardDriver {
         command("plot a function", "Graph…")
         type("y = x^", into: "formula1")
         XCTAssertTrue(element("formulaProblem1").waitForExistence(timeout: 10))
-        XCTAssertFalse(element("graphDone").isEnabled)
+        XCTAssertFalse(app.buttons["graphDone"].firstMatch.isEnabled)
         app.typeText("2")
         keep("graph-sheet")
         tap("graphDone")

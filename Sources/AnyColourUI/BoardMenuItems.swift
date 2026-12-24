@@ -27,10 +27,12 @@ struct BoardEditItems: MenuContent {
 
     var entries: [MenuEntry] {
         MenuSection {
-            MenuCommand("Copy as Mermaid") { Task { await model.copyAsMermaid(to: GeneralPasteboard()) } }
-            MenuCommand("Copy as Image") { Task { await model.copyAsImage(to: GeneralPasteboard()) } }
-                .keyboardShortcut("c", modifiers: [.command, .shift])
-                .disabled(nothingSelected)
+            SubMenu("Copy As") {
+                MenuCommand("Image") { Task { await model.copyAsImage(to: GeneralPasteboard()) } }
+                    .keyboardShortcut("c", modifiers: [.command, .shift])
+                    .disabled(nothingSelected)
+                MenuCommand("Mermaid") { Task { await model.copyAsMermaid(to: GeneralPasteboard()) } }
+            }
             MenuCommand("Duplicate") { model.editor?.duplicate() }.keyboardShortcut("d")
                 .disabled(nothingSelected)
             NeatenButton(controller: model.controller)

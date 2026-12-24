@@ -156,7 +156,10 @@ make setup     # tools (Homebrew), OpenGrep, habit-hooks, git hooks
 make check     # lint, rules, tests and the coverage floor
 make e2e-ipad  # XCUITests in an iPad simulator
 make bench     # time scrolling, zooming, dragging, drawing, undo, saving and opening on large boards
-make bench-check # fail if a step has become slow on large boards
+make bench-check  # fail if a step has become slow on large boards
+make quiet     # how busy the app is when left alone, and for each stroke
+make ipad      # compile the iPad code without a simulator
+make fuzz      # look for files, messages and edits that break something
 make mutate FILE=… # break a file in small ways and list the breaks no test notices
 ```
 
@@ -171,7 +174,7 @@ Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.m
 
 ## Not there yet
 
-Real-device testing, sync tried with real cloud folders, measured performance on iPad, and a few Freeform features. [docs/PARITY.md](docs/PARITY.md) tracks each one honestly.
+Real-device testing, [heat and battery](docs/BATTERY.md) on an iPad, sync tried with real cloud folders, measured performance on iPad, and a few Freeform features. [docs/PARITY.md](docs/PARITY.md) tracks each one honestly.
 
 ## Licence
 
