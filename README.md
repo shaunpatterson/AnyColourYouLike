@@ -136,6 +136,7 @@ make setup     # tools (Homebrew), OpenGrep, habit-hooks, git hooks
 make check     # lint, rules, tests and the coverage floor
 make e2e-ipad  # XCUITests in an iPad simulator
 make bench     # time scrolling, zooming, dragging, drawing, undo, saving and opening on large boards
+make bench-check # fail if a step has become slow on large boards
 ```
 
 | Path | What is there |

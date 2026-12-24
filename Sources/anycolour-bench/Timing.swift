@@ -11,6 +11,9 @@ func seconds(_ body: () async throws -> Void) async rethrows -> Double {
     return milliseconds(clock.now - start) / 1_000
 }
 
+/// The usual time of each step since this was last emptied, in milliseconds.
+@MainActor var medians: [String: Double] = [:]
+
 /// Repeats a step and reports how long it took, in milliseconds.
 @MainActor
 func measure(_ name: String, atMost limit: Int, _ step: (Int) async throws -> Void) async rethrows {
@@ -24,6 +27,7 @@ func measure(_ name: String, atMost limit: Int, _ step: (Int) async throws -> Vo
         times.append(milliseconds(clock.now - before))
     }
     let sorted = times.sorted()
+    medians[name] = sorted[sorted.count / 2]
     let label = name.padding(toLength: 34, withPad: " ", startingAt: 0)
     print(
         "  " + label

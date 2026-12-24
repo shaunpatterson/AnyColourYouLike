@@ -36,6 +36,7 @@ jobs:
           "$(uv tool dir --bin)/habit-hooks" --branch "$(git merge-base "origin/$BASE_REF" HEAD)"
       - run: scripts/coverage.sh
       - run: swift build -c release
+      - run: make bench-check
   ipad-e2e:
     # XCUITests of the iPad app. Also compiles the UIKit branches, which a macOS build skips.
     runs-on: macos-26
