@@ -68,6 +68,9 @@ public final class CollaborationSession {
     @ObservationIgnored var document: CollaborationDocument
     /// The board as it was when `document` and the screen last agreed.
     @ObservationIgnored var base: Board?
+    /// Whether the board shown differs from what the replicas agree on, as when a line is still attached to something
+    /// that was deleted. A change made here can end that, and the others would see so but this device would not.
+    @ObservationIgnored private var isAdjusted = false
     @ObservationIgnored var store: BoardStore?
     @ObservationIgnored var title = ""
     @ObservationIgnored var peers: [Peer] = []
@@ -116,6 +119,16 @@ public final class CollaborationSession {
         self.base = editor.board
         guard let changes else { return }
         for peer in peers where peer.joined { send(changes, to: peer) }
+        if isAdjusted { catchUp() }
+    }
+
+    /// Shows what the replicas agree on.
+    func catchUp() {
+        guard let editor else { return }
+        let agreed = document.board(keeping: editor.board)
+        editor.integrate(agreed)
+        base = editor.board
+        isAdjusted = base != agreed
     }
 
     /// Stops sharing, or leaves. Changes already made here are sent first.

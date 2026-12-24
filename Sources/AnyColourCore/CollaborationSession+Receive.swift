@@ -90,10 +90,7 @@ extension CollaborationSession {
         // Changes made here and not yet noted would otherwise be written over.
         publish()
         document.merge(changes)
-        if let editor {
-            editor.integrate(document.board(keeping: editor.board))
-            base = editor.board
-        }
+        catchUp()
         guard isHost else { return }
         for other in peers where other.joined && other !== peer { send(changes, to: other) }
     }
