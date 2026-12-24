@@ -16,7 +16,7 @@ extension AppModel {
         guard let editor, recording == nil else { return }
         stopPlayback()
         guard await recorder.requestPermission() else {
-            error = "Any Colour may not use the microphone. Allow it in Settings to record audio."
+            error = "Any Colour You Like may not use the microphone. Allow it in Settings to record audio."
             return
         }
         // Permission can take as long as the person does: the board may have changed meanwhile.

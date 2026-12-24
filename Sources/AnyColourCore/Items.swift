@@ -51,6 +51,9 @@ public struct TextStyle: Codable, Equatable, Sendable {
     /// A font family name; `nil` is the system font.
     public var font: String?
     public var underline: Bool?
+    public var strikethrough: Bool?
+    /// Drawn behind the text; `nil` is no highlight.
+    public var highlight: RGBA?
 
     public init(
         size: Double = 17, bold: Bool = false, italic: Bool = false, alignment: Alignment = .leading,
@@ -75,8 +78,12 @@ public struct Shape: Codable, Equatable, Sendable {
     public var fill: RGBA?
     public var stroke: RGBA?
     public var lineWidth: Double
-    public var text: String
+    public var text: String {
+        didSet { formatting = formatting?.following(oldValue, to: text, style: textStyle) }
+    }
     public var textStyle: TextStyle
+    /// Looks of parts of the text. Set with `RichText`.
+    public internal(set) var formatting: TextFormatting?
     public var path: [PathElement]?
     public var dash: LineDash?
     public var shadow: Bool?
@@ -94,9 +101,13 @@ public struct Shape: Codable, Equatable, Sendable {
 
 public struct Sticky: Codable, Equatable, Sendable {
     public var frame: Rect
-    public var text: String
+    public var text: String {
+        didSet { formatting = formatting?.following(oldValue, to: text, style: textStyle) }
+    }
     public var color: RGBA
     public var textStyle: TextStyle
+    /// Looks of parts of the text. Set with `RichText`.
+    public internal(set) var formatting: TextFormatting?
 
     public init(frame: Rect, text: String = "", color: RGBA = .yellow, textStyle: TextStyle = TextStyle()) {
         (self.frame, self.text, self.color, self.textStyle) = (frame, text, color, textStyle)
@@ -105,8 +116,12 @@ public struct Sticky: Codable, Equatable, Sendable {
 
 public struct TextBox: Codable, Equatable, Sendable {
     public var frame: Rect
-    public var text: String
+    public var text: String {
+        didSet { formatting = formatting?.following(oldValue, to: text, style: style) }
+    }
     public var style: TextStyle
+    /// Looks of parts of the text. Set with `RichText`.
+    public internal(set) var formatting: TextFormatting?
 
     public init(frame: Rect, text: String = "", style: TextStyle = TextStyle()) {
         (self.frame, self.text, self.style) = (frame, text, style)

@@ -13,14 +13,12 @@ struct PDFImport: Identifiable {
     let centre: Point
 }
 
-/// PDFs on their way in, and the words in those already here.
+/// PDFs on their way in.
 @MainActor
 @Observable
 final class PDFDesk {
     /// The first is being asked about.
     var waiting: [PDFImport] = []
-    /// Words by asset name and page: a file never changes, so neither do they. Empty for a page without any.
-    @ObservationIgnored var words: [String: [Int: String]] = [:]
 }
 
 extension PDFFile.Problem {
@@ -118,35 +116,32 @@ extension AppModel {
 
     // MARK: Words
 
-    private struct PageOnBoard {
-        let item: UUID
-        let asset: String
-        let page: Int
+    /// Longest side of the image a scanned page is read from: large enough for small print.
+    private static let readingSide = 3_000
+
+    /// Learns the words that the PDFs shown by `items` keep with their pages. Scans have none, and are left to be
+    /// read like any other picture.
+    func readPageText(of items: [Item], on board: UUID) async {
+        let unread = items.compactMap { item -> Picture? in
+            guard case .picture(let picture) = item.content, picture.page != nil else { return nil }
+            return inkText.known(picture) == nil ? picture : nil
+        }
+        for (asset, pictures) in Dictionary(grouping: unread, by: \.asset) {
+            guard let data = try? await library.store(for: board).asset(asset) else { continue }
+            let found = await PDFFile.words(in: data, Set(pictures.compactMap(\.pagePart)))
+            for picture in pictures {
+                if let words = picture.pagePart.flatMap({ found[$0] }) { inkText.learn(words, from: picture) }
+            }
+            if Task.isCancelled { return }
+        }
     }
 
-    /// What the PDF pages in sight on a board say, by item. `id` is the board's name in the library.
-    func words(onPagesOf board: Board, named id: UUID) async -> [UUID: String] {
-        let shown = board.visibleItems.compactMap { item -> PageOnBoard? in
-            guard case .picture(let picture) = item.content, let page = picture.page else { return nil }
-            return PageOnBoard(item: item.id, asset: picture.asset, page: page)
-        }
-        let store = shown.isEmpty ? nil : await library.store(for: id)
-        for (asset, uses) in Dictionary(grouping: shown, by: \.asset) {
-            let unread = Set(uses.map(\.page)).subtracting(pdfs.words[asset].map { Array($0.keys) } ?? [])
-            guard !unread.isEmpty, let data = try? await store?.asset(asset) else { continue }
-            let found = await PDFFile.words(in: data, onPages: unread)
-            if Task.isCancelled { break }
-            for page in unread { pdfs.words[asset, default: [:]][page] = found[page] ?? "" }
-        }
-        return Dictionary(uniqueKeysWithValues: shown.map { ($0.item, pdfs.words[$0.asset]?[$0.page] ?? "") })
-    }
-
-    /// The letters in the part of a PDF page that shows, exactly as stored; `nil` for an image or a scan.
-    func selectableText(of picture: Picture) -> String? {
-        guard let page = picture.page, let text = images.pdf(picture.asset)?.text(onPage: page, in: picture.crop)
-        else { return nil }
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? nil : trimmed
+    /// The pixels of a picture to read words from.
+    func image(of picture: Picture, on board: UUID) async -> CGImage? {
+        if let image = images[picture.asset] { return image }
+        guard let data = try? await library.store(for: board).asset(picture.asset) else { return nil }
+        guard let page = picture.page else { return Exporter.decode(data) }
+        return await PDFFile.bitmap(in: data, ofPage: page, longest: Self.readingSide)
     }
 
     // MARK: Adjustments
@@ -154,16 +149,12 @@ extension AppModel {
     /// Longest side of the image that takes the place of a page whose colours are changed.
     private static let adjustedSide = 4_096
 
-    func pageBitmap(of picture: Picture) -> CGImage? {
-        images.pdf(picture.asset)?.bitmap(ofPage: picture.page ?? 1, longest: Self.adjustedSide)
-    }
-
     /// A PDF page as an image file, for changing its pixels; `nil` for a picture that is an image already.
     func pageImage(of picture: Picture) throws -> Data? {
-        guard images.pdf(picture.asset) != nil else { return nil }
-        guard let png = pageBitmap(of: picture).flatMap(MediaFiles.png) else {
-            throw ImageEffects.Failure.cannotRender
-        }
+        guard let file = images.pdf(picture.asset) else { return nil }
+        guard let page = file.bitmap(ofPage: picture.page ?? 1, longest: Self.adjustedSide),
+            let png = MediaFiles.png(page)
+        else { throw ImageEffects.Failure.cannotRender }
         return png
     }
 
@@ -173,4 +164,8 @@ extension AppModel {
         editor.selection = [id]
         editor.rotate(by: .pi / 2)
     }
+}
+
+private extension Picture {
+    var pagePart: PDFFile.Part? { page.map { PDFFile.Part(page: $0, crop: crop) } }
 }

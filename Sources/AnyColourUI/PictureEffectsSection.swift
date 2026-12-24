@@ -31,8 +31,9 @@ struct PictureEffectsSection: View {
                 Button("Remove Background") { apply(.removeBackground) }
             }
             .disabled(working || !editor.board.isEditable(item))
-            Button("Copy Text from Picture") { run { await model.copyText(fromPicture: item.id) } }
+            Button("Add Its Text to Board") { run { await model.addTextFromPicture() } }
                 .disabled(working)
+                .accessibilityIdentifier("textFromPicture")
             if working { ProgressView().accessibilityLabel("Working on the picture") }
         }
         .id(item.id)

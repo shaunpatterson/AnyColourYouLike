@@ -59,8 +59,12 @@ public final class AppModel {
     private var savedRevision = 0
     /// Small renderings of boards, remembered until the board changes.
     private var thumbnails: [UUID: (modified: Date, image: CGImage?)] = [:]
+    /// A board with more items than this keeps its old picture while it is open.
+    private static let liveThumbnailLimit = 500
 
     public var editor: Editor? { controller?.editor }
+    /// The open board. Unlike `editor.board.id`, it does not count as changed when something on the board is.
+    private(set) var openID: UUID?
 
     /// Confirms the device owner before a locked board is shown. Replaced in tests.
     public var authenticate: (String) async -> Bool = OwnerCheck.device
@@ -127,8 +131,9 @@ public final class AppModel {
                 opened.viewport.show(area, viewWidth: viewSize.width, viewHeight: viewSize.height)
                 opened.viewport.zoom = min(1, opened.viewport.zoom)
             }
+            opened.checkBoxFinder = BoardRenderer.checkBox(in:at:reach:)
             (opened.styles, opened.pens) = (savedStyles(), savedPens())
-            controller = opened
+            (controller, openID) = (opened, board.id)
             watch(opened.editor)
             rememberPens(of: opened)
         }
@@ -144,7 +149,7 @@ public final class AppModel {
         controller?.finishNeatening()
         if let shared = collaboration?.editor, shared === editor { stopCollaboration() }
         await flush()
-        controller = nil
+        (controller, openID) = (nil, nil)
         images = [:]
         presenting = nil
         let released = held
@@ -247,11 +252,20 @@ public final class AppModel {
         await attempt { try await library.deleteFolder(id) }
     }
 
+    func isOpen(_ id: UUID) -> Bool { openID == id }
+
+    /// Drawing thousands of items after every save would hold up whoever is making the changes.
+    private func isLargeAndOpen(_ id: UUID) -> Bool {
+        isOpen(id) && (editor?.board.items.count ?? 0) > Self.liveThumbnailLimit
+    }
+
     /// A picture of everything on the board, or `nil` when it is empty.
     public func thumbnail(for info: BoardInfo) async -> CGImage? {
         // A locked board shows nothing of itself.
         if info.locked == true { return nil }
-        if let cached = thumbnails[info.id], cached.modified == info.modified { return cached.image }
+        if let cached = thumbnails[info.id], cached.modified == info.modified || isLargeAndOpen(info.id) {
+            return cached.image
+        }
         var image: CGImage?
         if let board = try? await library.open(info.id) {
             let store = await library.store(for: info.id)

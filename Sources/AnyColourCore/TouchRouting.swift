@@ -70,6 +70,14 @@ struct RecentWriting {
     }
 }
 
+/// A Pencil tap that selected an item, and how things were before it.
+struct SelectingTap {
+    var stroke: Stroke
+    var writing: RecentWriting
+    var tool: Tool
+    var selection: Set<UUID>
+}
+
 public extension CanvasController {
     /// Whether a press at `view` would take hold of the selection: to turn or resize it, or move a line's end.
     func isOnHandle(_ view: Point) -> Bool {
@@ -94,15 +102,33 @@ public extension CanvasController {
         }
         let isTap = points.allSatisfy { $0.distance(to: first) * viewport.zoom <= Self.hitSlop }
         let isWriting = writing?.continues(at: first, time: stroke.createdAt, zoom: viewport.zoom) == true
+        let tap = lastTap
+        lastTap = nil
+        if !isTap, let tap, tap.writing.continues(at: first, time: stroke.createdAt, zoom: viewport.zoom) {
+            // A bullet, or an "i" begun with its dot: the tap was the first mark of the writing.
+            tool = tap.tool
+            editor.selection = tap.selection
+            write(tap.stroke, points: tap.stroke.boardPoints, heldStill: false, continuing: false)
+            write(stroke, points: points, heldStill: heldStill, continuing: true)
+            return
+        }
         if !isTap || (isWriting && !heldStill) {
             write(stroke, points: points, heldStill: heldStill, continuing: isWriting)
             return
         }
         writing = nil
-        if let item = editor.hit(first, tolerance: Self.hitSlop / viewport.zoom) {
+        if let box = checkBox(at: first) {
+            editor.toggleCheck(line: box.line, of: box.item)
+        } else if let item = editor.hit(first, tolerance: Self.hitSlop / viewport.zoom) {
+            let before = (tool: tool, selection: editor.selection)
             tool = .select
             // The second tap of a pair must not disturb the text it has just opened.
-            if !editor.selection.contains(item.id) { editor.select(item.id) }
+            guard !editor.selection.contains(item.id) else { return }
+            editor.select(item.id)
+            guard !heldStill else { return }
+            lastTap = SelectingTap(
+                stroke: stroke, writing: RecentWriting(area: Rect(first, first), end: stroke.createdAt),
+                tool: before.tool, selection: before.selection)
         } else if editor.selection.isEmpty {
             write(stroke, points: points, heldStill: heldStill, continuing: false)
         } else {
@@ -126,6 +152,7 @@ public extension CanvasController {
         guard writing?.continues(at: place, time: time, zoom: viewport.zoom) != true,
             editor.hit(place, tolerance: Self.hitSlop / viewport.zoom) != nil
         else { return }
+        lastTap = nil
         doubleClick(at: view)
     }
 

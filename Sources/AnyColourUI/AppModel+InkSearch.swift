@@ -1,15 +1,16 @@
 import AnyColourCanvas
 import AnyColourCore
+import CoreGraphics
 import Foundation
 import Observation
 
-/// What handwriting says, read as it is needed and remembered while the app runs.
+/// What handwriting and pictures say, read as it is needed and remembered while the app runs.
 @MainActor
 @Observable
 final class InkText {
-    /// What each drawing, and each page of a PDF, on the open board says.
+    /// What each drawing and picture of the open board says.
     var drawings: [UUID: String] = [:]
-    /// The handwriting on each searched board, as it was when last modified.
+    /// The words in the drawings and pictures of each searched board, as they were when last modified.
     @ObservationIgnored var boards: [UUID: (modified: Date, text: String)] = [:]
     /// Reads the boards that are new to the library search, or have changed.
     @ObservationIgnored var indexing: Task<Void, Never>?
@@ -20,7 +21,63 @@ final class InkText {
         try await Handwriting.recognize($0)
     }
 
-    /// Everything is read again, because the reader has learnt something.
+    /// Readings of pictures. An asset never changes, so neither does what a given part of it says.
+    @ObservationIgnored private var pictures: [PicturePart: String] = [:]
+    /// Replaced in tests to count the readings.
+    @ObservationIgnored var recognizePicture: @MainActor (CGImage) async throws -> String = {
+        try await Handwriting.recognize(image: $0)
+    }
+
+    /// The part of a picture, or of a page of a PDF, that is not cropped away.
+    private struct PicturePart: Hashable {
+        let asset: String
+        let part: PDFFile.Part
+
+        init(_ picture: Picture) {
+            (asset, part) = (picture.asset, PDFFile.Part(page: picture.page ?? 1, crop: picture.crop))
+        }
+    }
+
+    func known(_ picture: Picture) -> String? { pictures[PicturePart(picture)] }
+
+    /// Takes in what a picture says from somewhere better than reading its pixels.
+    func learn(_ text: String, from picture: Picture) { pictures[PicturePart(picture)] = text }
+
+    /// What an item says, on one line.
+    func known(_ item: Item) -> String? {
+        switch item.content {
+        case .ink(let strokes): known(strokes)
+        case .picture(let picture): known(picture)?.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        default: nil
+        }
+    }
+
+    /// The words in a drawing or picture, on one line. `fetch` is asked for the picture only when it has not been read.
+    func read(_ item: Item, image fetch: (Picture) async -> CGImage?) async -> String? {
+        if let text = known(item) { return text }
+        switch item.content {
+        case .ink(let strokes): return await read(strokes)
+        case .picture(let picture):
+            guard let image = await fetch(picture) else { return nil }
+            _ = await read(picture, from: image)
+            return known(item)
+        default: return nil
+        }
+    }
+
+    /// The words that can be seen in a picture, or `nil` if it could not be read this time.
+    func read(_ picture: Picture, from image: CGImage) async -> String? {
+        if let text = known(picture) { return text }
+        let (width, height) = (Double(image.width), Double(image.height))
+        let crop = CGRect(
+            x: picture.crop.x * width, y: picture.crop.y * height, width: picture.crop.width * width,
+            height: picture.crop.height * height)
+        guard let part = image.cropping(to: crop), let text = try? await recognizePicture(part) else { return nil }
+        pictures[PicturePart(picture)] = text
+        return text
+    }
+
+    /// Handwriting is read again, because the reader has learnt something.
     func forget() {
         readings = [:]
         boards = [:]
@@ -59,8 +116,19 @@ final class InkText {
     }
 }
 
+private extension Item {
+    /// Whether it shows words that nobody typed.
+    var mayHoldUnreadWords: Bool {
+        switch content {
+        case .ink, .picture: true
+        default: false
+        }
+    }
+}
+
 extension AppModel {
-    /// Visible items matching `query` by their text, comment, handwriting or PDF page, front to back.
+    /// Visible items matching `query` by their text, comment, handwriting or the words in a picture or PDF page,
+    /// front to back.
     func find(_ query: String) -> [Item] {
         guard let editor, !query.isEmpty else { return [] }
         let typed = Set(editor.find(query).map(\.id))
@@ -69,31 +137,55 @@ extension AppModel {
         }
     }
 
-    /// Reads the drawings and PDF pages on the open board for `find`. Cancel it when the board changes.
+    /// Reads the drawings and pictures on the open board for `find`. Cancel it when the board changes.
     func readHandwriting() async {
         guard let editor else { return }
-        var drawings: [UUID: String] = [:]
-        var unread: [(id: UUID, strokes: [Stroke])] = []
-        for item in editor.board.visibleItems {
-            guard case .ink(let strokes) = item.content else { continue }
-            if let text = inkText.known(strokes) {
-                drawings[item.id] = text
-            } else {
-                unread.append((item.id, strokes))
-            }
-        }
-        drawings.merge(await words(onPagesOf: editor.board, named: editor.board.id)) { ink, _ in ink }
-        if Task.isCancelled { return }
-        inkText.drawings = drawings
-        for (id, strokes) in unread {
-            let text = await inkText.read(strokes)
+        let items = editor.board.visibleItems.filter(\.mayHoldUnreadWords)
+        inkText.drawings = Dictionary(items.compactMap { item in inkText.known(item).map { (item.id, $0) } }) { $1 }
+        await readPageText(of: items, on: editor.board.id)
+        for item in items where inkText.drawings[item.id] == nil {
             if Task.isCancelled { return }
-            inkText.drawings[id] = text
+            let text = await inkText.read(item) { await image(of: $0, on: editor.board.id) }
+            if Task.isCancelled { return }
+            inkText.drawings[item.id] = text
         }
     }
 
-    /// Boards whose title, tags, text, handwriting or PDF pages contain `query`. The last two come from an index
-    /// filled in the background, so that typing does not read the ink of every board again.
+    /// Puts the words that can be seen in the selected picture or PDF page in a text box below it.
+    func addTextFromPicture() async {
+        guard let editor, let item = editor.selectedItems.first, case .picture(let picture) = item.content
+        else { return }
+        let board = editor.board.id
+        await readPageText(of: [item], on: board)
+        var text = inkText.known(picture)
+        if text == nil, let image = await image(of: picture, on: board) {
+            text = await inkText.read(picture, from: image)
+        }
+        // The board may have closed, or the picture gone, while it was read.
+        guard self.editor === editor, let area = editor.item(item.id)?.bounds else { return }
+        guard let text, !text.isEmpty else {
+            error = "No text was found in that picture."
+            return
+        }
+        controller?.tool = .select
+        editor.insert(.text(Self.textBox(text, below: area)))
+    }
+
+    /// A box big enough for `text`.
+    private static func textBox(_ text: String, below area: Rect) -> TextBox {
+        let style = TextStyle()
+        let letter = style.size * 0.56
+        let padding = 24.0
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+        let longest = Double(lines.map(\.count).max() ?? 0)
+        let width = min(480, max(160, longest * letter + padding))
+        let rows = lines.reduce(0.0) { $0 + max(1, (Double($1.count) * letter / (width - padding)).rounded(.up)) }
+        let frame = Rect(x: area.minX, y: area.maxY + style.size, width: width, height: rows * style.size * 1.4 + 16)
+        return TextBox(frame: frame, text: text, style: style)
+    }
+
+    /// Boards whose title, tags, text, handwriting, pictures or PDF pages contain `query`. They are
+    /// read into an index in the background, so that typing does not read every board again.
     func searchBoards(_ query: String) async -> [BoardInfo] {
         let typed = Set(await library.search(query).map(\.id))
         let live = await library.boards()
@@ -117,14 +209,14 @@ extension AppModel {
     }
 
     private func index(_ info: BoardInfo) async {
-        // A board that cannot be loaded has no handwriting to find until it changes.
-        guard let board = try? await library.store(for: info.id).load() else {
-            inkText.boards[info.id] = (info.modified, "")
-            return
-        }
-        var lines = Array(await words(onPagesOf: board, named: info.id).values)
-        for case .ink(let strokes) in board.items.map(\.content) {
-            if let text = await inkText.read(strokes) { lines.append(text) }
+        // A board that cannot be loaded has nothing to find until it changes.
+        let store = await library.store(for: info.id)
+        let items = (try? await store.load())?.items ?? []
+        await readPageText(of: items, on: info.id)
+        var lines: [String] = []
+        for item in items {
+            let text = await inkText.read(item) { await image(of: $0, on: info.id) }
+            if let text { lines.append(text) }
         }
         inkText.boards[info.id] = (info.modified, lines.joined(separator: "\n"))
     }

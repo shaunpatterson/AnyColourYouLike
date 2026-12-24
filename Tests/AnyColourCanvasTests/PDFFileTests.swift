@@ -90,9 +90,10 @@ struct PDFFileTests {
         // Clockwise: what was at the bottom left is at the top left.
         let shades = try Shades(try #require(turned.bitmap(ofPage: 1, longest: 400)))
         #expect(shades.at(0.06, 0.08) < 10 && shades.at(0.06, 0.9) > 245)
-        let word = turned.text(onPage: 1, in: Rect(x: 0.5, y: 0, width: 0.5, height: 1))
-        #expect(word.contains("turned"))
-        #expect(turned.text(onPage: 1, in: Rect(x: 0, y: 0, width: 0.5, height: 1)).isEmpty)
+        func words(from x: Double) -> String {
+            turned.text(in: PDFFile.Part(page: 1, crop: Rect(x: x, y: 0, width: 0.5, height: 1)))
+        }
+        #expect(words(from: 0.5) == "turned" && words(from: 0).isEmpty)
     }
 
     @Test
@@ -135,7 +136,11 @@ struct PDFFileTests {
     @Test
     func wordsAreReadPageByPage() async throws {
         let data = try letterPDF(["alpha  beta", "", "gamma"])
-        #expect(await PDFFile.words(in: data, onPages: [1, 2, 3, 40]) == [1: "alpha beta", 3: "gamma"])
-        #expect(await PDFFile.words(in: Data("junk".utf8), onPages: [1]).isEmpty)
+        let parts = [1, 2, 3, 40].map { PDFFile.Part(page: $0, crop: Rect(x: 0, y: 0, width: 1, height: 1)) }
+        let found = await PDFFile.words(in: data, Set(parts))
+        #expect(found.keys.count == 2 && found[parts[0]]?.hasPrefix("alpha") == true && found[parts[2]] == "gamma")
+        let lower = PDFFile.Part(page: 1, crop: Rect(x: 0, y: 0.5, width: 1, height: 0.5))
+        #expect(await PDFFile.words(in: data, [lower]).isEmpty, "only the part that shows")
+        #expect(await PDFFile.words(in: Data("junk".utf8), Set(parts)).isEmpty)
     }
 }

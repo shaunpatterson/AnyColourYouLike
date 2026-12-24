@@ -72,6 +72,26 @@
             await app.close()
         }
 
+        @Test func theCellADraggedItemWouldDropIntoIsOutlined() async throws {
+            let app = try Harness(root: temporaryRoot())
+            await app.model.newBoard()
+            let editor = try #require(app.model.editor)
+            _ = try await app.canvas()
+            try #require(app.model.controller).viewport = Viewport()
+            editor.insert(.table(Table(frame: Rect(x: 100, y: 100, width: 200, height: 100), rows: 1, columns: 2)))
+            editor.insert(.sticky(Sticky(frame: Rect(x: 500, y: 300, width: 160, height: 160), color: .red)))
+            editor.selection = []
+            try await app.mouse(.leftMouseDown, 580, 380)
+            try await app.mouse(.leftMouseDragged, 400, 300)
+            #expect(try await app.pixel(200, 185).blueComponent < 0.8, "only the thin grey rule so far")
+            try await app.mouse(.leftMouseDragged, 250, 150)
+            // Drawn over the red note, which covers the cell.
+            let edge = try await app.pixel(200, 185)
+            #expect(edge.blueComponent > 0.7 && edge.redComponent < 0.6)
+            try await app.mouse(.leftMouseUp, 250, 150)
+            await app.close()
+        }
+
         @Test func savedTextStylesAreThereForOtherBoardsAndLaterLaunches() throws {
             let root = temporaryRoot()
             defer { try? FileManager.default.removeItem(at: root) }

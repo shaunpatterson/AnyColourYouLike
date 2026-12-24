@@ -33,14 +33,16 @@ habits:
 
 check: lint habits coverage
 
-# The Mac build of the same app, for trying things without a simulator.
-run:
-	swift run -c release AnyColourMac
+# The Mac app, for trying things without a simulator.
+MAC_BUILD := .build/mac
+run: app
+	xcodebuild build -project App/AnyColour.xcodeproj -scheme AnyColourDesktop -configuration Release \
+		-derivedDataPath $(MAC_BUILD) -quiet
+	open "$(MAC_BUILD)/Build/Products/Release/Any Colour You Like.app"
 
 app:
 	xcodegen generate --spec App/project.yml
 
 # Needs an accepted Xcode licence and an iOS simulator runtime.
 e2e-ipad: app
-	xcodebuild test -project App/AnyColour.xcodeproj -scheme AnyColour \
-		-destination 'platform=iOS Simulator,name=iPad (A16)' -quiet
+	scripts/ipad-tests.sh

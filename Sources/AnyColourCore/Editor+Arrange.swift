@@ -119,7 +119,7 @@ public extension Editor {
             let doomed = Set(board.items.filter { going.contains($0.id) && board.isEditable($0) }.map(\.id))
             board.items.removeAll { doomed.contains($0.id) }
         }
-        selection.formIntersection(board.items.map(\.id))
+        forgetMissing()
     }
 
     /// Turns the selection about its centre. Ink keeps its stored points; only transforms change.

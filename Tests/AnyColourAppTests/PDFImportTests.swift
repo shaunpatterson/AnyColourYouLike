@@ -3,6 +3,7 @@
     import AnyColourCore
     import AppKit
     import PDFKit
+    import SwiftUI
     import Testing
 
     @testable import AnyColourUI
@@ -139,6 +140,10 @@
             await app.model.readHandwriting()
             #expect(app.model.find("annual SUMMARY").map(\.id) == [app.editor.board.items[1].id])
             #expect(app.model.find("missing").isEmpty)
+            app.editor.crop(app.editor.board.items[0].id, to: Rect(x: 0, y: 0.5, width: 1, height: 0.5))
+            await app.model.readHandwriting()
+            #expect(app.model.find("quarterly").isEmpty, "those words are cropped away")
+            app.editor.undo()
             app.editor.selection = [app.editor.board.items[1].id]
             app.editor.delete()
             await app.model.readHandwriting()
@@ -158,8 +163,47 @@
             let app = try await Fixture()
             await app.model.insertFile(try document(["Exact words"]))
             let page = try #require(app.editor.board.items.first)
-            await app.model.copyText(fromPicture: page.id)
+            app.model.inkText.recognizePicture = { _ in "a guess" }
+            app.editor.selection = [page.id]
+            await app.model.addTextFromPicture()
             #expect(app.editor.board.items.last?.text == "Exact words")
+            await app.finish()
+        }
+
+        /// A PDF that holds only a picture of its page, as a scanner makes.
+        private func scan(_ text: String) throws -> Data {
+            let sheet = Rect(x: 0, y: 0, width: 400, height: 300)
+            let words = TextBox(
+                frame: Rect(x: 20, y: 40, width: 360, height: 100), text: text, style: TextStyle(size: 48, bold: true))
+            let png = try Exporter.png(Board(title: "", items: [Item(content: .text(words))]), rect: sheet)
+            var pictures = Artwork()
+            pictures.add(png, as: "scan")
+            let page = Board(title: "", items: [Item(content: .picture(Picture(frame: sheet, asset: "scan")))])
+            return try Exporter.pdf(page, images: pictures)
+        }
+
+        @Test
+        func scannedPagesAreReadLikePictures() async throws {
+            let app = try await Fixture()
+            var readings = 0
+            app.model.inkText.recognizePicture = { image in
+                readings += 1
+                return try await Handwriting.recognize(image: image)
+            }
+            await app.model.insertFile(try scan("PLATFORM NINE"))
+            let id = try #require(app.editor.board.items.first?.id)
+            await app.model.readHandwriting()
+            #expect(app.model.find("platform nine").map(\.id) == [id])
+            app.editor.selection = [id]
+            await app.model.addTextFromPicture()
+            #expect(app.editor.board.items.last?.text == "PLATFORM\nNINE" && readings == 1)
+            app.editor.undo()
+
+            let board = app.editor.board.id
+            await app.model.close()
+            _ = await app.model.searchBoards("platform")
+            await app.model.inkText.indexing?.value
+            #expect(await app.model.searchBoards("platform").map(\.id) == [board] && readings == 1)
             await app.finish()
         }
 
@@ -197,29 +241,37 @@
             await app.finish()
         }
 
+        /// In a window of its own rather than as a sheet: a sheet closes the popovers that other tests have open.
         @Test
-        func theQuestionIsAskedOnScreenAndAnswered() async throws {
-            let root = temporaryRoot()
-            defer { try? FileManager.default.removeItem(at: root) }
-            let harness = try Harness(root: root)
-            await harness.model.newBoard()
-            _ = try await harness.canvas()
+        func theQuestionIsAskedAndAnsweredOnScreen() async throws {
             // SwiftUI describes its controls only once assistive technology has asked for them.
             NSApplication.shared.perform(
                 NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: kCFBooleanTrue,
                 with: "AXEnhancedUserInterface")
-            await harness.model.insertFile(try document(["one", "two"]))
+            var chosen: [Int] = []
+            let file = try PDFFile(try document(["one", "two"]))
+            let window = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: 400, height: 500), styleMask: [.titled], backing: .buffered,
+                defer: false)
+            window.isReleasedWhenClosed = false
+            let content = NSHostingView(
+                rootView: PDFPagesView(file: file, cancel: {}, add: { pages, _ in chosen = pages }))
+            content.sceneBridgingOptions = [.toolbars]
+            window.contentView = content
+            window.orderFront(nil)
             func find(_ name: String, under control: Control) -> Control? {
                 control.names.contains(name)
                     ? control : control.children.lazy.compactMap { find(name, under: $0) }.first
             }
-            func add() -> Control? { harness.window.attachedSheet.flatMap { find("pdfAdd", under: Control(node: $0)) } }
-            try await harness.until("the pages are asked about") { add() != nil }
-            try #require(add()).press()
-            let editor = try #require(harness.model.editor)
-            try await harness.until("both pages are on the board") { editor.board.items.count == 2 }
-            try await harness.until("the sheet has gone") { harness.window.attachedSheet == nil }
-            await harness.close()
+            let deadline = ContinuousClock.now + .seconds(5)
+            while find("pdfAdd", under: Control(node: window)) == nil, ContinuousClock.now < deadline {
+                // Not a fixed wait: SwiftUI has no "view appeared" callback, so poll, with a deadline.
+                // nosemgrep: acyl-test-no-sleep
+                try await Task.sleep(for: .milliseconds(5))
+            }
+            try #require(find("pdfAdd", under: Control(node: window))).press()
+            #expect(chosen == [1, 2])
+            window.close()
         }
     }
 #endif

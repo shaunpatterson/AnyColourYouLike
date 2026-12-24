@@ -7,10 +7,13 @@ permissions:
   contents: read
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # On main every push that starts is allowed to finish, or frequent pushes would never be checked.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  lint:
+  # One job, because GitHub drops jobs that wait more than 15 minutes for a macOS machine.
+  checks:
     runs-on: macos-26
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,16 +34,20 @@ jobs:
         run: |
           uv tool install habit-hooks==1.5.0 --with habit-hooks-generic==1.5.0
           "$(uv tool dir --bin)/habit-hooks" --branch "$(git merge-base "origin/$BASE_REF" HEAD)"
-  test:
-    runs-on: macos-26
-    steps:
-      - uses: actions/checkout@v4
       - run: scripts/coverage.sh
       - run: swift build -c release
   ipad-e2e:
     # XCUITests of the iPad app. Also compiles the UIKit branches, which a macOS build skips.
     runs-on: macos-26
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
       - run: make e2e-ipad
+      - name: Keep the recording of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipad-tests
+          path: .build/ipad-tests.xcresult
+          retention-days: 7

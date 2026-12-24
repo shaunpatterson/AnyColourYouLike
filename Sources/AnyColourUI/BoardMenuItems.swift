@@ -104,6 +104,7 @@ struct InsertItems: View {
             CameraButtons(panels: board.panels)
         #endif
         Button("Image or PDF File…", systemImage: "doc") { board.panels.importing = .media }
+        CreateImageButton(board: board)
         Button("Video File…", systemImage: "film") { board.panels.importing = .video }
         Button("Record Audio", systemImage: "mic") {
             Task { await model.startRecording() }
@@ -117,7 +118,7 @@ struct InsertItems: View {
         Button("Link…", systemImage: "link") { board.panels.addingLink = true }
         Button("Template…", systemImage: "square.grid.2x2") { board.panels.sheet = .templates }
         Menu("Link to Board", systemImage: "rectangle.on.rectangle") {
-            ForEach(model.boards.filter { $0.id != board.editor.board.id && $0.deleted == nil }) { info in
+            ForEach(model.boards.filter { !model.isOpen($0.id) && $0.deleted == nil }) { info in
                 Button(info.title) { model.insertBoardLink(info) }
             }
         }

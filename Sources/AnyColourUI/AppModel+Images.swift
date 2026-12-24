@@ -45,48 +45,6 @@ public extension AppModel {
         return picture
     }
 
-    // MARK: Text in pictures
-
-    /// Puts the words in the visible part of a picture into a text box beside it.
-    func copyText(fromPicture id: UUID) async {
-        guard let editor, let item = editor.item(id), case .picture(let picture) = item.content else { return }
-        if let words = selectableText(of: picture) {
-            controller?.tool = .select
-            editor.insert(.text(Self.textBox(words, beside: item.bounds)))
-            return
-        }
-        guard let image = images[picture.asset] ?? pageBitmap(of: picture) else { return }
-        let crop = CGRect(
-            x: picture.crop.x * Double(image.width), y: picture.crop.y * Double(image.height),
-            width: picture.crop.width * Double(image.width), height: picture.crop.height * Double(image.height))
-        let text: String
-        do { text = try await Handwriting.recognize(image: image.cropping(to: crop) ?? image) } catch {
-            self.error = "Could not read that picture."
-            return
-        }
-        guard self.editor === editor else { return }
-        guard !text.isEmpty else {
-            error = "No text was found in that picture."
-            return
-        }
-        controller?.tool = .select
-        editor.insert(.text(Self.textBox(text, beside: editor.item(id)?.bounds ?? item.bounds)))
-    }
-
-    /// A box big enough for `text`, to the right of `area`.
-    private static func textBox(_ text: String, beside area: Rect) -> TextBox {
-        let style = TextStyle()
-        let letter = style.size * 0.56
-        let padding = 24.0
-        let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
-        let longest = Double(lines.map(\.count).max() ?? 0)
-        let width = min(480, max(160, longest * letter + padding))
-        let rows = lines.reduce(0.0) { $0 + max(1, (Double($1.count) * letter / (width - padding)).rounded(.up)) }
-        let frame = Rect(
-            x: area.x + area.width + padding, y: area.y, width: width, height: rows * style.size * 1.4 + 16)
-        return TextBox(frame: frame, text: text, style: style)
-    }
-
     // MARK: Camera
 
     /// Places photographs, or the pages of a scan, in a row in the middle of the view, as one undo step.
