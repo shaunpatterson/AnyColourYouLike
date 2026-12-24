@@ -4,7 +4,7 @@ import Foundation
 extension CollaborationSession {
     func handle(_ data: Data, from peer: Peer) async {
         guard phase != .ended, peers.contains(where: { $0 === peer }) else { return }
-        guard let message = CollaborationMessage(data) else {
+        guard let message = CollaborationMessage(data), isPlausible(message) else {
             drop(peer, because: "The other device sent something unreadable.")
             return
         }
@@ -13,6 +13,10 @@ extension CollaborationSession {
         } else {
             await handle(message, fromHost: peer)
         }
+    }
+
+    private func isPlausible(_ message: CollaborationMessage) -> Bool {
+        if case .changes(let changes) = message { document.canFollow(changes) } else { true }
     }
 
     private func handle(_ message: CollaborationMessage, fromGuest peer: Peer) async {

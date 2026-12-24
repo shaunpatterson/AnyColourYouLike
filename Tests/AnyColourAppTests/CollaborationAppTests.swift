@@ -240,6 +240,25 @@ struct CollaborationAppTests {
         #expect(host.editor?.board == before)
     }
 
+    /// Every later change needs a later clock, and there are none after the last: nobody could change anything again.
+    @Test func aGuestWritingFromTheEndOfTimeIsDroppedAndTheOthersCarryOn() async throws {
+        let (host, session) = try await hosting()
+        let (guest, _) = try await join(session)
+        let link = InMemoryLink.pair()
+        session.admit(link.host)
+        link.guest.send(try CollaborationMessage.hello(version: CollaborationMessage.version).encoded())
+        try await eventually("the intruder is let in") { session.participants == 3 }
+        let forged = Board(title: "x", items: [Item(content: box(9))])
+        let state = CollaborationDocument(sharing: forged, after: 9_999_999_998).state
+        link.guest.send(try CollaborationMessage.changes(state).encoded())
+        try await eventually("the intruder is dropped") { link.guest.isClosed }
+        host.editor?.insert(box(0))
+        try await eventually("the others still hear of changes") { guest.editor?.board.items.count == 1 }
+        #expect(sameBoard(host, guest))
+        await host.close()
+        await guest.close()
+    }
+
     @Test func thereIsALimitToHowManyCanJoinAndOnlyHostsAdmit() async throws {
         let (_, session) = try await hosting()
         let waiting = (0..<CollaborationSession.guestLimit).map { _ in InMemoryLink.pair() }

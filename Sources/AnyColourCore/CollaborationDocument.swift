@@ -112,6 +112,9 @@ public struct CollaborationState: Codable, Equatable, Sendable {
 
 /// One participant's replica of a shared board.
 public struct CollaborationDocument: Sendable {
+    /// More changes than anybody makes to a board.
+    private static let longestLead = 1 << 24
+
     public let peer: UUID
     var clock = 0
     public internal(set) var state = CollaborationState()
@@ -131,6 +134,10 @@ public struct CollaborationDocument: Sendable {
             showsGrid: .init(stamp: stamp, value: board.showsGrid),
             paper: .init(stamp: stamp, value: board.paper))
     }
+
+    /// Whether changes from a stranger can have been written by somebody working on this board. Everybody's next
+    /// change has to carry a later clock than any before it, so one written at the end of time would leave no room.
+    public func canFollow(_ changes: CollaborationState) -> Bool { changes.clock - clock <= Self.longestLead }
 
     /// Takes in changes made elsewhere.
     public mutating func merge(_ changes: CollaborationState) {
