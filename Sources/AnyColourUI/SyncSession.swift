@@ -144,7 +144,7 @@ public final class SyncSession {
         await work.value
     }
 
-    /// Does `work` while no sync is running. One asked for meanwhile waits.
+    /// Does `work` while no sync is running. One asked for meanwhile waits. Cancelling this cancels `work`.
     func paused<T: Sendable>(_ work: @escaping @MainActor () async throws -> T) async -> Result<T, any Error> {
         while let running { await running.value }
         let pause = Task { @MainActor in
@@ -152,7 +152,11 @@ public final class SyncSession {
             return try await work()
         }
         running = Task { _ = await pause.result }
-        let result = await pause.result
+        let result = await withTaskCancellationHandler {
+            await pause.result
+        } onCancel: {
+            pause.cancel()
+        }
         if needsAnother { await syncNow() }
         return result
     }

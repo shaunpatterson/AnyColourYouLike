@@ -58,7 +58,10 @@ public struct BoardCommands: Commands {
         CommandGroup(replacing: .newItem) { NewBoardItem(model: model) }
         CommandGroup(replacing: .importExport) {
             Menu("Export") { BoardMenu(board: board) { ExportItems(board: $0) } }
-            Menu("Library") { ArchiveItems(archive: model.archive) }
+            Menu("Library") {
+                ArchiveItems(archive: model.archive)
+                StorageItem(storage: model.storage)
+            }
             Menu("Sync") { SyncItems(syncing: model.syncing) }
         }
         CommandGroup(replacing: .printItem) {

@@ -49,6 +49,8 @@ public actor Library {
     /// Boards somebody is working on, and how many times over; see `hold`.
     var held: [UUID: Int] = [:]
     var replacing: [UUID: Task<String?, any Error>] = [:]
+    /// Boards whose files are being made smaller, with those who wait to open them.
+    var reserved: [UUID: [CheckedContinuation<Void, Never>]] = [:]
     let now: @Sendable () -> Date
     /// Encrypted boards deleted for good just now, whose keys nobody needs any more.
     nonisolated public let purgedEncrypted: [UUID]

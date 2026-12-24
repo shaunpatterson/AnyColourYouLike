@@ -2,6 +2,7 @@
     import AVFoundation
     import Foundation
     import Testing
+    import VideoToolbox
 
     @testable import AnyColourUI
 
@@ -43,12 +44,35 @@
 
     /// A short, solid red movie.
     func redMovie(width: Int, height: Int) async throws -> Data {
-        let url = URL.temporaryDirectory.appending(path: "red-\(UUID().uuidString).mov")
+        try await movie(width: width, height: height, frames: 1, bitRate: 1_000_000) { pixels in
+            for i in 0..<pixels.count { pixels[i] = i % 4 < 2 ? 0 : 255 }
+        }
+    }
+
+    /// A second of noise, which takes as many bytes as a movie can.
+    func noisyMovie(width: Int, height: Int) async throws -> Data {
+        try await movie(width: width, height: height, frames: 12, bitRate: 60_000_000) { pixels in
+            arc4random_buf(pixels.baseAddress, pixels.count)
+        }
+    }
+
+    /// A second of film. Made without the hardware encoder: large films from many tests at once are hard on its driver,
+    /// and a fault there takes the whole Mac down.
+    private func movie(
+        width: Int, height: Int, frames: Int, bitRate: Int, paint: (UnsafeMutableBufferPointer<UInt8>) -> Void
+    ) async throws -> Data {
+        let url = URL.temporaryDirectory.appending(path: "poster-\(UUID().uuidString).mov")
         defer { try? FileManager.default.removeItem(at: url) }
         let writer = try AVAssetWriter(url: url, fileType: .mov)
         let input = AVAssetWriterInput(
             mediaType: .video,
-            outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: width, AVVideoHeightKey: height])
+            outputSettings: [
+                AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: width, AVVideoHeightKey: height,
+                AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: bitRate],
+                AVVideoEncoderSpecificationKey: [
+                    kVTVideoEncoderSpecification_EnableHardwareAcceleratedVideoEncoder as String: false
+                ],
+            ])
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(
             assetWriterInput: input,
             sourcePixelBufferAttributes: [
@@ -58,21 +82,18 @@
         writer.add(input)
         try #require(writer.startWriting())
         writer.startSession(atSourceTime: .zero)
-        var made: CVPixelBuffer?
-        CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_32BGRA, nil, &made)
-        let buffer = try #require(made)
-        CVPixelBufferLockBaseAddress(buffer, [])
-        let base = try #require(CVPixelBufferGetBaseAddress(buffer)).assumingMemoryBound(to: UInt8.self)
-        let row = CVPixelBufferGetBytesPerRow(buffer)
-        for y in 0..<height {
-            for x in 0..<width {
-                for (channel, value) in [0, 0, 255, 255].enumerated() {
-                    base[y * row + x * 4 + channel] = UInt8(value)
-                }
-            }
+        for frame in 0..<frames {
+            var made: CVPixelBuffer?
+            CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_32BGRA, nil, &made)
+            let buffer = try #require(made)
+            CVPixelBufferLockBaseAddress(buffer, [])
+            let bytes = try #require(CVPixelBufferGetBaseAddress(buffer)).assumingMemoryBound(to: UInt8.self)
+            paint(UnsafeMutableBufferPointer(start: bytes, count: CVPixelBufferGetBytesPerRow(buffer) * height))
+            CVPixelBufferUnlockBaseAddress(buffer, [])
+            try await eventually("room for a frame") { input.isReadyForMoreMediaData }
+            try #require(
+                adaptor.append(buffer, withPresentationTime: CMTime(value: Int64(frame), timescale: Int32(frames))))
         }
-        CVPixelBufferUnlockBaseAddress(buffer, [])
-        try #require(adaptor.append(buffer, withPresentationTime: .zero))
         input.markAsFinished()
         writer.endSession(atSourceTime: CMTime(value: 1, timescale: 1))
         await writer.finishWriting()

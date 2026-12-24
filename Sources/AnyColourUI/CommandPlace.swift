@@ -97,6 +97,7 @@ enum CommandPlace: CaseIterable {
         case .library:
             ToDoItem(model: model)
             ArchiveItems(archive: model.archive)
+            StorageItem(storage: model.storage)
         }
     }
 }

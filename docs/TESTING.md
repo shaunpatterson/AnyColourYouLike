@@ -169,6 +169,14 @@ Only the Mac has been tested, by a program that presses keys. What decides is wh
 - Close a board and go to the Home Screen at once while the daily backup runs. If iPadOS stops it, the folder's name should end in "(Incomplete)", and the next backup should clear it away.
 - Library Options → Restore from Backup…, on this iPad and on another that has never seen the folder. Restored boards should be copies in a folder of their own, and shapes you have deleted since should be back in My Shapes.
 
+## Storage
+- Library Options → Storage…, with a few hundred boards: the list should be there at once. Compare the total with what Settings → General → iPad Storage says for the app; that also counts the app itself.
+- On a board with photos from the camera and a 4K video, choose Make Smaller…. What was freed should be no less than promised, and the photos and the video should look the same at 100%. Try an HDR photo and an HDR video, and look at their brightest parts.
+- Annotate a photo with the Pencil first: the marks should lie where they were.
+- Start it on a long video, then go to the Home Screen, or lock the iPad. When you come back the board must open, and the page should say what was done and what was not.
+- Fill the iPad until about 100 MB are left, and try it: it should say that there is not enough space, and the board should be as it was.
+- With two devices syncing: make a board smaller on one while you move one of its photos on the other, offline. The photo should be where you moved it, and still sharp.
+
 ## Two devices
 - Share Live on one, Join a Nearby Board on the other. Edit the same board from both, then undo on one.
 - Send one app to the background and come back.

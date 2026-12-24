@@ -44,6 +44,10 @@ enum MediaFiles {
         defer { try? FileManager.default.removeItem(at: folder) }
         let url = folder.appending(path: "poster").appendingPathExtension(URL(filePath: name).pathExtension)
         guard (try? data.write(to: url, options: .atomic)) != nil else { return nil }
+        return await poster(at: url)
+    }
+
+    static func poster(at url: URL) async -> CGImage? {
         let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
         generator.appliesPreferredTrackTransform = true
         generator.maximumSize = CGSize(width: posterSide, height: posterSide)

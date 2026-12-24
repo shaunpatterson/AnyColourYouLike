@@ -57,6 +57,7 @@ public extension ItemMeta {
         container = try values.decodeIfPresent(UUID.self, forKey: .container)
         // A link that makes no sense is no reason to lose the board.
         source = try? values.decodeIfPresent(PassageLink.self, forKey: .source)
+        smaller = try? values.decodeIfPresent(SmallerCopy.self, forKey: .smaller)
     }
 }
 

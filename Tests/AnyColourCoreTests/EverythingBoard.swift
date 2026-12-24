@@ -35,7 +35,7 @@ struct EverythingBoard {
         board.items = [
             frame, table, picture, note, cover, cell, Item(content: .shape(graph)), writing,
             Item(content: .connector(Self.line(from: note.id, to: table.id))),
-            Item(content: .picture(Picture(frame: Self.box(5), asset: image))),
+            Self.smaller(Picture(frame: Self.box(5), asset: image)),
             Item(content: .link(LinkCard(frame: Self.box(6), url: "https://example.com/a", title: "A page"))),
             Item(content: .file(FileCard(frame: Self.box(7), asset: file, name: "notes.txt"))),
             Item(content: .board(BoardCard(frame: Self.box(8), board: other, title: "Other"))),
@@ -102,6 +102,12 @@ struct EverythingBoard {
         table.cellStyles = [CellStyle(fill: .orange, text: looks)] + [CellStyle](repeating: CellStyle(), count: 3)
         return table
     }()
+
+    private static func smaller(_ picture: Picture) -> Item {
+        var item = Item(content: .picture(picture))
+        item.meta.smaller = SmallerCopy(asset: picture.asset, original: String(repeating: "a", count: 64))
+        return item
+    }
 
     private static func line(from: UUID, to: UUID) -> Connector {
         var line = Connector(

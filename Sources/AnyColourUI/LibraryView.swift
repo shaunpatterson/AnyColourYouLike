@@ -66,6 +66,7 @@ struct LibraryView: View {
                 }
                 Divider()
                 ArchiveItems(archive: model.archive)
+                StorageItem(storage: model.storage)
                 Divider()
                 Button("Sync…") { model.syncing.isShowingSettings = true }.accessibilityIdentifier("sync")
                 StartHereItem(model: model)

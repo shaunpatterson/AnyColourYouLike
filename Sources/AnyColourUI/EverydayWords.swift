@@ -125,6 +125,7 @@ enum EverydayWords {
         "Back Up Library…": "backup copy save everything safe daily",
         "Restore from Backup…": "get back lost deleted recover backup old",
         "Where Your Boards Are…": "safe lose lost broken copies backup sync storage location files keep",
+        "Storage…": "space size full disk gigabytes memory large big smaller shrink compress clean free up",
         "Export Annotated PDF…": "save marked up notes",
         "Show Web Page on Board": "website browser internet embed live",
         "Export SVG…": "save vector",

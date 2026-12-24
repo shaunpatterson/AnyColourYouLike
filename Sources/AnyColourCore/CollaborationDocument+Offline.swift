@@ -57,11 +57,20 @@ private struct OfflineJoin {
         _ mine: inout CollaborationList<ID, Value>, _ other: CollaborationList<ID, Value>
     ) {
         var edited: [(id: ID, value: Value)] = []
+        var unmade: [(id: ID, value: Value)] = []
         for cell in other.cells.values {
             guard let current = mine.cells[cell.id], current.stamp != cell.stamp, current.value != cell.value
             else { continue }
             if current.isAlive == cell.isAlive {
-                let theyWin = (cell.life, cell.stamp) > (current.life, current.stamp)
+                var theyWin = (cell.life, cell.stamp) > (current.life, current.stamp)
+                let (winner, loser) = theyWin ? (cell, current) : (current, cell)
+                // A smaller file is no reason to lose what somebody did to the item meanwhile.
+                if areApart(current.stamp, cell.stamp), let value = loser.value,
+                    SmallerCopy.isOnlyThat(winner.value, of: value)
+                {
+                    unmade.append((cell.id, value))
+                    theyWin.toggle()
+                }
                 note(current.stamp, against: cell.stamp, theyWin: theyWin)
             } else if areApart(current.stamp, cell.stamp), let value = current.value ?? cell.value {
                 edited.append((cell.id, value))
@@ -70,6 +79,10 @@ private struct OfflineJoin {
         mine.join(other)
         for (id, value) in edited where mine.cells[id]?.isAlive == false {
             mine.revive(id, as: value, at: stamp)
+            hasRevived = true
+        }
+        for (id, value) in unmade {
+            mine.write(value, to: id, at: stamp)
             hasRevived = true
         }
     }

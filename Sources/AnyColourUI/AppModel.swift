@@ -67,6 +67,8 @@ public final class AppModel {
     let archive: ArchiveSession
     /// Where the boards are, and how old the copies.
     let copies: CopySession
+    /// What takes the space, and making it less.
+    let storage: StorageSession
     /// What is still to be done on all the boards.
     let toDos: ToDoSession
     /// Passwords and keys of encrypted boards.
@@ -122,12 +124,14 @@ public final class AppModel {
         writing.onLearning = { [inkText] in inkText.forget() }
         archive = ArchiveSession(library: library, directory: root.appending(path: "Backup"))
         copies = CopySession(file: root.appending(path: "copies.json"))
+        storage = StorageSession(library: library, work: archive.work)
         toDos = ToDoSession(
             library: library,
             reminders: ReminderSession(settings: root.appending(path: "reminders.json"), center: SystemReminders()))
         syncing.model = self
         archive.model = self
         copies.model = self
+        storage.model = self
         toDos.model = self
         library.purgedEncrypted.forEach(keys.remove)
         warnOfReadable(library.foundReadable)

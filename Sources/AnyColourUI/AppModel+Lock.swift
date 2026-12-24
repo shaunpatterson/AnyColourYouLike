@@ -136,6 +136,7 @@ public extension AppModel {
         inkText.forgetReadings(of: id)
         thumbnails[id] = nil
         toDos.forget(board: id)
+        storage.forget(board: id)
     }
 
     func removeLock(_ id: UUID) async {

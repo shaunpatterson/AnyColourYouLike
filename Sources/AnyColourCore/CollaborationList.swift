@@ -106,6 +106,11 @@ where ID: Hashable & Comparable & Codable & Sendable, Value: Equatable & Codable
         _ = set(value, of: id, restoring: true, at: stamp)
     }
 
+    /// Changes an element that is there.
+    mutating func write(_ value: Value, to id: ID, at stamp: CollaborationStamp) {
+        if cells[id]?.isAlive == true { _ = set(value, of: id, restoring: false, at: stamp) }
+    }
+
     private mutating func set(_ value: Value, of id: ID, restoring: Bool, at stamp: CollaborationStamp) -> Bool {
         guard var cell = cells[id] else {
             cells[id] = Cell(id: id, life: 1, stamp: stamp, value: value, position: [], moved: stamp)

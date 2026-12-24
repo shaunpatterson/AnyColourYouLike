@@ -24,7 +24,7 @@ extension BoardStore {
     }
 
     /// The part of a `Snapshot` needed to list it.
-    private struct Header: Decodable { var info: BoardVersion }
+    struct Header: Decodable { var info: BoardVersion }
 
     /// Newest first. A damaged version file is left out rather than hiding the others.
     func versions() throws -> [BoardVersion] {
@@ -94,6 +94,11 @@ extension BoardStore {
     func collectGarbage() throws {
         guard mayCollect else { return }
         mayCollect = false
+        try deleteUnused()
+    }
+
+    /// The same at any time, for a board that nobody has open.
+    func deleteUnused() throws {
         var unused = Set(try files.list(BoardFiles.objects).filter(Self.isCollectable))
         func keep(_ manifest: Manifest) throws {
             unused.subtract(try Self.objects(usedBy: manifest).map(files.location))
@@ -128,7 +133,7 @@ extension BoardStore {
         }
     }
 
-    private func manifest(ofVersionAt path: String) throws -> Manifest {
+    func manifest(ofVersionAt path: String) throws -> Manifest {
         let data = try files.read(path)
         let manifest = try JSONDecoder().decode(Snapshot.self, from: data).manifest
         try Self.requireSupported(manifest.version)
@@ -136,7 +141,7 @@ extension BoardStore {
         return manifest
     }
 
-    private func versionPaths() throws -> [String] {
+    func versionPaths() throws -> [String] {
         try files.list(BoardFiles.versions).filter(isVersion)
             .map { $0.hasSuffix(BoardSeal.suffix) ? String($0.dropLast(BoardSeal.suffix.count)) : $0 }
     }

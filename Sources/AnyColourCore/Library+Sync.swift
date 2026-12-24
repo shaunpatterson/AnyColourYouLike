@@ -7,6 +7,7 @@ extension Library {
     public func hold(_ id: UUID) async {
         held[id, default: 0] += 1
         _ = try? await replacing[id]?.value
+        if reserved[id] != nil { await withCheckedContinuation { reserved[id]?.append($0) } }
     }
 
     /// The key of an encrypted board is forgotten once nobody is using it.

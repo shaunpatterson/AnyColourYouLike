@@ -53,8 +53,12 @@ public struct ItemMeta: Codable, Equatable, Sendable {
     public var container: UUID?
     /// The words of a PDF page that it quotes or highlights. Like every field, also read in `init(from:)`.
     public var source: PassageLink?
+    /// Says that the picture or video was made smaller.
+    public internal(set) var smaller: SmallerCopy?
 
-    enum CodingKeys: String, CodingKey { case opacity, link, layer, votes, comment, cover, cell, container, source }
+    enum CodingKeys: String, CodingKey {
+        case opacity, link, layer, votes, comment, cover, cell, container, source, smaller
+    }
 
     public init(
         opacity: Double? = nil, link: String? = nil, layer: UUID? = nil, votes: Int? = nil, comment: String? = nil
@@ -111,13 +115,7 @@ public struct Board: Equatable, Sendable {
 
     /// Names of the files the board's items refer to.
     public var assets: [String] {
-        items.compactMap { item in
-            switch item.content {
-            case .picture(let v): v.asset
-            case .file(let v): v.asset
-            default: nil
-            }
-        }
+        items.compactMap(\.content.asset)
     }
 
     /// Whether the item may be changed: neither it nor its layer is locked.
