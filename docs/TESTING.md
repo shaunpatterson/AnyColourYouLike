@@ -56,6 +56,18 @@ None of this has met a real hand. The numbers that decide are guesses, all in `T
 - Double-tap a note and type at different zoom levels: the text should not jump when you finish. Format one word, use the formatting bar, and add a checklist.
 - Tick a checklist box with a finger and with the Pencil, without opening the note.
 
+## Outline, keyboard and VoiceOver
+Only the Mac has been tested, by a program that presses keys. What decides is whether people who depend on this can use it: ask one VoiceOver user and one Switch Control or Voice Control user to do the first step.
+
+- Tap the Outline button. Make three frames with ten notes and four arrows, then put them in another order, without touching the canvas. Undo each step.
+- Rotate to portrait and make the window narrow: the outline becomes a sheet, and the canvas behind it can still be moved.
+- Tap a row far away: the board scrolls to it. Collapse a frame, then tap a note in it on the canvas: the frame opens and the row is marked.
+- With a hardware keyboard, on the canvas: arrows go from item to item, Option-arrow and Shift-arrow nudge, Return edits, Escape or Done gives the keys back to the board, J follows an arrow and Shift-J goes back. Hold Command to see the rest. Check that the arrows still move the cursor in every text field, and the row in the outline.
+- The same with Full Keyboard Access on.
+- VoiceOver: a note says where its lines lead, and its actions include "Go to …". Turn the rotor to Frames, then to Lines, and swipe up and down; also to a frame that is out of sight. In the outline, rows say whether they are expanded, and have the actions Move Earlier, Move to Frame and Connect to.
+- Voice Control: "Tap Add Note", "Tap Connect to", then the name of a note.
+- Write a few words by hand, open the outline and wait: the row should say them. Export Outline as Markdown and open it in another app.
+
 ## Tables and lines
 - Drag a picture onto a table cell with a finger, then with the Pencil: the cell is outlined before you let go, and grows to fit.
 - Tap a cell, then change its color in Format. Tap another: the controls should follow.

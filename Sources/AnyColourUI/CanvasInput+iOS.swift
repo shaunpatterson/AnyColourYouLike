@@ -21,7 +21,9 @@
             for request in requests {
                 switch request {
                 case .showPens: showPicker()
-                case .takeFocus: becomeFirstResponder()
+                case .takeFocus:
+                    keysAreElsewhere = false
+                    becomeFirstResponder()
                 case .pinching: painter.pinched { [weak self] in self?.setNeedsDisplay() }
                 case .pencilUsed: DrawingSettings.notePencilUse(in: .standard)
                 case .dropFingerInk:

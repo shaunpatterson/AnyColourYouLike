@@ -56,146 +56,40 @@ struct OutlinePresentation: ViewModifier {
 /// The board as a list. Everything here can be done with a keyboard, a switch or a voice.
 struct OutlinePanel: View {
     let board: BoardContext
-    @Bindable var session: OutlineSession
+    let session: OutlineSession
     @FocusState private var focus: OutlineField?
-
-    private var actions: OutlineActions { OutlineActions(board: board) }
 
     var body: some View {
         VStack(spacing: 0) {
-            header
+            OutlineHeader(board: board, session: session, focus: $focus)
             Divider()
-            list
+            OutlineList(board: board, session: session, focus: $focus)
         }
         .background(.background)
+        .background { OutlineKeeper(board: board, session: session) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Outline")
         .onAppear { if focus == nil { focus = .rows } }
-        .onChange(of: session.due) { session.refresh() }
-        .onChange(of: board.editor.selection) { session.followSelection() }
-        .onChange(of: focus) { session.isSearching = focus == .search }
+        .onChange(of: focus) { (session.isSearching, session.hasKeys) = (focus == .search, focus != nil) }
         .onChange(of: session.renaming) { if session.renaming == nil, focus == .name { focus = .rows } }
-        .onDisappear { session.isSearching = false }
-        .task(id: session.due) {
-            await board.model.readHandwriting()
-            if !Task.isCancelled { session.read(board.model.inkText.drawings) }
-        }
+        .onDisappear { (session.isSearching, session.hasKeys) = (false, false) }
     }
+}
 
-    // MARK: Above the list
+/// Keeps the outline in step with the board. A view of its own, because it is updated at every change to the board,
+/// and the list is not.
+private struct OutlineKeeper: View {
+    let board: BoardContext
+    let session: OutlineSession
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text("Outline").font(.headline).accessibilityAddTraits(.isHeader)
-                Spacer()
-                Button("Close Outline", systemImage: "xmark") { actions.close() }
-                    .accessibilityIdentifier("closeOutline")
+    var body: some View {
+        Color.clear
+            .accessibilityHidden(true)
+            .onChange(of: session.due) { session.refresh() }
+            .onChange(of: board.editor.selection) { session.followSelection() }
+            .task(id: session.due) {
+                await board.model.readHandwriting()
+                if !Task.isCancelled { session.read(board.model.inkText.drawings) }
             }
-            TextField("Search Outline", text: $session.query)
-                .textFieldStyle(.roundedBorder)
-                .autocorrectionDisabled()
-                .focused($focus, equals: .search)
-                .onSubmit { focus = .rows }
-                .accessibilityIdentifier("outlineSearch")
-            buttons
-        }
-        .buttonStyle(IconButtonStyle())
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        // Beyond this the buttons would not fit beside each other; holding one shows it large instead.
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-    }
-
-    private var buttons: some View {
-        HStack(spacing: HitTarget.spacing) {
-            Button("Add Note", systemImage: "note.text.badge.plus") { actions.addNote() }
-                .keyboardShortcut("n", modifiers: [.command, .option])
-                .accessibilityIdentifier("outlineAddNote")
-            Button("Add Frame", systemImage: "rectangle.dashed.badge.record") { actions.addFrame() }
-                .keyboardShortcut("f", modifiers: [.command, .option])
-                .accessibilityIdentifier("outlineAddFrame")
-            Button("Move Earlier", systemImage: "arrow.up") { actions.move(.earlier) }
-                .keyboardShortcut(.upArrow, modifiers: [.command, .option])
-                .disabled(!actions.canMove(.earlier))
-                .accessibilityIdentifier("outlineEarlier")
-            Button("Move Later", systemImage: "arrow.down") { actions.move(.later) }
-                .keyboardShortcut(.downArrow, modifiers: [.command, .option])
-                .disabled(!actions.canMove(.later))
-                .accessibilityIdentifier("outlineLater")
-            Button("Move to Frame…", systemImage: "square.and.arrow.down.on.square") { actions.moveToFrame() }
-                .keyboardShortcut("m", modifiers: [.command, .shift])
-                .disabled(!actions.canChangeFrame)
-                .accessibilityIdentifier("outlineMove")
-            Button("Connect to…", systemImage: "arrow.right.square") { actions.connect() }
-                .keyboardShortcut("l", modifiers: [.command, .option])
-                .disabled(!actions.canConnect)
-                .accessibilityIdentifier("outlineConnect")
-        }
-    }
-
-    // MARK: The list
-
-    private var chosen: Binding<UUID?> {
-        Binding(
-            get: { session.chosen },
-            set: { id in
-                guard id != session.chosen else { return }
-                session.choose(id)
-                board.model.revealSelection()
-            })
-    }
-
-    private var list: some View {
-        ScrollViewReader { scroll in
-            List(selection: chosen) {
-                ForEach(session.rows) { row in
-                    OutlineRowView(board: board, session: session, row: row, focus: $focus)
-                }
-            }
-            .listStyle(.plain)
-            .overlay { if session.rows.isEmpty { nothing } }
-            .focused($focus, equals: .rows)
-            .onKeyPress(.return) { rename() }
-            .onKeyPress(.leftArrow) { open(false) }
-            .onKeyPress(.rightArrow) { open(true) }
-            .onKeyPress(.escape) {
-                board.panels.canvasFocus += 1
-                return .handled
-            }
-            // A Mac's keyboard sends another character for Delete than SwiftUI has for it.
-            .onKeyPress(keys: [.delete, .deleteForward, "\u{7F}"]) { _ in delete() }
-            .onChange(of: session.chosen) { if let id = session.chosen { scroll.scrollTo(id) } }
-            .accessibilityIdentifier("outlineRows")
-        }
-    }
-
-    @ViewBuilder private var nothing: some View {
-        if session.query.isEmpty {
-            ContentUnavailableView(
-                "Nothing Here Yet", systemImage: "list.bullet.indent", description: Text("Add a note to begin."))
-        } else {
-            ContentUnavailableView.search(text: session.query)
-        }
-    }
-
-    private func rename() -> KeyPress.Result {
-        guard session.renaming == nil, let id = session.chosen else { return .ignored }
-        session.beginRenaming(id)
-        // A table opens on the board, where each of its cells can be typed into.
-        if session.renaming == nil { return board.model.press(.enter) ? .handled : .ignored }
-        return .handled
-    }
-
-    private func open(_ open: Bool) -> KeyPress.Result {
-        guard session.renaming == nil, let id = session.chosen else { return .ignored }
-        session.setOpen(id, open)
-        return .handled
-    }
-
-    private func delete() -> KeyPress.Result {
-        guard session.renaming == nil else { return .ignored }
-        session.delete()
-        return .handled
     }
 }

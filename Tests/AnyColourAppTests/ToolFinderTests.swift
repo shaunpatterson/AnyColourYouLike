@@ -63,6 +63,10 @@
             ("password", "Lock Board…"),
             ("organize", "Tidy Up"),
             ("website", "Show Web Page on Board"),
+            ("screen reader", "Show Outline"),
+            ("reorder", "Outline: Move Earlier"),
+            ("next connection", "Outline: Follow Line"),
+            ("markdown", "Export Outline as Markdown…"),
         ]
 
         @Test func peopleFindWhatTheyMean() async throws {

@@ -51,6 +51,8 @@
         let itemElements = CanvasElementCache<CanvasItemElement>()
         /// Who had the keys when last told.
         var focus = CanvasFocus()
+        /// Whether the keys are the outline's, until the canvas is touched.
+        var keysAreElsewhere = false
         let painter = CanvasPainter()
         lazy var backgroundElement = CanvasBackgroundElement(canvas: self)
 
@@ -88,7 +90,9 @@
         // The menu bar and hardware keyboard send editing commands to the first responder.
         override var canBecomeFirstResponder: Bool { true }
 
-        override var keyCommands: [UIKeyCommand]? { controller.editingItem == nil ? boardKeys : nil }
+        override var keyCommands: [UIKeyCommand]? {
+            controller.editingItem == nil && !keysAreElsewhere ? boardKeys : nil
+        }
 
         /// The system's three-finger taps, pinches and swipes would undo, copy and paste as well.
         override var editingInteractionConfiguration: UIEditingInteractionConfiguration { .none }

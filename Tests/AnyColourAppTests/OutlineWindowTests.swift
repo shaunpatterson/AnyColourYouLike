@@ -88,6 +88,12 @@
 
         deinit { try? FileManager.default.removeItem(at: root) }
 
+        private static func field(_ prompt: String, in view: NSView?) -> NSView? {
+            guard let view else { return nil }
+            if let field = view as? NSTextField, field.placeholderString == prompt { return field }
+            return view.subviews.lazy.compactMap { field(prompt, in: $0) }.first
+        }
+
         @Test func aBoardIsMadeAndReorderedByKeyboardAlone() async throws {
             let desk = try await Desk(root: root)
             let (editor, keys) = (desk.editor, desk.keys)
@@ -161,6 +167,19 @@
             try keys.escape()
             try await desk.app.until("the canvas has the keys again") { window.firstResponder === desk.canvas }
             #expect(desk.chosen == "ones")
+
+            // Found by its words in the outline, and gone to from there.
+            desk.app.model.controller?.viewport.pan(by: Point(x: -9_000, y: 0))
+            let search = try #require(Self.field("Search Outline", in: window.contentView))
+            window.makeFirstResponder(search)
+            try keys.type("two")
+            try keys.press(.carriageReturn)
+            try await desk.app.until("the list has the keys") { desk.isInList }
+            #expect(desk.chosen == "two")
+            let box = try #require(editor.selectionFrame)
+            #expect(desk.app.model.visibleRect?.encloses(box) == true)
+            try keys.escape()
+            try await desk.app.until("the canvas has the keys again") { window.firstResponder === desk.canvas }
 
             // What is far away comes into sight.
             let far = editor.insert(

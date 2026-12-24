@@ -48,6 +48,8 @@ final class BoardPanels {
 /// Whether the canvas should have the keys.
 struct CanvasFocus: Equatable {
     var isTyping = false
+    /// Whether the outline has them.
+    var isInOutline = false
     /// Goes up each time it is asked to take them.
     var asked = 0
 }
@@ -148,7 +150,9 @@ struct BoardView: View {
     private var canvas: some View {
         CanvasView(
             model: model, controller: controller, fingerDraws: fingerDraws,
-            focus: CanvasFocus(isTyping: controller.editingItem != nil, asked: panels.canvasFocus)
+            focus: CanvasFocus(
+                isTyping: controller.editingItem != nil, isInOutline: panels.outline?.hasKeys == true,
+                asked: panels.canvasFocus)
         )
         .overlay { WebPageLayer(model: model, controller: controller) }
         .overlay { SelectionBar(controller: controller) }

@@ -17,6 +17,8 @@ public final class OutlineSession {
     public var query = "" { didSet { if query != oldValue { arrange() } } }
     /// Whether what is searched for is being typed.
     public var isSearching = false
+    /// Whether keys go to the outline rather than the board.
+    public var hasKeys = false
     /// The rows that are not as they are at first: frames open, and the lines of an item put away.
     private var flipped: Set<UUID> = []
     @ObservationIgnored private var revision: Int
@@ -63,12 +65,14 @@ public final class OutlineSession {
     }
 
     private func arrange() {
-        guard query.isEmpty else {
-            rows = outline.matches(query)
-            return
-        }
+        let next = query.isEmpty ? openRows : outline.matches(query)
+        // Most changes to a board leave the rows as they are, and a long list takes a while to look through.
+        if next != rows { rows = next }
+    }
+
+    private var openRows: [BoardOutline.Row] {
         var closed = Int.max
-        rows = outline.rows.filter { row in
+        return outline.rows.filter { row in
             if row.depth > closed { return false }
             closed = row.hasRowsInside && !isOpen(row) ? row.depth : .max
             return true
@@ -94,12 +98,23 @@ public final class OutlineSession {
         chosen = id
     }
 
+    /// Takes the first row that was found in hand, unless the row in hand was found too.
+    public func chooseFirst() {
+        if let first = rows.first, !rows.contains(where: { $0.id == chosen }) { choose(first.id) }
+    }
+
     // MARK: Words
 
     /// The words of a row that can be typed over. `nil` for those with none, or several, such as tables and groups.
     public func words(of id: UUID) -> String? {
         guard let item = editor.item(id), editor.board.isEditable(item) else { return nil }
         return item.ownWords
+    }
+
+    /// Whether the row has such words. Told from the outline, so that whoever asks is not told of every change to the
+    /// board.
+    public func canRename(_ id: UUID) -> Bool {
+        outline.item(id).map { $0.ownWords != nil && outline.board.isEditable($0) } ?? false
     }
 
     public func beginRenaming(_ id: UUID) {

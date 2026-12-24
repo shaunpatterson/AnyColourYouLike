@@ -64,8 +64,8 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F142 | Print | Done | |
 | F141 | PDF export | Done | |
 | F143 | PNG | Done | A real export |
-| F145 | Keyboard shortcuts | Done | Listed in the menu bar; not covered by tests |
-| F150 | VoiceOver | Partial | Every item can be reached and acted on; not tried with VoiceOver on a device. Checklist lines are read with their state and can be ticked |
+| F145 | Keyboard shortcuts | Done | Listed in the menu bar; those of the outline are tested, the rest are not |
+| F150 | VoiceOver | Partial | Every item can be reached and acted on, and says where its lines lead; rotors for frames and lines; not tried with VoiceOver on a device. Checklist lines are read with their state and can be ticked |
 | F151 | Analytics opt-out | Done | There is no analytics |
 | F160 | Apple platforms | Done | iPad and Mac |
 | F161 | visionOS | Missing | |
@@ -100,6 +100,8 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F306 | Find a Tool | Done | Every command, by its name or an everyday word, with where it lives |
 | F307 | Two-finger undo, three-finger redo | Done | iPad, unverified on a device. A note says what changed; can be turned off |
 | F308 | Left-handed layout | Done | iPad. Moves the pens, map, zoom, timer and selection bar; the tool strip stays across the top |
+| F309 | Outline | Done | The board as a searchable list of frames, groups, items and lines; add, rename, delete, re-order, move to a frame and connect without dragging; exports as Markdown. Re-ordering moves things on the board. No blind, switch or voice user has tried it, and the iPad keyboard is untried |
+| F310 | Keyboard on the canvas | Done | Arrows go to the nearest item, J follows a line and Shift-J goes back, Return edits; Option with an arrow nudges, Shift nudges further. Untried with an iPad keyboard |
 
 ## Beyond the research list
 

@@ -27,17 +27,24 @@
             if let key = CanvasKey(command) { model.press(key) }
         }
 
-        /// Takes the keys when asked to, and when typing on the board ends.
+        /// Takes the keys when asked to, and when typing on the board ends, unless something else has them by then.
         func follow(_ next: CanvasFocus) {
-            let isAsked = next.asked != focus.asked || focus.isTyping && !next.isTyping
-            focus = next
-            // The pens show only while the ink view has the keys, and those pass them on.
-            guard isAsked, controller.tool != .pen else { return }
+            guard next != focus else { return }
+            let isAsked = next.asked != focus.asked
+            let hasTyped = focus.isTyping && !next.isTyping
+            (focus, keysAreElsewhere) = (next, next.isInOutline)
+            // The pens show only while the ink view has the keys, and that passes these on.
+            guard isAsked || hasTyped && !next.isInOutline, controller.tool != .pen else { return }
             // SwiftUI freezes if the focus moves before its update is done.
             Task { [weak self] in
-                guard let self, window != nil, controller.editingItem == nil else { return }
-                becomeFirstResponder()
+                guard let self, let window, controller.editingItem == nil else { return }
+                let holder = Self.holder(in: window)
+                if isAsked || holder == nil || holder is RichTextUIView { becomeFirstResponder() }
             }
+        }
+
+        private static func holder(in view: UIView) -> UIView? {
+            view.isFirstResponder ? view : view.subviews.lazy.compactMap(holder).first
         }
     }
 
