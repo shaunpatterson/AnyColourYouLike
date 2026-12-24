@@ -103,6 +103,7 @@ struct InsertItems: View {
             CameraButtons(panels: board.panels)
         #endif
         Button("Image or PDF File…", systemImage: "doc") { board.panels.importing = .media }
+        CreateImageButton(board: board)
         Button("Video File…", systemImage: "film") { board.panels.importing = .video }
         Button("Record Audio", systemImage: "mic") {
             Task { await model.startRecording() }

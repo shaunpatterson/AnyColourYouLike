@@ -99,7 +99,7 @@ Freeform is a good canvas with gaps people keep asking Apple to fill: folders, l
 </tr>
 </table>
 
-There is also an **on-device assistant** (brainstorm, mind map, summarise, task table, rewrite) where Apple Intelligence is available, and **VoiceOver** access to every item on the canvas. Nothing is sent to a server.
+There is also an **on-device assistant** (brainstorm, mind map, summarise, task table, rewrite, create an image) where Apple Intelligence is available, and **VoiceOver** access to every item on the canvas. Nothing is sent to a server.
 
 ## Screenshots
 

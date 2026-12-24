@@ -17,7 +17,7 @@ An infinite-canvas board that does not lose your work, keeps boards in an open f
 | Ink | PencilKit for live capture and rendering; JSON stroke data is the only thing persisted |
 | Licence | Apache-2.0 |
 | v0.1 | Single-user, local-first. Sync and sharing in v1.0 |
-| Name | Any Colour You Like (short display name "Any Colour"; Swift module prefix `AnyColour`; repo slug `any-colour-you-like`) |
+| Name | Any Colour You Like (shown in full everywhere; Siri also answers to "Any Colour"; Swift module prefix `AnyColour`; repo slug `any-colour-you-like`) |
 
 Pencil Pro features (squeeze, barrel roll) are optional, since older iPads lack them.
 

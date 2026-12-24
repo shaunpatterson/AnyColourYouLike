@@ -45,7 +45,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F076 | Share sheet | Partial | Opens images, PDFs, text, saved web addresses, boards, JSON Canvas and Excalidraw files; no Share Extension, so not live web pages or selected text; not tried on a device |
 | F077 | Stock images | Missing | Openverse asks apps to register, and Wikimedia Commons search refused our requests |
 | F073 | Crop and image effects | Done | Crop, flip, rotate, adjustments, filters, remove background |
-| F080 to F085 | AI features | Partial | On-device brainstorm, mind map, summary, tasks, rewrite; needs Apple Intelligence; no image generation |
+| F080 to F085 | AI features | Partial | On-device brainstorm, mind map, summary, tasks, rewrite; and images from words or a sketch with Image Playground; needs Apple Intelligence, so image creation is untried |
 | F090 | Copy and paste style, default style | Done | |
 | F091 | Reusable text styles | Done | Four built in, plus your own by name; kept on each device, not synced |
 | F100 | Move, rotate, resize | Done | Shift constrains on Mac; turned items resize along their own axes |
