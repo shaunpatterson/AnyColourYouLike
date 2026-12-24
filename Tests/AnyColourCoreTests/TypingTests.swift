@@ -28,7 +28,10 @@ struct TypingTests {
         let c = CanvasController(editor: editor)
         c.setList(.bullet)
         c.indentText(by: 1)
-        let levels = { try #require(editor.item(id)?.content.richText).lines.map(\.level) }
+        let levels = {
+            let text = try #require(editor.item(id)?.content.richText)
+            return (0..<text.lineCount).map { text.line($0).level }
+        }
         #expect(try levels() == [1, 1])
         c.indentText(by: -1)
         #expect(try levels() == [0, 0])

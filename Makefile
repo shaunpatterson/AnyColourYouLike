@@ -45,5 +45,4 @@ app:
 
 # Needs an accepted Xcode licence and an iOS simulator runtime.
 e2e-ipad: app
-	xcodebuild test -project App/AnyColour.xcodeproj -scheme AnyColour \
-		-destination 'platform=iOS Simulator,name=iPad (A16)' -quiet
+	scripts/ipad-tests.sh
