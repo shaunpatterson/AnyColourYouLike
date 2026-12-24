@@ -36,6 +36,8 @@ public final class AppModel {
     var recorder: any VoiceRecorder = Microphone()
     /// The voice note being recorded, if one is.
     var recording: VoiceRecording?
+    /// Files opened from other apps, on their way in.
+    var arrivals = ArrivalQueue()
     let library: Library
     let root: URL
     let inkText = InkText()

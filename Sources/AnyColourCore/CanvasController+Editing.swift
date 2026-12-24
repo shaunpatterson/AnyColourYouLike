@@ -178,24 +178,27 @@ extension CanvasController {
         create(.sticky(next), edit: true)
     }
 
+    static let shapeSize = Rect(x: 0, y: 0, width: 160, height: 120)
+    static let stickySize = Rect(x: 0, y: 0, width: 200, height: 200)
+
     func textFrame(at p: Point) -> Rect { Rect(x: p.x, y: p.y, width: 220, height: 44) }
 
-    func create(_ content: Item.Content, edit: Bool) {
+    @discardableResult
+    func create(_ content: Item.Content, edit: Bool) -> UUID {
         tool = .select
         let id = editor.insert(content)
         if edit { editingItem = id }
+        return id
     }
 
     func create(from start: Point, to end: Point) {
         let dragged = start.distance(to: end) * viewport.zoom > Self.tapSlop
-        func frame(_ width: Double, _ height: Double) -> Rect {
-            dragged
-                ? Rect(start, end)
-                : Rect(x: start.x - width / 2, y: start.y - height / 2, width: width, height: height)
+        func frame(_ size: Rect) -> Rect {
+            dragged ? Rect(start, end) : size.offsetBy(start - size.center)
         }
         switch tool {
-        case .shape(let kind): create(.shape(styles.shape(kind, frame: frame(160, 120))), edit: false)
-        case .sticky: create(.sticky(styles.sticky(frame: frame(200, 200))), edit: true)
+        case .shape(let kind): create(.shape(styles.shape(kind, frame: frame(Self.shapeSize))), edit: false)
+        case .sticky: create(.sticky(styles.sticky(frame: frame(Self.stickySize))), edit: true)
         case .text:
             create(.text(styles.text(frame: dragged ? Rect(start, end) : textFrame(at: start))), edit: true)
         case .select, .hand, .pen, .eraser, .connector, .lasso, .laser: break
@@ -212,10 +215,12 @@ extension CanvasController {
 
     func connect(_ start: Point, item: UUID?, to end: Point, arrow: Bool) {
         guard start.distance(to: end) * viewport.zoom > Self.tapSlop else { return }
+        let under = editor.hit(end, tolerance: Self.hitSlop / viewport.zoom)
         let target = attachable(at: end)
         let connector = styles.connector(
             from: .init(item: item, point: start),
             to: .init(item: target == item ? nil : target, point: end, arrow: arrow), color: inkColor)
-        create(.connector(connector), edit: false)
+        let line = create(.connector(connector), edit: false)
+        if let item, under == nil { connectedItemOffer = ConnectedItemOffer(id: line, source: item) }
     }
 }

@@ -27,20 +27,18 @@ public extension AppModel {
 
     /// Adds the contents of a `.canvas` or `.excalidraw` file to the middle of the view.
     func importDrawing(_ data: Data, fileExtension: String) {
-        guard let editor else { return }
-        let items: [Item]
+        guard editor != nil else { return }
         do {
-            items =
-                fileExtension.lowercased() == "excalidraw"
-                ? try Excalidraw.items(from: data) : try JSONCanvas.items(from: data)
+            let items = try Arrival.items(ofDrawing: data, fileExtension: fileExtension)
+            if items.isEmpty { error = "There is nothing to import in that file." } else { place(drawing: items) }
         } catch {
             self.error = "That file could not be read."
-            return
         }
-        guard let first = items.first else {
-            error = "There is nothing to import in that file."
-            return
-        }
+    }
+
+    /// Adds the items of a drawing in the middle of the view, as one undo step, and shows them all.
+    internal func place(drawing items: [Item]) {
+        guard let editor, let first = items.first else { return }
         let area = items.dropFirst().reduce(first.bounds) { $0.union($1.bounds) }
         let target = visibleRect?.center ?? .zero
         let shift = target - area.center

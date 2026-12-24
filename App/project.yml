@@ -27,6 +27,51 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: io.github.shaunpatterson.anycolour
             CFBundleURLSchemes: [anycolour]
+        # What the app is offered for in other apps' share sheets and Open In.
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Any Colour Board
+            LSItemContentTypes: [io.github.shaunpatterson.anycolour.board]
+            LSHandlerRank: Owner
+            CFBundleTypeRole: Editor
+          - CFBundleTypeName: Image or PDF
+            LSItemContentTypes: [public.image, com.adobe.pdf]
+            LSHandlerRank: Alternate
+            CFBundleTypeRole: Viewer
+          - CFBundleTypeName: Text
+            LSItemContentTypes: [public.plain-text, net.daringfireball.markdown]
+            LSHandlerRank: Alternate
+            CFBundleTypeRole: Viewer
+          - CFBundleTypeName: Web Address
+            LSItemContentTypes: [public.url, com.apple.web-internet-location, com.microsoft.internet-shortcut]
+            LSHandlerRank: Alternate
+            CFBundleTypeRole: Viewer
+          - CFBundleTypeName: Canvas or Excalidraw Drawing
+            LSItemContentTypes:
+              - io.github.shaunpatterson.anycolour.json-canvas
+              - io.github.shaunpatterson.anycolour.excalidraw
+            LSHandlerRank: Alternate
+            CFBundleTypeRole: Viewer
+        # Boards take copies of what is shared with them, so the system hands over a copy, never the original.
+        LSSupportsOpeningDocumentsInPlace: false
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: io.github.shaunpatterson.anycolour.board
+            UTTypeDescription: Any Colour Board
+            UTTypeConformsTo: [com.apple.package]
+            UTTypeTagSpecification:
+              public.filename-extension: [anycolour]
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: io.github.shaunpatterson.anycolour.json-canvas
+            UTTypeDescription: JSON Canvas
+            UTTypeReferenceURL: https://jsoncanvas.org
+            UTTypeConformsTo: [public.json]
+            UTTypeTagSpecification:
+              public.filename-extension: [canvas]
+          - UTTypeIdentifier: io.github.shaunpatterson.anycolour.excalidraw
+            UTTypeDescription: Excalidraw Drawing
+            UTTypeReferenceURL: https://excalidraw.com
+            UTTypeConformsTo: [public.json]
+            UTTypeTagSpecification:
+              public.filename-extension: [excalidraw]
         # Live collaboration with nearby devices.
         NSLocalNetworkUsageDescription: Draw on a board together with nearby iPads and Macs.
         NSBonjourServices: [_anycolour._tcp]

@@ -63,6 +63,22 @@ public final class Editor {
         if before != board { push(EditStep(before: before, after: board)) }
     }
 
+    /// Makes a change part of the undo step that put `id` on the board, if that was the last one.
+    func extendInsertion(of id: UUID, _ body: (inout Board) -> Void) {
+        func holds(_ board: Board) -> Bool { board.items.contains { $0.id == id } }
+        guard transaction == nil, let step = undoStack.last, !holds(step.before), holds(step.after) else {
+            change(body)
+            return
+        }
+        undoStack.removeLast()
+        // Not `step.before`: other people may have changed the board since.
+        var before = board
+        before.items.removeAll { $0.id == id }
+        transaction = before
+        change(body)
+        endTransaction()
+    }
+
     private func push(_ step: EditStep) {
         undoStack.append(step)
         if undoStack.count > Self.undoLimit { undoStack.removeFirst() }

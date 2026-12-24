@@ -32,6 +32,7 @@ public final class CanvasController {
         didSet {
             if tool != .select { editor.selection = [] }
             writing = nil
+            connectedItemOffer = nil
         }
     }
     public var viewport = Viewport()
@@ -62,6 +63,8 @@ public final class CanvasController {
     public var editingItem: UUID?
     /// Set when a file or board card is double-clicked, for the app to open.
     public var activatedItem: UUID?
+    /// Set when a line drawn from an item is let go over empty canvas.
+    public internal(set) var connectedItemOffer: ConnectedItemOffer?
     /// The table cell being edited, as an index into its cells.
     public var editingCell = 0
     var drag: Drag?
@@ -81,6 +84,7 @@ public final class CanvasController {
         downPoint = view
         lastMoveTime = time
         editingItem = nil
+        connectedItemOffer = nil
         switch tool {
         case .hand: drag = .pan(last: view)
         case .select: beginSelection(at: p, extending: extending)
