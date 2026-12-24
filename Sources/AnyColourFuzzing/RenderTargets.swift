@@ -78,31 +78,17 @@ enum RenderTargets {
     private static func svg(_ export: BoardExport, _ files: [String: Data], to file: URL) async throws {
         do {
             _ = try await export.svg(to: file, files: files) { _ in }
-            try isXML(Data(contentsOf: file), "the SVG")
+            try PageCheck.isXML(Data(contentsOf: file), "the SVG")
             try FileManager.default.removeItem(at: file)
         } catch let failure as Exporter.Failure { try nothing(at: file, after: failure) }
     }
 
-    /// Browsers forgive almost anything, so the drawing in the page is held to what an SVG file is.
     private static func webPage(_ export: BoardExport, _ files: [String: Data], to file: URL) async throws {
         do {
             _ = try await export.webPage(to: file, files: files, clips: [:]) { _ in }
-            let page = try Data(contentsOf: file)
-            guard let start = page.range(of: Data("<svg ".utf8)), let end = page.range(of: Data("</main>".utf8)) else {
-                throw Broken("the web page has no drawing in it")
-            }
-            try isXML(page[start.lowerBound..<end.lowerBound], "the drawing in the web page")
-            let scripts = (String(bytes: page, encoding: .utf8) ?? "").components(separatedBy: "<script").count - 1
-            try require(scripts == 1, "the web page has \(scripts) scripts")
+            try PageCheck.check(Data(contentsOf: file))
             try FileManager.default.removeItem(at: file)
         } catch let failure as Exporter.Failure { try nothing(at: file, after: failure) }
-    }
-
-    private static func isXML(_ data: Data, _ name: String) throws {
-        let parser = XMLParser(data: data)
-        let isWhole = parser.parse()
-        let problem = parser.parserError.map(String.init(describing:)) ?? ""
-        try require(isWhole, "\(name) is not XML, line \(parser.lineNumber): \(problem)")
     }
 
     /// Whatever cannot be exported leaves the file that was there as it was.
