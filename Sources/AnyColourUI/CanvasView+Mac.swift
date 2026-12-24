@@ -20,6 +20,7 @@
         private let model: AppModel
         var controller: CanvasController
         let itemElements = CanvasElementCache<CanvasItemElement>()
+        private let painter = CanvasPainter()
 
         override var isFlipped: Bool { true }
         override var acceptsFirstResponder: Bool { true }
@@ -85,10 +86,12 @@
         override func draw(_: NSRect) {
             guard let context = NSGraphicsContext.current?.cgContext else { return }
             withObservationTracking {
-                CanvasPainter.paint(
+                painter.paint(
                     controller, images: model.images, size: bounds.size,
                     pixelScale: Double(window?.backingScaleFactor ?? 2),
-                    dark: effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua, in: context)
+                    dark: controller.editor.board.isDark(
+                        inDarkMode: effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua),
+                    in: context)
             } onChange: { [weak self] in
                 Task { @MainActor in
                     guard let self else { return }
@@ -126,6 +129,7 @@
 
         override func scrollWheel(with event: NSEvent) {
             if event.modifierFlags.contains(.command) {
+                painter.pinched { [weak self] in self?.needsDisplay = true }
                 controller.viewport.zoom(by: 1 + event.scrollingDeltaY / 200, at: location(event))
             } else {
                 controller.viewport.pan(by: Point(x: event.scrollingDeltaX, y: event.scrollingDeltaY))
@@ -133,6 +137,7 @@
         }
 
         override func magnify(with event: NSEvent) {
+            painter.pinched { [weak self] in self?.needsDisplay = true }
             controller.viewport.zoom(by: 1 + event.magnification, at: location(event))
         }
 

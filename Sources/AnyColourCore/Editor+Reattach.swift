@@ -1,18 +1,15 @@
 import Foundation
 
 extension Editor {
-    /// Keeps items in their table cells, and attached connector ends on the edge of what they point at.
-    static func reattach(_ board: inout Board) {
-        CellLayout.arrange(&board)
-        var frames: [UUID: Rect]?
-        for i in board.items.indices {
-            guard case .connector(var c) = board.items[i].content, c.start.item != nil || c.end.item != nil
+    /// Keeps attached connector ends on the edge of what they point at.
+    static func reattach(_ board: inout Board, _ find: inout ItemFinder) {
+        let items = board.items
+        for i in items.indices {
+            guard case .connector(let old) = items[i].content, old.start.item != nil || old.end.item != nil
             else { continue }
-            let lookup =
-                frames ?? Dictionary(board.items.map { ($0.id, $0.bounds) }) { first, _ in first }
-            frames = lookup
-            let startFrame = c.start.item.flatMap { lookup[$0] }
-            let endFrame = c.end.item.flatMap { lookup[$0] }
+            var c = old
+            let startFrame = c.start.item.flatMap { find.position(of: $0, in: items) }.map { items[$0].bounds }
+            let endFrame = c.end.item.flatMap { find.position(of: $0, in: items) }.map { items[$0].bounds }
             if c.start.item != nil, startFrame == nil { c.start.item = nil }
             if c.end.item != nil, endFrame == nil { c.end.item = nil }
             // A loose end counts as a box of no size.
@@ -20,7 +17,7 @@ extension Editor {
             let to = endFrame ?? Rect(c.end.point, c.end.point)
             if let startFrame { c.start.point = anchor(on: startFrame, facing: to, route: c.route) }
             if let endFrame { c.end.point = anchor(on: endFrame, facing: from, route: c.route) }
-            board.items[i].content = .connector(c)
+            if c != old { board.items[i].content = .connector(c) }
         }
     }
 

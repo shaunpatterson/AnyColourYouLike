@@ -22,7 +22,7 @@
 
 ## Why
 
-Freeform is a good canvas with gaps people keep asking Apple to fill: folders, layers, templates, history, open file formats and a way out of one ecosystem. The research behind this project is in [market_research/](market_research/README.md).
+Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 still report lag, lost work and exports that fail, and Apple's guide describes no layers, no version history and no file format you can read. This project aims to be fast on big boards, careful with your work, and yours: open source, open files, no account. The research behind this project is in [market_research/](market_research/README.md).
 
 ## Features
 
@@ -36,6 +36,7 @@ Freeform is a good canvas with gaps people keep asking Apple to fill: folders, l
 - Draw and hold for lines, arrows, rectangles, ellipses, triangles, diamonds and stars
 - Scratch out to erase
 - Handwriting to text, and it solves your sums
+- Neaten Handwriting: your own hand, evened out, with a strength slider
 - Handwriting Gym: copy phrases, mark what it misreads, and it learns your hand, on your device
 - Lasso part of a drawing, break apart, join, fill
 
@@ -44,8 +45,9 @@ Freeform is a good canvas with gaps people keep asking Apple to fill: folders, l
 
 ### 🧱 Build
 - 337 shapes, searchable, with boolean combine
-- Sticky notes, rich text, tables, stickers
-- Connectors that stay attached, with labels and dashes
+- Sticky notes and text with real formatting, checklists you can tick, and reusable styles
+- Tables with their own cell colors and sizes, and items inside cells
+- Connectors that stay attached, with labels and dashes, and a shape picker where you let go
 - 14 templates and keyboard-friendly mind maps
 - Layers, groups, locking, snapping, align and distribute
 
@@ -56,6 +58,7 @@ Freeform is a good canvas with gaps people keep asking Apple to fill: folders, l
 
 ### 🤝 Work together
 - Live sharing with nearby iPads and Macs, no server
+- Sync through a folder you choose, such as iCloud Drive or Dropbox
 - Scenes you can present, with a laser pointer
 - Timer, voting and comments
 - Undo only ever reverts your own changes
@@ -65,7 +68,7 @@ Freeform is a good canvas with gaps people keep asking Apple to fill: folders, l
 
 ### 🗂 Stay organised
 - Folders, tags, favorites and thumbnails
-- Search typed text and handwriting
+- Search typed text, handwriting and the words in pictures
 - Version history and Recently Deleted
 - Boards that link to boards
 - Face ID lock for private boards
@@ -77,10 +80,10 @@ Freeform is a good canvas with gaps people keep asking Apple to fill: folders, l
 
 ### 🎞 Bring things in
 - Photos, camera, document scans, PDFs
-- Voice notes, video and any file as a card
+- Voice notes and video that play on the board, and any file as a card
 - Crop, adjust, filter and remove backgrounds
-- Paste and drag and drop from other apps
-- Import Excalidraw and JSON Canvas
+- Paste, drag and drop, or open files from other apps
+- Import Excalidraw, with its images, and JSON Canvas
 
 </td>
 <td valign="top">
@@ -96,7 +99,7 @@ Freeform is a good canvas with gaps people keep asking Apple to fill: folders, l
 </tr>
 </table>
 
-There is also an **on-device assistant** (brainstorm, mind map, summarise, task table, rewrite) where Apple Intelligence is available, and **VoiceOver** access to every item on the canvas. Nothing is sent to a server.
+There is also an **on-device assistant** (brainstorm, mind map, summarise, task table, rewrite, create an image) where Apple Intelligence is available, and **VoiceOver** access to every item on the canvas. Nothing is sent to a server.
 
 ## Screenshots
 
@@ -119,7 +122,7 @@ You need a Mac with Xcode 26.
 
 A free Apple ID works; the app then stops opening after 7 days until you run it again.
 
-**Supported iPads:** iPadOS 26 on A16 performance or better: iPad (A16), iPad mini (A17 Pro) and M-series iPads. iPadOS 26 also installs on A12 to A15 iPads, which are not supported.
+**Supported iPads:** iPadOS 26 on A16 performance or better: iPad (A16), iPad mini (A17 Pro) and M-series iPads. iPadOS 26 also installs on A12 to A15 iPads, which are not supported: the app opens there, and says so.
 
 To try it on a Mac without an iPad: `make run`.
 
@@ -129,7 +132,7 @@ To try it on a Mac without an iPad: `make run`.
 make setup     # tools (Homebrew), OpenGrep, habit-hooks, git hooks
 make check     # lint, rules, tests and the coverage floor
 make e2e-ipad  # XCUITests in an iPad simulator
-make bench     # redraw and save cost on large boards
+make bench     # time scrolling, zooming, dragging, drawing, undo, saving and opening on large boards
 ```
 
 | Path | What is there |
@@ -143,7 +146,7 @@ Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.m
 
 ## Not there yet
 
-Cloud sync, real-device testing, measured performance on iPad, and a few Freeform features. [docs/PARITY.md](docs/PARITY.md) tracks each one honestly.
+Real-device testing, sync tried with real cloud folders, measured performance on iPad, and a few Freeform features. [docs/PARITY.md](docs/PARITY.md) tracks each one honestly.
 
 ## Licence
 

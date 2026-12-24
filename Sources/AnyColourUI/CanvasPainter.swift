@@ -4,22 +4,44 @@ import CoreGraphics
 
 /// Draws the board plus selection, guides and whatever is being dragged.
 @MainActor
-enum CanvasPainter {
+package final class CanvasPainter {
     private static let handleSize = 10.0
 
-    static func paint(
+    /// How long the zoom must rest before everything is drawn sharp.
+    private static let rest = Duration.milliseconds(120)
+
+    /// Set while the zoom keeps changing, when the canvas may be drawn stretched rather than sharp.
+    package var isZooming = false
+    private let cache = CanvasCache()
+    private var resting: Task<Void, Never>?
+
+    package init() {}
+
+    /// Notes a step of a pinch. `redraw` is called once they have stopped coming.
+    func pinched(redraw: @escaping () -> Void) {
+        isZooming = true
+        resting?.cancel()
+        resting = Task {
+            guard (try? await Task.sleep(for: Self.rest)) != nil else { return }
+            isZooming = false
+            redraw()
+        }
+    }
+
+    package func paint(
         _ controller: CanvasController, images: [String: CGImage], size: CGSize, pixelScale: Double,
         dark: Bool, in context: CGContext
     ) {
-        let viewport = controller.viewport
+        var frame = CanvasCache.Frame(
+            editor: controller.editor, viewport: controller.viewport, size: size, pixelScale: pixelScale)
+        (frame.images, frame.dark, frame.isZooming) = (images, dark, isZooming)
+        (frame.editing, frame.editingCell) = (controller.editingItem, controller.editingCell)
+        frame.extras = controller.neatenedItems + Self.beingDrawn(controller)
+        let viewport = cache.draw(frame, in: context)
         context.saveGState()
-        enterBoard(viewport, in: context)
+        Self.enterBoard(viewport, in: context)
         let visible = Rect(viewport.origin, viewport.toBoard(Point(x: size.width, y: size.height)))
-        var renderer = BoardRenderer(
-            images: images, scale: viewport.zoom * pixelScale, editing: controller.editingItem, dark: dark)
-        renderer.editingCell = controller.editingCell
-        renderer.draw(boardBeingDrawn(controller), visible: visible, in: context)
-        paintMarks(controller, visible: visible, in: context)
+        Self.paintMarks(controller, visible: visible, in: context)
         context.restoreGState()
     }
 
@@ -32,12 +54,22 @@ enum CanvasPainter {
     /// The board with whatever is being drawn on top.
     static func boardBeingDrawn(_ controller: CanvasController) -> Board {
         var board = controller.shownBoard
-        if let stroke = controller.liveStroke {
-            let layer = controller.editor.activeLayer
-            board.items.append(Item(content: .ink([stroke]), meta: ItemMeta(layer: layer)))
-        }
-        if let connector = controller.connectorPreview { board.items.append(Item(content: .connector(connector))) }
+        board.items += beingDrawn(controller)
         return board
+    }
+
+    /// What is being drawn but is not on the board yet. Each has the same identifier in every frame.
+    private static func beingDrawn(_ controller: CanvasController) -> [Item] {
+        let editor = controller.editor
+        var items: [Item] = []
+        if let stroke = controller.liveStroke {
+            let meta = ItemMeta(layer: editor.activeLayer)
+            items.append(Item(id: editor.board.id, content: .ink([stroke]), meta: meta))
+        }
+        if let connector = controller.connectorPreview {
+            items.append(Item(id: editor.board.id, content: .connector(connector)))
+        }
+        return items
     }
 
     /// The selection, guides and trails.
@@ -46,7 +78,7 @@ enum CanvasPainter {
         let hairline = 1 / controller.viewport.zoom
         context.setLineWidth(hairline)
         context.setStrokeColor(accent)
-        paintSelection(controller, in: context)
+        paintSelection(controller, visible, in: context)
         paintCells(controller, in: context)
         if let marquee = controller.marquee {
             context.setFillColor(accent.copy(alpha: 0.12) ?? accent)
@@ -64,7 +96,9 @@ enum CanvasPainter {
     }
 
     /// Outlines and drag handles, sized in view points whatever the zoom.
-    private static func paintSelection(_ controller: CanvasController, in context: CGContext) {
+    private static func paintSelection(
+        _ controller: CanvasController, _ visible: Rect, in context: CGContext
+    ) {
         let editor = controller.editor
         let side = handleSize / controller.viewport.zoom
         func knob(_ p: Point, round: Bool) {
@@ -84,7 +118,7 @@ enum CanvasPainter {
             return
         }
         if controller.selectionRotation == 0 {
-            for item in editor.selectedItems { context.stroke(item.bounds.cgRect) }
+            for box in editor.selectedBounds where box.intersects(visible) { context.stroke(box.cgRect) }
         }
         let corners = [Handle.topLeft, .topRight, .bottomRight, .bottomLeft]
             .compactMap { controller.position(of: $0) }

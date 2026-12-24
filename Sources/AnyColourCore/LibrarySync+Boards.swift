@@ -197,7 +197,7 @@ extension LibrarySync {
     private static func settle(_ document: inout CollaborationDocument, id: UUID) -> Board {
         let loose = document.board(keeping: Board(id: id, title: ""))
         var board = loose
-        Editor.reattach(&board)
+        Editor.followUp(&board, from: BoardIndex([]))
         _ = document.record(from: loose, to: board)
         return board
     }

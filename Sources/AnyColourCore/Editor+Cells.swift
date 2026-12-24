@@ -30,8 +30,10 @@ public extension Editor {
     func cell(for p: Point) -> CellAnchor? {
         let items = selectedItems
         guard !items.isEmpty, items.allSatisfy({ $0.fitsInCell && board.isEditable($0) }) else { return nil }
-        for item in board.visibleItems.reversed() where !selection.contains(item.id) && board.isEditable(item) {
-            guard case .table(let table) = item.content, item.isHit(at: p, tolerance: 0) else { continue }
+        for item in index.positions(near: Rect(p, p)).reversed().map({ board.items[$0] }) {
+            guard case .table(let table) = item.content, item.isHit(at: p, tolerance: 0), board.isEditable(item),
+                !selection.contains(item.id)
+            else { continue }
             // Something laid behind or over the whole table is not meant for one of its cells.
             let covers = items.contains { $0.bounds.union(item.bounds) == $0.bounds }
             let (row, column) = TableGrid(table).position(of: p.rotated(by: -item.rotation, around: item.frame.center))

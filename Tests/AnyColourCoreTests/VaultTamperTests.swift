@@ -67,7 +67,7 @@ private let password = VaultFixture.password
         try await library.unlock(a.id, password: password)
         let b = isCopy ? try await library.duplicate(a.id) : try await fixture.locked(in: library)
         try await library.unlock(b.id, password: password)
-        #expect(try await library.open(b.id).items.count == 3)
+        #expect(try await library.open(b.id).items.count == a.items.count)
         let (from, to) = (library.packageURL(for: b.id), library.packageURL(for: a.id))
         #expect(try leaks(in: from).isEmpty)
 

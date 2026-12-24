@@ -7,6 +7,10 @@
 
     @testable import AnyColourUI
 
+    /// How long to wait for something that should happen at once. Long, because the machine may be busy with
+    /// other builds; a healthy run never waits it out.
+    let patience = Duration.seconds(30)
+
     /// The whole app in a real window, driven with real mouse and key events.
     @MainActor
     final class Harness {
@@ -37,7 +41,7 @@
         }
 
         func until(_ what: String, _ condition: () -> Bool) async throws {
-            let deadline = ContinuousClock.now + .seconds(5)
+            let deadline = ContinuousClock.now + patience
             while !condition() {
                 try #require(ContinuousClock.now < deadline, "timed out waiting until \(what)")
                 // Not a fixed wait: SwiftUI has no "view appeared" callback, so poll, with a deadline.

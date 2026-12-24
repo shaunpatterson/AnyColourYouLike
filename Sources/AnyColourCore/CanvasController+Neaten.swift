@@ -29,14 +29,14 @@ public struct NeatPreview: Sendable {
         }
     }
 
-    /// Puts the neater writing into `board`. A drawing that has changed since is left as it is.
-    func apply(to board: inout Board) {
-        for item in items {
-            guard let index = board.items.firstIndex(where: { $0.id == item.id }),
-                board.items[index].content == .ink(item.strokes), board.isEditable(board.items[index]),
+    /// The drawings with the neater writing, leaving out any that has changed since.
+    func items(on editor: Editor) -> [Item] {
+        items.compactMap { item in
+            guard var next = editor.item(item.id), next.content == .ink(item.strokes), editor.board.isEditable(next),
                 let neater = shown[item.id]
-            else { continue }
-            board.items[index].content = .ink(neater)
+            else { return nil }
+            next.content = .ink(neater)
+            return next
         }
     }
 
@@ -70,9 +70,10 @@ public extension CanvasController {
 
     /// Keeps the writing as it is shown, as one step to undo.
     func finishNeatening() {
-        guard let preview = neatening else { return }
+        guard neatening != nil else { return }
+        let neater = shownBoard
         neatening = nil
-        editor.change { preview.apply(to: &$0) }
+        editor.change { $0 = neater }
     }
 
     /// Goes back to the writing as it was.
@@ -83,10 +84,15 @@ public extension CanvasController {
         if neatening?.isStale(on: editor.board) == true { neatening = nil }
     }
 
+    /// The drawings to show in place of those on the board.
+    var neatenedItems: [Item] { neatening?.items(on: editor) ?? [] }
+
     /// The board as it should be drawn now.
     var shownBoard: Board {
         var board = editor.board
-        neatening?.apply(to: &board)
+        for item in neatenedItems {
+            if let i = editor.index.position(of: item.id) { board.items[i] = item }
+        }
         return board
     }
 }

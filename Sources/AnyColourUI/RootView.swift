@@ -16,7 +16,7 @@ public struct RootView: View {
         } detail: {
             if let controller = model.controller {
                 BoardView(model: model, controller: controller)
-                    .id(controller.editor.board.id)
+                    .id(model.openID)
             } else if !model.boards.isEmpty, model.filter != .recentlyDeleted {
                 BoardGrid(model: model)
             } else {
@@ -31,9 +31,10 @@ public struct RootView: View {
         .task { await model.refresh() }
         .modifier(SyncPresentation(syncing: model.syncing))
         .modifier(VaultPresentation(model: model))
+        .modifier(UnsupportedDeviceNotice())
         #if os(iOS)
             // An open board gets the whole screen; the library is one tap away.
-            .onChange(of: model.editor?.board.id) { _, open in columns = open == nil ? .automatic : .detailOnly }
+            .onChange(of: model.openID) { _, open in columns = open == nil ? .automatic : .detailOnly }
         #endif
         .onChange(of: phase) { _, next in
             Task {

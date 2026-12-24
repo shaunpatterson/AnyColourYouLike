@@ -6,16 +6,19 @@ public extension Editor {
     /// Selects what a freehand loop surrounds: the drawings with every stroke inside it, and the other items whose
     /// centre is inside it. A grouped drawing counts as any other item does.
     func select(inside loop: [Point]) {
-        selection = []
-        guard loop.count > 2, let reach = loop.box else { return }
-        let inside = board.items.filter { item in
-            guard board.isEditable(item), item.bounds.intersects(reach) else { return false }
+        guard loop.count > 2, let reach = loop.box else {
+            selection = []
+            return
+        }
+        let inside = index.positions(near: reach).filter { i in
+            let (item, bounds) = (board.items[i], index.bounds[i])
+            guard board.isEditable(item), bounds.intersects(reach) else { return false }
             if item.group == nil, case .ink(let strokes) = item.content {
                 return strokes.allSatisfy { $0.isSurrounded(by: loop) }
             }
-            return item.bounds.center.isInside(loop)
+            return bounds.center.isInside(loop)
         }
-        for item in inside where !selection.contains(item.id) { select(item.id, extending: true) }
+        selectWithGroups(inside)
     }
 
     /// Selects what a finished loop surrounds. Where it surrounds only some strokes of a drawing, those become a

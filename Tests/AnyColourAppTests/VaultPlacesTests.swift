@@ -1,4 +1,5 @@
 #if canImport(AppKit)
+    import AnyColourCanvas
     import AnyColourCore
     import Foundation
     import Testing
@@ -62,6 +63,77 @@
             await model.close()
             _ = try AppModel(root: office.root)
             #expect(try !office.holds("salary", in: memory))
+        }
+
+        @Test func nothingOfAClosedBoardStaysInMemory() async throws {
+            let office = try await Office()
+            let (model, id) = (office.model, office.id)
+            model.inkText.recognize = { _ in "handwritten" }
+            model.inkText.recognizePicture = { _ in "photographed" }
+            let point = StrokePoint(
+                x: 1, y: 2, timeOffset: 0, width: 3, height: 3, opacity: 1, force: 1, azimuth: 0, altitude: 1,
+                secondaryScale: 1, threshold: 0)
+            let ink = Stroke(
+                inkType: "com.apple.ink.pen", color: .black, createdAt: 0, randomSeed: 1, points: [point])
+            model.editor?.insert(.ink([ink]))
+            let frame = Rect(x: 0, y: 0, width: 40, height: 40)
+            let shape = Item(content: .shape(Shape(kind: .star, frame: frame)))
+            await model.insertFile(try Exporter.png(Board(title: "", items: [shape])))
+            await model.flush()
+            let items = try #require(model.editor?.board.items)
+
+            // Reads everything there is, as Find and the library's search do.
+            func read() async {
+                await model.readHandwriting()
+                #expect(model.find("handwritten").count == 1 && model.find("photographed").count == 1)
+                #expect(items.contains { model.inkText.known($0) != nil })
+            }
+            func isForgotten() -> Bool {
+                model.inkText.boards[id] == nil && model.inkText.drawings.isEmpty && model.thumbnails[id] == nil
+                    && items.allSatisfy { model.inkText.known($0) == nil }
+            }
+            await read()
+            model.query = "handwritten"
+            await model.refresh()
+            await model.inkText.indexing?.value
+            #expect(model.inkText.boards[id] != nil)
+            model.query = ""
+            await model.refresh()
+            #expect(await model.thumbnail(for: try #require(model.boards.first)) != nil)
+
+            try await model.encryptForTest(id)
+            #expect(isForgotten(), "even what was read before it was locked")
+            // Whatever is looked at while it is open goes when it closes.
+            await read()
+            model.query = "handwritten"
+            await model.refresh()
+            await model.inkText.indexing?.value
+            #expect(model.boards.isEmpty)
+            await model.close()
+            #expect(isForgotten() && model.images.isEmpty)
+        }
+
+        @Test func aReadingThatEndsAfterTheBoardHasClosedIsNotKept() async throws {
+            let office = try await Office()
+            let (model, id) = (office.model, office.id)
+            let frame = Rect(x: 0, y: 0, width: 40, height: 40)
+            let shape = Item(content: .shape(Shape(kind: .star, frame: frame)))
+            await model.insertFile(try Exporter.png(Board(title: "", items: [shape])))
+            let picture = try #require(model.editor?.selectedItems.first)
+            try await model.encryptForTest(id)
+            let (started, starting) = AsyncStream.makeStream(of: Void.self)
+            let (closed, closing) = AsyncStream.makeStream(of: Void.self)
+            model.inkText.recognizePicture = { _ in
+                starting.finish()
+                for await _ in closed {}
+                return "photographed"
+            }
+            let reading = Task { await model.readHandwriting() }
+            for await _ in started {}
+            await model.close()
+            closing.finish()
+            await reading.value
+            #expect(model.inkText.known(picture) == nil && model.inkText.drawings.isEmpty)
         }
 
         @Test func aSentCopyOpensOnAnotherDeviceWithThePassword() async throws {

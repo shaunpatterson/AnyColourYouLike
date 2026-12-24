@@ -49,6 +49,7 @@ struct SelectionBar: View {
                         .accessibilityIdentifier("quickNote")
                 }
                 if item.isMedia { playButton(item) }
+                TextLinkMenu(controller: controller)
                 if Self.canConnect(item.content) {
                     Button("Add Connected Shape", systemImage: "arrow.right.square") {
                         editor.addMindMapChild(of: item.id)
@@ -104,6 +105,7 @@ struct SelectionBar: View {
 struct Minimap: View {
     let model: AppModel
     let controller: CanvasController
+    @State private var picture = MinimapPicture()
 
     private static let size = CGSize(width: 180, height: 120)
 
@@ -115,18 +117,21 @@ struct Minimap: View {
         {
             let world = content.union(visible)
             let scale = min(Self.size.width / world.width, Self.size.height / world.height)
-            Canvas { context, _ in
-                func place(_ rect: Rect) -> CGRect {
+            // Plain layers rather than a SwiftUI canvas, which waits for the graphics processor at every step.
+            ZStack(alignment: .topLeading) {
+                if let items = picture.image(of: controller.editor, world: world, scale: scale) {
+                    Image(decorative: items, scale: MinimapPicture.pixelScale).renderingMode(.template)
+                        .foregroundStyle(.gray)
+                }
+                Path(
                     CGRect(
-                        x: (rect.x - world.x) * scale, y: (rect.y - world.y) * scale,
-                        width: max(1, rect.width * scale), height: max(1, rect.height * scale))
-                }
-                for item in controller.editor.board.visibleItems {
-                    context.fill(Path(place(item.bounds)), with: .color(.gray.opacity(0.6)))
-                }
-                context.stroke(Path(place(visible)), with: .color(.accentColor), lineWidth: 1.5)
+                        x: (visible.x - world.x) * scale, y: (visible.y - world.y) * scale,
+                        width: max(1, visible.width * scale), height: max(1, visible.height * scale))
+                )
+                .stroke(Color.accentColor, lineWidth: 1.5)
             }
-            .frame(width: world.width * scale, height: world.height * scale)
+            .frame(width: world.width * scale, height: world.height * scale, alignment: .topLeading)
+            .clipped()
             .padding(6)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
             .gesture(

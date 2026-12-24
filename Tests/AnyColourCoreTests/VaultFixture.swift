@@ -10,7 +10,7 @@ struct VaultFixture {
     /// Words on the board, in its history, its files and its tags. Its title is one of them.
     static let secrets = [
         "Zanzibar", "salary-note", "ink-kind", "picture-bytes", "attachment-name", "layer-name", "scene-name",
-        "version-label", "older-note", "tag-word",
+        "version-label", "older-note", "tag-word", "cell-words", "checklist-words", "link-address", "comment-words",
     ]
 
     let root = FileManager.default.temporaryDirectory.appending(path: "vault-\(UUID())")
@@ -34,12 +34,30 @@ struct VaultFixture {
         board.items = [
             memo("salary-note"), Item(content: .ink([stroke])),
             Item(content: .file(FileCard(frame: frame, asset: picture, name: "attachment-name"))),
+            Self.table(frame), Self.checklist(frame),
         ]
+        board.items[0].meta.comment = "comment-words"
         board.layers = [Layer(name: "layer-name")]
         board.scenes = [BoardScene(name: "scene-name", rect: frame)]
         try await library.save(board)
         try await library.setTags(board.id, ["tag-word"])
         return board
+    }
+
+    private static func table(_ frame: Rect) -> Item {
+        var table = Table(frame: frame, rows: 1, columns: 2)
+        table[0, 1] = "cell-words"
+        return Item(content: .table(table))
+    }
+
+    private static func checklist(_ frame: Rect) -> Item {
+        let text = "checklist-words"
+        var rich = RichText(text)
+        rich.setLink("https://link-address.example", in: 0..<4)
+        rich.setList(.checklist, lines: 0...0)
+        var content = Item.Content.text(TextBox(frame: frame, text: text))
+        content.richText = rich
+        return Item(content: content)
     }
 
     /// A board that has been encrypted and is locked.

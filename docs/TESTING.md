@@ -9,6 +9,7 @@ Library Options → Handwriting Gym. This has only been tried with made-up writi
 - Do a 10-phrase round. Does it keep the words apart, or ask for more space when there was plenty?
 - Write a sentence with the words you practised, and mark it. Is the second round better than the first?
 - Look at "without your samples" and "with them" afterwards, then try Convert to Text on a board.
+- Select a paragraph you wrote and choose Neaten Handwriting…. Which strength still looks like your hand?
 - Joined-up writing: words must have a gap between them, but letters may join.
 
 ## Apple Pencil
@@ -18,7 +19,7 @@ Library Options → Handwriting Gym. This has only been tried with made-up writi
 - Write a few words, select them, Format → Convert to Text. Write "12 × 4 =" and Solve Sum.
 - Ruler from the tool picker; palm rejection with "Draw with Finger" off.
 
-- With Select chosen: write with the Pencil, tap a note to select it, drag its handles and rotate it, double-tap it to edit. While writing on a note, dot an "i", add a full stop and write "ö": each should leave dots. A tap more than 1.5 seconds after writing, away from it, or held should select. A finger should still select, move and pinch.
+- With Select chosen: write with the Pencil, tap a note to select it, drag its handles and rotate it, double-tap it to edit. While writing on a note, dot an "i", add a full stop and write "ö": each should leave dots. Then start a line on the note with a bullet dot and write straight on: the dot should stay. A tap more than 1.5 seconds before or after writing, away from it, or held should select. A finger should still select, move and pinch.
 - Format → Always Draw with Apple Pencil off: the Pencil should then select like a finger.
 - Double-tap and squeeze with each choice in Settings → Apple Pencil. Neither should ever change the board. Check that the tool does not change twice while the pen palette is showing.
 
@@ -31,6 +32,22 @@ Library Options → Handwriting Gym. This has only been tried with made-up writi
 - Remove Background on a real photo.
 - Drag an image from Photos or Safari onto the canvas; paste text copied in another app.
 
+- Files → an image, PDF or `.excalidraw` file → Share → Any Colour You Like. It should land on the open board.
+- Play a video on its card, then pan and zoom. Scrub with a finger, and try sound with the silent switch on.
+
+## Text
+- Double-tap a note and type at different zoom levels: the text should not jump when you finish. Format one word, use the formatting bar, and add a checklist.
+- Tick a checklist box with a finger and with the Pencil, without opening the note.
+
+## Tables and lines
+- Drag a picture onto a table cell with a finger, then with the Pencil: the cell is outlined before you let go, and grows to fit.
+- Tap a cell, then change its color in Format. Tap another: the controls should follow.
+- Drag a line from a note to empty canvas and pick a shape from the list.
+
+## Sync
+- Library Options → Sync…, choose the same iCloud Drive folder on two devices. Edit one board on both while offline, then reconnect: both edits should be there.
+- Try it again after restarting an iPad, and with Low Data Mode on.
+
 ## Two devices
 - Share Live on one, Join a Nearby Board on the other. Edit the same board from both, then undo on one.
 - Send one app to the background and come back.
@@ -39,9 +56,11 @@ Library Options → Handwriting Gym. This has only been tried with made-up writi
 - Lock a board, then reopen it with Face ID, with the device passcode after Face ID fails, and by cancelling. Only cancelling should leave it shut, without asking for the password.
 - Remove the app, install it again and import a copy sent earlier: only the password should open it.
 - With a locked board open, go to the app switcher: it should show a lock, not the board.
-- Find "Any Colour" actions in the Shortcuts app. Open `anycolour://note?text=hello` from Safari.
+- Find "Any Colour You Like" actions in the Shortcuts app. Open `anycolour://note?text=hello` from Safari.
 - Assistant → Brainstorm (needs Apple Intelligence switched on).
 - VoiceOver: swipe through the items on a board.
 
 ## Speed
-- A board with several thousand strokes: pan, zoom and draw. Nothing has been measured on an iPad.
+- A board with several thousand strokes and items: scroll, pinch, draw, and drag a note across writing. `make bench` measures these steps on a Mac; nothing has been measured on an iPad.
+- Pinch in: the picture may be coarse while the fingers move and must turn sharp when they rest. Pinch out: no blank edges.
+- Colours outside sRGB, and shadows under sticky notes, look the same as in an exported picture.

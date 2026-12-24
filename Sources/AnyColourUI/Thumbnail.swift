@@ -6,6 +6,10 @@ struct Thumbnail: View {
     let info: BoardInfo
     @State private var image: CGImage?
 
+    /// The picture of a large board waits until the board is closed, so closing it counts as a change.
+    /// So does locking it, which takes the picture away.
+    private var version: [AnyHashable] { [info.modified, info.locked, model.isOpen(info.id)] }
+
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 4).fill(.white)
@@ -15,7 +19,7 @@ struct Thumbnail: View {
             LockBadge(info: info).accessibilityHidden(true)
         }
         .overlay { RoundedRectangle(cornerRadius: 4).stroke(.quaternary) }
-        .task(id: info) { image = await model.thumbnail(for: info) }
+        .task(id: version) { image = await model.thumbnail(for: info) }
     }
 }
 

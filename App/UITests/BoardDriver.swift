@@ -1,0 +1,77 @@
+import XCTest
+
+/// Drives the real app on a simulator by touch. The canvas reports what is on it as its value.
+@MainActor
+protocol BoardDriver: XCTestCase {}
+
+/// The app under test, with the settings it was launched with, so that a test can start it again.
+@MainActor
+private enum Session {
+    static var app = XCUIApplication()
+}
+
+extension BoardDriver {
+    var app: XCUIApplication { Session.app }
+
+    /// Starts the app in landscape with an empty library of its own.
+    func launch() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Session.app = XCUIApplication()
+        app.launchEnvironment["ANYCOLOUR_LIBRARY"] = "/tmp/anycolour-ui-\(UUID().uuidString)"
+        app.launch()
+    }
+
+    var canvas: XCUIElement { element("canvas") }
+
+    func element(_ identifier: String) -> XCUIElement { app.descendants(matching: .any)[identifier].firstMatch }
+
+    func tap(_ identifier: String) {
+        XCTAssertTrue(
+            element(identifier).waitForExistence(timeout: 10), "missing \(identifier)")
+        element(identifier).tap()
+    }
+
+    func button(_ title: String) {
+        let button = app.buttons[title].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "missing \(title)")
+        button.tap()
+    }
+
+    /// A place on the canvas, as fractions of its width and height.
+    func point(_ x: Double, _ y: Double) -> XCUICoordinate {
+        canvas.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
+    }
+
+    func drag(from: (Double, Double), to: (Double, Double)) {
+        point(from.0, from.1).press(forDuration: 0.05, thenDragTo: point(to.0, to.1))
+    }
+
+    func expectCanvas(_ value: String) {
+        expectCanvas(NSPredicate(format: "value == %@", value))
+    }
+
+    func expectCanvas(_ predicate: NSPredicate) {
+        let matches = XCTNSPredicateExpectation(predicate: predicate, object: canvas)
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [matches], timeout: 10), .completed,
+            "canvas shows \(String(describing: canvas.value))")
+    }
+
+    /// Scrolls the inspector until a control is there to be touched.
+    func reveal(_ identifier: String) {
+        XCTAssertTrue(app.collectionViews.firstMatch.waitForExistence(timeout: 10))
+        for _ in 0..<8 where !element(identifier).isHittable {
+            app.collectionViews.element(boundBy: app.collectionViews.count - 1).swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(element(identifier).isHittable, "\(identifier) is out of reach")
+    }
+
+    /// Keeps a picture of the screen with the results, for people to look at.
+    func keep(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}

@@ -4,9 +4,8 @@ import Foundation
 public extension AppModel {
     /// The area covered by the visible items, or `nil` for an empty board.
     var contentBounds: Rect? {
-        let items = editor?.board.visibleItems ?? []
-        guard let first = items.first else { return nil }
-        return items.dropFirst().reduce(first.bounds) { $0.union($1.bounds) }
+        let boxes = editor?.visibleBounds ?? []
+        return boxes.first.map { first in boxes.dropFirst().reduce(first) { $0.union($1) } }
     }
 
     /// Moves the view so that `point` is in the middle, keeping the zoom.

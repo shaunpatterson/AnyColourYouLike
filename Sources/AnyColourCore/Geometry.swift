@@ -47,6 +47,12 @@ public extension Rect {
 
     func intersects(_ o: Self) -> Bool { minX <= o.maxX && o.minX <= maxX && minY <= o.maxY && o.minY <= maxY }
 
+    /// Whether there is more than `gap` between the two both across and down.
+    internal func isApart(from o: Self, by gap: Double) -> Bool {
+        (max(minX, maxX) + gap < min(o.minX, o.maxX) || max(o.minX, o.maxX) + gap < min(minX, maxX))
+            && (max(minY, maxY) + gap < min(o.minY, o.maxY) || max(o.minY, o.maxY) + gap < min(minY, maxY))
+    }
+
     func union(_ o: Self) -> Self {
         Self(Point(x: min(minX, o.minX), y: min(minY, o.minY)), Point(x: max(maxX, o.maxX), y: max(maxY, o.maxY)))
     }
@@ -73,12 +79,15 @@ public extension Stroke {
     }
 
     var bounds: Rect {
-        let all = boardPoints
-        guard let first = all.first else { return Rect(x: 0, y: 0, width: 0, height: 0) }
-        let pad = (points.map { max($0.width, $0.height) }.max() ?? 0) / 2
-        var box = Rect(first, first)
-        for p in all.dropFirst() { box = box.union(Rect(p, p)) }
-        return box.insetBy(-pad)
+        let t = transform
+        var pad = 0.0
+        var box: Rect?
+        for p in points {
+            pad = max(pad, p.width, p.height)
+            let place = Point(x: t.a * p.x + t.c * p.y + t.tx, y: t.b * p.x + t.d * p.y + t.ty)
+            box = box?.union(Rect(place, place)) ?? Rect(place, place)
+        }
+        return box?.insetBy(-pad / 2) ?? Rect(x: 0, y: 0, width: 0, height: 0)
     }
 
     mutating func rotate(by angle: Double, around pivot: Point) {

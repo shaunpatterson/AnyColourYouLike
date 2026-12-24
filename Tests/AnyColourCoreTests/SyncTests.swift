@@ -28,6 +28,7 @@ import Testing
             $0.reword("a", "a from the iPad")
             $0.items.append(Item(content: .ink([sharedStroke(1, seed: 1)])))
             $0.paper = .grid
+            $0.appearance = .dark
         }
         try await mac.edit(id) {
             $0.reword("b", "b from the Mac")
@@ -41,7 +42,7 @@ import Testing
         #expect(try await mac.board(id) == board)
         #expect(sharedTexts(board).sorted() == ["", "a from the iPad", "b from the Mac", "new"])
         #expect(sharedSeeds(board) == [1])
-        #expect((board.title, board.paper) == ("Better plans", .grid))
+        #expect((board.title, board.paper, board.appearance) == ("Better plans", .grid, .dark))
         #expect(await ipad.titles() == ["Better plans"])
         let conflicts = try await ipad.conflicts(id) + mac.conflicts(id)
         #expect(conflicts.isEmpty)

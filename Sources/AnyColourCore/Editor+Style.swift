@@ -25,9 +25,7 @@ extension Editor {
                 for i in strokes.indices { strokes[i].color = color }
                 item.content = .ink(strokes)
             case .connector: Self.apply(ItemStyle(line: color), to: &item.content)
-            case .text(var v):
-                v.style.color = color
-                item.content = .text(v)
+            case .text: item.content.restyleText { $0.color = color }
             default: Self.apply(ItemStyle(fill: color), to: &item.content)
             }
         }
@@ -41,22 +39,14 @@ extension Editor {
         }
     }
 
+    /// Changes the style of whole items: parts that look different get the same change, and keep other differences.
     public func setTextStyle(_ body: (inout TextStyle) -> Void) {
         updateSelected { item in
-            switch item.content {
-            case .shape(var v):
-                body(&v.textStyle)
-                item.content = .shape(v)
-            case .sticky(var v):
-                body(&v.textStyle)
-                item.content = .sticky(v)
-            case .text(var v):
-                body(&v.style)
-                item.content = .text(v)
-            case .table(var v):
+            if case .table(var v) = item.content {
                 v.restyleAllText(body)
                 item.content = .table(v)
-            case .ink, .picture, .connector, .link, .file, .board: break
+            } else {
+                item.content.restyleText(body)
             }
         }
     }
@@ -90,19 +80,15 @@ extension Editor {
 
     private static func apply(_ style: ItemStyle, to content: inout Item.Content) {
         let (fill, line, text) = (style.fill, style.line, style.text)
+        if let text { content.restyleText { $0 = text } }
         switch content {
         case .shape(var v):
             v.fill = fill ?? v.fill
             v.stroke = line ?? v.stroke
-            v.textStyle = text ?? v.textStyle
             content = .shape(v)
         case .sticky(var v):
             v.color = fill ?? v.color
-            v.textStyle = text ?? v.textStyle
             content = .sticky(v)
-        case .text(var v):
-            v.style = text ?? v.style
-            content = .text(v)
         case .table(var v):
             v.lineColor = line ?? fill ?? v.lineColor
             v.textStyle = text ?? v.textStyle
@@ -110,7 +96,7 @@ extension Editor {
         case .connector(var v):
             v.color = line ?? v.color
             content = .connector(v)
-        case .ink, .picture, .link, .file, .board: break
+        case .text, .ink, .picture, .link, .file, .board: break
         }
     }
 }

@@ -25,6 +25,9 @@ final class BoardPanels {
     var pickingPhoto = false
     var capturing: CameraCapture?
     var addingLink = false
+    var creatingImage: ImageRequest?
+    /// Asking for the address the selected words should link to.
+    var linkingText = false
     var collaboration: CollaborationSheet?
     var inspector = false
     var finding = false
@@ -75,11 +78,11 @@ struct BoardView: View {
                 }
                 .overlay(alignment: .topTrailing) { TimerChip(model: model) }
                 .overlay(alignment: .bottom) { PresentationBar(model: model) }
-                .overlay(alignment: .bottomTrailing) { zoomMenu }
+                .overlay(alignment: .bottomTrailing) { ZoomMenu(model: model, controller: controller) }
                 .overlay(alignment: .bottom) { NeatenBar(controller: controller) }
                 .modifier(MediaPresentation(model: model, controller: controller))
         }
-        .navigationTitle(editor.board.title)
+        .navigationTitle(editor.title)
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -88,7 +91,10 @@ struct BoardView: View {
         .modifier(AssistantPresentation(model: model, session: assistant))
         .modifier(CollaborationPresentation(model: model, sheet: $panels.collaboration))
         .inspector(isPresented: $panels.inspector) {
-            InspectorView(model: model, controller: controller, fingerDraws: $fingerDraws)
+            // SwiftUI would keep a hidden inspector up to date too, for every step of a drag.
+            if panels.inspector {
+                InspectorView(model: model, controller: controller, fingerDraws: $fingerDraws)
+            }
         }
         .sheet(item: $panels.sheet) { sheet in
             switch sheet {
@@ -107,7 +113,7 @@ struct BoardView: View {
         }
         .fileExporter(
             isPresented: presence(\.exporting), document: panels.exporting, contentType: panels.exportType,
-            defaultFilename: editor.board.title
+            defaultFilename: editor.title
         ) { _ in panels.exporting = nil }
         .alert("Add Link", isPresented: $panels.addingLink) {
             TextField("Web address", text: $address)
@@ -118,6 +124,7 @@ struct BoardView: View {
             Button("Cancel", role: .cancel) {}
         }
         .quickLookPreview($preview)
+        .modifier(ImageCreation(model: model, request: $panels.creatingImage))
         .fileMover(isPresented: presence(\.sending), file: panels.sending) { _ in panels.sending = nil }
         .onChange(of: controller.activatedItem) { open(controller.activatedItem) }
     }
@@ -177,27 +184,11 @@ struct BoardView: View {
         #endif
     }
 
-    private var zoomMenu: some View {
-        let percent = ValueSlider.percent(controller.viewport.zoom)
-        return Menu {
-            ZoomItems(model: model)
-        } label: {
-            Text(percent).monospacedDigit().padding(.horizontal, 8).hitTarget()
-        }
-        .menuStyle(.button)
-        .menuIndicator(.hidden)
-        .buttonStyle(.plain)
-        .background(.regularMaterial, in: Capsule())
-        .fixedSize()
-        .padding(8)
-        .accessibilityLabel("Zoom")
-        .accessibilityValue(percent)
-        .accessibilityIdentifier("zoom")
-    }
-
     /// A field placed over the item being edited.
     @ViewBuilder private var textEditor: some View {
-        if let id = controller.editingItem, let item = editor.item(id) {
+        if let typing = controller.typing {
+            RichTextOverlay(controller: controller, session: typing, panels: panels).id(typing.item)
+        } else if let id = controller.editingItem, let item = editor.item(id) {
             TextEditorOverlay(controller: controller, item: item)
                 .id(id)
         }

@@ -49,7 +49,7 @@ final class InMemoryLink: CollaborationLink {
 /// Lets queued work run until `condition` holds.
 @MainActor
 func eventually(_ what: String, _ condition: () -> Bool) async throws {
-    let deadline = ContinuousClock.now + .seconds(30)
+    let deadline = ContinuousClock.now + patience
     while !condition() {
         try #require(ContinuousClock.now < deadline, "timed out waiting until \(what)")
         await Task.yield()

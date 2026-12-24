@@ -24,6 +24,23 @@
             await harness.close()
         }
 
+        /// The canvas keeps a picture of what it last drew, and the editor of everything on the board.
+        @Test func closingALockedBoardLetsGoOfItsCanvas() async throws {
+            let harness = try Harness(root: temporaryRoot())
+            let model = harness.model
+            await model.newBoard()
+            let id = try #require(model.editor?.board.id)
+            model.editor?.insert(.sticky(Sticky(frame: Rect(x: 0, y: 0, width: 80, height: 80), text: "salary")))
+            try await model.encryptForTest(id)
+            weak let canvas = try await harness.canvas()
+            _ = try await harness.pixel(50, 50)
+            weak let editor = model.editor
+            #expect(canvas != nil && editor != nil)
+            await model.closeIfLocked()
+            try await harness.until("the canvas and the editor are gone") { canvas == nil && editor == nil }
+            await harness.close()
+        }
+
         @Test func theLockCommandsFollowTheStateOfTheBoard() async throws {
             struct State { var json, shown, hidden: String }
             let states = [

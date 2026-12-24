@@ -85,7 +85,7 @@ public extension AppModel {
             let (key, isClean) = try await library.encrypt(
                 id, password: password, replica: await syncing.engine.replica(of: id))
             vault.keep(key, for: id)
-            inkText.boards[id] = nil
+            forgetContents(of: id)
             forgetStyleWords()
             scratch.removePreviews()
             do { try await syncing.engine.forgetContents(of: id) } catch { throw VaultError.leftover }
@@ -93,6 +93,12 @@ public extension AppModel {
         }
         await library.release(id)
         try result.get()
+    }
+
+    /// Forgets what is kept in memory of a board to show or search it while it is closed.
+    internal func forgetContents(of id: UUID) {
+        inkText.forgetReadings(of: id)
+        thumbnails[id] = nil
     }
 
     func removeLock(_ id: UUID) async {

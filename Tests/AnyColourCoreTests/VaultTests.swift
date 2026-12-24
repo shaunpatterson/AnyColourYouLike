@@ -12,8 +12,8 @@ private let password = VaultFixture.password
         let library = try fixture.library()
         let board = try await fixture.board(in: library)
         let package = library.packageURL(for: board.id)
-        let found = Set(try leaks(in: fixture.root).map { $0.prefix { $0 != " " } })
-        #expect(found.count == VaultFixture.secrets.count, "the search finds each of them before")
+        let found = Set(try leaks(in: fixture.root).map { String($0.prefix { $0 != " " }) })
+        #expect(found == Set(VaultFixture.secrets), "the search finds each of them before")
         let pictures = Set(board.assets)
 
         #expect(try await library.encrypt(board.id, password: password).isClean)
