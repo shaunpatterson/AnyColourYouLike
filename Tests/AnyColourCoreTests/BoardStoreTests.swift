@@ -109,3 +109,19 @@ func chunkNameCannotLeaveTheBoard(name: String) async throws {
         }
     }
 }
+
+/// A sum of two such numbers is not a number, and a board with one of those in it can never be saved again.
+@Test func aBoardWithNumbersPastAnyUseIsRefused() async throws {
+    try await withTemporaryBoard { url in
+        try await BoardStore(url: url).save(layeredBoard())
+        let manifest = url.appending(path: "manifest.json")
+        let text = try String(contentsOf: manifest, encoding: .utf8)
+        try Data(text.replacing(#""width":10"#, with: #""width":1e308"#).utf8).write(to: manifest)
+        await #expect(throws: DecodingError.self) { _ = try await BoardStore(url: url).load() }
+    }
+    try await withTemporaryBoard { url in
+        let store = BoardStore(url: url)
+        try await store.save(Board(title: "Ink", items: [Item(content: .ink([stroke(x: 1e300)]))]))
+        await #expect(throws: DecodingError.self) { _ = try await store.load() }
+    }
+}

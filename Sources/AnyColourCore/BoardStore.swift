@@ -109,7 +109,15 @@ public actor BoardStore {
         let decoder = JSONDecoder()
         // Check the version first: a newer layout may not decode as `Manifest`.
         try requireSupported(decoder.decode(Version.self, from: data).version)
+        try requireBounded(data)
         return try decoder.decode(Manifest.self, from: data)
+    }
+
+    /// Sums of enormous numbers are no longer numbers, and a board with one of those in it cannot be saved.
+    static func requireBounded(_ data: Data) throws {
+        guard CollaborationCheck.numbersAreBounded(data) else {
+            throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "A number is out of range"))
+        }
     }
 
     static func requireSupported(_ version: Int) throws {

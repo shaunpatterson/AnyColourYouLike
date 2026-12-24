@@ -106,8 +106,10 @@ extension BoardStore {
     }
 
     private func manifest(ofVersionAt url: URL) throws -> Manifest {
-        let manifest = try JSONDecoder().decode(Snapshot.self, from: Data(contentsOf: url)).manifest
+        let data = try Data(contentsOf: url)
+        let manifest = try JSONDecoder().decode(Snapshot.self, from: data).manifest
         try Self.requireSupported(manifest.version)
+        try Self.requireBounded(data)
         return manifest
     }
 
