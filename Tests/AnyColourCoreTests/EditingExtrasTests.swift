@@ -231,6 +231,13 @@ private func drag(_ c: CanvasController, _ from: Point, _ to: Point) {
     }
 }
 
+@Test func aNoteOfNegativeWidthStillGetsAnotherBesideIt() {
+    let note = Sticky(frame: Rect(x: 20, y: 0, width: -20, height: 90))
+    let c = CanvasController(editor: Editor(board: Board(title: "n", items: [Item(content: .sticky(note))])))
+    c.addNote(beside: note)
+    #expect(c.editor.board.items.count == 2)
+}
+
 @Suite struct AttachmentTests {
     private func ends(_ route: Connector.Route, to target: Rect) -> (Point, Point)? {
         let root = Item(content: .shape(Shape(kind: .ellipse, frame: Rect(x: 0, y: 100, width: 100, height: 60))))
