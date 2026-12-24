@@ -65,6 +65,12 @@ struct CoverTests {
         quiz.editor.selection = []
         quiz.tap(250, 50)
         #expect(quiz.controller.openCovers == [quiz.first])
+        // Nor does dragging it do anything but select it.
+        let before = quiz.editor.board
+        quiz.controller.pointerDown(at: Point(x: 250, y: 50), time: 1)
+        quiz.controller.pointerMoved(to: Point(x: 350, y: 50), time: 1.1)
+        quiz.controller.pointerUp(at: Point(x: 350, y: 50), time: 1.2)
+        #expect(quiz.editor.board == before && quiz.editor.selection == [quiz.first])
     }
 
     @Test func aCoverIsMovedByDraggingAndPickedUpByTappingTwice() throws {
