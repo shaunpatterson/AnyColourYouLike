@@ -55,6 +55,12 @@ private let password = VaultFixture.password
         try Data(contentsOf: package.appending(path: names[0])).write(to: package.appending(path: names[1]))
         #expect(try await library.versions(of: board.id).count == names.count - 1)
         #expect(try await library.open(board.id) == board)
+
+        // Nobody can read it any more, so it must not keep the password from being changed, or the lock on.
+        try await library.changePassword(board.id, to: "another password")
+        #expect(try await library.versions(of: board.id).count == names.count - 1)
+        try await library.decrypt(board.id)
+        #expect(try await library.open(board.id) == board)
     }
 
     /// `true`: the boards have the same key and password, one being a copy of the other.
