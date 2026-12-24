@@ -1,17 +1,64 @@
+import AnyColourCanvas
 import AnyColourCore
 import Foundation
 
 /// Making, naming, filing and deleting boards.
 public extension AppModel {
-    func newBoard() async {
+    /// Makes a blank board and opens it, without a question.
+    func newBoard() async { await makeBoard(titled: "Untitled") }
+
+    /// Asks what the new board should start with, unless the person always wants a blank one.
+    internal func askForNewBoard(in defaults: UserDefaults) async {
+        if defaults.bool(forKey: BoardStart.alwaysBlankKey) { await newBoard() } else { starting.isChoosing = true }
+    }
+
+    /// Makes the board that was asked for; `nil` is a blank one. A second tap while the sheet closes makes no other.
+    internal func start(with template: BoardTemplate?, on day: Date) async {
+        guard starting.isChoosing else { return }
+        starting.isChoosing = false
+        guard let template else {
+            await newBoard()
+            return
+        }
+        var examples: Set<UUID> = []
+        await makeBoard(titled: BoardStart.title(of: template, on: day, in: .current)) { board in
+            (board, examples) = template.fill(board)
+        }
+        guard let controller, !examples.isEmpty else { return }
+        controller.examples = Examples(examples, on: controller.editor.board)
+        starting.framed = nil
+        frameNewBoard()
+    }
+
+    private func makeBoard(titled title: String, _ fill: ((inout Board) -> Void)? = nil) async {
         await attempt {
             var folder: UUID?
             if case .folder(let id) = filter { folder = id }
-            let board = try await library.create(title: "Untitled", folder: folder)
+            var board = try await library.create(title: title, folder: folder)
+            if let fill {
+                fill(&board)
+                try await library.save(board)
+            }
             query = ""
             if [.recentlyDeleted, .favorites, .toDo].contains(filter) { filter = .all }
             await open(board.id)
         }
+    }
+
+    /// Shows all of a new board above the question about its examples. The canvas may only find out how large it is
+    /// once it is on screen, so this is asked again then, but it leaves a board alone that the person has moved.
+    internal func frameNewBoard() {
+        guard let controller, starting.framed == nil || starting.framed == controller.viewport,
+            let area = Exporter.contentRect(controller.editor.board)
+        else { return }
+        let (width, height) = (viewSize.width, viewSize.height)
+        let free = max(height / 2, height - ExamplesBar.room)
+        let zoom = min(1, width / area.width, free / area.height)
+        show(
+            Rect(
+                x: area.midX - width / zoom / 2, y: area.midY - free / zoom / 2, width: width / zoom,
+                height: height / zoom))
+        starting.framed = controller.viewport
     }
 
     func duplicate(_ id: UUID) async {

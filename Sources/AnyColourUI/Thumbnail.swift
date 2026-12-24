@@ -47,7 +47,7 @@ struct BoardGrid: View {
         }
         .navigationTitle("Boards")
         .toolbar {
-            Button("New Board", systemImage: "square.and.pencil") { Task { await model.newBoard() } }
+            Button("New Board", systemImage: "square.and.pencil") { Task { await model.askForNewBoard(in: .standard) } }
                 .accessibilityIdentifier("gridNewBoard")
         }
     }

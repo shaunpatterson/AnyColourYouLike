@@ -4,12 +4,23 @@ import Foundation
 public struct BoardTemplate: Identifiable, Sendable {
     public let id: String
     public let name: String
-    public let category: String
+    /// What it is good for, in a few words.
+    public let summary: String
+    /// The pattern of a board that starts with it; `nil` is dots.
+    private(set) var paper: Paper?
     private let build: @Sendable (inout TemplateBuilder) -> Void
 
-    init(_ id: String, _ name: String, _ category: String, _ build: @escaping @Sendable (inout TemplateBuilder) -> Void)
-    {
-        (self.id, self.name, self.category, self.build) = (id, name, category, build)
+    init(
+        _ id: String, _ name: String, _ summary: String,
+        _ build: @escaping @Sendable (inout TemplateBuilder) -> Void
+    ) {
+        (self.id, self.name, self.summary, self.build) = (id, name, summary, build)
+    }
+
+    func on(_ paper: Paper) -> Self {
+        var copy = self
+        copy.paper = paper
+        return copy
     }
 
     /// The template's items with their top left corner near `origin`, with new identities on every call.
@@ -17,6 +28,15 @@ public struct BoardTemplate: Identifiable, Sendable {
 
     /// Saved views of the template placed at `origin`: the whole of it first, then any sections.
     public func scenes(at origin: Point) -> [BoardScene] { builder(at: origin).scenes(named: name) }
+
+    /// Puts the template and its paper on an empty board. `examples` are the items that only show what the rest is for.
+    public func fill(_ board: Board) -> (board: Board, examples: Set<UUID>) {
+        let built = builder(at: .zero)
+        var next = board
+        (next.items, next.scenes) = (built.items, built.scenes(named: name))
+        (next.paper, next.showsGrid) = (paper, true)
+        return (next, built.examples)
+    }
 
     func builder(at origin: Point) -> TemplateBuilder {
         var builder = TemplateBuilder()
@@ -27,22 +47,43 @@ public struct BoardTemplate: Identifiable, Sendable {
 }
 
 public enum Templates {
-    public static let all: [BoardTemplate] = [
-        BoardTemplate("kanban", "Kanban", "Planning", TemplateBuilder.kanban),
-        BoardTemplate("weekly-planner", "Weekly Planner", "Planning", TemplateBuilder.weeklyPlanner),
-        BoardTemplate("timeline", "Timeline", "Planning", TemplateBuilder.timeline),
-        BoardTemplate("habit-tracker", "Habit Tracker", "Planning", TemplateBuilder.habitTracker),
-        BoardTemplate("mind-map", "Mind Map", "Diagrams", TemplateBuilder.mindMap),
-        BoardTemplate("flowchart", "Flowchart", "Diagrams", TemplateBuilder.flowchart),
-        BoardTemplate("venn", "Venn Diagram", "Diagrams", TemplateBuilder.venn),
-        BoardTemplate("swot", "SWOT Analysis", "Strategy", TemplateBuilder.swot),
-        BoardTemplate("eisenhower", "Eisenhower Matrix", "Strategy", TemplateBuilder.eisenhower),
-        BoardTemplate("cornell-notes", "Cornell Notes", "Notes", TemplateBuilder.cornellNotes),
-        BoardTemplate("meeting-notes", "Meeting Notes", "Notes", TemplateBuilder.meetingNotes),
-        BoardTemplate("retrospective", "Retrospective", "Team", TemplateBuilder.retrospective),
-        BoardTemplate("user-story-map", "User Story Map", "Design", TemplateBuilder.userStoryMap),
-        BoardTemplate("storyboard", "Storyboard", "Design", TemplateBuilder.storyboard),
+    /// Offered first for a new board.
+    public static let starters: [BoardTemplate] = [
+        BoardTemplate(
+            "cornell-notes", "Lesson or Lecture", "Notes, questions beside them, and a summary",
+            TemplateBuilder.cornellNotes),
+        BoardTemplate("mind-map", "Mind Map", "One idea, and all that belongs to it", TemplateBuilder.mindMap),
+        BoardTemplate(
+            "weekly-planner", "Plan a Week", "Seven days, and what matters most", TemplateBuilder.weeklyPlanner),
+        BoardTemplate("meeting-notes", "Meeting", "What to discuss, and who does what", TemplateBuilder.meetingNotes),
+        BoardTemplate(
+            "problem", "Work Through a Problem", "Math and science, step by step on grid paper", TemplateBuilder.problem
+        )
+        .on(.grid),
+        BoardTemplate(
+            "mood-board", "Mood Board", "Pictures, colors and words that go together", TemplateBuilder.moodBoard),
+        BoardTemplate("trip", "Trip", "Each day, the places, and what to pack", TemplateBuilder.trip),
+        BoardTemplate("game-map", "Game Map", "Land and tokens on hexagon paper", TemplateBuilder.gameMap)
+            .on(.hexagons),
     ]
+
+    public static let others: [BoardTemplate] = [
+        BoardTemplate("kanban", "Kanban", "Work to do, doing and done", TemplateBuilder.kanban),
+        BoardTemplate("timeline", "Timeline", "Dates in a row, and what happens on them", TemplateBuilder.timeline),
+        BoardTemplate("habit-tracker", "Habit Tracker", "Tick off each day of the week", TemplateBuilder.habitTracker),
+        BoardTemplate("flowchart", "Flowchart", "Steps, and the choices between them", TemplateBuilder.flowchart),
+        BoardTemplate("venn", "Venn Diagram", "What two things share", TemplateBuilder.venn),
+        BoardTemplate("swot", "SWOT Analysis", "Strengths, weaknesses, chances and risks", TemplateBuilder.swot),
+        BoardTemplate(
+            "eisenhower", "Eisenhower Matrix", "What is urgent, and what is important", TemplateBuilder.eisenhower),
+        BoardTemplate(
+            "retrospective", "Retrospective", "What went well, and what to change", TemplateBuilder.retrospective),
+        BoardTemplate(
+            "user-story-map", "User Story Map", "What people do, and when you build it", TemplateBuilder.userStoryMap),
+        BoardTemplate("storyboard", "Storyboard", "A story in six pictures", TemplateBuilder.storyboard),
+    ]
+
+    public static let all = starters + others
 }
 
 public extension Editor {

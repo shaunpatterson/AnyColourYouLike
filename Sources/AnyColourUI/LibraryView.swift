@@ -48,10 +48,10 @@ struct LibraryView: View {
             if case .success(let url) = result { Task { await model.importBoard(from: url) } }
         }
         .toolbar {
-            Button("New Board", systemImage: "square.and.pencil") { Task { await model.newBoard() } }
-                .keyboardShortcut("n")
+            Button("New Board", systemImage: "square.and.pencil") { Task { await model.askForNewBoard(in: .standard) } }
                 .accessibilityIdentifier("newBoard")
             Menu("Library Options", systemImage: "ellipsis") {
+                NewFromTemplateItem(model: model)
                 Button("Import Board…") { importingBoard = true }
                 Button("Empty Recently Deleted", role: .destructive) { confirmingEmpty = true }
                 Button("New Folder") {

@@ -12,9 +12,14 @@ struct TemplateBuilder {
         static let purple = RGBA(r: 0.93, g: 0.87, b: 0.99)
     }
 
+    /// For text over a tint. Black text turns white in Dark Mode, but what is filled stays as it is.
+    static let ink = RGBA(r: 0.22, g: 0.22, b: 0.24)
+
     static let weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
     private(set) var items: [Item] = []
+    /// Those that only show what the rest is for.
+    private(set) var examples: Set<UUID> = []
     private var sections: [BoardScene] = []
 
     @discardableResult
@@ -24,15 +29,22 @@ struct TemplateBuilder {
         return item.id
     }
 
+    /// Everything `add` adds is an example, and can be cleared away.
+    mutating func example(_ add: (inout Self) -> Void) {
+        let first = items.count
+        add(&self)
+        examples.formUnion(items[first...].map(\.id))
+    }
+
     /// A filled shape with centred text.
     @discardableResult
     mutating func shape(_ kind: Shape.Kind, _ frame: Rect, _ text: String, fill: RGBA) -> UUID {
         add(.shape(Shape(kind: kind, frame: frame, fill: fill, text: text, textStyle: TextStyle(alignment: .center))))
     }
 
-    /// A white box with a grey edge.
+    /// An empty box with a grey edge.
     mutating func outline(_ frame: Rect) {
-        add(.shape(Shape(kind: .rectangle, frame: frame, fill: .white, stroke: .gray)))
+        add(.shape(Shape(kind: .rectangle, frame: frame, fill: nil, stroke: .gray)))
     }
 
     @discardableResult
@@ -46,7 +58,11 @@ struct TemplateBuilder {
 
     /// A bold, centred line of text.
     mutating func heading(_ frame: Rect, _ text: String, size: Double) {
-        self.text(frame, text, style: TextStyle(size: size, bold: true, alignment: .center))
+        heading(frame, text, size: size, color: .black)
+    }
+
+    mutating func heading(_ frame: Rect, _ text: String, size: Double, color: RGBA) {
+        self.text(frame, text, style: TextStyle(size: size, bold: true, alignment: .center, color: color))
     }
 
     /// A table filled row by row; the column count is that of the first row.

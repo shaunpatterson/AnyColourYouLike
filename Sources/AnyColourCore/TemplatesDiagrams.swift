@@ -3,14 +3,20 @@ import Foundation
 extension TemplateBuilder {
     static func mindMap(_ b: inout TemplateBuilder) {
         let root = b.shape(.ellipse, Rect(x: 0, y: 140, width: 200, height: 96), "Central idea", fill: Tint.yellow)
-        for (i, tint) in [Tint.blue, Tint.green, Tint.purple].enumerated() {
-            let y = Double(i) * 160
-            let topic = b.shape(
-                .roundedRectangle, Rect(x: 280, y: y, width: 180, height: 56), "Topic \(i + 1)", fill: tint)
-            let detail = b.shape(
-                .roundedRectangle, Rect(x: 540, y: y, width: 160, height: 56), "Detail", fill: tint)
-            b.branch(root, topic)
-            b.branch(topic, detail)
+        let topics = [
+            ("Why", "What is better", Tint.blue), ("Who", "Who can help", Tint.green),
+            ("How", "First step", Tint.purple),
+        ]
+        b.example { b in
+            for (i, (name, about, tint)) in topics.enumerated() {
+                let y = Double(i) * 160
+                let topic = b.shape(
+                    .roundedRectangle, Rect(x: 280, y: y, width: 180, height: 56), name, fill: tint)
+                let detail = b.shape(
+                    .roundedRectangle, Rect(x: 540, y: y, width: 160, height: 56), about, fill: tint)
+                b.branch(root, topic)
+                b.branch(topic, detail)
+            }
         }
     }
 
