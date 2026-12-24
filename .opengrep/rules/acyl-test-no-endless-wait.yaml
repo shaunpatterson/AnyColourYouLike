@@ -1,0 +1,10 @@
+rules:
+  - id: acyl-test-no-endless-wait
+    languages: [regex]
+    severity: ERROR
+    message: >-
+      A loop that only waits has no end if the moment is missed, and hangs the whole run. Use `eventually`, which
+      gives up, or `Task.immediate` for something that is soon over.
+    paths:
+      include: ['/Tests/', '/App/UITests/']
+    pattern-regex: 'while\s[^\n{]*\{\s*(try )?await Task\.yield\(\)\s*\}'

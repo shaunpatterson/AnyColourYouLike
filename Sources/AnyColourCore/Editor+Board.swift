@@ -8,6 +8,9 @@ public extension Editor {
     func setShowsGrid(_ shows: Bool) { change { $0.showsGrid = shows } }
 
     /// Chooses the canvas pattern and shows it.
+    /// `nil` follows the system.
+    func setAppearance(_ appearance: BoardAppearance?) { change { $0.appearance = appearance } }
+
     func setPaper(_ paper: Paper) {
         change { board in
             board.paper = paper == .dots ? nil : paper

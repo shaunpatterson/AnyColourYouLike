@@ -1,7 +1,7 @@
 # Commands are the same locally, in git hooks and in CI.
 SWIFT_PATHS := Sources Tests App Package.swift
 
-.PHONY: setup format lint test coverage bench habits check run app e2e-ipad
+.PHONY: setup format lint test coverage bench bench-check habits check run app e2e-ipad
 
 setup:
 	brew bundle
@@ -27,6 +27,10 @@ coverage:
 
 bench:
 	swift run -c release anycolour-bench
+
+# Fails if a step that used to cost the same on any board now grows with it.
+bench-check:
+	swift run -c release anycolour-bench check
 
 habits:
 	habit-hooks --branch origin/main

@@ -31,6 +31,10 @@ extension LibrarySync {
         for name in mine.keys where name.hasSuffix(".board") && !current.contains(name) {
             try await folder.remove(path(name))
         }
+        report.exposed = locked.filter { id in
+            // One that was never shared is not there, whatever could not be read.
+            state.boards[id] != nil && others?.allSatisfy { $0.boards[id] == nil } != true
+        }
         if let others { try await removeAssets(from: folder, present: present, keeping: others + [index]) }
         try saveState()
     }

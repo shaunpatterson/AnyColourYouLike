@@ -27,7 +27,15 @@ public struct InsertStyles: Codable, Equatable, Sendable {
         case .connector(let v): connector = v
         case .ink, .picture, .table, .link, .file, .board: return false
         }
+        forgetWords()
         return true
+    }
+
+    /// What was written on the items these looks came from.
+    public mutating func forgetWords() {
+        shape?.text = ""
+        sticky?.text = ""
+        connector?.label = nil
     }
 
     func shape(_ kind: Shape.Kind, frame: Rect) -> Shape {

@@ -23,6 +23,9 @@ public struct Layer: Codable, Equatable, Sendable, Identifiable {
     }
 }
 
+/// How a white board looks, whatever the system is set to.
+public enum BoardAppearance: String, Codable, Sendable, CaseIterable { case light, dark }
+
 /// The pattern drawn on the canvas when the grid is shown.
 public enum Paper: String, Codable, Sendable, CaseIterable { case dots, lines, grid, isometric }
 
@@ -58,6 +61,8 @@ public struct Board: Equatable, Sendable {
     public var layers: [Layer]
     /// `nil` is the dot grid.
     public var paper: Paper?
+    /// `nil` follows the system.
+    public var appearance: BoardAppearance?
 
     public init(
         id: UUID = UUID(), title: String, items: [Item] = [], background: RGBA = .white,
@@ -81,6 +86,12 @@ public struct Board: Equatable, Sendable {
         var (mine, theirs) = (self, other)
         (mine.items, theirs.items) = ([], [])
         return mine == theirs
+    }
+
+    /// Whether to draw the board dark. Only a white board ever is; a colour the person chose is left alone.
+    public func isDark(inDarkMode systemIsDark: Bool) -> Bool {
+        guard background == .white else { return false }
+        return appearance.map { $0 == .dark } ?? systemIsDark
     }
 
     /// Names of the files the board's items refer to.
