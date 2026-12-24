@@ -143,6 +143,29 @@ import Testing
         #expect(try await mac.info(id).locked == nil)
     }
 
+    /// A lock must hold on a device that gets the board from somebody who has yet to hear of it.
+    @Test func aBoardLockedAnywhereArrivesLocked() async throws {
+        let fixture = try SyncFixture()
+        let ((_, mac), id) = try await fixture.pair()
+        try await mac.library.setLocked(id, true)
+        try await mac.sync()
+        let late = try fixture.device("late")
+        try await late.sync()
+        #expect(try await late.info(id).locked == true)
+    }
+
+    @Test func aBoardArrivesWithItsOwnDateAndCanBeMarkedAndUnmarked() async throws {
+        let fixture = try SyncFixture()
+        let ((ipad, mac), id) = try await fixture.pair()
+        let (here, there) = (try await ipad.info(id), try await mac.info(id))
+        #expect(!there.favorite && there.modified == here.modified && there.locked == nil)
+        for favorite in [true, false, true, false] {
+            try await ipad.library.setFavorite(id, favorite)
+            try await fixture.settle(ipad, mac)
+            #expect(try await mac.info(id).favorite == favorite)
+        }
+    }
+
     @Test func aFolderCannotContainItself() {
         let (a, b) = (UUID(), UUID())
         var index = Library.Index()

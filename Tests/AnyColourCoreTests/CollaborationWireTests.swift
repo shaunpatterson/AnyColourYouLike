@@ -142,6 +142,11 @@ struct CollaborationWireTests {
             stroke.randomSeed = UInt32(n)
             board.items.append(Item(content: .ink([stroke])))
         }
+        for _ in 0..<30 {
+            board.items.append(Item(content: .shape(path)))
+            board.items.append(
+                Item(content: .text(TextBox(frame: frame, text: String(repeating: "word ", count: 2_000)))))
+        }
         var host = Replica(sharing: board)
         host.edit { e in
             e.selection = [e.board.items[1].id, e.board.items[20].id]

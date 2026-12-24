@@ -110,6 +110,35 @@ import Testing
         #expect(try await mac.names(id) == ["a", "b"])
     }
 
+    @Test func aLargeBoardComesBackWhole() throws {
+        var random = ShuffleGenerator(state: 1)
+        let numbers = (0..<60_000).map { _ in Double(random.next() % 1_000_000) / 7 }
+        let packed = try SyncFile.pack(numbers)
+        #expect(packed.count > 200_000)
+        #expect(try JSONDecoder().decode([Double].self, from: SyncFile.unpack(packed)) == numbers)
+    }
+
+    @Test(arguments: ["../../library", ""])
+    func anIndexThatNamesFilesElsewhereIsRefused(name: String) throws {
+        let good = String(repeating: "a", count: 64)
+        for (file, asset, isFine) in [(good, good, true), (name, good, false), (good, name, false)] {
+            let copy = SyncCopy(file: file, assets: [asset], seen: SyncVector(), overruled: [])
+            let data = try SyncFile.seal(SyncIndex(catalog: SyncCatalog(), boards: [UUID(): copy]))
+            #expect(((try? SyncFile.index(in: data)) != nil) == isFine)
+        }
+    }
+
+    @Test func aBoardOthersWouldRefuseIsReportedInsteadOfSent() async throws {
+        let fixture = try SyncFixture()
+        let ((ipad, mac), id) = try await fixture.pair()
+        try await ipad.edit(id) {
+            $0.items.append(Item(content: .sticky(Sticky(frame: Rect(x: 0, y: 0, width: 1e9, height: 9)))))
+        }
+        #expect(try await ipad.sync().problems == ["“Plans” is too large to sync."])
+        #expect(try await mac.sync().problems.isEmpty)
+        #expect(try await mac.names(id) == ["a", "b"])
+    }
+
     @Test func aCopiedLibraryBecomesADeviceOfItsOwn() async throws {
         let fixture = try SyncFixture()
         let ((ipad, mac), id) = try await fixture.pair()
