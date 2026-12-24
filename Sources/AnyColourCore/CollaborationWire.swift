@@ -185,6 +185,9 @@ enum CollaborationCheck {
             && table.frame.width > 0 && table.frame.height > 0
     }
 
+    /// Whether something is where people and their devices can get at it.
+    static func isInReach(_ rect: Rect) -> Bool { isSafe(rect) }
+
     private static func isSafe(_ rect: Rect) -> Bool {
         abs(rect.x) <= extent && abs(rect.y) <= extent && (0...extent).contains(rect.width)
             && (0...extent).contains(rect.height)

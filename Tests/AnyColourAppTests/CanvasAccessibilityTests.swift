@@ -35,6 +35,26 @@ struct CanvasAccessibilityTests {
             ])
     }
 
+    @Test func aNoteIsReadWithWhatIsWrittenOnIt() {
+        let stroke = Stroke(
+            inkType: "com.apple.ink.pen", color: .black, createdAt: 0, randomSeed: 1,
+            points: [20.0, 60].map {
+                StrokePoint(
+                    x: $0, y: 50, timeOffset: 0, width: 4, height: 4, opacity: 1, force: 1, azimuth: 0, altitude: 1,
+                    secondaryScale: 1, threshold: 0)
+            })
+        let c = controller([note("Shop", x: 0, y: 0)])
+        let id = c.editor.board.items[0].id
+        c.editor.addStroke(stroke)
+        #expect(
+            CanvasElement.list(c, size: size, words: [id: "buy milk"]).map(\.label) == ["Sticky note, Shop, buy milk"])
+        c.editor.setText("", of: id)
+        #expect(CanvasElement.list(c, size: size, words: [id: "buy milk"]).map(\.label) == ["Sticky note, buy milk"])
+        c.editor.selection = [id]
+        c.editor.coverSelection()
+        #expect(CanvasElement.list(c, size: size, words: [id: "buy milk"]).map(\.label) == ["Cover, closed"])
+    }
+
     @Test func voiceOverMeetsACoverButNotTheAnswerUnderIt() throws {
         let c = controller([note("Paris", x: 20, y: 20), note("It is Paris, of course", x: 60, y: 60)])
         c.editor.select(c.editor.board.items[0].id)

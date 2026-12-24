@@ -16,7 +16,7 @@ public extension Item {
     }
 
     /// The frame or table it moves along with.
-    internal var holder: UUID? { meta.cell?.table ?? meta.container }
+    internal var holder: UUID? { cell?.table ?? container }
 
     /// Whether any of it is in `box`. Attached lines always count: where they are is worked out later.
     internal func reaches(_ box: Rect) -> Bool {

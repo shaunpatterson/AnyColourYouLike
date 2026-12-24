@@ -16,7 +16,10 @@ extension Editor {
         guard adopt(next) else { return }
         // A drag or text entry in progress must not count the others' changes as its own.
         if let base = transaction {
-            transaction = CollaborationPatch(force: true).apply(from: before, to: next, onto: base)
+            var start = CollaborationPatch(force: true).apply(from: before, to: next, onto: base)
+            // What others wrote on a note being dragged belongs where the note was, if this is undone.
+            followUp(&start)
+            transaction = start
         }
         forgetMissing()
         if !next.layers.contains(where: { $0.id == activeLayer }) { activeLayer = nil }

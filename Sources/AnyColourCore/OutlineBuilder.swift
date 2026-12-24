@@ -21,6 +21,8 @@ struct OutlineBuilder {
     private var contents: [UUID?: [Node]] = [:]
     private var members: [UUID: [Node]] = [:]
     private var groupBoxes: [UUID: Rect] = [:]
+    /// The note that a drawing is written on. It has no row of its own there: it is some of what the note says.
+    private var notes: [UUID: UUID] = [:]
     /// The lines under each item, and those between it and others.
     private var lines: [UUID: [Int]] = [:]
     private(set) var links: [UUID: [BoardOutline.Link]] = [:]
@@ -31,6 +33,11 @@ struct OutlineBuilder {
         (self.board, self.bounds) = (board, bounds)
         for i in board.items.indices where positions[board.items[i].id] == nil && board.isVisible(board.items[i]) {
             positions[board.items[i].id] = i
+        }
+        for (note, writing) in board.writing where positions[note] != nil {
+            for i in writing where positions.removeValue(forKey: board.items[i].id) != nil {
+                notes[board.items[i].id] = note
+            }
         }
         for i in board.items.indices {
             guard let group = board.items[i].group else { continue }
@@ -81,7 +88,8 @@ struct OutlineBuilder {
     }
 
     private func target(of end: Connector.End) -> UUID? {
-        end.item.flatMap { id in positions[id].flatMap { board.items[$0].isConnector ? nil : id } }
+        end.item.map { notes[$0] ?? $0 }
+            .flatMap { id in positions[id].flatMap { board.items[$0].isConnector ? nil : id } }
     }
 
     private func group(ofItem i: Int) -> UUID? {

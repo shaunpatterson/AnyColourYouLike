@@ -27,7 +27,7 @@ struct BoardEditItems: MenuContent {
 
     var entries: [MenuEntry] {
         MenuSection {
-            MenuCommand("Copy as Mermaid") { model.copyAsMermaid(to: GeneralPasteboard()) }
+            MenuCommand("Copy as Mermaid") { Task { await model.copyAsMermaid(to: GeneralPasteboard()) } }
             MenuCommand("Copy as Image") { Task { await model.copyAsImage(to: GeneralPasteboard()) } }
                 .keyboardShortcut("c", modifiers: [.command, .shift])
                 .disabled(nothingSelected)

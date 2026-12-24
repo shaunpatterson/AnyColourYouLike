@@ -107,6 +107,8 @@ enum EverydayWords {
         "Match Size": "same equal",
         "Group": "join together combine",
         "Ungroup": "separate split apart",
+        "Attach to Note": "stick handwriting drawing ink keep together glue sticky",
+        "Detach from Note": "free handwriting drawing ink separate loose unstick sticky",
         "Lock": "freeze fix stop pin",
         "Unlock": "unfreeze",
         "Flip Horizontal": "mirror reverse",

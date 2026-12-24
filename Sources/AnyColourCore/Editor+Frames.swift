@@ -17,7 +17,7 @@ public extension Editor {
 
     /// The selected items that a frame can be put around: not those in cells, which belong to their table.
     private var framable: [Item] {
-        let held = board.contents(of: Set(selectedItems.filter(\.isContainer).map(\.id)))
+        let held = contentsOfHolders(among: selection)
         return selectedItems.filter { board.isEditable($0) && $0.meta.cell == nil && !held.contains($0.id) }
     }
 
@@ -95,7 +95,7 @@ public extension Editor {
         let items = selectedItems
         let selected = items.filter(\.isContainer)
         guard selected.isEmpty else { return selected }
-        let homes = Set(items.compactMap(\.meta.container))
+        let homes = Set(items.compactMap { (note(of: $0) ?? $0).meta.container })
         return homes.isEmpty ? [] : board.items.filter { homes.contains($0.id) }
     }
 
@@ -111,14 +111,14 @@ public extension Editor {
         }
     }
 
-    /// The frames the selection would be in if it were let go now.
+    /// The frames, and for drawings the notes, that the selection would be in if it were let go now.
     internal var homesOfSelection: Set<UUID> {
-        if index.containers.isEmpty { return [] }
+        let items = selectedItems.filter { board.isEditable($0) && $0.meta.cell == nil }
+        if index.containers.isEmpty, !items.contains(where: \.canBeOnNote) { return [] }
+        let notes = NoteFinder(board)
         var finder = FrameFinder(board, frames: frames)
-        let moving = selectionWithContents
-        return Set(
-            selectedItems.filter { board.isEditable($0) && $0.meta.cell == nil }.compactMap { finder.home(of: $0) }
-        ).subtracting(moving)
+        let homes = items.compactMap { notes.home(of: $0, on: note(of: $0))?.id ?? finder.home(of: $0) }
+        return Set(homes).subtracting(selectionWithContents)
     }
 
     /// What a plain mark in `box` carries, so that marks next to each other in one frame can share an item.
@@ -129,16 +129,17 @@ public extension Editor {
         return ItemMeta(layer: activeLayer, container: finder.home(of: mark))
     }
 
-    /// A selected frame stands for what is in it: resizing it, or giving it a colour, leaves the contents alone.
+    /// A selected frame stands for what is in it, and a note for what is written on it: resizing it, or giving it a
+    /// colour, leaves the contents alone.
     internal func deselectContents() {
-        let held = contentsOfFrames(among: selection)
+        let held = contentsOfHolders(among: selection)
         if !held.isEmpty { selection.subtract(held) }
     }
 
-    /// What is in those of the given items that are frames.
-    internal func contentsOfFrames(among ids: Set<UUID>) -> Set<UUID> {
+    /// What is in those of the given items that are frames, and on those that are notes.
+    internal func contentsOfHolders(among ids: Set<UUID>) -> Set<UUID> {
         let chosen = Set(frames.map(\.id)).intersection(ids)
-        return chosen.isEmpty ? [] : board.contents(of: chosen)
+        return writing(on: ids).union(chosen.isEmpty ? [] : board.contents(of: chosen))
     }
 
     /// Every frame, back to front.

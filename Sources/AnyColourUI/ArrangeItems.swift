@@ -38,6 +38,14 @@ struct ArrangeItems: MenuContent {
             MenuCommand("Unlock") { editor.setLocked(false) }.accessibilityIdentifier("unlock")
                 .disabled(!items.contains(where: \.locked))
         }
+        MenuSection {
+            MenuCommand("Attach to Note") { editor.attachToNote() }.accessibilityIdentifier("attachToNote")
+                .accessibilityHint("The selected drawing will go wherever the selected note goes.")
+                .disabled(!editor.canAttachToNote)
+            MenuCommand("Detach from Note") { editor.detachFromNote() }.accessibilityIdentifier("detachFromNote")
+                .accessibilityHint("The writing on the note will stay when the note is moved.")
+                .disabled(!editor.canDetachFromNote)
+        }
         // Frames stay upright.
         MenuSection {
             MenuCommand("Flip Horizontal") { editor.flip(.horizontal) }.accessibilityIdentifier("flipHorizontal")

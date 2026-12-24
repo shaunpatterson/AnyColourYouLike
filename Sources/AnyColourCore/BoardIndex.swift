@@ -12,6 +12,10 @@ package struct BoardIndex {
     package private(set) var extents: [Rect] = []
     /// Where the frames are, back to front, which is asked for on every step of a drag.
     private(set) var containers: [Int] = []
+    /// Where the drawings are, back to front.
+    private(set) var ink: [Int] = []
+    /// Where those drawings are that say what they are in or on.
+    private(set) var heldInk: [Int] = []
     private var positions: [UUID: Int] = [:]
     /// A damaged file may use one identifier twice.
     private var isUnique: Bool { positions.count == extents.count }
@@ -27,6 +31,8 @@ package struct BoardIndex {
     private mutating func place(_ items: [Item]) {
         positions = Dictionary(items.enumerated().map { ($1.id, $0) }) { first, _ in first }
         containers = items.indices.filter { items[$0].isContainer }
+        ink = items.indices.filter { items[$0].isInk }
+        heldInk = ink.filter { items[$0].isHeldInk }
     }
 
     // MARK: Looking up
@@ -50,12 +56,9 @@ package struct BoardIndex {
     /// Follows a change to one item that keeps its identifier.
     package mutating func replace(at i: Int, with item: Item) {
         (bounds[i], extents[i]) = (item.bounds, item.extent)
-        let listed = containers.firstIndex(of: i)
-        if item.isContainer, listed == nil {
-            containers = (containers + [i]).sorted()
-        } else if !item.isContainer, let listed {
-            containers.remove(at: listed)
-        }
+        containers.list(i, item.isContainer)
+        ink.list(i, item.isInk)
+        heldInk.list(i, item.isHeldInk)
     }
 
     /// Follows a change, returning the areas to draw again, or `nil` when that is everything.
@@ -111,6 +114,8 @@ package struct BoardIndex {
         if before.isEmpty, end == 0 {
             for i in after where positions[new[i].id] == nil { positions[new[i].id] = i }
             containers += after.filter { new[$0].isContainer }
+            ink += after.filter { new[$0].isInk }
+            heldInk += after.filter { new[$0].isHeldInk }
         } else {
             place(new)
         }
@@ -118,6 +123,22 @@ package struct BoardIndex {
     }
 }
 
+private extension Item {
+    var isHeldInk: Bool { isInk && container != nil }
+}
+
 private extension [Int] {
+    /// Puts a number in a list in ascending order, or takes it out.
+    mutating func list(_ number: Int, _ belongs: Bool) {
+        var (low, high) = (0, count)
+        while low < high {
+            let middle = (low + high) / 2
+            if self[middle] < number { low = middle + 1 } else { high = middle }
+        }
+        let isListed = low < count && self[low] == number
+        if belongs, !isListed { insert(number, at: low) }
+        if !belongs, isListed { remove(at: low) }
+    }
+
     var isSorted: Bool { zip(self, dropFirst()).allSatisfy { $0 < $1 } }
 }

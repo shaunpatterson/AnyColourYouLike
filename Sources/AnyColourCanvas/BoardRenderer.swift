@@ -46,7 +46,7 @@ public struct BoardRenderer {
         draw(plan, over: visible, in: context)
     }
 
-    static func turn(_ context: CGContext, for item: Item) {
+    package static func turn(_ context: CGContext, for item: Item) {
         guard item.rotation != 0 else { return }
         let centre = item.frame.center
         context.translateBy(x: centre.x, y: centre.y)

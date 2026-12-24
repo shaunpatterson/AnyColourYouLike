@@ -44,7 +44,7 @@ import Testing
         session.chooseFirst()
         #expect(editor.selection == [notes[1]])
         session.read([notes[2]: "nap"])
-        #expect(names(session) == ["Approval", "Launch"], "also in what was read")
+        #expect(names(session) == ["Approval", "Launch nap"], "also in what is written on it")
         session.query = ""
         #expect(names(session) == ["Frame 1"])
     }
