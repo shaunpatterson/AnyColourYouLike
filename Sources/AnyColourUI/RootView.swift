@@ -40,6 +40,7 @@ public struct RootView: View {
         .modifier(SyncPresentation(syncing: model.syncing))
         .modifier(VaultPresentation(model: model))
         .modifier(ArchivePresentation(archive: model.archive))
+        .modifier(CopyPresentation(copies: model.copies))
         .modifier(LongTaskPresentation(tasks: [model.work, model.archive.work]))
         .modifier(UnsupportedDeviceNotice())
         .modifier(ToDoClockwork(model: model))

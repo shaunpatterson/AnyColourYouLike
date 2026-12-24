@@ -137,6 +137,18 @@ Only the Mac has been tested, by a program that presses keys. What decides is wh
 - Find a Tool, and type the name of a shape.
 - VoiceOver: a shape says its name, and "Options for …" comes after it.
 
+## Where your boards are
+- With three boards and no backup, the library should suggest a folder once. Not Now should hide it for a month.
+- Choose Folder there, and pick one in iCloud Drive: a backup should be made at once, and the line at the foot of the library should say when.
+- Do the same with a folder on a USB drive, pull the drive out, and tap the line, then Back Up Now: it should say that the drive is not connected, and still say so after the app is restarted. Try a full drive, and a folder on a server with Wi-Fi off.
+- Choose a folder in On My iPad: the page should say that the copy could be lost along with the iPad.
+- In Airplane Mode, sync with a folder in iCloud Drive that another device has just changed: the line should say how many files it waits for.
+- Lock a board: the line should count it as only on this iPad.
+- Library Options → Sync…, and choose a folder that another device already uses: before anything happens it should say how many boards are in it. Stop syncing, delete a board on the other device, and start again: no board should go missing here.
+- Leave Where Your Boards Are open for a few minutes: the ages should change.
+- VoiceOver, and the largest text size: the line and the suggestion should be read whole, and nothing should be cut off.
+- Ask five people, "If this iPad broke now, what would you lose?"
+
 ## Exports and backups
 - Export a board with thousands of strokes as PDF, then as PNG, and go on drawing meanwhile: a bar with Cancel should appear after a second, drawing should stay smooth, and the app should not be closed for using too much memory. Try Cancel half-way.
 - Print a large board, and check the preview.

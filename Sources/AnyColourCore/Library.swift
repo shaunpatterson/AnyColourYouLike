@@ -32,6 +32,8 @@ public enum BoardSort: String, CaseIterable, Sendable { case modified, title }
 /// The set of boards on this device: one package per board, plus `library.json`.
 public actor Library {
     public static let retention: TimeInterval = 30 * 24 * 60 * 60
+    /// How many versions of a board are kept, apart from those with a name.
+    public static let keptVersions = BoardStore.unlabelledVersionLimit
 
     struct Index: Codable, Equatable {
         var boards: [BoardInfo] = []

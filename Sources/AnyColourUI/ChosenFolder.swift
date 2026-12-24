@@ -5,17 +5,24 @@ import Foundation
 struct ChosenFolder: Codable, Equatable, Sendable {
     private var bookmark: Data
     private(set) var name: String
-    /// When it was last synced with or backed up to.
+    /// Where it was when it was chosen. That alone gives no permission to use it.
+    private var path: String?
+    private(set) var place = FolderPlace.unknown
+    /// When there was last a whole copy of the library in it.
     var lastUse: Date?
+    /// Which boards that copy has.
+    var boards: Set<UUID>?
+    /// Why it could not be used since.
+    var trouble: CopyTrouble?
 
     private enum CodingKeys: String, CodingKey {
-        case bookmark, name
+        case bookmark, name, path, place, boards, trouble
         // Older versions only had a folder to sync with.
         case lastUse = "lastSync"
     }
 
     /// `url` comes from the system's folder picker, or from an earlier choice.
-    init(_ url: URL, lastUse: Date?) throws {
+    init(_ url: URL) throws {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         #if os(macOS)
@@ -25,7 +32,31 @@ struct ChosenFolder: Codable, Equatable, Sendable {
         #else
             bookmark = try url.bookmarkData()
         #endif
-        (name, self.lastUse) = (url.lastPathComponent, lastUse)
+        (name, path, place) = (url.lastPathComponent, url.standardizedFileURL.path, FolderPlace(of: url))
+    }
+
+    /// Without the folder itself nothing can be done. The rest can be found out again.
+    init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        bookmark = try values.decode(Data.self, forKey: .bookmark)
+        name = try values.decode(String.self, forKey: .name)
+        path = try? values.decodeIfPresent(String.self, forKey: .path)
+        place = (try? values.decodeIfPresent(FolderPlace.self, forKey: .place)) ?? .unknown
+        lastUse = try? values.decodeIfPresent(Date.self, forKey: .lastUse)
+        boards = try? values.decodeIfPresent(Set<UUID>.self, forKey: .boards)
+        trouble = try? values.decodeIfPresent(CopyTrouble.self, forKey: .trouble)
+    }
+
+    /// The same folder with a fresh bookmark, or another one. What is known of the copies stays if it is the same.
+    func chosenAgain(at url: URL) throws -> Self {
+        var next = try Self(url)
+        if next.path == path { (next.lastUse, next.boards) = (lastUse, boards) }
+        return next
+    }
+
+    func copy(waiting: Int) -> CopyFacts.Copy {
+        CopyFacts.Copy(
+            folder: name, place: place, last: lastUse, trouble: trouble, boards: boards, waiting: waiting)
     }
 
     /// Where the folder is now, and whether the bookmark should be made afresh. Not on the main actor: a
