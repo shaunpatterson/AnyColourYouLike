@@ -152,7 +152,8 @@ public actor BoardStore {
 
     public func asset(_ name: String) throws -> Data {
         try Self.validate(name)
-        let data = try Data(contentsOf: assetURL(name))
+        // Large videos and photos stay on the disk until they are needed.
+        let data = try Data(contentsOf: assetURL(name), options: .mappedIfSafe)
         guard Self.hash(data) == name else { throw BoardStoreError.corruptChunk(name) }
         return data
     }
@@ -214,6 +215,11 @@ public actor BoardStore {
 
 /// Replaces a file so that a crash or power loss leaves either the old contents or the new.
 enum DurableFile {
+    /// Whether a file is what was left when a write was interrupted.
+    static func isTemporary(_ name: String) -> Bool {
+        name.hasPrefix(".") && name.hasSuffix(".tmp") && UUID(uuidString: String(name.dropFirst().dropLast(4))) != nil
+    }
+
     /// `F_BARRIERFSYNC` puts the bytes on disk ahead of anything written later, the rename included.
     /// `F_FULLFSYNC` also empties the drive's cache, making everything written so far permanent.
     static func replace(_ url: URL, with data: Data, flush: Int32) throws {

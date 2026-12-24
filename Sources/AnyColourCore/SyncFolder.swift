@@ -44,6 +44,8 @@ struct SyncFolder: Sendable {
         root = chosen.lastPathComponent == Self.name ? chosen : chosen.appending(path: Self.name)
     }
 
+    init(root: URL) { self.root = root }
+
     func url(_ path: String) -> URL { root.appending(path: path) }
 
     /// What is in a folder; nothing if it does not exist.

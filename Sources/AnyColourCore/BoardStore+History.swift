@@ -64,6 +64,28 @@ extension BoardStore {
         return board
     }
 
+    /// Makes a copied board one of its own, along with its versions. `copies` says which boards were copied together
+    /// with it, for the cards that lead to them.
+    func readdress(to id: UUID, among copies: [UUID: UUID]) throws {
+        func change(_ manifest: Manifest) -> Manifest {
+            var manifest = manifest
+            manifest.id = id
+            for i in manifest.items.indices {
+                guard case .board(var card) = manifest.items[i].content, let copy = copies[card.board] else { continue }
+                card.board = copy
+                manifest.items[i].content = .board(card)
+            }
+            return manifest
+        }
+        try write(change(readManifest()))
+        for url in try versionFiles() {
+            // One that cannot be read is left out of the board's history anyway.
+            guard var kept = try? JSONDecoder().decode(Snapshot.self, from: Data(contentsOf: url)) else { continue }
+            kept.manifest = change(kept.manifest)
+            try DurableFile.replace(url, with: JSONEncoder().encode(kept), flush: F_BARRIERFSYNC)
+        }
+    }
+
     /// Deletes chunks and pictures that neither the board nor any of its versions uses.
     ///
     /// Does nothing once this store has written anything: the app adds a picture before saving the item
@@ -129,7 +151,7 @@ extension BoardStore {
     }
 
     /// File names in `objects/` that `manifest` needs.
-    private static func objects(usedBy manifest: Manifest) -> [String] {
+    static func objects(usedBy manifest: Manifest) -> [String] {
         let chunks = manifest.items.compactMap { entry in entry.ink.map { "\($0).json" } }
         let items = manifest.items.compactMap { entry in entry.content.map { Item(content: $0) } }
         // `Board.assets` is the one list of which items keep files.
