@@ -22,13 +22,3 @@ extension BoardRenderer {
             scale: outlines ? nil : scale, context: context)
     }
 }
-
-extension Picture {
-    /// The crop, or everything if a stranger's file asks for next to nothing or for more than there is.
-    var pageCrop: Rect {
-        let whole = Rect(x: 0, y: 0, width: 1, height: 1)
-        let valid = 0.0...1.0
-        return valid.contains(crop.x) && valid.contains(crop.y) && (0.01...1).contains(crop.width)
-            && (0.01...1).contains(crop.height) ? crop : whole
-    }
-}

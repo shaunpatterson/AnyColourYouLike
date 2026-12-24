@@ -44,7 +44,7 @@ public final class PDFFile {
 
     // MARK: Pages, counted from 1
 
-    private func page(_ number: Int) -> PDFPage? {
+    func page(_ number: Int) -> PDFPage? {
         (1...pageCount).contains(number) ? document.page(at: number - 1) : nil
     }
 
@@ -138,7 +138,7 @@ public final class PDFFile {
     }
 
     /// Characters kept of one page: several times a full page of small print.
-    private static let wordLimit = 50_000
+    static let wordLimit = 50_000
 
     func text(in part: Part) -> String {
         guard let page = page(part.page), let size = size(ofPage: part.page) else { return "" }
