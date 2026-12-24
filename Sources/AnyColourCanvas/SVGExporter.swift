@@ -8,7 +8,7 @@ public enum SVGExporter {
     public static func svg(_ board: Board, images: [String: Data] = [:]) throws -> Data {
         guard let area = Exporter.contentRect(board) else { throw Exporter.Failure.nothingToExport }
         var writer = SVGWriter(images: images)
-        for item in board.visibleItems { writer.add(item) }
+        for item in board.visibleItems { writer.add(board.captioned(item)) }
         writer.titles(board)
         return Data(writer.document(area, background: board.background).utf8)
     }

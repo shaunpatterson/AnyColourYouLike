@@ -174,6 +174,8 @@ public struct Connector: Codable, Equatable, Sendable {
     public var dash: LineDash?
     /// Text shown at the middle of the line.
     public var label: String?
+    /// Shows how long it is, in the board's own units.
+    public var showsLength: Bool?
 
     public init(start: End, end: End, route: Route = .straight, color: RGBA = .black, lineWidth: Double = 2) {
         (self.start, self.end, self.route) = (start, end, route)

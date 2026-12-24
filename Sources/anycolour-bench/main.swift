@@ -6,6 +6,7 @@ import Foundation
 //     swift run -c release anycolour-bench 5000       the same on one mixed board of 5,000 items
 //     swift run -c release anycolour-bench strokes 50000   on nothing but ink
 //     swift run -c release anycolour-bench app        the same steps through the whole app in a window
+//     swift run -c release anycolour-bench todo       opening the To Do list of 500 boards
 //     swift run -c release anycolour-bench ink 10000  what PencilKit charges to draw and save bare strokes
 //     swift run -c release anycolour-bench check      fails if a step has become slower on large boards than on small
 
@@ -14,6 +15,8 @@ let sizes = arguments.compactMap { Int($0) }
 
 if arguments.contains("check") {
     exit(try await Growth.check() ? EXIT_SUCCESS : EXIT_FAILURE)
+} else if arguments.contains("todo") {
+    try await ToDoSteps.report()
 } else if arguments.contains("ink") {
     for strokes in sizes.isEmpty ? [10_000, 50_000] : sizes {
         for perItem in [1, 16, 100] { try await reportInk(strokes: strokes, perItem: perItem) }
@@ -32,4 +35,5 @@ if arguments.contains("check") {
             try await CanvasSteps.report(board)
         }
     }
+    if sizes.isEmpty, !onlyInk, !arguments.contains("app") { try await ToDoSteps.report() }
 }

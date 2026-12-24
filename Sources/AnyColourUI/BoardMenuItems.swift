@@ -118,6 +118,10 @@ struct InsertItems: MenuContent {
             board.panels.importing = .drawing
         }
         MenuCommand("Table", systemImage: "tablecells") { model.insertTable() }
+        MenuCommand("Insert Date", systemImage: "calendar") { model.insertDate() }
+            .accessibilityIdentifier("insertDate")
+        MenuCommand("Insert Time", systemImage: "clock") { model.insertTime() }
+            .accessibilityIdentifier("insertTime")
         MenuCommand("Link…", systemImage: "link") { board.panels.addingLink = true }
         MenuCommand("Template…", systemImage: "square.grid.2x2") { board.panels.sheet = .templates }
         SubMenu("Link to Board", systemImage: "rectangle.on.rectangle") {

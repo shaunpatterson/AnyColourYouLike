@@ -32,6 +32,8 @@ struct InspectorView: View {
                 }
                 // Nothing here can change a locked item, so do not look as if it could.
                 styling(items).disabled(!items.contains(where: editor.board.isEditable))
+                SizeSection(editor: editor, items: items).disabled(!items.contains(where: editor.board.isEditable))
+                    .id(editor.selection)
                 Section("Arrange") { ArrangeItems(editor: editor) }
                 if items.contains(where: { $0.meta.cell != nil }) {
                     Button("Take Out of Table Cell") { editor.takeOutOfCells() }
@@ -70,6 +72,7 @@ struct InspectorView: View {
                 }
                 .accessibilityIdentifier("boardAppearance")
             }
+            ScaleSettings(editor: editor)
             Toggle("Snap to Grid", isOn: $controller.snapsToGrid)
             Toggle("Alignment Guides", isOn: $controller.snapsToItems)
             Button("Clear Votes") { editor.clearVotes() }

@@ -83,6 +83,7 @@ struct BoardView: View {
                 .overlay(alignment: .top) { if panels.findingTool { ToolFinder(board: context, query: "") } }
                 .modifier(EdgeControls(model: model, controller: controller))
                 .background { StarterWatch(controller: controller) }
+                .overlay(alignment: .top) { MeasurementChip(controller: controller) }
                 .overlay(alignment: .bottom) { PresentationBar(model: model) }
                 .overlay(alignment: .bottom) { NeatenBar(controller: controller) }
                 .overlay(alignment: .top) {
@@ -112,6 +113,7 @@ struct BoardView: View {
             case .history: HistoryView(model: model)
             }
         }
+        .sheet(item: $controller.dueRequest) { DueDateSheet(controller: controller, request: $0) }
         .modifier(PDFPageChoosing(model: model))
         .modifier(photoPicking)
         .modifier(cameraCapturing)

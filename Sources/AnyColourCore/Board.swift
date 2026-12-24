@@ -63,6 +63,8 @@ public struct Board: Equatable, Sendable {
     public var paper: Paper?
     /// `nil` follows the system.
     public var appearance: BoardAppearance?
+    /// `nil` when nothing on the board stands for a real length.
+    public var scale: BoardScale?
 
     public init(
         id: UUID = UUID(), title: String, items: [Item] = [], background: RGBA = .white,

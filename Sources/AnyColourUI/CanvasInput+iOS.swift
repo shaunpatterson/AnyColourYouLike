@@ -93,6 +93,19 @@
         }
     }
 
+    /// Only the boxes of checklists have a menu of their own.
+    extension CanvasUIView: UIContextMenuInteractionDelegate {
+        func contextMenuInteraction(
+            _: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint
+        ) -> UIContextMenuConfiguration? {
+            guard let box = controller.checkBox(under: Point(x: location.x, y: location.y)) else { return nil }
+            // The finger that asks for the menu is still down, and lifting it would tick the box.
+            controller.cancelTouch()
+            let items = CheckBoxItems(controller: controller, box: box)
+            return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in .menu(items.entries) }
+        }
+    }
+
     /// Pictures, PDFs, words, addresses and files dragged from other apps land where they are dropped.
     extension CanvasUIView: UIDropInteractionDelegate {
         func dropInteraction(_: UIDropInteraction, canHandle session: any UIDropSession) -> Bool {
