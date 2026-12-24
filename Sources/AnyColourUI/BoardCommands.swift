@@ -40,6 +40,7 @@ public struct BoardCommands: Commands {
         CommandMenu("Board") {
             BoardMenu(board: board) { board in
                 PresentItems(board: board)
+                Menu("Playback") { PlaybackItems(model: model) }
                 Divider()
                 AssistantMenu(model: model, editor: board.editor, session: board.assistant)
                 Menu("Share Live") { CollaborationItems(model: model, panels: board.panels) }

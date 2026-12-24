@@ -10,7 +10,7 @@ import Testing
         let grid = TableGrid(f.grid)
         #expect(grid.widths.map { $0.rounded() } == [176, 100])
         #expect(grid.heights.map { $0.rounded() } == [40, 136, 40])
-        #expect(isClose(f.frame(f.shape).center, grid.frame(row: 1, column: 0).center))
+        #expect(isNear(f.frame(f.shape).center, grid.frame(row: 1, column: 0).center))
         #expect(f.frame(f.shape).width == 160, "the item keeps its size")
         f.editor.undo()
         #expect(f.frame(f.table) == tableBox(0, 0, 200, 120) && f.frame(f.shape).x == 500)
@@ -33,11 +33,11 @@ import Testing
         let before = f.frame(f.shape)
         f.editor.selection = [f.table]
         f.editor.move(by: Point(x: 30, y: -10))
-        #expect(isClose(f.frame(f.shape).center, before.center + Point(x: 30, y: -10)))
+        #expect(isNear(f.frame(f.shape).center, before.center + Point(x: 30, y: -10)))
         f.editor.rotate(by: .pi / 2)
         let table = f.frame(f.table)
         let cell = TableGrid(f.grid).frame(row: 2, column: 1).center.rotated(by: .pi / 2, around: table.center)
-        #expect(isClose(f.frame(f.shape).center, cell))
+        #expect(isNear(f.frame(f.shape).center, cell))
     }
 
     @Test func aTurnedTableGrowsWithoutMovingItsCorner() throws {
@@ -51,7 +51,7 @@ import Testing
         let before = try corner()
         f.put(f.shape, row: 0, column: 0)
         #expect(f.frame(f.table).width > 200)
-        #expect(isClose(try corner(), before))
+        #expect(isNear(try corner(), before))
     }
 
     @Test func draggingAnItemAwayTakesItOut() {

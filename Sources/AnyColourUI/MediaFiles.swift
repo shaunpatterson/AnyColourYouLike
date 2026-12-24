@@ -71,5 +71,9 @@ enum MediaFiles {
         return "\(whole / 60):\(whole % 60 < 10 ? "0" : "")\(whole % 60)"
     }
 
-    static func voiceNoteName(_ seconds: TimeInterval) -> String { "Voice note \(clock(seconds))" }
+    private static let voiceNote = "Voice note "
+
+    static func voiceNoteName(_ seconds: TimeInterval) -> String { voiceNote + clock(seconds) }
+
+    static func isVoiceNote(_ name: String) -> Bool { name.hasPrefix(voiceNote) }
 }

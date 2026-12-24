@@ -13,6 +13,7 @@ extension AppModel {
 
     func startRecording() async {
         guard let editor, recording == nil else { return }
+        stopPlayback()
         guard await recorder.requestPermission() else {
             error = "Any Colour may not use the microphone. Allow it in Settings to record audio."
             return

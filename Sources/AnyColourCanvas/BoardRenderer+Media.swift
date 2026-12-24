@@ -16,3 +16,17 @@ extension BoardRenderer {
         context.fillPath()
     }
 }
+
+public extension BoardRenderer {
+    /// Draws only what is stacked above `item`, on nothing, to go over a video playing on the item's card.
+    @MainActor
+    func draw(_ board: Board, inFrontOf item: Item, visible: Rect, in context: CGContext) {
+        var front = board
+        front.items = board.items(inFrontOf: item.id)
+        if dark, board.background == .white { front.items = front.items.map(Self.adapted) }
+        front.background = RGBA(r: 0, g: 0, b: 0, a: 0)
+        front.showsGrid = false
+        drawBadges(item, in: context)
+        draw(front, visible: visible, in: context)
+    }
+}

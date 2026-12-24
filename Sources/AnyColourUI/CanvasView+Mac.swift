@@ -36,6 +36,7 @@
             setAccessibilityIdentifier("canvas")
             setAccessibilityLabel("Board canvas")
             registerForDraggedTypes(GeneralPasteboard.dragTypes)
+            addSubview(MediaStage(model: model))
         }
 
         override func draggingEntered(_: any NSDraggingInfo) -> NSDragOperation { .copy }

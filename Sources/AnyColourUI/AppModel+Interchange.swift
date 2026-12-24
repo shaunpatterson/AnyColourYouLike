@@ -25,38 +25,6 @@ public extension AppModel {
         }
     }
 
-    /// Adds the contents of a `.canvas` or `.excalidraw` file to the middle of the view.
-    func importDrawing(_ data: Data, fileExtension: String) {
-        guard let editor else { return }
-        let items: [Item]
-        do {
-            items =
-                fileExtension.lowercased() == "excalidraw"
-                ? try Excalidraw.items(from: data) : try JSONCanvas.items(from: data)
-        } catch {
-            self.error = "That file could not be read."
-            return
-        }
-        guard let first = items.first else {
-            error = "There is nothing to import in that file."
-            return
-        }
-        let area = items.dropFirst().reduce(first.bounds) { $0.union($1.bounds) }
-        let target = visibleRect?.center ?? .zero
-        let shift = target - area.center
-        controller?.tool = .select
-        let layer = editor.activeLayer
-        let placed = items.map { item in
-            var next = item
-            next.frame = next.frame.offsetBy(shift)
-            next.meta.layer = layer
-            return next
-        }
-        editor.change { $0.items.append(contentsOf: placed) }
-        editor.selection = Set(placed.map(\.id))
-        show(area.offsetBy(shift).insetBy(-40))
-    }
-
     // MARK: Handwriting and sums
 
     private var selectedStrokes: [Stroke] {

@@ -47,6 +47,7 @@ struct SelectionBar: View {
                     Button("Add Note Beside", systemImage: "note.text.badge.plus") { controller.addNote(beside: note) }
                         .accessibilityIdentifier("quickNote")
                 }
+                if item.isMedia { playButton(item) }
                 if Self.canConnect(item.content) {
                     Button("Add Connected Shape", systemImage: "arrow.right.square") {
                         editor.addMindMapChild(of: item.id)
@@ -72,6 +73,11 @@ struct SelectionBar: View {
                 .accessibilityIdentifier("quickDelete")
         }
         .buttonStyle(IconButtonStyle())
+    }
+
+    private func playButton(_ item: Item) -> some View {
+        Button("Play or Pause", systemImage: "playpause") { controller.activatedItem = item.id }
+            .accessibilityIdentifier("quickPlay")
     }
 
     private var single: Item? {

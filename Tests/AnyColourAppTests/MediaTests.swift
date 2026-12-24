@@ -162,7 +162,7 @@
         }
 
         @Test
-        func doubleClickingAVideoOpensThePlayer() async throws {
+        func doubleClickingAVideoPlaysItInPlace() async throws {
             let harness = try Harness(root: temporaryRoot())
             await harness.model.newBoard()
             _ = try await harness.canvas()
@@ -176,7 +176,8 @@
             #expect(colour.redComponent > 2 * max(colour.greenComponent, colour.blueComponent))
             let centre = controller.viewport.toView(card.frame.center)
             try await harness.drag([(centre.x, centre.y)], clicks: 2)
-            try await harness.until("the video is on screen") { harness.window.attachedSheet != nil }
+            try await harness.until("the video plays") { harness.model.playback?.film != nil }
+            #expect(harness.window.attachedSheet == nil)
             await harness.close()
         }
     }

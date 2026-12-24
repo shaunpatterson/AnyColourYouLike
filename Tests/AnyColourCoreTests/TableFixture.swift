@@ -43,4 +43,4 @@ func pen(_ points: [Point]) -> Stroke {
         })
 }
 
-func isClose(_ a: Point, _ b: Point) -> Bool { a.distance(to: b) < 0.001 }
+func isNear(_ a: Point, _ b: Point) -> Bool { a.distance(to: b) < 0.001 }
