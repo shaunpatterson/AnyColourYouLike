@@ -3,6 +3,7 @@
 
     make mutate FILE="Sources/AnyColourCore/Viewport.swift Sources/AnyColourCore/Table.swift"
     make mutate FILE=Sources/AnyColourCore/Editor.swift SAMPLE=40
+    make mutate FILE=Sources/AnyColourCore/Editor.swift AGAIN=1      # After adding tests: only the survivors.
 
 The working tree is only ever read. Everything happens in a copy of the package under .build/mutation, with
 its own incremental build, so stopping the script at any moment cannot leave a source file changed.
@@ -31,6 +32,7 @@ import collections
 import concurrent.futures
 import dataclasses
 import fcntl
+import hashlib
 import json
 import os
 import pathlib
@@ -183,6 +185,7 @@ class Source:
     def __init__(self, path):
         self.path = path
         self.text = (ROOT / path).read_text()
+        self.digest = hashlib.sha256(self.text.encode()).hexdigest()
         self.tokens = tokenize(self.text)
         self.line_starts = [0] + [m.end() for m in re.finditer("\n", self.text)]
         self.sites = []
@@ -636,6 +639,24 @@ def sample(sites, count):
     return sorted(queue[:count], key=lambda pair: pair[0].ids[pair[1]])
 
 
+def describe(source, site, k):
+    kind, before, after = site.changes[k]
+    line = source.line(site.start)
+    return {"number": site.ids[k], "line": line, "column": site.start - source.line_starts[line - 1] + 1, "kind": kind,
+            "change": re.sub(r"\s+", " ", f"{before} → {after or 'nothing'}")}
+
+
+def noticed_before(source, folder):
+    """Mutants that were noticed last time, by place and change, if the file is still the same."""
+    try:
+        old = json.loads((folder / f"{source.path.stem}.json").read_text())
+    except FileNotFoundError:
+        return {}
+    if old["source"] != source.digest:
+        return {}
+    return {(r["line"], r["column"], r["change"]): r for r in old["mutants"] if r["outcome"] in ("killed", "timeout")}
+
+
 def report(source, results, invalid, folder):
     counts = collections.Counter(r["outcome"] for r in results)
     caught = counts["killed"] + counts["timeout"]
@@ -648,7 +669,8 @@ def report(source, results, invalid, folder):
             left = f"  [not tried: {', '.join(r['untried'])}]" if r["untried"] else ""
             print(f"  {r['outcome']:9} {source.path.name}:{r['line']}:{r['column']}  {r['kind']}: {r['change']}{left}")
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / f"{source.path.stem}.json").write_text(json.dumps({"score": score, "mutants": results}, indent=1))
+    (folder / f"{source.path.stem}.json").write_text(json.dumps(
+        {"score": score, "source": source.digest, "mutants": results}, indent=1))
 
 
 def main():
@@ -656,8 +678,10 @@ def main():
     parser.add_argument("files", nargs="+", type=pathlib.Path)
     parser.add_argument("--sample", type=int, default=0, help="mutants to run per file (default: all)")
     parser.add_argument("--jobs", type=int, default=4)
-    parser.add_argument("--budget", type=float, default=30,
+    parser.add_argument("--budget", type=float, default=120,
                         help="seconds of tests to spend on one mutant before calling it a survivor")
+    parser.add_argument("--again", action="store_true",
+                        help="run only the mutants that were not noticed last time, if the file is the same")
     options = parser.parse_args()
     sources = [Source(path.resolve().relative_to(ROOT)) for path in options.files]
     numbers = iter(range(1, 40_000))
@@ -686,17 +710,18 @@ def main():
 
     started, total = time.monotonic(), 0
     for source in sources:
-        chosen = sample(source.sites, options.sample)
+        chosen = [describe(source, *pair) for pair in sample(source.sites, options.sample)]
+        known = noticed_before(source, COPY / "results") if options.again else {}
+
+        def run(mutant):
+            place = (mutant["line"], mutant["column"], mutant["change"])
+            if place in known:
+                return known[place]
+            outcome, by, untried = tests.judge(mutant["number"], traces, options.budget)
+            return {**mutant, "outcome": outcome, "by": by, "untried": untried}
+
         with concurrent.futures.ThreadPoolExecutor(options.jobs) as pool:
-            outcomes = list(pool.map(lambda pair: tests.judge(pair[0].ids[pair[1]], traces, options.budget), chosen))
-        results = []
-        for (site, k), (outcome, by, untried) in zip(chosen, outcomes):
-            kind, before, after = site.changes[k]
-            line = source.line(site.start)
-            change = f"{before} → {after or 'nothing'}"
-            results.append({
-                "line": line, "column": site.start - source.line_starts[line - 1] + 1, "kind": kind,
-                "change": re.sub(r"\s+", " ", change), "outcome": outcome, "by": by, "untried": untried})
+            results = list(pool.map(run, chosen))
         total += len(results)
         report(source, results, sum(len(s.ids) for s in invalid if s.file == source.path),
                COPY / "results")

@@ -25,9 +25,10 @@ test:
 coverage:
 	scripts/coverage.sh
 
-# Breaks FILE (one or more sources) in small ways and lists the breaks no test notices. SAMPLE limits how many.
+# Breaks FILE (one or more sources) in small ways and lists the breaks no test notices. SAMPLE limits how many;
+# AGAIN=1 tries only those that survived last time.
 mutate:
-	scripts/mutate.py $(FILE) --sample $(or $(SAMPLE),0)
+	scripts/mutate.py $(FILE) --sample $(or $(SAMPLE),0) $(if $(AGAIN),--again)
 
 bench:
 	swift run -c release anycolour-bench
