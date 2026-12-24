@@ -109,14 +109,16 @@ public final class AppModel {
                 opened.viewport.show(area, viewWidth: viewSize.width, viewHeight: viewSize.height)
                 opened.viewport.zoom = min(1, opened.viewport.zoom)
             }
-            opened.styles = savedStyles()
+            (opened.styles, opened.pens) = (savedStyles(), savedPens())
             controller = opened
             watch(opened.editor)
+            rememberPens(of: opened)
         }
     }
 
     public func close() async {
         await finishRecording()
+        controller?.finishNeatening()
         if let shared = collaboration?.editor, shared === editor { stopCollaboration() }
         await flush()
         controller = nil

@@ -9,7 +9,7 @@
     /// A control as assistive technology sees it. SwiftUI's own nodes answer the accessibility methods
     /// without declaring the protocol, so they are asked by name.
     @MainActor
-    private struct Control {
+    struct Control {
         let node: NSObject
 
         private func ask(_ key: String) -> Any? {
@@ -50,7 +50,7 @@
 
     /// Presses the real controls, found the way VoiceOver finds them.
     @MainActor
-    private final class Screen {
+    final class Screen {
         let model: AppModel
         let editor: Editor
         private let root = temporaryRoot()

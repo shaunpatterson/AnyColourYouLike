@@ -18,8 +18,10 @@ enum CanvasPainter {
         context.scaleBy(x: viewport.zoom, y: viewport.zoom)
         context.translateBy(x: -viewport.origin.x, y: -viewport.origin.y)
 
-        var board = editor.board
-        if let stroke = controller.liveStroke { board.items.append(Item(content: .ink([stroke]))) }
+        var board = controller.shownBoard
+        if let stroke = controller.liveStroke {
+            board.items.append(Item(content: .ink([stroke]), meta: ItemMeta(layer: editor.activeLayer)))
+        }
         if let connector = controller.connectorPreview { board.items.append(Item(content: .connector(connector))) }
         BoardRenderer(
             images: images, scale: viewport.zoom * pixelScale, editing: controller.editingItem, dark: dark

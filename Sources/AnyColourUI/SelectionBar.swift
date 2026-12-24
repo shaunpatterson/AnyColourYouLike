@@ -12,6 +12,7 @@ struct SelectionBar: View {
 
     var body: some View {
         if controller.tool == .select, controller.editingItem == nil, !controller.isDragging,
+            controller.neatening == nil,
             let frame = editor.selectionFrame
         {
             GeometryReader { canvas in

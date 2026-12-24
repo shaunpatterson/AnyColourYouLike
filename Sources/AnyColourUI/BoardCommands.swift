@@ -32,7 +32,13 @@ public struct BoardCommands: Commands {
             }
         }
         CommandMenu("Tools") {
-            BoardMenu(board: board) { ToolItems(board: $0, choices: ToolChoice.all, hasShortcuts: true) }
+            BoardMenu(board: board) { board in
+                ToolItems(board: board, choices: ToolChoice.all, hasShortcuts: true)
+                #if os(macOS)
+                    Divider()
+                    Menu("Pen") { PenItems(board: board) }
+                #endif
+            }
         }
         CommandMenu("Arrange") {
             BoardMenu(board: board) { ArrangeItems(editor: $0.editor) }

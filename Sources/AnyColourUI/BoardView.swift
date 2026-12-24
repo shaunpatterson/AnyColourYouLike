@@ -76,6 +76,7 @@ struct BoardView: View {
                 .overlay(alignment: .topTrailing) { TimerChip(model: model) }
                 .overlay(alignment: .bottom) { PresentationBar(model: model) }
                 .overlay(alignment: .bottomTrailing) { zoomMenu }
+                .overlay(alignment: .bottom) { NeatenBar(controller: controller) }
                 .modifier(MediaPresentation(model: model, controller: controller, clip: $panels.playing))
         }
         .navigationTitle(editor.board.title)

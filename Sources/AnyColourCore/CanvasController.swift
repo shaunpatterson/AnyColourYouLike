@@ -11,7 +11,7 @@ public final class CanvasController {
         case marquee(start: Point)
         case create(start: Point)
         case connect(start: Point, item: UUID?, arrow: Bool)
-        case draw([StrokePoint], began: Double)
+        case draw(Stroke)
         case erase
         case lasso([Point])
         case laser
@@ -30,14 +30,14 @@ public final class CanvasController {
     public let editor: Editor
     public var tool = Tool.select {
         didSet {
+            finishNeatening()
             if tool != .select { editor.selection = [] }
             writing = nil
         }
     }
     public var viewport = Viewport()
-    public var inkColor = RGBA.black
-    public var inkWidth = 4.0
-    public var inkType = "com.apple.ink.pen"
+    /// The pens and how they are set; `inkType` and its neighbours speak of the one in hand.
+    public var pens = PenSet()
     public var snapsToGrid = false
     public var snapsToItems = true
     /// Recognise a roughly drawn line, arrow or shape when the pointer is held still.
@@ -56,6 +56,8 @@ public final class CanvasController {
     public internal(set) var marquee: Rect?
     /// The stroke being drawn, before it is committed.
     public private(set) var liveStroke: Stroke?
+    /// Handwriting shown neater than it is on the board, while its strength is being chosen.
+    public internal(set) var neatening: NeatPreview?
     /// Board coordinates of alignment guides to show during a move.
     public internal(set) var guides: (x: Double?, y: Double?) = (nil, nil)
     /// Set when a new or double-clicked item should open for text entry.
@@ -78,6 +80,8 @@ public final class CanvasController {
 
     public func pointerDown(at view: Point, time: Double, extending: Bool = false) {
         let p = viewport.toBoard(view)
+        // Like typing, neatening is kept when attention moves elsewhere.
+        finishNeatening()
         downPoint = view
         lastMoveTime = time
         editingItem = nil
@@ -85,7 +89,9 @@ public final class CanvasController {
         case .hand: drag = .pan(last: view)
         case .select: beginSelection(at: p, extending: extending)
         case .pen:
-            drag = .draw([point(p, at: 0)], began: time)
+            var stroke = pens.stroke(began: time)
+            stroke.points = [pens.point(p, at: 0)]
+            drag = .draw(stroke)
         case .eraser: beginErasing(at: p)
         case .shape, .sticky, .text, .connector: beginCreating(at: p)
         case .lasso:
@@ -110,7 +116,7 @@ public final class CanvasController {
         case .marquee(let start):
             marquee = Rect(start, p)
             editor.select(in: Rect(start, p))
-        case .draw(let points, let began): extend(points, began: began, to: view, time: time)
+        case .draw(let stroke): extend(stroke, to: view, time: time)
         case .erase: editor.erase(at: p, radius: Self.hitSlop / viewport.zoom)
         case .create, .rotate, .end, .lasso, .laser: adjust(to: p)
         case .connect(let start, _, let arrow):
@@ -122,12 +128,14 @@ public final class CanvasController {
         }
     }
 
-    private func extend(_ points: [StrokePoint], began: Double, to view: Point, time: Double) {
+    /// One stroke from start to finish, so that its grain does not change when it is put on the board.
+    private func extend(_ stroke: Stroke, to view: Point, time: Double) {
         let p = viewport.toBoard(view)
-        if let last = points.last, Point(x: last.x, y: last.y).distance(to: p) < 0.5 / viewport.zoom { return }
-        let longer = points + [point(p, at: time - began)]
-        drag = .draw(longer, began: began)
-        liveStroke = stroke(longer, began: began)
+        if let last = stroke.points.last, Point(x: last.x, y: last.y).distance(to: p) < 0.5 / viewport.zoom { return }
+        var longer = stroke
+        longer.points.append(pens.point(p, at: time - stroke.createdAt))
+        drag = .draw(longer)
+        liveStroke = longer
         downPoint = view
         lastMoveTime = time
     }
@@ -150,9 +158,9 @@ public final class CanvasController {
         case .create(let start): create(from: start, to: constrained(snapped(p), from: start))
         case .connect(let start, let item, let arrow):
             connect(start, item: item, to: constrained(p, from: start), arrow: arrow)
-        case .draw(var points, let began):
-            if points.count == 1 { points.append(point(p, at: time - began)) }
-            commit(stroke(points, began: began), heldStill: time - lastMoveTime > Self.holdTime)
+        case .draw(var stroke):
+            if stroke.points.count == 1 { stroke.points.append(pens.point(p, at: time - stroke.createdAt)) }
+            commit(stroke, heldStill: time - lastMoveTime > Self.holdTime)
         case .lasso(let points): editor.finishLasso(points + [p])
         case .pan, .move, .resize, .marquee, .erase, .rotate, .end, .laser, nil: break
         }
@@ -194,18 +202,6 @@ public final class CanvasController {
     }
 
     // MARK: Ink
-
-    private func point(_ p: Point, at offset: Double) -> StrokePoint {
-        StrokePoint(
-            x: p.x, y: p.y, timeOffset: offset, width: inkWidth, height: inkWidth, opacity: 1, force: 1,
-            azimuth: 0, altitude: .pi / 2, secondaryScale: 1, threshold: 0)
-    }
-
-    private func stroke(_ points: [StrokePoint], began: Double) -> Stroke {
-        Stroke(
-            inkType: inkType, color: inkColor, createdAt: began, randomSeed: UInt32.random(in: .min ... .max),
-            points: points)
-    }
 
     /// Adds a finished stroke, turning it into a shape if it was held and looks like one,
     /// or erasing what it was scribbled over.

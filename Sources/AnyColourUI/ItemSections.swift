@@ -164,6 +164,7 @@ struct SmartSection: View {
             Section("Smart") {
                 if hasInk {
                     Button("Convert to Text") { Task { await model.convertHandwriting() } }
+                    NeatenButton(controller: model.controller)
                 }
                 if editor.canFill {
                     Menu("Fill") {
