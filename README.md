@@ -63,6 +63,7 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 - Your own keyboard shortcuts: any command, any free key
 - To Do: due dates on checklist lines, and everything unfinished on every board in one list
 - Graphs of functions: type `y = sin(x)/x` or `x^2 + y^2 = 9`, up to six on the same axes
+- Sequence diagrams: say who takes part and what happens between them, step by step, and open them again to change them
 - Draw to scale: real units, typed sizes, and lines that show their length
 - Covers: hide an answer until you touch it, and leave it out of what you export
 - Outline: the board as a searchable list, where you can add, re-order and connect things without dragging
@@ -106,14 +107,14 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 - Paste, drag and drop, or open files from other apps
 - Handwriting copied in Notes or Freeform stays handwriting
 - Import Excalidraw, with its images and frames, and JSON Canvas
-- Paste a Mermaid flowchart, as chatbots write them, and get shapes and lines you can move
+- Paste a Mermaid flowchart or sequence diagram, as chatbots write them, and get shapes and lines you can move
 
 </td>
 <td valign="top">
 
 ### 📤 Take them out
 - One web page that anyone can open, on any computer or phone, without this app and without a network: they move about, zoom, search, follow links and play your recordings
-- PNG, PDF, SVG and JSON Canvas, the outline as Markdown, and a flowchart as Mermaid
+- PNG, PDF, SVG and JSON Canvas, the outline as Markdown, and a flowchart or sequence diagram as Mermaid
 - Print one sheet for each page, or a poster over many, at its real size
 - Export just the selection
 - Send a whole board to someone else

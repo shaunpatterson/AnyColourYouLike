@@ -112,11 +112,17 @@ extension SVGWriter {
         body += " stroke-width=\"\(Self.number(width))\" stroke-linecap=\"round\" stroke-linejoin=\"round\""
         body += "\(Self.dash(connector.dash, width: width, along: Item(content: .connector(connector)).frame.cgRect))/>"
         let length = BoardRenderer.arrowLength + width
-        if connector.end.arrow {
+        let hasOwnTip = connector.tip != nil && connector.tip != .filled
+        if hasOwnTip { draw(tipsOf: connector) }
+        if !hasOwnTip, connector.end.arrow {
             arrowhead(at: points[points.count - 1], from: points[points.count - 2], length, connector.color)
         }
-        if connector.start.arrow { arrowhead(at: points[0], from: points[1], length, connector.color) }
-        if let label = connector.label, !label.isEmpty { draw(label: label, along: points) }
+        if !hasOwnTip, connector.start.arrow { arrowhead(at: points[0], from: points[1], length, connector.color) }
+        if connector.labelBeside == true {
+            draw(beside: connector)
+        } else if let label = connector.label, !label.isEmpty {
+            draw(label: label, along: points)
+        }
     }
 
     private mutating func arrowhead(at tip: Point, from previous: Point, _ length: Double, _ color: RGBA) {

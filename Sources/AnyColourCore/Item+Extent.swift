@@ -103,6 +103,7 @@ private extension Connector {
         // As wide as any length can be: which one it is depends on the board.
         let words = (label ?? "") + (showsLength == true ? ", 0,000,000,000.00 mm" : "")
         guard !words.isEmpty else { return area }
+        if labelBeside == true { return area.union(besideExtent) }
         // The middle of the line, wherever its route goes, is inside its box.
         let half = Double(words.count) * 4 + 12
         let place = Rect(

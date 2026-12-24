@@ -59,6 +59,15 @@ extension AppModel {
         guard let editor else { return }
         let hidden = controller?.outline.hidden ?? []
         let items = editor.selectedWithContents.filter { !hidden.contains($0.id) && !$0.isCover }
+        if let frame = editor.selectedSequence, let diagram = editor.sequence(in: frame.id)?.diagram {
+            let parts = editor.board.items.filter { $0.id == frame.id || $0.meta.container == frame.id }
+            if parts.contains(where: { hidden.contains($0.id) || $0.isCover }) {
+                error = "Part of this diagram is covered. Take the cover away to copy it as text."
+            } else {
+                pasteboard.write(text: diagram.text)
+            }
+            return
+        }
         var writing: [UUID: String] = [:]
         let notes = Set(items.filter(\.isNote).map(\.id))
         for note in editor.board.unread where notes.contains(note.id) {
@@ -67,7 +76,7 @@ extension AppModel {
         if let chart = MermaidFlowchart(describing: items, writing: writing) {
             pasteboard.write(text: chart.text)
         } else {
-            error = "Select shapes or notes that are joined by lines."
+            error = "Select a sequence diagram, or shapes and notes that are joined by lines."
         }
     }
 
@@ -84,6 +93,10 @@ extension AppModel {
         if incoming.count == 1, case .text(let text) = incoming[0], let chart = MermaidFlowchart(text) {
             // Whoever would rather have the words can paste them into a note.
             await place(ImportedDrawing(chart), at: point)
+            return
+        }
+        if incoming.count == 1, case .text(let text) = incoming[0], let drawing = ImportedDrawing(sequence: text) {
+            await place(drawing, at: point)
             return
         }
         let target = point ?? visibleRect?.center ?? .zero

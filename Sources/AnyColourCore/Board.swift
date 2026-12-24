@@ -55,9 +55,11 @@ public struct ItemMeta: Codable, Equatable, Sendable {
     public var source: PassageLink?
     /// Says that the picture or video was made smaller.
     public internal(set) var smaller: SmallerCopy?
+    /// Which part of a sequence diagram it is.
+    public internal(set) var part: SequencePart?
 
     enum CodingKeys: String, CodingKey {
-        case opacity, link, layer, votes, comment, cover, cell, container, source, smaller
+        case opacity, link, layer, votes, comment, cover, cell, container, source, smaller, part
     }
 
     public init(

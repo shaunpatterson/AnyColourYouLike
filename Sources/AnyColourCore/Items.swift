@@ -96,6 +96,8 @@ public struct Shape: Codable, Equatable, Sendable {
     public var ruling: Ruling?
     /// Makes it a graph of the formulas in `text`.
     public var graph: Graph?
+    /// What the sequence diagram in a frame was made from.
+    public var sequence: SequenceSource?
 
     public init(
         kind: Kind, frame: Rect, fill: RGBA? = .blue, stroke: RGBA? = nil, lineWidth: Double = 2,
@@ -170,6 +172,15 @@ public struct Connector: Codable, Equatable, Sendable {
 
     public enum Route: String, Codable, Sendable, CaseIterable { case straight, elbow, curved }
 
+    public enum Tip: String, Codable, Sendable, CaseIterable {
+        case filled, open, cross
+
+        /// One from a newer version is no reason not to open the board.
+        public init(from decoder: any Decoder) throws {
+            self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .filled
+        }
+    }
+
     public var start: End
     public var end: End
     public var route: Route
@@ -180,6 +191,12 @@ public struct Connector: Codable, Equatable, Sendable {
     public var label: String?
     /// Shows how long it is, in the board's own units.
     public var showsLength: Bool?
+    /// Puts the label beside the line instead of on it: over a level one, and to the right of an upright one.
+    public var labelBeside: Bool?
+    /// Goes out this far to the side and comes back, for a line that ends where it began.
+    public var loop: Double?
+    /// What its arrowheads look like; `nil` is the usual filled one.
+    public var tip: Tip?
 
     public init(start: End, end: End, route: Route = .straight, color: RGBA = .black, lineWidth: Double = 2) {
         (self.start, self.end, self.route) = (start, end, route)

@@ -98,6 +98,9 @@ struct TemplateBuilder {
         add(.connector(connector))
     }
 
+    /// A sequence diagram, which opens in its builder.
+    mutating func diagram(_ diagram: SequenceDiagram) { items += diagram.items() }
+
     /// Records a part of the template worth jumping to.
     mutating func section(_ name: String, _ frame: Rect) {
         sections.append(BoardScene(name: name, rect: frame))

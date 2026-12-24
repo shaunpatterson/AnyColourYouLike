@@ -158,9 +158,15 @@ extension BoardRenderer {
             }
             context.fillPath()
         }
-        if connector.end.arrow { head(at: points[points.count - 1], from: points[points.count - 2]) }
-        if connector.start.arrow { head(at: points[0], from: points[1]) }
-        if showsText, let label = connector.label { draw(label: label, along: connector.polyline, in: context) }
+        let hasOwnTip = connector.tip != nil && connector.tip != .filled
+        if hasOwnTip { draw(tipsOf: connector, in: context) }
+        if !hasOwnTip, connector.end.arrow { head(at: points[points.count - 1], from: points[points.count - 2]) }
+        if !hasOwnTip, connector.start.arrow { head(at: points[0], from: points[1]) }
+        if connector.labelBeside == true {
+            if showsText { draw(beside: connector, in: context) }
+        } else if showsText, let label = connector.label {
+            draw(label: label, along: connector.polyline, in: context)
+        }
     }
 
     private func draw(label: String, along line: [Point], in context: CGContext) {

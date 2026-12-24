@@ -46,6 +46,12 @@ struct SelectionBar: View {
     private var bar: some View {
         HStack(spacing: Self.spacing) {
             PassageButtons(model: model)
+            if let diagram = editor.selectedSequence, editor.board.isEditable(diagram) {
+                Button("Edit Sequence Diagram", systemImage: "arrow.left.arrow.right") {
+                    controller.askForSequence(in: editor.selectedItems.first?.id ?? diagram.id)
+                }
+                .accessibilityIdentifier("quickSequence")
+            }
             if let item = single { buttons(for: item) }
             Button("Duplicate Selection", systemImage: "plus.square.on.square") { editor.duplicate() }
                 .accessibilityIdentifier("quickDuplicate")
