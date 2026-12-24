@@ -120,14 +120,7 @@ public extension AppModel {
         guard let controller else { return }
         controller.tool = .select
         controller.editor.select(item.id)
-        center(on: item.bounds.center)
-    }
-
-    private func center(on place: Point) {
-        guard let controller else { return }
-        let zoom = controller.viewport.zoom
-        controller.viewport.origin = Point(
-            x: place.x - viewSize.width / 2 / zoom, y: place.y - viewSize.height / 2 / zoom)
+        centre(on: item.bounds.center)
     }
 
     /// The part of the board an audience sees.
@@ -141,7 +134,7 @@ public extension AppModel {
         controller.toggleCover(next.id)
         let middle = controller.viewport.toView(next.bounds.center)
         let isInSight = (0...viewSize.width).contains(middle.x) && (0...viewSize.height).contains(middle.y)
-        if presenting == nil, !isInSight { center(on: next.bounds.center) }
+        if presenting == nil, !isInSight { centre(on: next.bounds.center) }
     }
 }
 

@@ -15,8 +15,6 @@ public extension AppModel {
             x: point.x - viewSize.width / 2 / zoom, y: point.y - viewSize.height / 2 / zoom)
     }
 
-    // MARK: Library housekeeping
-
     /// Fits the selection to the view.
     func zoomToSelection() {
         if let area = editor?.selectionFrame { show(area.insetBy(-40)) }
