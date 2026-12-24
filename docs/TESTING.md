@@ -101,6 +101,11 @@ Only the Mac has been tested, by a program that presses keys. What decides is wh
 - Library Options → Sync…, choose the same iCloud Drive folder on two devices. Edit one board on both while offline, then reconnect: both edits should be there.
 - Try it again after restarting an iPad, and with Low Data Mode on.
 
+## Eraser and pasted ink
+- Tap Erase, then tap it again: its settings should open. Choose Part of a Stroke and rub out one letter of a joined word with the Pencil, then with a finger. The rest must not change, not even at the cut.
+- With Highlighter Only, rub over highlighted writing: only the yellow should go.
+- Copy some handwriting in Notes, and in Freeform, and paste it here: it should be ink that the eraser and the lasso can work on, in the same colors.
+
 ## Covers
 - Write an answer by hand and circle it, choose Cover, and touch the cover with a finger, then with the Pencil: it should open, and a second touch should close it. Neither should leave a mark.
 - Double-tap a cover: it should be selected, so that it can be moved or deleted.

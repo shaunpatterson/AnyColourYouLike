@@ -37,7 +37,7 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 - PencilKit pens, pencil, marker, fountain pen, crayon and watercolor
 - Up to eight favorite pens, one touch away on every board
 - Draw and hold for lines, arrows, rectangles, ellipses, triangles, diamonds and stars
-- Scratch out to erase
+- Scratch out to erase, or use the eraser on whole strokes, on part of one, or on highlighter only
 - Handwriting to text, and it solves your sums
 - Neaten Handwriting: your own hand, evened out, with a strength slider
 - Handwriting Gym: copy phrases, mark what it misreads, and it learns your hand, on your device
@@ -99,7 +99,8 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 - Voice notes and video that play on the board, and any file as a card
 - Crop, adjust, filter and remove backgrounds
 - Paste, drag and drop, or open files from other apps
-- Import Excalidraw, with its images, and JSON Canvas
+- Handwriting copied in Notes or Freeform stays handwriting
+- Import Excalidraw, with its images and frames, and JSON Canvas
 - Paste a Mermaid flowchart, as chatbots write them, and get shapes and lines you can move
 
 </td>
