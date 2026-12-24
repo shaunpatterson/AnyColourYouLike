@@ -36,6 +36,7 @@ Freeform is a good canvas with gaps people keep asking Apple to fill: folders, l
 - Draw and hold for lines, arrows, rectangles, ellipses, triangles, diamonds and stars
 - Scratch out to erase
 - Handwriting to text, and it solves your sums
+- Neaten Handwriting: your own hand, evened out, with a strength slider
 - Handwriting Gym: copy phrases, mark what it misreads, and it learns your hand, on your device
 - Lasso part of a drawing, break apart, join, fill
 
@@ -44,8 +45,9 @@ Freeform is a good canvas with gaps people keep asking Apple to fill: folders, l
 
 ### 🧱 Build
 - 337 shapes, searchable, with boolean combine
-- Sticky notes, rich text, tables, stickers
-- Connectors that stay attached, with labels and dashes
+- Sticky notes, text styles and stickers
+- Tables with their own cell colors and sizes, and items inside cells
+- Connectors that stay attached, with labels and dashes, and a shape picker where you let go
 - 14 templates and keyboard-friendly mind maps
 - Layers, groups, locking, snapping, align and distribute
 
@@ -56,6 +58,7 @@ Freeform is a good canvas with gaps people keep asking Apple to fill: folders, l
 
 ### 🤝 Work together
 - Live sharing with nearby iPads and Macs, no server
+- Sync through a folder you choose, such as iCloud Drive or Dropbox
 - Scenes you can present, with a laser pointer
 - Timer, voting and comments
 - Undo only ever reverts your own changes
@@ -77,10 +80,10 @@ Freeform is a good canvas with gaps people keep asking Apple to fill: folders, l
 
 ### 🎞 Bring things in
 - Photos, camera, document scans, PDFs
-- Voice notes, video and any file as a card
+- Voice notes and video that play on the board, and any file as a card
 - Crop, adjust, filter and remove backgrounds
-- Paste and drag and drop from other apps
-- Import Excalidraw and JSON Canvas
+- Paste, drag and drop, or open files from other apps
+- Import Excalidraw, with its images, and JSON Canvas
 
 </td>
 <td valign="top">
@@ -143,7 +146,7 @@ Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.m
 
 ## Not there yet
 
-Cloud sync, real-device testing, measured performance on iPad, and a few Freeform features. [docs/PARITY.md](docs/PARITY.md) tracks each one honestly.
+Real-device testing, sync tried with real cloud folders, measured performance on iPad, and a few Freeform features. [docs/PARITY.md](docs/PARITY.md) tracks each one honestly.
 
 ## Licence
 

@@ -9,6 +9,7 @@ Library Options → Handwriting Gym. This has only been tried with made-up writi
 - Do a 10-phrase round. Does it keep the words apart, or ask for more space when there was plenty?
 - Write a sentence with the words you practised, and mark it. Is the second round better than the first?
 - Look at "without your samples" and "with them" afterwards, then try Convert to Text on a board.
+- Select a paragraph you wrote and choose Neaten Handwriting…. Which strength still looks like your hand?
 - Joined-up writing: words must have a gap between them, but letters may join.
 
 ## Apple Pencil
@@ -30,6 +31,18 @@ Library Options → Handwriting Gym. This has only been tried with made-up writi
 - Insert → Scan Documents, and Take Photo. A portrait photo should stand upright.
 - Remove Background on a real photo.
 - Drag an image from Photos or Safari onto the canvas; paste text copied in another app.
+
+- Files → an image, PDF or `.excalidraw` file → Share → Any Colour. It should land on the open board.
+- Play a video on its card, then pan and zoom. Scrub with a finger, and try sound with the silent switch on.
+
+## Tables and lines
+- Drag a picture onto a table cell with a finger, then with the Pencil: the cell is outlined before you let go, and grows to fit.
+- Tap a cell, then change its color in Format. Tap another: the controls should follow.
+- Drag a line from a note to empty canvas and pick a shape from the list.
+
+## Sync
+- Library Options → Sync…, choose the same iCloud Drive folder on two devices. Edit one board on both while offline, then reconnect: both edits should be there.
+- Try it again after restarting an iPad, and with Low Data Mode on.
 
 ## Two devices
 - Share Live on one, Join a Nearby Board on the other. Edit the same board from both, then undo on one.

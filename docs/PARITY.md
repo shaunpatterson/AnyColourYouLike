@@ -16,14 +16,14 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F004 | Dot grid toggle | Done | |
 | F005 | Canvas colour | Done | Presets and the system colour picker |
 | F006 | Dark Mode canvas | Done | White boards draw dark; exports stay light |
-| F010 | Pen set | Partial | iPad: seven PencilKit inks, erasing is the board's own tool; Mac has one pen |
-| F011 | Thickness, opacity, angle | Partial | Via the iPad tool picker (unverified); Mac has width only |
+| F010 | Pen set | Done | Pen, monoline, pencil, marker, fountain pen, crayon and watercolor on iPad and Mac; erasing is the board's own tool |
+| F011 | Thickness, opacity, angle | Partial | Mac: width and opacity for each pen, remembered; nib angle is fixed. iPad: via the system tool picker (unverified) |
 | F012 | Fill tool | Done | Shapes, and areas closed by drawn strokes |
 | F013 | Ruler | Partial | Comes with the iPad tool picker (unverified) |
 | F014 | Draw and hold to snap | Done | Line, arrow, rectangle, ellipse, triangle, diamond, star |
 | F015 | Drawing grouping and lasso | Done | Break apart and join drawings; the lasso also takes strokes out of a drawing |
 | F016 | Scribble | Partial | System text fields only (unverified) |
-| F017 to F019, F021 | Handwriting recognition, refine, maths, scratch-out | Partial | Convert to text, solve sums, scratch to erase; the Handwriting Gym learns one person's words; no refine; synthetic ink only in tests |
+| F017 to F019, F021 | Handwriting recognition, refine, maths, scratch-out | Partial | Convert to text, solve sums, scratch to erase; the Handwriting Gym learns one person's words; Neaten Handwriting evens baseline, slant, size and word spacing with a strength slider; synthetic ink only in tests |
 | F020 | Draw with finger toggle | Done | iPad, unverified. The Pencil also draws while Select or Pan is chosen, unless turned off |
 | F030 to F033 | Text, sticky notes, text in shapes, styles and lists | Done | |
 | F040 | Shape library | Done | 337 shapes in 10 categories, searchable |
@@ -31,22 +31,23 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F042 | Combine shapes | Done | Unite, intersect, subtract, exclude, break apart |
 | F043 | Lines and arrows | Done | |
 | F044 | Smoothing strokes into shapes | Partial | Only when held at the end, as F014 |
-| F045 | Shapes from text | Missing | |
-| F050 | Connector with shape picker | Partial | Connectors attach to items; no picker |
+| F045 | Shapes from text | Partial | Finds library shapes by name or synonym; otherwise draws a rough shape with the on-device model, which needs Apple Intelligence |
+| F050 | Connector with shape picker | Done | Let go over empty canvas to add a shape, note or text; touch and Pencil unverified |
 | F051 | Connector routes and endpoints | Done | Ends drag to re-attach |
 | F052 | Add connected shapes | Done | Button on the selected item |
 | F060 | Tables | Done | Double-click a cell to edit it; Return moves on |
-| F061 | Table styling | Partial | Header row, text style and line colour |
-| F062 | Items in cells | Missing | |
-| F070 | Media | Partial | Images, PDF pages, links, stickers, any file as a card, voice notes, video in a player; video does not play in place on the board |
+| F061 | Table styling | Done | Fill, text style and size for a cell, row or column; insert and delete rows and columns anywhere; no setting to lock proportions |
+| F062 | Items in cells | Done | Drop an item on a cell: the cell grows to fit and the item stays with the table; dragging with a finger or Pencil unverified |
+| F070 | Media | Done | Images, PDF pages, links, stickers, any file as a card; voice notes and video play in place on the board, with a full player for video; not tried on a device |
 | F071, F075 | File attachments and preview | Done | Quick Look |
 | F072 | Masking | Done | Six mask shapes |
 | F074 | Scan and camera | Partial | iPad only; never run on a device |
-| F076, F077 | Share sheet, stock images | Missing | |
+| F076 | Share sheet | Partial | Opens images, PDFs, text, saved web addresses, boards, JSON Canvas and Excalidraw files; no Share Extension, so not live web pages or selected text; not tried on a device |
+| F077 | Stock images | Missing | Openverse asks apps to register, and Wikimedia Commons search refused our requests |
 | F073 | Crop and image effects | Done | Crop, flip, rotate, adjustments, filters, remove background |
 | F080 to F085 | AI features | Partial | On-device brainstorm, mind map, summary, tasks, rewrite; needs Apple Intelligence; no image generation |
 | F090 | Copy and paste style, default style | Done | |
-| F091 | Reusable text styles | Missing | |
+| F091 | Reusable text styles | Done | Four built in, plus your own by name; kept on each device, not synced |
 | F100 | Move, rotate, resize | Done | Shift constrains on Mac; turned items resize along their own axes |
 | F101 | Match size | Done | A button, not a gesture |
 | F102 | Multi-select | Done | Marquee, lasso, Select All; Shift-click on Mac |
@@ -68,7 +69,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F151 | Analytics opt-out | Done | There is no analytics |
 | F160 | Apple platforms | Done | iPad and Mac |
 | F161 | visionOS | Missing | |
-| F162 | Sync | Missing | |
+| F162 | Sync | Partial | Through a folder you choose (iCloud Drive, Dropbox, a server); edits made apart are merged. Locked boards and version history stay on the device. Not yet tried with real cloud folders |
 
 ## Competitor and quality rows
 
@@ -88,11 +89,11 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F214, F216 | Other platforms, self-hosting | Missing | |
 | F215 | API | Partial | anycolour:// links and Shortcuts |
 | F211 | Open formats | Done | PNG, PDF, SVG, JSON Canvas, documented package |
-| F212 | Import other apps' formats | Partial | Excalidraw and JSON Canvas; Excalidraw images are skipped |
+| F212 | Import other apps' formats | Partial | Excalidraw, with its images, and JSON Canvas; SVG images inside Excalidraw files are skipped on iPad |
 | F213 | Native iPad app | Partial | Simulator only so far |
 | F300 | Performance on large boards | Partial | M0 benchmark only; nothing measured on an iPad |
 | F301 | Data safety | Done | Flushed atomic saves and version history; power loss untested |
-| F302 | Sync and sharing reliability | Partial | Live nearby sharing; no background sync |
+| F302 | Sync and sharing reliability | Partial | Live nearby sharing, and folder sync tested for offline edits, conflicts, deletions, and late or damaged files; not yet tried on real devices |
 | F303 | Pricing | Done | Free, Apache-2.0 |
 
 ## Beyond the research list
