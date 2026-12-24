@@ -83,6 +83,7 @@ enum CommandPlace: CaseIterable {
             OutlineItems(board: board)
             PresentItems(board: board)
             CoverItems(board: board)
+            PassageItems(model: model)
             BoardSettingsItem(board: board)
             StartHereItem(model: model)
         case .playback: PlaybackItems(model: model)

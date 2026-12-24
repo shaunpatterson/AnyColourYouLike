@@ -108,6 +108,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F314 | Outline | Done | The board as a searchable list of frames, groups, items and lines; add, rename, delete, re-order, move to a frame and connect without dragging; exports as Markdown. Re-ordering moves things on the board. No blind, switch or voice user has tried it, and the iPad keyboard is untried |
 | F315 | Keyboard on the canvas | Done | Arrows go to the nearest item, J follows a line and Shift-J goes back, Return edits; Option with an arrow nudges, Shift nudges further. Untried with an iPad keyboard |
 | F316 | Covers | Done | Hide an answer, touch to reveal it, one at a time or all in reading order. Exports leave covered answers out of the file unless you ask for them; JSON Canvas and Markdown drop what is even partly covered, and an annotated PDF refuses when a cover lies over a page. The board file itself still holds the answers |
+| F319 | PDF passages that link back | Done | Select words on a PDF page by dragging, tapping or with the arrow keys; copy, highlight, or make a note whose Go to Source finds the words again after the page was moved, resized, turned or cropped, or in another copy of the page. Whole words only; scans have no text to select. A highlight is a shape grouped with its page. Not tried with a finger, a Pencil or VoiceOver on a device |
 
 ## Beyond the research list
 

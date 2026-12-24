@@ -10,6 +10,7 @@ protocol SystemPasteboard {
     /// Notes that board items were just copied, offering their words to other apps.
     func claimForBoardItems(text: String)
     func write(png: Data)
+    func write(text: String)
 }
 
 /// One thing pasted or dropped from another app. It comes from a stranger, so it is bounded.

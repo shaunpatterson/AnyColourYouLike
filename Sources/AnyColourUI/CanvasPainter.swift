@@ -128,6 +128,7 @@ package final class CanvasPainter {
         if let y = controller.guides.y {
             context.strokeLineSegments(between: [CGPoint(x: visible.minX, y: y), CGPoint(x: visible.maxX, y: y)])
         }
+        paintPassages(controller, in: context)
         paintTrails(controller, in: context)
     }
 

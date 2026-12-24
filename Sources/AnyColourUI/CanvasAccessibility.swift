@@ -14,6 +14,10 @@ struct CanvasElement: Equatable, Identifiable {
         case date(line: Int, name: String)
         /// Goes to what a line leads to.
         case follow(item: UUID, name: String)
+        /// Picks words on a page of a PDF.
+        case selectText
+        /// Goes to the page that a note's words are from.
+        case source(page: UUID)
 
         /// What can be done to any item.
         static let common: [Self] = [.editText, .delete, .duplicate, .moveUp, .moveDown, .moveLeft, .moveRight]
@@ -29,6 +33,16 @@ struct CanvasElement: Equatable, Identifiable {
             case .moveRight: "Move right"
             case .tick(_, let name), .date(_, let name), .follow(_, let name): name
             case .toggleCover(let isOpen): isOpen ? "Cover" : "Reveal"
+            case .selectText: "Select Text"
+            case .source: "Go to Source"
+            }
+        }
+
+        /// The item it leads to.
+        var destination: UUID? {
+            switch self {
+            case .follow(let id, _), .source(let id): id
+            default: nil
             }
         }
     }
@@ -76,8 +90,13 @@ extension CanvasElement {
                 label: label(of: item, on: editor.board, outline, isPartlyCovered: hiding(item) == .part) + state,
                 frame: frame(box, within: size), selected: editor.selection.contains(item.id),
                 actions: (item.isCover ? [.toggleCover(isOpen: controller.isOpen(item))] : []) + edits
-                    + ways(from: item, in: outline))
+                    + passages(of: item, controller) + ways(from: item, in: outline))
         }
+    }
+
+    private static func passages(of item: Item, _ controller: CanvasController) -> [Action] {
+        let source = controller.editor.sourcePage(of: item).map { Action.source(page: $0.id) }
+        return (controller.canPickWords(on: item) ? [.selectText] : []) + (source.map { [$0] } ?? [])
     }
 
     /// Kind, then text and where lines lead, then whatever else is true of the item.
@@ -187,7 +206,7 @@ private extension CanvasElement.Action {
         case .moveDown: Point(x: 0, y: CanvasElement.step)
         case .moveLeft: Point(x: -CanvasElement.step, y: 0)
         case .moveRight: Point(x: CanvasElement.step, y: 0)
-        case .editText, .delete, .duplicate, .tick, .date, .toggleCover, .follow: nil
+        case .editText, .delete, .duplicate, .tick, .date, .toggleCover, .follow, .selectText, .source: nil
         }
     }
 }

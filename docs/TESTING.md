@@ -52,6 +52,17 @@ None of this has met a real hand. The numbers that decide are guesses, all in `T
 - Files → an image, PDF or `.excalidraw` file → Share → Any Colour You Like. It should land on the open board.
 - Play a video on its card, then pan and zoom. Scrub with a finger, and try sound with the silent switch on.
 
+## Passages in a PDF
+- Insert a page of a paper, select it and tap Select Text on the bar beside it. Drag over a sentence with a finger, then with the Pencil: whole words should be picked, the page must stay put and nothing may be drawn. Pull either blue knob to pick more or less. Two fingers should still scroll and pinch.
+- Try a page in two columns, one with footnotes, and one in a language written without spaces.
+- Highlight, then Make Note. Move, turn, resize and crop the page, scroll far away, tap the note and choose Go to Source: the words should be in view, marked orange for a moment.
+- Highlight the same words again to take the highlight off. Move the page: its highlights should come along.
+- Delete the page: the note should no longer offer Go to Source. Add the same page of the same file again: it should.
+- Cover a word on the page and select the line: the word must show as "…", also in what you copy.
+- In Reading View, tap Select Text at the top: only Copy should be offered. Tap a note made from a passage: the board should go to its words.
+- VoiceOver: the page and the note should have Select Text and Go to Source among their actions. While selecting, swipe up and down on Selected Text to pick more or fewer words.
+- With a hardware keyboard, while selecting: arrows go from word to word and line to line, with Shift they pick more, Command-C copies and Escape ends it.
+
 ## Text
 - Double-tap a note and type at different zoom levels: the text should not jump when you finish. Format one word, use the formatting bar, and add a checklist.
 - Tick a checklist box with a finger and with the Pencil, without opening the note.

@@ -18,6 +18,8 @@
 
         func write(png: Data) { board.setData(png, forPasteboardType: UTType.png.identifier) }
 
+        func write(text: String) { board.string = text }
+
         /// Text fields on iPad take editing commands before the board's buttons see them.
         static func sendToTextField(_: EditCommand) -> Bool { false }
     }

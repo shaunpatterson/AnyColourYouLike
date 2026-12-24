@@ -160,7 +160,7 @@ struct BoardView: View {
                 asked: panels.canvasFocus)
         )
         .overlay { WebPageLayer(model: model, controller: controller) }
-        .overlay { SelectionBar(controller: controller) }
+        .overlay { SelectionBar(model: model, controller: controller) }
         .overlay(alignment: .topLeading) { textEditor }
         .overlay { ConnectedItemPicker(controller: controller) }
         .overlay(alignment: .top) {
@@ -169,9 +169,11 @@ struct BoardView: View {
         .overlay(alignment: .top) { if panels.findingTool { ToolFinder(board: context, query: "") } }
         .modifier(EdgeControls(model: model, controller: controller))
         .background { StarterWatch(controller: controller) }
+        .background { SpotlightWatch(controller: controller) }
         .overlay(alignment: .top) { MeasurementChip(controller: controller) }
         .overlay(alignment: .bottom) { PresentationBar(model: model) }
         .overlay(alignment: .bottom) { NeatenBar(controller: controller) }
+        .overlay(alignment: .bottom) { PassageBar(model: model, controller: controller) }
         .overlay(alignment: .top) {
             UndoNoteView(model: model, controller: controller).padding(.top, panels.finding ? 64 : 0)
         }
@@ -202,6 +204,7 @@ struct BoardView: View {
     private func open(_ id: UUID?) {
         guard let id, let item = editor.item(id) else { return }
         controller.activatedItem = nil
+        if item.quoted != nil { model.goToSource(of: id) }
         Task {
             if case .file(let card) = item.content, !(await model.play(card, item: id)) {
                 preview = await model.previewURL(for: card)

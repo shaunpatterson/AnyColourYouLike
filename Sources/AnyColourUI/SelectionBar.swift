@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Quick actions floating beside the selection.
 struct SelectionBar: View {
+    let model: AppModel
     let controller: CanvasController
     /// Known once the bar has been laid out; until then it has no place.
     @State private var size: CGSize?
@@ -44,6 +45,7 @@ struct SelectionBar: View {
 
     private var bar: some View {
         HStack(spacing: Self.spacing) {
+            PassageButtons(model: model)
             if let item = single { buttons(for: item) }
             Button("Duplicate Selection", systemImage: "plus.square.on.square") { editor.duplicate() }
                 .accessibilityIdentifier("quickDuplicate")
