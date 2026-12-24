@@ -78,6 +78,44 @@ struct PencilOnTheBoardTests {
         #expect(editor.board.items.count == 2, "writing on a note")
     }
 
+    @Test(arguments: [Tool.select, .hand])
+    func aTapThatWritingFollowsWasADot(tool: Tool) {
+        let other = editor.insert(.sticky(Sticky(frame: Rect(x: 900, y: 0, width: 50, height: 50))), select: false)
+        let id = note(selected: false)
+        controller.tool = tool
+        editor.selection = [other]
+        controller.finishPencil(stroke([(120, 200)], at: 10), heldStill: false)
+        #expect(editor.selection == [id] && strokeCount == 0)
+        // The first letter after the bullet.
+        controller.finishPencil(stroke([(140, 190), (140, 210)], at: 10.8), heldStill: false)
+        #expect(strokeCount == 2 && editor.selection == [other] && controller.tool == tool)
+        // And on it goes: a full stop.
+        controller.finishPencil(stroke([(150, 210)], at: 11.5), heldStill: false)
+        #expect(strokeCount == 3)
+    }
+
+    @Test func aTapMeantToSelectStaysOne() {
+        // Too late, too far away, or held.
+        for (tap, held, next, place) in [
+            (10.0, false, 12.0, 140.0), (20, false, 20.5, 260), (30, true, 30.5, 140),
+        ] {
+            let id = note(selected: false)
+            controller.finishPencil(stroke([(120, 200)], at: tap), heldStill: held)
+            #expect(editor.selection == [id])
+            let before = strokeCount
+            controller.finishPencil(stroke([(place, 190), (place, 210)], at: next), heldStill: false)
+            #expect(strokeCount == before + 1 && editor.selection == [id])
+            editor.selectAll()
+            editor.delete()
+        }
+        // A change of tool in between ends it too.
+        _ = note(selected: false)
+        controller.finishPencil(stroke([(120, 200)], at: 50), heldStill: false)
+        controller.tool = .pen
+        controller.finishPencil(stroke([(140, 190), (140, 210)], at: 50.5), heldStill: false)
+        #expect(strokeCount == 1)
+    }
+
     @Test func aTapOnEmptyCanvasDeselectsAndThenMakesADot() {
         _ = note(selected: true)
         let dot = stroke([(600, 600)])

@@ -32,7 +32,7 @@ public final class CanvasController {
         didSet {
             finishNeatening()
             if tool != .select { editor.selection = [] }
-            writing = nil
+            (writing, lastTap) = (nil, nil)
             connectedItemOffer = nil
         }
     }
@@ -76,6 +76,8 @@ public final class CanvasController {
     var lastMoveTime = 0.0
     /// What the Pencil has just written with Select or Pan chosen.
     @ObservationIgnored var writing: RecentWriting?
+    /// The Pencil tap that chose the present selection, in case it turns out to have been a dot.
+    @ObservationIgnored var lastTap: SelectingTap?
 
     public init(editor: Editor) {
         self.editor = editor

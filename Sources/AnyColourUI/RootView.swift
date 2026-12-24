@@ -30,6 +30,7 @@ public struct RootView: View {
         }
         .task { await model.refresh() }
         .modifier(SyncPresentation(syncing: model.syncing))
+        .modifier(UnsupportedDeviceNotice())
         #if os(iOS)
             // An open board gets the whole screen; the library is one tap away.
             .onChange(of: model.editor?.board.id) { _, open in columns = open == nil ? .automatic : .detailOnly }
