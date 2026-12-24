@@ -14,11 +14,15 @@ enum Checks {
             try require(turned.isFinite, "the box of a turned item is not finite \(moment): \(kind(item)) \(bounds)")
             try require(item.rotation.isFinite, "a rotation is not finite \(moment)")
         }
-        do {
-            let files = try PackageFiles(board, assets: [:])
-            let isRead = ([files.manifest] + files.chunks.values).allSatisfy(BoardStore.isBounded)
-            try require(isRead, "has numbers that are not read again \(moment)")
-        } catch let broken as Broken { throw broken } catch { throw Broken("cannot be written \(moment): \(error)") }
+        do { _ = try PackageFiles(board, assets: [:]) } catch { throw Broken("cannot be written \(moment): \(error)") }
+    }
+
+    /// No editing takes a board that is in order past the numbers that are read from files and other devices.
+    static func canBeRead(_ board: Board, _ moment: String) throws {
+        try canBeKept(board, moment)
+        let files = try PackageFiles(board, assets: [:])
+        let isRead = ([files.manifest] + files.chunks.values).allSatisfy(BoardStore.isBounded)
+        try require(isRead, "has numbers that are not read again \(moment)")
     }
 
     /// What follows from a change has been done, so doing it again changes nothing.

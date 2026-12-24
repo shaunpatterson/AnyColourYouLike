@@ -132,7 +132,7 @@ private struct Device {
         guard !boards.isEmpty else { return }
         let editor = Editor(board: try await library.open(choices.pick(boards).id))
         choices.several(upTo: 4) { _ in EditingSteps.take(on: editor, choices) }
-        try Checks.canBeKept(editor.board, "on a synced board")
+        try Checks.canBeRead(editor.board, "on a synced board")
         try await library.save(editor.board)
     }
 

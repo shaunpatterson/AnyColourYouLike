@@ -27,7 +27,7 @@ enum ImportTargets {
         }
         let editor = Editor(board: Board(title: ""))
         editor.change { $0.items.append(contentsOf: items) }
-        try Checks.canBeKept(editor.board, "as imported")
+        try Checks.canBeRead(editor.board, "as imported")
         try Checks.isSettled(editor, "as imported")
         try await Checks.survivesSaving(editor.board, choices, in: folder)
         for item in items {

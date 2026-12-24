@@ -36,7 +36,7 @@ enum EditingTargets {
     }
 
     private static func check(_ editor: Editor, _ moment: String) throws {
-        try Checks.canBeKept(editor.board, moment)
+        try Checks.canBeRead(editor.board, moment)
         try Checks.isIndexed(editor, moment)
         let ids = Set(editor.board.items.map(\.id))
         try require(ids.count == editor.board.items.count, "two items have one identifier \(moment)")
@@ -75,8 +75,14 @@ enum PointerSteps {
 
     private static let all = pointer + pointer + choosing + typing
 
-    /// Mostly somewhere that matters: an item, or a handle of the selection.
+    /// Somewhere on the screen or not far from it.
     private static func place(_ controller: CanvasController, _ choices: Choices) -> Point {
+        let spot = interest(controller, choices)
+        return Point(x: min(max(spot.x, -100), 1_500), y: min(max(spot.y, -100), 1_500))
+    }
+
+    /// Mostly something that matters: an item, or a handle of the selection.
+    private static func interest(_ controller: CanvasController, _ choices: Choices) -> Point {
         let items = controller.editor.board.items
         switch choices.below(5) {
         case 1 where !items.isEmpty: return controller.viewport.toView(choices.pick(items).bounds.center)
