@@ -71,6 +71,8 @@ public final class AppModel {
     let storage: StorageSession
     /// What is still to be done on all the boards.
     let toDos: ToDoSession
+    /// Choosing what a new board starts with.
+    let starting = BoardStart()
     /// Passwords and keys of encrypted boards.
     let vault: VaultSession
     /// How often the app has left the screen.

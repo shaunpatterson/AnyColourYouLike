@@ -4,6 +4,7 @@ import Foundation
 public struct HexGrid: Sendable {
     /// Between the middles of two cells side by side. Wide enough for a token.
     let width: Double
+    var height: Double { side * 2 }
     private var side: Double { width / 3.0.squareRoot() }
     private var rowHeight: Double { side * 1.5 }
 

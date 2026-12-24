@@ -2,30 +2,24 @@ import AnyColourCanvas
 import AnyColourCore
 import SwiftUI
 
-/// Ready-made boards to drop into the current one.
+/// Ready-made arrangements to drop into the current board.
 struct TemplateGallery: View {
     let model: AppModel
-    let editor: Editor
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
-            List {
-                ForEach(Array(Set(Templates.all.map(\.category))).sorted(), id: \.self) { category in
-                    Section(category) {
-                        ForEach(Templates.all.filter { $0.category == category }) { template in
-                            Button(template.name) {
-                                model.insert(template)
-                                dismiss()
-                            }
-                        }
-                    }
+            ScrollView {
+                TemplateGrid(starting: model.starting, templates: Templates.all) { template in
+                    model.insert(template)
+                    dismiss()
                 }
+                .padding(20)
             }
             .navigationTitle("Templates")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
-        .sheetSize(width: 360, height: 480)
+        .sheetSize(width: 740, height: 600)
     }
 }
 

@@ -102,6 +102,8 @@ public final class CanvasController {
     public internal(set) var connectedItemOffer: ConnectedItemOffer?
     /// The PDF page that words are being picked on.
     public internal(set) var passages: PassageSession?
+    /// What a new board came with to show what it is for, until the person keeps it.
+    public var examples: Examples?
     /// Where a passage is, just after going to it, for the app to show and then clear.
     public var spotlight: Spotlight?
     /// The table cell last tapped, as an index into its cells: the one typed into and formatted.

@@ -29,6 +29,7 @@ public struct RootView: View {
         .task { await model.refresh() }
         .modifier(SyncPresentation(syncing: model.syncing))
         .modifier(VaultPresentation(model: model))
+        .modifier(NewBoardPresentation(model: model))
         .modifier(ArchivePresentation(archive: model.archive))
         .modifier(CopyPresentation(copies: model.copies))
         .modifier(StoragePresentation(storage: model.storage))
@@ -75,7 +76,7 @@ public struct RootView: View {
             ContentUnavailableView {
                 Label("No Board Open", systemImage: "square.on.square.dashed")
             } actions: {
-                Button("New Board") { Task { await model.newBoard() } }
+                Button("New Board") { Task { await model.askForNewBoard(in: .standard) } }
                     .accessibilityIdentifier("emptyNewBoard")
                 if model.filter == .all, model.query.isEmpty {
                     Button("Start Here") { Task { await model.startHere() } }

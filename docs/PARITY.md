@@ -77,7 +77,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 |---|---|---|---|
 | F200 | Mind map | Done | Add child and sibling topics, tidy |
 | F201 | Layers | Done | Hide, lock, move to layer |
-| F202 | Templates | Done | 14 |
+| F202 | Templates | Done | 18, each with a picture drawn from the template itself |
 | F203 | Comments | Done | Notes on items; single user |
 | F204 | Voting and timer | Done | Vote counts and a countdown |
 | F207 | Nested boards | Done | Cards that open another board |
@@ -115,6 +115,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F321 | My Shapes | Done | Keep anything selected but PDF pages, videos and files under a name, with pictures up to 2 MB; use, rename and delete it in the Shape Library; synced, in backups, and given away as an `.acylshapes` file. A deletion on one device holds on all. Added by a tap, not by dragging. Not tried on a device |
 | F322 | Mermaid flowcharts | Done | Paste, drop or import `.mmd`: nodes, arrows, labels, colors and nested subgraphs become shapes, attached lines and frames, laid out in layers. Copy As, Mermaid turns them back. Other kinds of Mermaid diagram are pasted as text; `click` and `linkStyle` are passed over |
 | F323 | Where your boards are | Done | A line at the foot of the library says where the copies are and how old, or why there is no new one; a page behind it has the rest. Suggests a backup folder at three boards or after a week, twice at most. Says what syncing with a folder will do before it starts, and turning sync on, off and on again never removes a board. Whether iCloud Drive has sent a file on cannot be seen. Drives, servers and iCloud Drive are not tried on an iPad, and nobody has been asked yet what they think they would lose |
+| F325 | New boards that say what they are for | Done | New Board offers Blank and eight starting points, such as Lesson or Lecture, Meeting and Trip, with pictures; ten more under All Templates. Examples on the board go away together, but for those you have changed or used. Command-N makes a blank board at once, and Always Start Blank skips the question. Once a board has been closed, its examples are ordinary items. Not yet shown to newcomers, nor tried on a device or with VoiceOver |
 | F326 | Handwriting that stays with its note | Done | A stroke that starts on a sticky note, with four fifths of its length on it, goes wherever the note does, and is found and listed with it. Tap once for the note, again for the writing; drag it off to free it. Older boards change only with Attach to Note. Not on shapes, pictures or tables. An older version of the app shows the writing in place, but moves the note alone. Not tried with a real Pencil |
 | F327 | Erasing | Done | Whole strokes, or only what the eraser touches, in three widths; highlighter only if wanted. What is rubbed out is stored as a mask, so the rest keeps its texture |
 | F328 | A board opens where you left it | Done | Place and zoom, on each device by itself. Shows everything when nothing is left there |

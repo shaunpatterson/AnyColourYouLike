@@ -9,6 +9,9 @@ enum EverydayWords {
     private static let tools = [
         "Select": "pointer move pick arrow cursor",
         "Show All Tools": "more missing simple advanced",
+        "New Board": "create start blank empty untitled document file",
+        "New Board from Template…":
+            "ideas examples ready layout lesson lecture meeting trip planner week mood homework game map",
         "Start Here Board": "help tutorial learn how beginner guide lesson",
         "Reading View": "read only look view mode hide tools full screen safe",
         "Lasso": "circle around several select",
@@ -54,7 +57,7 @@ enum EverydayWords {
         "Table": "grid rows columns spreadsheet",
         "Graph…": "plot function formula equation curve math axes parabola sine calculator",
         "Link…": "web website address url",
-        "Template…": "layout ready start",
+        "Template…": "layout ready start examples kanban planner timeline notes diagram",
         "Shape Library…": "icons symbols",
         "Save to My Shapes…": "keep reuse library own custom component symbol part stencil stamp",
     ]

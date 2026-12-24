@@ -16,13 +16,19 @@ extension BoardDriver {
     /// Starts the app in landscape with an empty library of its own, and every tool on the strip.
     func launch() { launch(allTools: true) }
 
-    func launch(allTools: Bool) {
+    /// New Board makes a blank board at once, as for somebody who chose Always Start Blank.
+    func launch(allTools: Bool) { launch(allTools: allTools, startsBlank: true) }
+
+    func launch(allTools: Bool, startsBlank: Bool) {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .landscapeLeft
         Session.app = XCUIApplication()
         app.launchEnvironment["ANYCOLOUR_LIBRARY"] = "/tmp/anycolour-ui-\(UUID().uuidString)"
         // Otherwise it follows the simulator's own Apple Pencil settings.
-        app.launchArguments = ["-fingerDraws", "<true/>", "-showsAllTools", allTools ? "<true/>" : "<false/>"]
+        app.launchArguments = [
+            "-fingerDraws", "<true/>", "-showsAllTools", allTools ? "<true/>" : "<false/>",
+            "-alwaysStartsBlank", startsBlank ? "<true/>" : "<false/>",
+        ]
         app.launch()
     }
 

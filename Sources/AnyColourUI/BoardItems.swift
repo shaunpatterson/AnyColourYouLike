@@ -64,7 +64,20 @@ struct NewBoardItem: MenuContent {
     let model: AppModel
 
     var entries: [MenuEntry] {
+        // Whoever knows the keys wants to start at once, so only the buttons ask first.
         MenuCommand("New Board") { Task { await model.newBoard() } }.keyboardShortcut("n")
+        NewFromTemplateItem(model: model)
+    }
+}
+
+/// Opens the sheet even for somebody who always starts blank, who can change that there.
+struct NewFromTemplateItem: MenuContent {
+    let model: AppModel
+
+    var entries: [MenuEntry] {
+        MenuCommand("New Board from Template…") { model.starting.isChoosing = true }
+            .keyboardShortcut("n", modifiers: [.command, .shift])
+            .accessibilityIdentifier("newFromTemplate")
     }
 }
 

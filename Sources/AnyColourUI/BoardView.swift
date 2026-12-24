@@ -124,7 +124,7 @@ struct BoardView: View {
         .sheet(item: $panels.sheet, onDismiss: printChosen) { sheet in
             switch sheet {
             case .scenes: ScenesView(model: model, editor: editor)
-            case .templates: TemplateGallery(model: model, editor: editor)
+            case .templates: TemplateGallery(model: model)
             case .shapes: ShapeLibrarySheet(model: model, editor: editor)
             case .history: HistoryView(model: model)
             case .print: PrintView(model: model, editor: editor) { panels.printing = $0 }
@@ -190,6 +190,7 @@ struct BoardView: View {
         .overlay(alignment: .bottom) { PresentationBar(model: model) }
         .overlay(alignment: .bottom) { NeatenBar(controller: controller) }
         .overlay(alignment: .bottom) { PassageBar(model: model, controller: controller) }
+        .overlay(alignment: .bottom) { ExamplesBar(model: model, controller: controller) }
         .overlay(alignment: .top) {
             UndoNoteView(model: model, controller: controller).padding(.top, panels.finding ? 64 : 0)
         }

@@ -50,6 +50,7 @@ struct TemplateTests {
         let expected = [
             "kanban", "mind-map", "flowchart", "swot", "cornell-notes", "weekly-planner", "retrospective",
             "storyboard", "eisenhower", "timeline", "user-story-map", "meeting-notes", "venn", "habit-tracker",
+            "problem", "mood-board", "trip", "game-map",
         ]
         #expect(Set(expected).isSubset(of: ids))
     }

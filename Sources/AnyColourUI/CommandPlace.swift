@@ -76,7 +76,9 @@ enum CommandPlace: CaseIterable {
             ReadingItem(controller: board.controller, panels: board.panels)
             ZoomItems(model: model)
         case .export:
-            NewBoardItem(model: model)
+            #if os(macOS)
+                NewBoardItem(model: model)
+            #endif
             ExportItems(board: board)
             PrintButton(board: board)
         case .board:
@@ -95,6 +97,9 @@ enum CommandPlace: CaseIterable {
         case .share: CollaborationItems(model: model, panels: board.panels)
         case .sync: SyncItems(syncing: model.syncing)
         case .library:
+            #if !os(macOS)
+                NewBoardItem(model: model)
+            #endif
             ToDoItem(model: model)
             ArchiveItems(archive: model.archive)
             StorageItem(storage: model.storage)
