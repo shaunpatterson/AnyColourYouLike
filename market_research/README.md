@@ -2,7 +2,9 @@
 
 Research date: 2026-12-23. Scope: Apple Freeform on iPad, 26 alternatives (paid, free and open source), and what users ask for. The aim is a prioritised, evidence-backed feature set for a new open-source app, not code.
 
-## Bottom line
+**Second round, 2026-12-24:** [06](06-second-round.md) covers what changed, what people asked for since, and what to build next. It corrects finding 4 below: OwlLuna, an open-source iPad app with an unbounded whiteboard, is now on the App Store [S672] [S673].
+
+## Bottom line (first round)
 
 1. **Freeform is free, Apple-only and iCloud-bound.** Its documented baseline is wide (81 rows in [01](01-freeform-features.md)). The only paid layer is Apple Creator Studio (AI images, upscaling, shape generation, premium content), $12.99/month or $129/year at the January 2026 launch [S025]. Links open only on Apple devices [S652].
 2. **The loudest Freeform requests have already shipped:** folders (906 "me too"), dark mode (715), Mac drawing, snap to grid. Do not pitch on them ([04](04-user-demand.md)).
@@ -20,6 +22,7 @@ Research date: 2026-12-23. Scope: Apple Freeform on iPad, 26 alternatives (paid,
 | What do people ask for? | [04](04-user-demand.md), [`data/demand.csv`](data/demand.csv) |
 | Which features are most popular among alternatives? | [03](03-feature-matrix.md), section "What the matrix says" |
 | What should the new app build, in what order? | [05](05-recommended-features.md), [`data/priorities.csv`](data/priorities.csv) |
+| What should be built after that? | [06](06-second-round.md), [`data/candidates.csv`](data/candidates.csv) |
 
 ## Files
 
@@ -30,7 +33,8 @@ Research date: 2026-12-23. Scope: Apple Freeform on iPad, 26 alternatives (paid,
 | `03-feature-matrix.md` | Freeform vs 26 alternatives on 29 features |
 | `04-user-demand.md` | 239 posts: requests, complaints, praise, what shipped |
 | `05-recommended-features.md` | Parity baseline, foundations, scored priorities, release cut, non-goals, licensing |
-| `data/*.csv` | `sources` (661 rows), `features` (102), `competitors` (28), `matrix` (783 cells), `demand` (239), `priorities` (19) |
+| `06-second-round.md` | Changes since, unmet needs, 25 scored ideas, a top 10 with specs, what not to build |
+| `data/*.csv` | `sources` (723 rows), `features` (102), `competitors` (28), `matrix` (783 cells), `demand` (239), `priorities` (19); second round: `candidates` (25), `demand-2` (293) |
 | `evidence/` | The four raw evidence ledgers: every claim with its URL, date and a verbatim excerpt of under 25 words |
 | `check.py` | Consistency checker; run `python3 market_research/check.py market_research` |
 
