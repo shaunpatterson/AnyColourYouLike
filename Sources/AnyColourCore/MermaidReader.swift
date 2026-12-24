@@ -188,7 +188,7 @@ extension StringProtocol {
     }
 }
 
-private extension Substring {
+extension Substring {
     var firstWord: (word: Self, rest: Self) {
         let end = firstIndex(where: \.isWhitespace) ?? endIndex
         return (self[..<end], self[end...].trimmed)

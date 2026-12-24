@@ -11,6 +11,7 @@ public extension BoardExport {
     ) async throws -> [ExportNote] {
         let area = try contentArea()
         var writer = SVGWriter(images: files.merging(made) { _, new in new })
+        writer.canvas = board.background
         try await StagedFile.make(url) { staged in
             let sink = try FileSink(staged)
             try sink.write(SVGWriter.head(area, background: board.background))
@@ -56,6 +57,8 @@ struct SVGWriter {
     var clips: [String: Int] = [:]
     /// Whether web links open beside what they are on.
     var opensWindows = false
+    /// What the board is drawn on.
+    var canvas = RGBA.white
     private var clipCount = 0
 
     init(images: [String: Data]) {

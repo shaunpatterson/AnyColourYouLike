@@ -157,7 +157,7 @@ public extension BoardExport {
         let playable = Set(fileCards.map(\.asset)).filter { clips[$0] != nil }.sorted()
         let numbers = Dictionary(uniqueKeysWithValues: zip(playable, 1...))
         var writer = SVGWriter(images: files.merging(made) { _, new in new })
-        (writer.clips, writer.opensWindows) = (numbers, true)
+        (writer.clips, writer.opensWindows, writer.canvas) = (numbers, true, board.background)
         let drawing = playable.isEmpty ? 1 : 0.5
         try await StagedFile.make(url) { staged in
             let sink = try FileSink(staged)

@@ -92,6 +92,8 @@ public final class CanvasController {
     public var dueRequest: DueRequest?
     /// Set when somebody wants to make or change a graph, for the app to ask what of.
     public var graphRequest: GraphRequest?
+    /// Set when somebody wants to make or change a sequence diagram.
+    public var sequenceRequest: SequenceRequest?
     /// Words for the plain field being typed in, which only that field knows where to put.
     public var wordsForField: String?
     /// Finds the checklist line whose box is within reach of a point of the board. Only drawing knows where they are.

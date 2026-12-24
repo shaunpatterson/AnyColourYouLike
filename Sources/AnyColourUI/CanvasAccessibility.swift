@@ -6,7 +6,7 @@ import Foundation
 /// One item on the canvas, as VoiceOver meets it.
 struct CanvasElement: Equatable, Identifiable {
     enum Action: Equatable {
-        case editText, editGraph, delete, duplicate, moveUp, moveDown, moveLeft, moveRight
+        case editText, editGraph, editSequence, delete, duplicate, moveUp, moveDown, moveLeft, moveRight
         /// Ticks or unticks one line of a checklist.
         case tick(line: Int, name: String)
         /// Shows what is under a cover, or hides it again.
@@ -27,6 +27,7 @@ struct CanvasElement: Equatable, Identifiable {
             switch self {
             case .editText: "Edit text"
             case .editGraph: "Edit Graph"
+            case .editSequence: "Edit Sequence Diagram"
             case .delete: "Delete"
             case .duplicate: "Duplicate"
             case .moveUp: "Move up"
@@ -112,7 +113,10 @@ extension CanvasElement {
         let axes = item.plot.flatMap(BoardRenderer.graphScale)?.words ?? ""
         // Which of the words can be seen is not known, and one too many gives the answer away.
         let said = isPartlyCovered ? "partly covered" : text.isEmpty ? written : text
-        var parts = [item.isCover ? "Cover" : item.kindName, said, isPartlyCovered ? "" : axes, route].filter {
+        var parts = [
+            item.isCover ? "Cover" : item.kindName, said, isPartlyCovered ? "" : axes,
+            isPartlyCovered ? "" : item.meta.part?.about ?? "", route,
+        ].filter {
             !$0.isEmpty
         }
         if !board.isEditable(item) { parts.append("locked") }
@@ -139,6 +143,9 @@ extension CanvasElement {
     private static func actions(for item: Item, on board: Board) -> [Action] {
         // A locked item can still be copied, and nothing else.
         guard board.isEditable(item) else { return [.duplicate] }
+        if item.sequence != nil || item.meta.part != nil {
+            return [.editSequence] + Action.common
+        }
         switch item.content {
         case .ink, .picture: return Action.common.filter { $0 != .editText }
         case .shape(let shape) where shape.plot != nil:
@@ -200,6 +207,7 @@ extension CanvasController {
             editingCell = 0
             editingItem = id
         case .editGraph: askForGraph(in: id)
+        case .editSequence: askForSequence(in: id)
         case .delete: editor.delete()
         case .duplicate: editor.duplicate()
         default: if let shift = action.shift { editor.move(by: shift) }
@@ -216,7 +224,9 @@ private extension CanvasElement.Action {
         case .moveDown: Point(x: 0, y: CanvasElement.step)
         case .moveLeft: Point(x: -CanvasElement.step, y: 0)
         case .moveRight: Point(x: CanvasElement.step, y: 0)
-        case .editText, .editGraph, .delete, .duplicate, .tick, .date, .toggleCover, .follow, .selectText, .source: nil
+        case .editText, .editGraph, .editSequence, .delete, .duplicate, .tick, .date, .toggleCover, .follow,
+            .selectText, .source:
+            nil
         }
     }
 }

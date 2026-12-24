@@ -28,6 +28,8 @@ public struct BoardRenderer {
     public var dark: Bool
     /// Draws the pages of PDFs as shapes and letters whatever their size, for a file rather than a screen.
     var outlines = false
+    /// What the board is drawn on, already dark if it is.
+    var canvas = RGBA.white
     /// Shadows are measured in the units a context started with, whatever is done to it since, so they have to be
     /// told apart from everything else: these are how many of those make one point on screen, right and down.
     var shadowUnit = CGSize(width: 1, height: 1)

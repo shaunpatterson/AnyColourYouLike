@@ -28,6 +28,7 @@ struct EverythingBoard {
         var graph = Shape(kind: .rectangle, frame: Self.box(9), text: "y = sin x")
         graph.graph = Graph(x: GraphSpan(-3, 3), y: GraphSpan(-1, 1), colors: [.red])
         cover.meta.cover = true
+        cover.meta.part = SequencePart(key: "0.note", place: Self.box(1), about: "Note about A")
         var cell = Item(content: .text(Self.textBox))
         cell.meta.cell = CellAnchor(table: table.id, row: 1, column: 0)
         var writing = Item(content: .ink([Self.stroke]))
@@ -80,6 +81,7 @@ struct EverythingBoard {
     private static let paper: Shape = {
         var shape = Shape(kind: .rectangle, frame: Rect(x: -40, y: -40, width: 595, height: 842), text: "Page")
         (shape.container, shape.ruling) = (true, .cornell)
+        shape.sequence = SequenceSource(SequenceDiagram("sequenceDiagram\nA->>B: Hi") ?? SequenceDiagram(), .ocean)
         return shape
     }()
 
@@ -114,6 +116,7 @@ struct EverythingBoard {
             start: .init(item: from, point: Point(x: 220, y: 120), arrow: true),
             end: .init(item: to, point: Point(x: 900, y: 120)), route: .curved, color: .purple, lineWidth: 5)
         (line.dash, line.label, line.showsLength) = (.dotted, "leads to", true)
+        (line.labelBeside, line.loop, line.tip) = (true, 40, .open)
         return line
     }
 

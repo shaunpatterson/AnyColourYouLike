@@ -42,6 +42,11 @@ struct BoardEditItems: MenuContent {
                     .disabled(nothingSelected)
                 MenuCommand("Mermaid") { Task { await model.copyAsMermaid(to: GeneralPasteboard()) } }
             }
+            MenuCommand("Edit Sequence Diagram…") {
+                if let frame = model.editor?.selectedSequence { model.controller?.askForSequence(in: frame.id) }
+            }
+            .disabled(model.editor?.selectedSequence == nil)
+            .accessibilityIdentifier("editSequenceCommand")
             MenuCommand("Duplicate") { model.editor?.duplicate() }.keyboardShortcut("d")
                 .disabled(nothingSelected)
             NeatenButton(controller: model.controller)
@@ -132,6 +137,8 @@ struct InsertItems: MenuContent {
         MenuCommand("Table", systemImage: "tablecells") { model.insertTable() }
         MenuCommand("Graph…", systemImage: "chart.xyaxis.line") { board.controller.askForGraph() }
             .accessibilityIdentifier("insertGraph")
+        MenuCommand("Sequence Diagram…", systemImage: "arrow.left.arrow.right") { board.controller.askForSequence() }
+            .accessibilityIdentifier("insertSequence")
         MenuCommand("Insert Date", systemImage: "calendar") { model.insertDate() }
             .accessibilityIdentifier("insertDate")
         MenuCommand("Insert Time", systemImage: "clock") { model.insertTime() }

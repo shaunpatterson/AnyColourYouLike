@@ -28,6 +28,8 @@ struct PatientDrawing {
         _ area: PixelRect, in context: CGContext, progress: (Double) -> Void
     ) async throws -> Outcome {
         let (plan, runs) = renderer.outline(scene, over: area, covering: area, on: grid)
+        var renderer = renderer
+        renderer.canvas = plan.canvas
         let jobs = runs.map { $0.flatMap { InkJob.jobs(for: $0, in: area, on: grid) } }
         var pictures = Pictures(jobs: Array(jobs.joined()), drawing: self)
         renderer.draw(

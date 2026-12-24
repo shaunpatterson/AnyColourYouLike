@@ -54,7 +54,7 @@ public extension CanvasController {
         guard let item = editor.selectedItems.first, editor.selection.count == 1, editor.board.isEditable(item)
         else { return false }
         open(item)
-        return editingItem != nil || activatedItem != nil || graphRequest != nil
+        return editingItem != nil || activatedItem != nil || graphRequest != nil || sequenceRequest != nil
     }
 
     // MARK: From item to item

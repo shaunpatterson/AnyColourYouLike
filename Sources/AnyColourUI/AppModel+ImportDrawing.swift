@@ -9,6 +9,8 @@ package struct ImportedDrawing: Sendable {
     package var items: [Item] = []
     /// A drawing whose pictures must be stored with the board first.
     package var excalidraw: ExcalidrawDrawing?
+    /// Lines of a sequence diagram that could not be used.
+    package var problems: [SequenceProblem] = []
 
     static let fileExtensions = ["canvas", "excalidraw", "mmd", "mermaid"]
 
@@ -16,15 +18,27 @@ package struct ImportedDrawing: Sendable {
         switch fileExtension.lowercased() {
         case "excalidraw": excalidraw = try Excalidraw.drawing(from: data)
         case "mmd", "mermaid":
-            guard let chart = String(data: data, encoding: .utf8).flatMap(MermaidFlowchart.init) else {
+            guard let text = String(data: data, encoding: .utf8) else { throw CocoaError(.fileReadCorruptFile) }
+            if let drawing = Self(sequence: text) {
+                self = drawing
+            } else if let chart = MermaidFlowchart(text) {
+                items = chart.items()
+            } else {
                 throw CocoaError(.fileReadCorruptFile)
             }
-            items = chart.items()
         default: items = try JSONCanvas.items(from: data)
         }
     }
 
     init(_ chart: MermaidFlowchart) { items = chart.items() }
+
+    /// `nil` when `text` is no sequence diagram, or one with nobody in it.
+    package init?(sequence text: String) {
+        guard SequenceDiagram.isWritten(in: text) else { return nil }
+        let read = SequenceDiagram.reading(text)
+        guard !read.diagram.isEmpty else { return nil }
+        (items, problems) = (read.diagram.items(), read.problems)
+    }
 
     /// Whether there is nothing in it, not even a picture that cannot be read.
     package var isEmpty: Bool {
@@ -65,7 +79,15 @@ public extension AppModel {
         if skipped > 0 {
             error = skipped == 1 ? "1 image could not be imported." : "\(skipped) images could not be imported."
         }
+        if let words = Self.words(for: drawing.problems) { error = words }
         place(items, on: editor, at: point)
+    }
+
+    /// What was left out of a text, of which the rest is on the board.
+    private static func words(for problems: [SequenceProblem]) -> String? {
+        guard !problems.isEmpty else { return nil }
+        let more = problems.count > 3 ? "\nThere are \(problems.count - 3) more." : ""
+        return "Some of the text could not be used.\n" + problems.prefix(3).map(\.text).joined(separator: "\n") + more
     }
 
     /// Keeps the readable pictures among `files` in the board, and returns their asset names by file name.
@@ -98,7 +120,8 @@ public extension AppModel {
             return next
         }
         editor.change { $0.items.append(contentsOf: placed) }
-        editor.selection = Set(placed.map(\.id))
+        // The frame of a diagram stands for all of it.
+        editor.selection = Set(placed.filter { $0.meta.part == nil || $0.isContainer }.map(\.id))
         show(area.offsetBy(shift).insetBy(-40))
     }
 }

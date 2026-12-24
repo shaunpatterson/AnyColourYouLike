@@ -57,6 +57,8 @@ enum EverydayWords {
         "Insert Time": "now clock hour stamp",
         "Table": "grid rows columns spreadsheet",
         "Graph…": "plot function formula equation curve math axes parabola sine calculator",
+        "Sequence Diagram…":
+            "uml mermaid message flow interaction protocol steps order api request reply lifeline who says what",
         "Link…": "web website address url",
         "Template…": "layout ready start examples kanban planner timeline notes diagram",
         "Shape Library…": "icons symbols",
@@ -69,7 +71,8 @@ enum EverydayWords {
         "Delete": "remove trash bin",
         "Select All": "everything",
         "Copy As: Image": "picture screenshot",
-        "Copy As: Mermaid": "flowchart diagram code text markdown",
+        "Copy As: Mermaid": "flowchart sequence diagram code text markdown",
+        "Edit Sequence Diagram…": "uml mermaid message steps change builder",
         "Duplicate": "clone copy again",
         "Neaten Handwriting…": "tidy clean straighten beautify",
         "Find on Board…": "search look for",
