@@ -153,6 +153,8 @@ schemes:
         AnyColourUITests: [test]
     test:
       targets: [AnyColourUITests]
+      # Recording keeps the video encoder busy for the whole run, and once brought the Mac down.
+      preferredScreenCaptureFormat: screenshots
   AnyColourDesktop:
     build:
       targets:
