@@ -25,14 +25,18 @@ extension Editor {
     /// Takes the board from one side of a step to the other, keeping what others changed meanwhile.
     /// Returns `false` if nothing is left of the step to apply.
     func move(from: Board, to: Board) -> Bool {
-        var next = to
-        if board != from {
-            next = CollaborationPatch().apply(from: from, to: to, onto: board)
-            followUp(&next)
-            guard next != board else { return false }
-        }
+        let next = taking(from, to: to)
+        guard next != board else { return false }
         adopt(next)
         forgetMissing()
         return true
+    }
+
+    /// The board taken from one side of a step to the other, with what others changed meanwhile.
+    func taking(_ from: Board, to: Board) -> Board {
+        if board == from { return to }
+        var next = CollaborationPatch().apply(from: from, to: to, onto: board)
+        followUp(&next)
+        return next
     }
 }

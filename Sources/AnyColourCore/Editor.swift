@@ -92,10 +92,7 @@ public final class Editor {
             return
         }
         undoStack.removeLast()
-        // Not `step.before`: other people may have changed the board since.
-        var before = board
-        before.items.removeAll { $0.id == id }
-        transaction = before
+        transaction = taking(step.after.board, to: step.before.board)
         change(body)
         endTransaction()
     }

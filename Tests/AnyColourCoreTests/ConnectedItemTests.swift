@@ -107,6 +107,21 @@ import Testing
         #expect(c.editor.board.items.map(\.id) == [c.editor.board.items[0].id, theirs.id])
     }
 
+    @Test func undoTakesBackEverythingInTheStepThatIsExtended() {
+        let editor = Editor(board: Board(title: "", items: [Item(content: .shape(styled))]))
+        let start = editor.board
+        editor.selectAll()
+        editor.beginTransaction()
+        editor.move(by: Point(x: 10, y: 0))
+        let line = editor.insert(
+            .connector(Connector(start: .init(point: .zero), end: .init(point: Point(x: 9, y: 9)))))
+        editor.endTransaction()
+        editor.extendInsertion(of: line) { $0.title = "More" }
+        editor.undo()
+        #expect(editor.board == start)
+        #expect(!editor.canUndo)
+    }
+
     // MARK: Matching looks
 
     private func made(_ choice: ConnectedItem, from source: Item.Content) throws -> Item {
