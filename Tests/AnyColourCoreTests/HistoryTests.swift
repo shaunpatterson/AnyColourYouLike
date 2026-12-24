@@ -188,11 +188,14 @@ private func objectNames(_ library: Library, _ board: UUID) throws -> Set<String
         let fixture = Fixture()
         defer { fixture.remove() }
         let board = try await fixture.drawing(in: try fixture.library())
-        let library = try fixture.library()
-        _ = try await library.open(board.id)
-        let asset = try await library.store(for: board.id).addAsset(Data("just inserted".utf8))
-        _ = try await library.open(board.id)
-        #expect(try await library.store(for: board.id).asset(asset) == Data("just inserted".utf8))
+        // Added to an open board, or by sync to one that has not been opened yet.
+        for isOpen in [true, false] {
+            let library = try fixture.library()
+            if isOpen { _ = try await library.open(board.id) }
+            let asset = try await library.store(for: board.id).addAsset(Data("just inserted".utf8))
+            _ = try await library.open(board.id)
+            #expect(try await library.store(for: board.id).asset(asset) == Data("just inserted".utf8))
+        }
     }
 
     @Test func aSharedPackageImportsAsANewBoard() async throws {
@@ -221,7 +224,8 @@ private func objectNames(_ library: Library, _ board: UUID) throws -> Set<String
     }
 
     enum Tampering: CaseIterable {
-        case alteredChunk, linkedPicture, linkedManifest, missingPicture, escapingName, lyingTable
+        case alteredChunk, linkedPicture, linkedManifest, linkedObjects, linkedPackage, missingPicture, escapingName
+        case lyingTable
     }
 
     @Test(arguments: Tampering.allCases)
@@ -268,6 +272,8 @@ private func objectNames(_ library: Library, _ board: UUID) throws -> Set<String
         case .alteredChunk: try Data("[]".utf8).write(to: chunk)
         case .linkedPicture: try replaceWithLink(asset)
         case .linkedManifest: try replaceWithLink(manifest)
+        case .linkedObjects: try replaceWithLink(objects)
+        case .linkedPackage: try replaceWithLink(package)
         case .missingPicture: try files.removeItem(at: asset)
         case .escapingName: try edit(asset.deletingPathExtension().lastPathComponent, "../../library")
         case .lyingTable:

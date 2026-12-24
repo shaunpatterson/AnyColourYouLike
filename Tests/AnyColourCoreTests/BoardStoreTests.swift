@@ -18,15 +18,20 @@ private func stroke(x: Double) -> Stroke {
 /// Spike 4: ink between two shapes and under a sticky note.
 private func layeredBoard() -> Board {
     let shape = Shape(kind: .ellipse, frame: Rect(x: 0, y: 0, width: 10, height: 10), fill: .blue)
-    return Board(
+    let layer = Layer(name: "Notes")
+    var board = Board(
         title: "Layers",
         items: [
-            Item(content: .shape(shape)),
-            Item(content: .ink([stroke(x: 1)])),
-            Item(content: .shape(shape)),
+            Item(content: .shape(shape), rotation: 0.5),
+            Item(content: .ink([stroke(x: 1)]), locked: true, group: UUID(), meta: ItemMeta(votes: 2, comment: "ink")),
+            Item(content: .shape(shape), locked: true, group: UUID(), meta: ItemMeta(layer: layer.id)),
             Item(content: .ink([stroke(x: 9)])),
             Item(content: .sticky(Sticky(frame: shape.frame, text: "on top ✏️", color: RGBA(r: 1, g: 1, b: 0)))),
-        ])
+            Item(content: .table(Table(frame: shape.frame, rows: 1, columns: 1))),
+        ],
+        background: .green, showsGrid: false, scenes: [BoardScene(name: "Start", rect: shape.frame)], layers: [layer])
+    board.paper = .lines
+    return board
 }
 
 private func withTemporaryBoard(_ body: (URL) async throws -> Void) async throws {
@@ -63,6 +68,30 @@ private func chunks(_ board: URL) throws -> [URL] {
         await #expect(throws: (any Error).self) { try await store.save(edited) }
 
         #expect(try await BoardStore(url: url).load() == original)
+    }
+}
+
+@Test func aSaveThatFailsLeavesNoHalfWrittenFiles() async throws {
+    try await withTemporaryBoard { url in
+        // Nothing can take the place of a folder that is in the way.
+        let manifest = url.appending(path: "manifest.json")
+        try FileManager.default.createDirectory(at: manifest, withIntermediateDirectories: true)
+        try Data().write(to: manifest.appending(path: "in the way"))
+        await #expect(throws: (any Error).self) { try await BoardStore(url: url).save(layeredBoard()) }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: url.path).sorted() == ["manifest.json", "objects"])
+    }
+}
+
+/// Drawing divides by the number of rows and columns, and reads a cell for each.
+@Test(arguments: [(0, 0), (-1, -1), (0, 5), (2, 1), (.max, 2)])
+func aTableOfAnImpossibleSizeIsRefused(rows: Int, columns: Int) async throws {
+    try await withTemporaryBoard { url in
+        var table = Table(frame: Rect(x: 0, y: 0, width: 9, height: 9), rows: 1, columns: 1)
+        (table.rows, table.columns) = (rows, columns)
+        table.cells = rows == 0 ? [] : [""]
+        let item = Item(content: .table(table))
+        try await BoardStore(url: url).save(Board(title: "t", items: [item]))
+        await #expect(throws: BoardStoreError.invalidItem(item.id)) { _ = try await BoardStore(url: url).load() }
     }
 }
 
