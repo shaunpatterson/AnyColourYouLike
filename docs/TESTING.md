@@ -35,6 +35,10 @@ Library Options → Handwriting Gym. This has only been tried with made-up writi
 - Files → an image, PDF or `.excalidraw` file → Share → Any Colour. It should land on the open board.
 - Play a video on its card, then pan and zoom. Scrub with a finger, and try sound with the silent switch on.
 
+## Text
+- Double-tap a note and type at different zoom levels: the text should not jump when you finish. Format one word, use the formatting bar, and add a checklist.
+- Tick a checklist box with a finger and with the Pencil, without opening the note.
+
 ## Tables and lines
 - Drag a picture onto a table cell with a finger, then with the Pencil: the cell is outlined before you let go, and grows to fit.
 - Tap a cell, then change its color in Format. Tap another: the controls should follow.

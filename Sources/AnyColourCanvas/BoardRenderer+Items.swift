@@ -12,7 +12,9 @@ extension BoardRenderer {
         case .shape(let shape): draw(shape, showsText: showsText, in: context)
         case .sticky(let sticky): draw(sticky, showsText: showsText, in: context)
         case .text(let box):
-            if showsText { drawText(box.text, box.style, in: box.frame, centred: false, context: context) }
+            if showsText {
+                drawText(box.text, box.style, box.formatting, in: box.frame, centred: false, context: context)
+            }
         case .picture(let picture): draw(picture, in: context)
         // A file card with a picture to show is a video.
         case .file(let file) where images[file.asset] != nil:
@@ -30,7 +32,9 @@ extension BoardRenderer {
         context.setFillColor(sticky.color.cgColor)
         context.fill(sticky.frame.cgRect)
         context.setShadow(offset: .zero, blur: 0, color: nil)
-        if showsText { drawText(sticky.text, sticky.textStyle, in: sticky.frame, centred: false, context: context) }
+        guard showsText else { return }
+        drawText(
+            sticky.text, sticky.textStyle, sticky.formatting, in: sticky.frame, centred: false, context: context)
     }
 
     private func drawCard(for content: Item.Content, in context: CGContext) {
@@ -79,7 +83,8 @@ extension BoardRenderer {
             context.strokePath()
         }
         context.restoreGState()
-        if showsText { drawText(shape.text, shape.textStyle, in: shape.frame, centred: true, context: context) }
+        guard showsText else { return }
+        drawText(shape.text, shape.textStyle, shape.formatting, in: shape.frame, centred: true, context: context)
     }
 
     private func draw(_ picture: Picture, in context: CGContext) {

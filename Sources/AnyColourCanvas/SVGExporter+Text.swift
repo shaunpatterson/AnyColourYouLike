@@ -13,6 +13,16 @@ extension SVGWriter {
     }
 
     mutating func text(_ string: String, _ style: TextStyle, in frame: Rect, centred: Bool) {
+        text(string, style, nil, in: frame, centred: centred)
+    }
+
+    mutating func text(
+        _ string: String, _ style: TextStyle, _ formatting: TextFormatting?, in frame: Rect, centred: Bool
+    ) {
+        if TextLayout.isNeeded(for: style, formatting) {
+            formatted(RichText(string, style: style, formatting: formatting), in: frame, centred: centred)
+            return
+        }
         let box = frame.insetBy(Self.textInset)
         guard !string.isEmpty, box.width > 0, box.height > 0 else { return }
         let lines = Self.lines(string, style, in: box)
@@ -36,13 +46,16 @@ extension SVGWriter {
         body += "</text>"
     }
 
-    private static func attributes(_ style: TextStyle) -> String {
+    static func attributes(_ style: TextStyle) -> String {
         let family = style.font.map { "'\(escape($0))', " } ?? ""
         var result = " font-family=\"\(family)-apple-system, Helvetica, Arial, sans-serif\""
         result += " font-size=\"\(number(style.size))\"\(paint("fill", style.color))"
         if style.bold { result += " font-weight=\"bold\"" }
         if style.italic { result += " font-style=\"italic\"" }
-        if style.underline == true { result += " text-decoration=\"underline\"" }
+        let decorations = [
+            style.underline == true ? "underline" : nil, style.strikethrough == true ? "line-through" : nil,
+        ].compactMap(\.self)
+        if !decorations.isEmpty { result += " text-decoration=\"\(decorations.joined(separator: " "))\"" }
         return result
     }
 
@@ -51,7 +64,7 @@ extension SVGWriter {
         let attributed = BoardRenderer.attributed(string, style)
         let typesetter = CTTypesetterCreateWithAttributedString(attributed)
         // Includes the list markers. The typesetter counts in UTF-16.
-        let shown = (CFAttributedStringGetString(attributed) as String).utf16
+        let shown = attributed.string.utf16
         let length = shown.count
         var result: [Line] = []
         var start = 0

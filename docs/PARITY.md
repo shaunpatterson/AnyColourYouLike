@@ -25,7 +25,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F016 | Scribble | Partial | System text fields only (unverified) |
 | F017 to F019, F021 | Handwriting recognition, refine, maths, scratch-out | Partial | Convert to text, solve sums, scratch to erase; the Handwriting Gym learns one person's words; Neaten Handwriting evens baseline, slant, size and word spacing with a strength slider; synthetic ink only in tests |
 | F020 | Draw with finger toggle | Done | iPad, unverified. The Pencil also draws while Select or Pan is chosen, unless turned off |
-| F030 to F033 | Text, sticky notes, text in shapes, styles and lists | Done | |
+| F030 to F033 | Text, sticky notes, text in shapes, styles and lists | Done | Formatting on part of the text: bold, italic, underline, strikethrough, color, highlight, size, font and web links; bullets, numbers and checklists per line with indents, ticked by a tap on the canvas. Table cells have one style each; typing on iPad is unverified |
 | F040 | Shape library | Done | 337 shapes in 10 categories, searchable |
 | F041 | Shape handles | Done | Corner and side handles; Shift keeps the aspect on Mac |
 | F042 | Combine shapes | Done | Unite, intersect, subtract, exclude, break apart |
@@ -65,7 +65,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F141 | PDF export | Done | |
 | F143 | PNG | Done | A real export |
 | F145 | Keyboard shortcuts | Done | Listed in the menu bar; not covered by tests |
-| F150 | VoiceOver | Partial | Every item can be reached and acted on; not tried with VoiceOver on a device |
+| F150 | VoiceOver | Partial | Every item can be reached and acted on; not tried with VoiceOver on a device. Checklist lines are read with their state and can be ticked |
 | F151 | Analytics opt-out | Done | There is no analytics |
 | F160 | Apple platforms | Done | iPad and Mac |
 | F161 | visionOS | Missing | |
@@ -88,7 +88,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F210 | Privacy | Partial | Boards can require Face ID; files are not encrypted by the app |
 | F214, F216 | Other platforms, self-hosting | Missing | |
 | F215 | API | Partial | anycolour:// links and Shortcuts |
-| F211 | Open formats | Done | PNG, PDF, SVG, JSON Canvas, documented package |
+| F211 | Open formats | Done | PNG, PDF, SVG, JSON Canvas, documented package. SVG keeps text formatting; JSON Canvas gets the plain text |
 | F212 | Import other apps' formats | Partial | Excalidraw, with its images, and JSON Canvas; SVG images inside Excalidraw files are skipped on iPad |
 | F213 | Native iPad app | Partial | Simulator only so far |
 | F300 | Performance on large boards | Partial | M0 benchmark only; nothing measured on an iPad |
