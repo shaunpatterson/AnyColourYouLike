@@ -36,6 +36,8 @@ public final class AppModel {
     var recorder: any VoiceRecorder = Microphone()
     /// The voice note being recorded, if one is.
     var recording: VoiceRecording?
+    /// Pens kept for every board.
+    var favoritePens: FavoritePens
     /// Text styles kept for every board.
     var textStyles: TextStyleBook
     /// The voice note or video playing on the board, if one is.
@@ -73,6 +75,7 @@ public final class AppModel {
         self.root = root
         scratch = Scratch(for: root)
         textStyles = Self.textStyles(in: root)
+        favoritePens = Self.favoritePens(in: root)
         syncing = SyncSession(library: library, directory: root.appending(path: "Sync"))
         writing = WritingCoach(url: root.appending(path: "Handwriting.json"))
         inkText.recognize = { [writing] in try await writing.text($0) }

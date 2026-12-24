@@ -33,6 +33,7 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 ### ✏️ Draw
 - Apple Pencil draws the moment it touches, whatever tool is chosen
 - PencilKit pens, pencil, marker, fountain pen, crayon and watercolor
+- Up to eight favorite pens, one touch away on every board
 - Draw and hold for lines, arrows, rectangles, ellipses, triangles, diamonds and stars
 - Scratch out to erase
 - Handwriting to text, and it solves your sums

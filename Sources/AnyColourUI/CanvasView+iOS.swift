@@ -38,13 +38,7 @@
         /// Whether the latest touch was the Pencil's.
         var pencilTouched = false
         private let ink = CaptureCanvasView()
-        /// Pens and the ruler only: PencilKit's eraser and lasso would have nothing to act on.
-        private let picker = PKToolPicker(toolItems: [
-            PKToolPickerInkingItem(type: .pen), PKToolPickerInkingItem(type: .monoline),
-            PKToolPickerInkingItem(type: .pencil), PKToolPickerInkingItem(type: .marker),
-            PKToolPickerInkingItem(type: .fountainPen), PKToolPickerInkingItem(type: .crayon),
-            PKToolPickerInkingItem(type: .watercolor), PKToolPickerRulerItem(),
-        ])
+        private lazy var palette = PenPalette(ink: ink)
 
         private let hold = HoldWatcher()
 
@@ -64,13 +58,12 @@
             ink.isScrollEnabled = false
             ink.delegate = self
             ink.isHidden = true
-            picker.colorUserInterfaceStyle = .light
             addSubview(MediaStage(model: model))
             addSubview(ink)
             hold.cancelsTouchesInView = false
             hold.delaysTouchesEnded = false
             ink.addGestureRecognizer(hold)
-            picker.addObserver(ink)
+            palette.onChange = { [weak self] pens in self?.controller.pens = pens }
 
             addGestureRecognizer(PointerWatcher { [weak self] phase, touch in self?.pointer(phase, touch) })
             let pan = UIPanGestureRecognizer(target: self, action: #selector(pan(_:)))
@@ -132,10 +125,12 @@
             let drawing = tool == .pen
             ink.isHidden = routing.role(pencil: true, onHandle: false) != .ink
             ink.drawingPolicy = drawing && fingerDraws ? .anyInput : .pencilOnly
+            let pens = controller.pens
+            Task { palette.show(pens) }
             // SwiftUI is in the middle of an update here, and freezes if the focus moves before it is done.
             if drawing != showsPicker {
                 showsPicker = drawing
-                picker.setVisible(drawing, forFirstResponder: ink)
+                palette.setVisible(drawing)
                 if drawing { Task { showPicker() } }
             }
             setNeedsDisplay()

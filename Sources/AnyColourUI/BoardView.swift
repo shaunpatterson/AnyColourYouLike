@@ -76,6 +76,7 @@ struct BoardView: View {
                 .overlay(alignment: .top) {
                     if panels.finding { FindBar(model: model, editor: editor) { panels.finding = false } }
                 }
+                .overlay(alignment: .leading) { PenShelf(model: model, controller: controller) }
                 .overlay(alignment: .topTrailing) { TimerChip(model: model) }
                 .overlay(alignment: .bottom) { PresentationBar(model: model) }
                 .overlay(alignment: .bottomTrailing) { ZoomMenu(model: model, controller: controller) }

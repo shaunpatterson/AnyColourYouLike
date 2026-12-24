@@ -87,6 +87,29 @@ final class BuildingUITests: XCTestCase, BoardDriver {
         expectCanvas("1 item")
     }
 
+    /// The pen kept is the one the system palette has in hand, and one touch brings it back.
+    func testAFavoritePenComesBackAsItWas() {
+        tap("emptyNewBoard")
+        tap("tool-Draw")
+        tap("addFavoritePen")
+        let kept = element("favoritePen")
+        XCTAssertTrue(kept.waitForExistence(timeout: 10))
+        XCTAssertTrue(kept.label.hasPrefix("Black Pen"), kept.label)
+        XCTAssertTrue(kept.isSelected)
+        keep("pens-kept")
+        // Another pen from the palette, which the shelf has to notice.
+        button("Marker")
+        let other = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == false"), object: kept)
+        XCTAssertEqual(XCTWaiter.wait(for: [other], timeout: 10), .completed, "the palette was not heard")
+        tap("addFavoritePen")
+        keep("pens-two")
+        kept.tap()
+        XCTAssertTrue(kept.isSelected)
+        drag(from: (0.3, 0.3), to: (0.6, 0.4))
+        keep("pens-drawn")
+        expectCanvas("1 item")
+    }
+
     func testNeateningShowsItsBarAndCanBeCancelled() {
         tap("emptyNewBoard")
         tap("tool-Draw")

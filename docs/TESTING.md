@@ -14,6 +14,7 @@ Library Options → Handwriting Gym. This has only been tried with made-up writi
 
 ## Apple Pencil
 - Draw with each ink; check pressure, tilt and latency.
+- Keep a pen on the strip at the left, change color and width in the palette, then touch the kept pen: palette and next stroke should both be the kept pen.
 - Draw and hold: line, arrow, rectangle, ellipse, triangle, diamond, star.
 - Scratch out some ink. Then write "mmm", "www" and "z": nothing should be erased.
 - Write a few words, select them, Format → Convert to Text. Write "12 × 4 =" and Solve Sum.
