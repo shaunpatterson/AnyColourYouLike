@@ -118,4 +118,15 @@ import Testing
         f.editor.removeColumn(0, from: f.table)
         #expect(f.grid.cells == ["b", "d", "f"] && f.grid.columns == 1 && f.grid.frame.width == 100)
     }
+
+    /// A stranger's file may ask for letters larger than any board, and a row as high could not be read again.
+    @Test func enormousLettersDoNotMakeATableThatCannotBeOpened() throws {
+        var table = Table(
+            frame: Rect(x: 0, y: 0, width: 300, height: 100), rows: 2, columns: 2, textStyle: TextStyle(size: 9e9))
+        table.cells = ["one", "two", "three", "four"]
+        let editor = Editor(board: Board(title: "t"))
+        let id = editor.insert(.table(table))
+        editor.setText("five", of: id, cell: 0)
+        #expect(BoardStore.isBounded(try JSONEncoder().encode(editor.board.items.map(\.content))))
+    }
 }

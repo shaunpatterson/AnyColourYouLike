@@ -188,7 +188,10 @@ package struct TextRoom {
         size = style.size
         var word = 0.0
         var plain = true
-        for scalar in text.unicodeScalars {
+        // An accent may be written with its letter or after it. To Swift both are the same text, and what is the same
+        // has to take the same room, or nobody would notice that it changed.
+        let isASCII = text.utf8.allSatisfy { $0 < 0x80 }
+        for scalar in (isASCII ? text : text.precomposedStringWithCanonicalMapping).unicodeScalars {
             letters += 1
             let share = scalar.isASCII ? Letter.ascii[Int(scalar.value)] : Letter.foreign
             if !scalar.isASCII { plain = false }
@@ -202,8 +205,8 @@ package struct TextRoom {
             longestWord = max(longestWord, word)
         }
         if style.list != .plain { width += paragraphs * Letter.list }
-        // No letter takes more than two units, and a word may have to go to the next line whole.
-        paragraphs += (4 * letters / Double(Self.longestParagraph)).rounded(.down)
+        // No letter takes more than four units, however written, and a word may have to go to the next line whole.
+        paragraphs += (8 * letters / Double(Self.longestParagraph)).rounded(.down)
         let across = style.size * (style.bold ? 1.1 : 1) * (style.font == nil ? 1 : 1.5)
         width *= across
         longestWord *= across

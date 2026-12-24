@@ -89,24 +89,47 @@ enum PassagesTarget {
 
     // MARK: Covered words
 
-    /// No word under a closed cover, or cropped away, is ever given out.
+    /// No word under a closed cover is ever given out. A page may have the same word twice, one covered and one in
+    /// sight, so it is not enough to look for its letters.
     private static func hidesCovered(_ controller: CanvasController, _ id: UUID, _ text: PageText) throws {
-        guard let passage = controller.passage, let i = controller.editor.board.items.firstIndex(where: { $0.id == id })
+        guard let passage = controller.passage, let place = controller.passagePlace,
+            let i = controller.editor.board.items.firstIndex(where: { $0.id == id })
         else { return }
         let items = controller.editor.board.items
         try require(!passage.text.isEmpty, "a passage without words")
         let marks = controller.passageMarks.joined()
         try require(marks.allSatisfy { $0.x.isFinite && $0.y.isFinite }, "a passage is nowhere")
-        let given = Set(passage.text.split { !$0.isLetter && !$0.isNumber })
         let covers = items[(i + 1)...].filter { $0.isCover && !controller.isOpen($0) }.map(\.bounds)
-        for word in text.words where given.contains(Substring(word.text)) {
-            guard let box = bounds(of: word.box, on: items[i]) else { continue }
-            let isUnder = covers.contains { cover in
+        let seen = text.words[place.range.clamped(to: 0...max(0, text.words.count - 1))].filter { word in
+            guard let box = bounds(of: word.box, on: items[i]) else { return true }
+            return !covers.contains { cover in
                 min(cover.maxX, box.maxX) - max(cover.minX, box.minX) > 0.01
                     && min(cover.maxY, box.maxY) - max(cover.minY, box.minY) > 0.01
             }
-            try require(!isUnder, "a covered word was given out: \(word.text)")
         }
+        try require(isMade(passage.text, of: seen.map(\.text)), "a covered word was given out: \(passage.text)")
+        try require(place.lines.allSatisfy { isMade($0, of: seen.map(\.box)) }, "a covered word was marked")
+    }
+
+    /// Whether a text is some of these words, in their order, with nothing between them but spaces and ellipses.
+    static func isMade(_ text: String, of words: [String]) -> Bool {
+        func letters(_ text: String) -> [Character] { text.filter { !$0.isWhitespace && $0 != "…" } }
+        let whole = letters(text)
+        // How much of the text the words so far can account for. Each may also have been left out.
+        var reached: Set = [0]
+        for word in words.map(letters) where !word.isEmpty {
+            for start in reached where whole[start...].starts(with: word) { reached.insert(start + word.count) }
+        }
+        return reached.contains(whole.count)
+    }
+
+    /// Whether a line is as long as the words in it, so that no other word has made it longer.
+    static func isMade(_ line: Rect, of words: [Rect]) -> Bool {
+        // Joining boxes costs the last digit, and pages are one across.
+        let slack = 1e-9
+        let inside = words.filter(line.insetBy(-slack).encloses)
+        guard let first = inside.first else { return false }
+        return inside.dropFirst().reduce(first) { $0.union($1) }.insetBy(-slack).encloses(line)
     }
 
     /// The box on the board around a word, or `nil` when the page is no picture any more.

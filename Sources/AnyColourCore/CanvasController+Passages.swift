@@ -111,6 +111,13 @@ public extension CanvasController {
         return passage.lines.compactMap(place.visible).map(place.corners)
     }
 
+    /// Which words are picked, seen or not, and the box around those of each line, on the page: to check that nothing
+    /// hidden is given out.
+    package var passagePlace: (range: ClosedRange<Int>, lines: [Rect])? {
+        guard let passage, let pick = openPage?.session.pick else { return nil }
+        return (pick.range, passage.lines)
+    }
+
     /// Where the words picked begin and end on the board, to be taken hold of: above the first and below the last,
     /// where they hide no letters.
     var passageEnds: (start: Point, end: Point)? {
