@@ -129,6 +129,7 @@ private struct ReminderSwitch: View {
                 "Reminders",
                 isOn: Binding(get: { reminders.isOn }, set: { on in Task { await model.turnReminders(on: on) } })
             )
+            .toggleStyle(.switch)
             .accessibilityIdentifier("toDoReminders")
             Text("A notification when a line is due, or at \(morning) if it has no time.")
                 .font(.caption)

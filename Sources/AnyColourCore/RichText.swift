@@ -91,7 +91,7 @@ public struct RichText: Equatable, Sendable {
 
     // MARK: Keeping order
 
-    static let lineBreak = UInt16(UInt8(ascii: "\n"))
+    package static let lineBreak = UInt16(UInt8(ascii: "\n"))
 
     func unit(at offset: Int) -> UInt16 { text.utf16[text.utf16.index(text.startIndex, offsetBy: offset)] }
 

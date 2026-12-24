@@ -102,7 +102,7 @@
             // The finger that asks for the menu is still down, and lifting it would tick the box.
             controller.cancelTouch()
             let items = CheckBoxItems(controller: controller, box: box)
-            return UIContextMenuConfiguration { _ in .menu(items.entries) }
+            return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in .menu(items.entries) }
         }
     }
 

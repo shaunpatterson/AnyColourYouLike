@@ -13,6 +13,8 @@ public struct RootView: View {
     public var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
             LibraryView(model: model)
+                // Room for the words of the To Do list.
+                .navigationSplitViewColumnWidth(min: 220, ideal: 260)
         } detail: {
             if let controller = model.controller {
                 BoardView(model: model, controller: controller)
@@ -41,6 +43,8 @@ public struct RootView: View {
             .onChange(of: model.openID) { _, open in columns = open == nil ? .automatic : .detailOnly }
         #endif
         .onChange(of: phase) { _, next in
+            // The day may have changed since, or what the system's settings allow.
+            if next == .active { model.toDos.follow() }
             Task {
                 if next == .background { await model.closeIfLocked() }
                 await model.flush()

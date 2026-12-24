@@ -17,6 +17,8 @@ public struct ToDo: Equatable, Sendable, Identifiable {
     public let words: String
     public let due: DueDate?
     public let boardTitle: String
+    /// How far from the back its item is on the board.
+    public let depth: Int
     /// `false` when the item or its layer is locked on the board.
     public let isEditable: Bool
 
@@ -46,7 +48,7 @@ public struct ToDoList: Equatable, Sendable {
 public extension Board {
     /// Every line with an empty box and some words beside it.
     var toDos: [ToDo] {
-        items.flatMap { item -> [ToDo] in
+        items.enumerated().flatMap { depth, item -> [ToDo] in
             guard let lines = item.content.formatting?.lines,
                 lines.contains(where: { $0.list == .checklist && $0.checked != true }),
                 let rich = item.content.richText
@@ -59,7 +61,7 @@ public extension Board {
                 else { return nil }
                 return ToDo(
                     id: ToDo.Place(board: id, box: CheckBox(item: item.id, line: index)), words: words, due: line.due,
-                    boardTitle: title, isEditable: isEditable(item))
+                    boardTitle: title, depth: depth, isEditable: isEditable(item))
             }
         }
     }

@@ -67,6 +67,8 @@ struct DueDateSheet: View {
             Form {
                 DatePicker("Day", selection: $date, displayedComponents: .date)
                     .datePickerStyle(.graphical)
+                    .labelsHidden()
+                    .frame(maxWidth: .infinity)
                     .accessibilityIdentifier("dueDay")
                 Toggle("Time", isOn: $hasTime).accessibilityIdentifier("dueHasTime")
                 if hasTime {
@@ -90,6 +92,6 @@ struct DueDateSheet: View {
                 }
             }
         }
-        .frame(minWidth: 340, minHeight: 440)
+        .frame(minWidth: 340, minHeight: 400)
     }
 }

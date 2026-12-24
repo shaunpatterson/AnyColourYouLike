@@ -64,8 +64,9 @@ extension BoardStore {
     /// What is still to be done, without reading the ink.
     func toDos() throws -> [ToDo] {
         let manifest = try readManifest()
-        let items = manifest.items.compactMap { entry in
-            entry.content.map { Item(id: entry.id, content: $0, locked: entry.locked, meta: entry.meta ?? ItemMeta()) }
+        let items = manifest.items.map { entry in
+            Item(
+                id: entry.id, content: entry.content ?? .ink([]), locked: entry.locked, meta: entry.meta ?? ItemMeta())
         }
         return Board(id: manifest.id, title: manifest.title, items: items, layers: manifest.layers ?? []).toDos
     }

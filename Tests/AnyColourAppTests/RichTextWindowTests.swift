@@ -180,6 +180,30 @@
             await desk.close()
         }
 
+        @Test(arguments: [1, 2.5], [TextStyle.Alignment.leading, .center])
+        func datesAreWhereTheyAreOnTheCanvasWhileTyping(zoom: Double, alignment: TextStyle.Alignment) async throws {
+            let desk = try await Desk("tea\nBook the train to Lisbon and back\n\ncall Ann")
+            desk.controller.setList(.checklist)
+            desk.controller.setTextStyle { $0.alignment = alignment }
+            desk.controller.setDue(DueDate(year: 2_001, month: 9, day: 23), of: desk.controller.boxesInHand)
+            let view = try await desk.open()
+            desk.controller.viewport.zoom = zoom
+            try await desk.app.until("the note is as big as on the canvas") {
+                abs(view.frame.width - 184 * zoom) < 1 && view.text.dues.count == 4
+            }
+            let item = try #require(desk.controller.editor.item(desk.id))
+            let layout = try #require(TextLayout(desk.text, in: item.frame, centred: false))
+            #expect(layout.dues.count == 4)
+            for (shown, drawn) in zip(view.text.dues, layout.dues) {
+                let place = CGPoint(x: drawn.start.x - item.frame.x - 8, y: drawn.start.y - item.frame.y - 8)
+                #expect(
+                    abs(shown.start.x - place.x) < 1.5 && abs(shown.start.y - place.y) < 3, "\(shown.start) \(place)")
+            }
+            let last = try #require(view.text.dues.last)
+            #expect(last.mark.box(at: last.start).maxY * zoom <= view.bounds.height, "the last is not cut off")
+            await desk.close()
+        }
+
         @Test func shapesAndTinyItemsCanBeTypedInToo() async throws {
             let shape = Shape(kind: .ellipse, frame: Desk.frame, text: "middle")
             let desk = try await Desk(.shape(shape))
@@ -260,7 +284,15 @@
             controller.editor.selection = []
             #expect(controller.perform(tick, on: id) && controller.editor.selection.isEmpty)
             #expect(try element().label == "Sticky note, To do, milk, checked, eggs, checked")
-            #expect(try element().actions.map(\.name).suffix(2) == ["Uncheck milk", "Uncheck eggs"])
+            #expect(
+                try element().actions.map(\.name).suffix(4) == [
+                    "Uncheck milk", "Uncheck eggs", "Choose due date of milk", "Choose due date of eggs",
+                ])
+            let ask = try #require(try element().actions.last)
+            #expect(controller.perform(ask, on: id) && controller.dueRequest?.boxes == [CheckBox(item: id, line: 2)])
+            let due = try #require(DueDate(year: 2_001, month: 9, day: 23))
+            controller.setDue(due, of: [CheckBox(item: id, line: 2)])
+            #expect(try element().label.hasSuffix("eggs, checked, due \(due.words)"))
         }
     }
 #endif

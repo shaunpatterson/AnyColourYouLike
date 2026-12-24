@@ -39,6 +39,7 @@ final class ToDoSession {
     @ObservationIgnored var clock = WallClock()
     @ObservationIgnored private var running: Task<Void, Never>?
     @ObservationIgnored private var needsAnother = false
+    @ObservationIgnored private var toggling: Task<Void, Never>?
 
     init(library: Library, reminders: ReminderSession) {
         (index, self.reminders) = (ToDoIndex(library: library), reminders)
@@ -99,22 +100,26 @@ final class ToDoSession {
     // MARK: What is shown
 
     var parts: [Part] {
-        let toDos = ticked + (list?.toDos ?? []).filter { toDo in !ticked.contains { $0.id == toDo.id } }
+        let shown = Set(ticked.map(\.id))
+        let toDos = ticked + (list?.toDos ?? []).filter { !shown.contains($0.id) }
+        // Boards by title. There are fewer of them than lines, and comparing titles is slow.
+        let titles = Dictionary(toDos.map { ($0.id.board, $0.boardTitle) }) { first, _ in first }
+        let boards = titles.sorted { a, b in
+            let order = a.value.localizedStandardCompare(b.value)
+            return order == .orderedSame ? a.key < b.key : order == .orderedAscending
+        }
+        let ranks = Dictionary(uniqueKeysWithValues: boards.enumerated().map { ($1.key, $0) })
         let groups = Dictionary(grouping: toDos) { $0.part(today: today) }
         return ToDo.Part.allCases.compactMap { part in
-            groups[part].map { Part(id: part, toDos: Self.sorted($0)) }
+            groups[part].map { Part(id: part, toDos: Self.sorted($0, ranks)) }
         }
     }
 
     /// By date, then by board, then as they are on the board, so that a line keeps its place when it is ticked.
-    private static func sorted(_ toDos: [ToDo]) -> [ToDo] {
+    private static func sorted(_ toDos: [ToDo], _ ranks: [UUID: Int]) -> [ToDo] {
         toDos.sorted { a, b in
             if let one = a.due, let other = b.due, one != other { return one < other }
-            if a.boardTitle != b.boardTitle {
-                return a.boardTitle.localizedStandardCompare(b.boardTitle) == .orderedAscending
-            }
-            let (one, other) = (a.id, b.id)
-            return (one.board, one.box.item, one.box.line) < (other.board, other.box.item, other.box.line)
+            return (ranks[a.id.board] ?? 0, a.depth, a.id.box.line) < (ranks[b.id.board] ?? 0, b.depth, b.id.box.line)
         }
     }
 
@@ -122,10 +127,20 @@ final class ToDoSession {
         !unticking.contains(toDo.id) && ticked.contains { $0.id == toDo.id }
     }
 
-    /// Ticks a line here and on its board, or takes the tick away. Shown at once, because the board may take a moment
-    /// to be read and saved.
+    /// Ticks a line here and on its board, or takes the tick away. One after the other, so that two quick taps on a
+    /// line leave it as it was.
     func toggle(_ toDo: ToDo) async {
-        guard let model, !ticking.contains(toDo.id), !unticking.contains(toDo.id) else { return }
+        let work = Task { [toggling] in
+            await toggling?.value
+            await flip(toDo)
+        }
+        toggling = work
+        await work.value
+    }
+
+    /// Shown at once, because the board may take a moment to be read and saved.
+    private func flip(_ toDo: ToDo) async {
+        guard let model else { return }
         if isTicked(toDo) {
             unticking.insert(toDo.id)
             if await model.setTicked(false, toDo) { await update() }

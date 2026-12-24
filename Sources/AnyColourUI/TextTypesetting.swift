@@ -152,7 +152,13 @@ final class TextTypesetting {
         }
         let glyph = layout.glyphIndexForCharacter(at: letter)
         let box = layout.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
-        let place = layout.location(forGlyphAt: glyph)
+        var place = layout.location(forGlyphAt: glyph)
+        // A line break by itself is placed at the foot of its line.
+        if storage.mutableString.character(at: letter) == RichText.lineBreak,
+            let font = storage.attribute(.font, at: letter, effectiveRange: nil) as? PlatformFont
+        {
+            place.y = CTFontGetAscent(font as CTFont)
+        }
         return CGPoint(x: (place.x + box.minX) / scale, y: (place.y + box.minY) / scale)
     }
 

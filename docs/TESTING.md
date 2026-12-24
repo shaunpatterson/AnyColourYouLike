@@ -56,6 +56,20 @@ None of this has met a real hand. The numbers that decide are guesses, all in `T
 - Double-tap a note and type at different zoom levels: the text should not jump when you finish. Format one word, use the formatting bar, and add a checklist.
 - Tick a checklist box with a finger and with the Pencil, without opening the note.
 
+## Dates and To Do
+- Type a checklist on a note, open List in the formatting bar and choose Due Tomorrow on one line. The date should be beside the words, or under them if the line is full, and should not move when you tap Done.
+- Hold a finger on a checklist box: a menu should open and the box must not be ticked when you lift it. Try it with the Pencil, with a trackpad's second click, and with Draw chosen, when no menu should open.
+- Choose Due Date… → a day and a time, then Library → To Do. Tick the line there and look at the board; undo on the board and look at the list.
+- Tap a line of the list with its board closed, and with another board open. The library should get out of the way.
+- In portrait, with a board open, use Find a Tool → To Do: the list should slide in over the board.
+- Turn on Reminders: the system asks once. Set a line due in two minutes, lock the iPad and wait. Tap the notification: the board should open at the line. Try it with the app closed altogether.
+- Tick a line before it is due, or lock its board with a password: no notification may come.
+- Refuse notifications in Settings: To Do should say so and offer to open Settings.
+- Set a reminder for a time, then change the time zone in Settings and do not open the app: it should come at that time on the new clock.
+- Leave To Do open over midnight: what was due today should move to Overdue.
+- With another language and region, and a 24-hour clock: dates on the board, Insert Date and Insert Time should be written that way.
+- VoiceOver on a checklist: a line should be read with its date, and "Choose due date of …" should be among the actions.
+
 ## Tables and lines
 - Drag a picture onto a table cell with a finger, then with the Pencil: the cell is outlined before you let go, and grows to fit.
 - Tap a cell, then change its color in Format. Tap another: the controls should follow.
