@@ -71,6 +71,8 @@ public extension Library {
         let before = try await store.size
         var stopped: (any Error)?
         do {
+            // Closing the board may have taken a while, and versions that are gone cannot be had back.
+            try Task.checkCancellation()
             try await store.removeVersions(before: cutoff ?? .distantPast, watcher)
             let needed = await store.neededByVersions()
             for file in files where needed.map({ !$0.contains(file.location) }) ?? false {
@@ -93,12 +95,14 @@ extension BoardStore {
     func keptVersions() throws -> [KeptVersion] {
         try versionPaths().map { path in
             let url = try files.url(path)
-            let file = try FileManager.default.attributesOfItem(atPath: url.path)
+            // Every file has a size, and only this class gives it without a cast that could fail.
+            // swiftlint:disable:next legacy_objc_type
+            let file = try FileManager.default.attributesOfItem(atPath: url.path) as NSDictionary
             let info = try? JSONDecoder().decode(Header.self, from: files.read(path)).info
             let needs = try? Set(Self.objects(usedBy: manifest(ofVersionAt: path)).map(files.location))
             return KeptVersion(
-                path: path, date: info?.date ?? file[.modificationDate] as? Date ?? .distantPast, label: info?.label,
-                bytes: file[.size] as? Int ?? 0, needs: needs)
+                path: path, date: info?.date ?? file.fileModificationDate() ?? .distantPast, label: info?.label,
+                bytes: Int(file.fileSize()), needs: needs)
         }
     }
 

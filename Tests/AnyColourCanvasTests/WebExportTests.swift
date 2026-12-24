@@ -81,6 +81,13 @@
         @Test func buttonsKeysAndTheMenuMoveAboutTheBoard() async throws {
             let board = drawing()
             let page = try await OpenPage(board)
+            // Scroll bars that take up room, as on Windows, and on a Mac with a mouse.
+            _ = try await page.ask(
+                """
+                const style = document.createElement("style");
+                style.textContent = "main::-webkit-scrollbar { width: 15px; height: 15px }";
+                document.head.append(style);
+                """)
             let fitted = try await page.zoom()
             _ = try await page.ask("get('in').click(); get('in').click()")
             #expect(abs(try await page.zoom() / fitted - 1.96) < 0.01)

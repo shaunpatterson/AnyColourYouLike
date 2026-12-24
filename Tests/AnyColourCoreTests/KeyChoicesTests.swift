@@ -75,6 +75,28 @@ import Testing
         #expect(mine == KeyChoices())
     }
 
+    /// Quitting, screenshots, hiding the others, full screen and so on. What needs another key held down with it is
+    /// free with those that do nothing.
+    @Test func whatTheSystemDoesWithTwoKeysHeldDownIsRefusedAndTheRestIsFree() {
+        let withShift = "q345/`".map { Keystroke(.character($0), command: true, shift: true) }
+        let withOption = "hmwd".map { Keystroke(.character($0), command: true, option: true) }
+        let withControl = "fsq".map { Keystroke(.character($0), command: true, control: true) }
+        for key in withShift + withOption + withControl {
+            var mine = KeyChoices()
+            #expect(mine.give([key], to: Self.turn, among: []) == .reserved(key))
+        }
+        for key in [
+            Keystroke(.character("h"), command: true, shift: true),
+            Keystroke(.character("q"), command: true, option: true),
+            Keystroke(.character("d"), command: true, control: true),
+            Keystroke(.character("q"), shift: true, control: true),
+        ] {
+            var mine = KeyChoices()
+            #expect(mine.give([key], to: Self.turn, among: []) == nil)
+            #expect(mine.key(of: Self.turn) == key)
+        }
+    }
+
     @Test func theChoicesAreReadBackAsTheyWere() throws {
         var mine = KeyChoices()
         #expect(mine.give([Self.free], to: Self.duplicate, among: Self.all) == nil)

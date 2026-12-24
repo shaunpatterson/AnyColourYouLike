@@ -63,7 +63,12 @@ extension WebPage {
                 rule();
             }
 
-            const fit = () => show(0, left, top);
+            function fit() {
+                // Scroll bars that take up room are about to go, so they must not count.
+                view.style.overflow = "hidden";
+                show(0, left, top);
+                view.style.overflow = "";
+            }
 
             function zoomBy(factor, atX = view.clientWidth / 2, atY = view.clientHeight / 2) {
                 const x = originX + (view.scrollLeft + atX) / zoom;
