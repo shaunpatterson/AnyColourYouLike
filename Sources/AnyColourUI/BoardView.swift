@@ -156,7 +156,8 @@ struct BoardView: View {
         CanvasView(
             model: model, controller: controller, fingerDraws: fingerDraws,
             focus: CanvasFocus(
-                isTyping: controller.editingItem != nil, isInOutline: panels.outline?.hasKeys == true,
+                isTyping: controller.editingItem != nil,
+                isInOutline: panels.outline.map { $0.hasKeys || $0.renaming != nil } == true,
                 asked: panels.canvasFocus)
         )
         .overlay { WebPageLayer(model: model, controller: controller) }
