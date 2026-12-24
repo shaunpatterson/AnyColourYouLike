@@ -91,7 +91,7 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F211 | Open formats | Done | PNG, PDF, SVG, JSON Canvas, documented package. SVG keeps text formatting; JSON Canvas gets the plain text |
 | F212 | Import other apps' formats | Partial | Excalidraw, with its images, and JSON Canvas; SVG images inside Excalidraw files are skipped on iPad |
 | F213 | Native iPad app | Partial | Simulator only so far |
-| F300 | Performance on large boards | Partial | M0 benchmark only; nothing measured on an iPad |
+| F300 | Performance on large boards | Partial | On an M4 Max Mac with 5,000 items, scrolling, pinching and moving a note take 1–4 ms a frame; drawing with the mouse takes about 12 ms. Measured with `make bench` up to 20,000 items and 50,000 strokes; nothing measured on an iPad |
 | F301 | Data safety | Done | Flushed atomic saves and version history; power loss untested |
 | F302 | Sync and sharing reliability | Partial | Live nearby sharing, and folder sync tested for offline edits, conflicts, deletions, and late or damaged files; not yet tried on real devices |
 | F303 | Pricing | Done | Free, Apache-2.0 |
