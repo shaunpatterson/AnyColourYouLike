@@ -49,6 +49,15 @@ Library Options → Handwriting Gym. This has only been tried with made-up writi
 - Library Options → Sync…, choose the same iCloud Drive folder on two devices. Edit one board on both while offline, then reconnect: both edits should be there.
 - Try it again after restarting an iPad, and with Low Data Mode on.
 
+## Exports and backups
+- Export a board with thousands of strokes as PDF, then as PNG, and go on drawing meanwhile: a bar with Cancel should appear after a second, drawing should stay smooth, and the app should not be closed for using too much memory. Try Cancel half-way.
+- Print a large board, and check the preview.
+- Library Options → Export All…, into iCloud Drive, into a folder of On My iPad, and onto a USB drive. Pull the drive out half-way: the app should say so.
+- Library Options → Back Up Library…, choose a folder and tap Back Up Now. Look at the backup in Files, then turn on Back Up Every Day, restart the iPad, change a board and close it: there should be a second backup, without the folder having been chosen again.
+- Back up a library with an encrypted board, restore it, and open the copy with the password. Write on the copy: the original must not change.
+- Close a board and go to the Home Screen at once while the daily backup runs. If iPadOS stops it, the folder's name should end in "(Incomplete)", and the next backup should clear it away.
+- Library Options → Restore from Backup…, on this iPad and on another that has never seen the folder. Restored boards should be copies in a folder of their own.
+
 ## Two devices
 - Share Live on one, Join a Nearby Board on the other. Edit the same board from both, then undo on one.
 - Send one app to the background and come back.

@@ -144,6 +144,37 @@ struct ArchiveTests {
             made.discard()
         }
     }
+
+    @Test func noReadableFileOfALockedBoardStaysBehind() async throws {
+        let desk = try await Desk()
+        desk.model.authenticate = { _ in true }
+        let id = try #require(desk.model.boards.first).id
+        try await desk.model.library.setLocked(id, true)
+        try await desk.model.library.noteEncryptionOffered(id)
+        await desk.model.open(id)
+        let made = try #require(await desk.model.export(.pdf, selectionOnly: false))
+        #expect(FileManager.default.fileExists(atPath: made.url.path))
+        await desk.model.close()
+        #expect(!FileManager.default.fileExists(atPath: made.url.path))
+    }
+
+    @Test func aPictureOfAVeryLargeBoardSaysHowMuchSmallerItIs() async throws {
+        let desk = try await Desk()
+        let old = desk.model.scratch.folder.appending(path: "exports/yesterday")
+        try FileManager.default.createDirectory(at: old, withIntermediateDirectories: true)
+        let yesterday = Date(timeIntervalSinceNow: -86_400)
+        try FileManager.default.setAttributes([.creationDate: yesterday], ofItemAtPath: old.path)
+
+        await desk.model.open(try #require(desk.model.boards.first).id)
+        desk.model.editor?.insert(
+            .shape(Shape(kind: .rectangle, frame: Rect(x: 16_276, y: 0, width: 60, height: 60))))
+        let made = try #require(await desk.model.export(.png, selectionOnly: false))
+        defer { made.discard() }
+        #expect(made.notes.count == 1 && made.notes.first?.contains("50") == true)
+        #expect(!FileManager.default.fileExists(atPath: old.path), "nobody is still saving yesterday's file")
+        let words = [ExportNote.missingPictures(2), .coarseInk(0.5), .missingInk, .notDrawn].map(\.words)
+        #expect(Set(words).count == 4 && words.first?.contains("2 pictures") == true)
+    }
 }
 
 @MainActor

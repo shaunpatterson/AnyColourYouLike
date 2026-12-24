@@ -39,6 +39,10 @@ public final class ArchiveSession {
     /// The folder being looked through for backups, and what is in it.
     private(set) var browsing: ChosenFolder?
     private(set) var found: LibraryBackup.Listing?
+    /// Why looking for backups or restoring one failed. Shown in the sheet, over which no alert can open.
+    private(set) var trouble: String?
+    /// What to say once the sheet has gone.
+    @ObservationIgnored private var pending: LongTask.Notice?
     /// The daily backup, while it is being made.
     @ObservationIgnored private(set) var daily: Task<Void, Never>?
 
@@ -151,22 +155,26 @@ public final class ArchiveSession {
     func browse() async {
         guard let folder = browsing ?? settings.folder else { return }
         do {
-            found = try await open(folder) { try await LibraryBackup.list(in: $0) }
+            (found, trouble) = (try await open(folder) { try await LibraryBackup.list(in: $0) }, nil)
         } catch {
-            found = nil
-            model?.error = error.localizedDescription
+            (found, trouble) = (nil, error.localizedDescription)
         }
     }
 
     func browse(_ url: URL) async {
         do { browsing = try ChosenFolder(url, lastUse: nil) } catch {
-            model?.error = "That folder cannot be used: \(error.localizedDescription)"
+            trouble = "That folder cannot be used: \(error.localizedDescription)"
             return
         }
         await browse()
     }
 
-    func stopBrowsing() { (browsing, found) = (nil, nil) }
+    /// The sheet has gone.
+    func panelClosed() {
+        (browsing, found, trouble) = (nil, nil, nil)
+        if let pending { work.notice = pending }
+        pending = nil
+    }
 
     /// Adds copies of some boards of a backup to the library.
     func restore(_ backup: Backup, boards: Set<UUID>) async {
@@ -178,15 +186,15 @@ public final class ArchiveSession {
                     try await engine.restore(backup, boards: boards, progress: progress)
                 }
             }
-            panel = nil
             var lines = report.damaged.map { "“\($0)” is damaged in this backup, so it was left out." }
             if let name = report.folder { lines.insert("They are in the folder “\(name)”.", at: 0) }
-            work.notice = LongTask.Notice(
+            pending = LongTask.Notice(
                 title: "\(Self.count(report.restored)) Restored", message: lines.joined(separator: "\n"))
+            if panel == nil { panelClosed() } else { panel = nil }
         } catch is CancellationError {
             // The boards that were already added are whole, and stay.
         } catch {
-            model?.error = error.localizedDescription
+            trouble = error.localizedDescription
         }
         model?.syncing.schedule()
         await model?.refresh()

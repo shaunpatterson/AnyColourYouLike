@@ -23,7 +23,7 @@ struct ArchivePresentation: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .sheet(item: $archive.panel) { panel in
+            .sheet(item: $archive.panel, onDismiss: archive.panelClosed) { panel in
                 switch panel {
                 case .backup: BackupView(archive: archive)
                 case .restore: RestoreView(archive: archive)
@@ -78,7 +78,7 @@ private struct BackupView: View {
             Button(settings.folder == nil ? "Choose Folder…" : "Change Folder…") { isChoosing = true }
                 .disabled(archive.work.isRunning)
                 .accessibilityIdentifier("chooseBackupFolder")
-            if let problem = archive.problem, settings.folder == nil { warning(problem) }
+            if let problem = archive.problem, settings.folder == nil { Warning(text: problem) }
         } footer: {
             Text(
                 """
@@ -103,27 +103,33 @@ private struct BackupView: View {
                     Text("Never")
                 }
             }
-            if let problem = archive.problem { warning(problem) }
-            ForEach(archive.remarks, id: \.self) { warning($0) }
+            if let problem = archive.problem { Warning(text: problem) }
+            ForEach(archive.remarks, id: \.self) { Warning(text: $0) }
         }
     }
 
     private var schedule: some View {
         Section {
             Toggle("Back Up Every Day", isOn: binding(\.isDaily)).accessibilityIdentifier("dailyBackup")
-            Stepper("Keep \(settings.keep)", value: binding(\.keep), in: BackupSettings.counts)
-                .accessibilityLabel("Backups to Keep")
-                .accessibilityValue("\(settings.keep)")
+            Stepper(
+                settings.keep == 1 ? "Keep 1 Backup" : "Keep \(settings.keep) Backups", value: binding(\.keep),
+                in: BackupSettings.counts
+            )
+            .accessibilityLabel("Backups to Keep")
+            .accessibilityValue("\(settings.keep)")
             Toggle(
-                "Include Locked Boards",
+                "Include Unencrypted Locked Boards",
                 isOn: Binding(
                     get: { settings.includesLocked }, set: { isOn in Task { await archive.includeLocked(isOn) } }))
         } footer: {
             Text(
                 """
                 The daily backup is made when you close a board. Older ones made by this library are deleted, but \
-                never the last that has every board in it, nor one you have given another name. Locked boards are \
-                not encrypted, so the lock does not guard them in a backup. Recently Deleted is not backed up.
+                never the last that has every board in it, nor one you have given another name.
+
+                Encrypted boards stay encrypted in a backup, and open with their password. Boards that are locked \
+                without being encrypted are left out unless you include them, as anyone could read them there. \
+                Recently Deleted is not backed up.
                 """)
         }
     }
@@ -132,8 +138,12 @@ private struct BackupView: View {
         Binding(
             get: { settings[keyPath: setting] }, set: { value in archive.change { $0[keyPath: setting] = value } })
     }
+}
 
-    private func warning(_ text: String) -> some View {
+private struct Warning: View {
+    let text: String
+
+    var body: some View {
         Label(text, systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
     }
 }
@@ -146,7 +156,8 @@ private struct RestoreView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            Form {
+                if let trouble = archive.trouble { Warning(text: trouble) }
                 if let found = archive.found { backups(found) }
                 Section {
                     Button(archive.found == nil ? "Choose Folder…" : "Choose Another Folder…") { isChoosing = true }
@@ -155,6 +166,7 @@ private struct RestoreView: View {
                     Text("Restored boards are added as copies, in a folder of their own. Your boards stay as they are.")
                 }
             }
+            .formStyle(.grouped)
             .navigationTitle("Restore from Backup")
             .navigationDestination(for: URL.self) { url in
                 if let backup = archive.found?.backups.first(where: { $0.url == url }) {
@@ -167,7 +179,6 @@ private struct RestoreView: View {
         }
         .frame(minWidth: 420, minHeight: 480)
         .task { await archive.browse() }
-        .onDisappear { archive.stopBrowsing() }
         .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.folder]) { result in
             if case .success(let url) = result { Task { await archive.browse(url) } }
         }
@@ -211,10 +222,11 @@ private struct BackupContents: View {
     private var chosen: Set<UUID> { Set(backup.boards.map(\.id)).subtracting(left) }
 
     var body: some View {
-        List {
+        Form {
             if archive.work.isRunning, let title = archive.work.title {
                 LongTaskProgress(task: archive.work, title: title)
             }
+            if let trouble = archive.trouble { Warning(text: trouble) }
             Section {
                 ForEach(backup.boards) { info in
                     Toggle(isOn: isChosen(info.id)) {
@@ -226,6 +238,7 @@ private struct BackupContents: View {
                 Text(ArchiveSession.remarks(on: backup).joined(separator: "\n"))
             }
         }
+        .formStyle(.grouped)
         .navigationTitle(backup.date.formatted(date: .abbreviated, time: .shortened))
         .toolbar {
             ToolbarItem {
