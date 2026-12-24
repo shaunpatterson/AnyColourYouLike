@@ -25,11 +25,8 @@ extension AppModel {
         var image: CGImage?
         if let board = try? await library.open(info.id) {
             let store = await library.store(for: info.id)
-            var pictures: [String: CGImage] = [:]
-            for case .picture(let picture) in board.items.map(\.content) {
-                pictures[picture.asset] = (try? await store.asset(picture.asset)).flatMap(Exporter.decode)
-            }
-            pictures.merge(await posters(for: board, in: store)) { picture, _ in picture }
+            var pictures = await Artwork.of(board) { (try? await store.asset($0)) ?? Data() }
+            pictures.merge(await posters(for: board, in: store))
             image = (try? Exporter.png(board, images: pictures, longestSide: 320)).flatMap(Exporter.decode)
         }
         // It may have been locked while it was being drawn.

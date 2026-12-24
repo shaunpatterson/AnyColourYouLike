@@ -1,3 +1,4 @@
+import AnyColourCanvas
 import AnyColourCore
 import AnyColourUI
 import CoreGraphics

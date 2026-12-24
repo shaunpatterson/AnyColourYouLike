@@ -138,9 +138,13 @@ public struct Picture: Codable, Equatable, Sendable {
     public var flipVertical: Bool?
     /// Clips the picture to a shape.
     public var mask: Shape.Kind?
+    /// Which page of the PDF in `asset` is shown, counting from 1; `nil` for an image. See `Picture+Page.swift`.
+    public var page: Int?
 
-    public init(frame: Rect, asset: String, crop: Rect = Rect(x: 0, y: 0, width: 1, height: 1)) {
-        (self.frame, self.asset, self.crop) = (frame, asset, crop)
+    public init(
+        frame: Rect, asset: String, crop: Rect = Rect(x: 0, y: 0, width: 1, height: 1), page: Int? = nil
+    ) {
+        (self.frame, self.asset, self.crop, self.page) = (frame, asset, crop, page)
     }
 }
 

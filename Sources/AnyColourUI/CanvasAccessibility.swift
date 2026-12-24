@@ -79,7 +79,7 @@ extension CanvasElement {
         case .shape(let shape): shape.kind == .custom ? "Shape" : BoardView.name(shape.kind)
         case .sticky: "Sticky note"
         case .text: "Text box"
-        case .picture: "Picture"
+        case .picture(let picture): picture.page.map { "PDF page \($0)" } ?? "Picture"
         case .connector(let line): line.start.arrow || line.end.arrow ? "Arrow" : "Line"
         case .table(let table): "Table, \(table.rows) rows, \(table.columns) columns"
         case .link: "Link"

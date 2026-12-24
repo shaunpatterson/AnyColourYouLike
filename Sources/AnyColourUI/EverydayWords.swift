@@ -86,6 +86,8 @@ enum EverydayWords {
     private static let sharing = [
         "Export PDF…": "save file document share",
         "Export PNG…": "save picture image photo share",
+        "Export Annotated PDF…": "save marked up notes",
+        "Show Web Page on Board": "website browser internet embed live",
         "Export SVG…": "save vector",
         "Export JSON Canvas…": "save obsidian",
         "Send a Copy…": "share give email airdrop someone",

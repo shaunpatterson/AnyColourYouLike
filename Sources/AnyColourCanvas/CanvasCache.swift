@@ -15,7 +15,7 @@ package final class CanvasCache {
         /// In points.
         package var size: CGSize
         package var pixelScale: Double
-        package var images: [String: CGImage] = [:]
+        package var images: Artwork = [:]
         package var dark = false
         /// The item whose text is being edited, drawn without it.
         package var editing: UUID?

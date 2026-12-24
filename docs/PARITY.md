@@ -82,8 +82,8 @@ Against the feature IDs in [`market_research/data/features.csv`](../market_resea
 | F204 | Voting and timer | Done | Vote counts and a countdown |
 | F207 | Nested boards | Done | Cards that open another board |
 | F208 | Version history | Done | Automatic and named versions, restore |
-| F205 | Web links and embeds | Partial | Link cards and links on any item; no live embed |
-| F206 | PDF import and annotation | Partial | Pages become images you can draw over |
+| F205 | Web links and embeds | Done | Link cards and links on any item; a card can show its live web page on the board, one at a time and only when asked; not tried on an iPad |
+| F206 | PDF import and annotation | Done | Choose pages, in a column or grid; sharp at any zoom; words found by Find and library search, scans included; export with annotations keeps the original text |
 | F209 | Offline | Done | Everything is local |
 | F210 | Privacy | Done | Locked boards are encrypted, with their history and tags; opened by Face ID, the passcode or a password. Names stay visible. Face ID and the keychain are not tried on a device |
 | F214, F216 | Other platforms, self-hosting | Missing | |

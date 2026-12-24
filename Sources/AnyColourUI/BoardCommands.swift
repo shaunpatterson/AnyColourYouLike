@@ -37,6 +37,7 @@ public struct BoardCommands: Commands {
             menu(.board)
             Divider()
             Menu("Playback") { menu(.playback) }
+            Menu("Web Page") { menu(.web) }
             if let board { AssistantMenu(model: model, editor: board.editor, session: board.assistant) }
             Menu("Share Live") { menu(.share) }
         }

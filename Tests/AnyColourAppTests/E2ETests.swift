@@ -108,9 +108,12 @@
             #expect(CGPDFDocument(provider)?.numberOfPages == 2)
             #expect(app.model.exportPNG()?.starts(with: [0x89, 0x50, 0x4E, 0x47]) == true)
 
-            // An exported PDF comes back onto a board as one picture per page.
+            // An exported PDF comes back onto a board as one picture per page, once its pages are chosen.
             await app.model.insertFile(pdf)
-            #expect(app.model.images.count == 1 || app.model.images.count == 2)
+            let asked = try #require(app.model.pdfs.waiting.first)
+            await app.model.add([1, 2], .grid, of: asked)
+            let pages = controller.editor.selectedItems.map(\.content)
+            #expect(pages.count == 2 && pages.allSatisfy { if case .picture = $0 { true } else { false } })
             #expect(app.model.error == nil)
             await app.close()
         }

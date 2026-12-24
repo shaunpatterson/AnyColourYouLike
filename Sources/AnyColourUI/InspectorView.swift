@@ -40,6 +40,9 @@ struct InspectorView: View {
                     Button("Take Out of Table Cell") { editor.takeOutOfCells() }
                         .accessibilityIdentifier("takeOutOfCell")
                 }
+                if items.count == 1, case .link = items[0].content {
+                    ShowWebPageButton { model.showWebPage(on: items[0].id) }.accessibilityIdentifier("showWebPage")
+                }
                 if items.count == 1 { NotesSection(editor: editor, item: items[0]) }
             }
             LayersSection(editor: editor)

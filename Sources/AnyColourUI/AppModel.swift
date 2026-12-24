@@ -18,7 +18,7 @@ public final class AppModel {
     public private(set) var folders: [Folder] = []
     public private(set) var controller: CanvasController?
     /// Decoded pictures of the open board, by asset name.
-    public internal(set) var images: [String: CGImage] = [:]
+    public internal(set) var images: Artwork = [:]
     public var error: String?
     public var filter = LibraryFilter.all { didSet { Task { await refresh() } } }
     public var sort = BoardSort.modified { didSet { Task { await refresh() } } }
@@ -42,6 +42,10 @@ public final class AppModel {
     var textStyles: TextStyleBook
     /// The voice note or video playing on the board, if one is.
     var playback: MediaPlayback?
+    /// The web page showing on the board, if one is.
+    let web = WebStage()
+    /// PDFs waiting for their pages to be chosen, and what PDFs say.
+    let pdfs = PDFDesk()
     /// Keeps the library the same on the person's other devices.
     public let syncing: SyncSession
     /// Passwords and keys of encrypted boards.
@@ -148,11 +152,9 @@ public final class AppModel {
             let board = try await library.open(id)
             let store = await library.store(for: id)
             let info = await library.info(id)
-            var loaded: [String: CGImage] = [:]
-            for case .picture(let picture) in board.items.map(\.content) {
-                loaded[picture.asset] = Exporter.decode(try await store.asset(picture.asset))
-            }
-            images = loaded.merging(await posters(for: board, in: store)) { picture, _ in picture }
+            var loaded = try await Artwork.of(board) { try await store.asset($0) }
+            loaded.merge(await posters(for: board, in: store))
+            images = loaded
             savedRevision = 0
             let opened = CanvasController(editor: Editor(board: board))
             if let area = Exporter.contentRect(board) {
@@ -171,6 +173,8 @@ public final class AppModel {
 
     public func close() async {
         stopPlayback()
+        closeWebPage()
+        pdfs.waiting = []
         await finishRecording()
         controller?.finishNeatening()
         if let shared = collaboration?.editor, shared === editor { stopCollaboration() }

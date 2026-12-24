@@ -18,7 +18,7 @@ final class MediaStage: PassiveView {
 
     init(model: AppModel) {
         self.model = model
-        front = MediaFront(model: model)
+        front = MediaFront(model: model) { model.playback?.item }
         super.init(frame: .zero)
         #if canImport(AppKit)
             wantsLayer = true
@@ -55,12 +55,13 @@ final class MediaStage: PassiveView {
     }
 }
 
-/// Draws again, over the video, whatever is in front of it.
+/// Draws again, over a video or web page, whatever is in front of its card.
 final class MediaFront: PassiveView {
     private let model: AppModel
+    private let card: () -> UUID?
 
-    init(model: AppModel) {
-        self.model = model
+    init(model: AppModel, card: @escaping () -> UUID?) {
+        (self.model, self.card) = (model, card)
         super.init(frame: .zero)
         #if canImport(UIKit)
             isOpaque = false
@@ -93,7 +94,7 @@ final class MediaFront: PassiveView {
     private func paint(in context: CGContext?, pixelScale: Double, dark: Bool) {
         guard let context else { return }
         withObservationTracking {
-            guard let controller = model.controller, let playing = model.playback?.item else { return }
+            guard let controller = model.controller, let playing = card() else { return }
             CanvasPainter.paint(
                 controller, inFrontOf: playing, images: model.images, pixelScale: pixelScale,
                 dark: controller.editor.board.isDark(inDarkMode: dark), in: context)

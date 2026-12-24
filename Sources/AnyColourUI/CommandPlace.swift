@@ -6,8 +6,8 @@ import SwiftUI
 /// The menu bar is made from these, and Find a Tool looks through all of them.
 @MainActor
 enum CommandPlace: CaseIterable {
-    case tools, pens, insert, shapes, stickers, edit, format, arrange, zoom, export, board, playback, assistant, share,
-        sync
+    case tools, pens, insert, shapes, stickers, edit, format, arrange, zoom
+    case export, board, playback, web, assistant, share, sync
 
     /// Where to find it without searching. An iPad has no menu bar in sight, so there it is the button to touch.
     var title: String {
@@ -25,6 +25,7 @@ enum CommandPlace: CaseIterable {
             case .export: "File menu"
             case .board: "Board menu"
             case .playback: "Board menu, Playback"
+            case .web: "Board menu, Web Page"
             case .assistant: "Board menu, Assistant"
             case .share: "Board menu, Share Live"
             case .sync: "File menu, Sync"
@@ -41,7 +42,7 @@ enum CommandPlace: CaseIterable {
             case .arrange: "Format panel, Arrange"
             case .zoom: "Zoom button"
             case .export: "Export button"
-            case .playback: "On the card"
+            case .playback, .web: "On the card"
             case .assistant: "Assistant button"
             case .share: "Share Live button"
             case .sync: "Your boards, Sync"
@@ -77,6 +78,7 @@ enum CommandPlace: CaseIterable {
             PresentItems(board: board)
             BoardSettingsItem(board: board)
         case .playback: PlaybackItems(model: model)
+        case .web: WebPageItems(model: model)
         case .assistant:
             AssistantItems(
                 model: model, editor: board.editor, session: board.assistant,

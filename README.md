@@ -81,7 +81,8 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 <td valign="top">
 
 ### 🎞 Bring things in
-- Photos, camera, document scans, PDFs
+- Photos, camera, document scans, and PDFs that stay sharp at any zoom
+- Live web pages on the board
 - Voice notes and video that play on the board, and any file as a card
 - Crop, adjust, filter and remove backgrounds
 - Paste, drag and drop, or open files from other apps
