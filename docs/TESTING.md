@@ -90,7 +90,7 @@ None of this has met a real hand. The numbers that decide are guesses, all in `T
 ## Camera and files
 - Insert → Scan Documents, and Take Photo. A portrait photo should stand upright.
 - Remove Background on a real photo.
-- Drag an image from Photos or Safari onto the canvas; paste text copied in another app.
+- Drag an image from Photos or Safari onto the canvas; paste text copied in another app. iPadOS should ask first; with Allow Paste, the text must arrive. The iPadOS 27.3 simulator cannot ask.
 
 - Files → an image, PDF or `.excalidraw` file → Share → Any Colour You Like. It should land on the open board.
 - Play a video on its card, then pan and zoom. Scrub with a finger, and try sound with the silent switch on.

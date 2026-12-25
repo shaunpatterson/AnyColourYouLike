@@ -18,7 +18,7 @@
   <img src="docs/images/board.png" alt="A planning board with sticky notes, a flowchart, a table and red handwritten notes" width="900">
 </p>
 
-> **Early days.** It is tested on macOS and in an iPad (A16) simulator, but it has not yet run on a physical iPad or with an Apple Pencil. [docs/TESTING.md](docs/TESTING.md) lists what to try.
+> **Early days.** It is tested on macOS and in an iPad (A16) simulator, but hardly on a physical iPad yet, and not with an Apple Pencil. [docs/TESTING.md](docs/TESTING.md) lists what to try.
 
 ## Why
 
