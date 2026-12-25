@@ -186,6 +186,22 @@ func photosStandUpAndDoNotSayWhereTheyWereTaken(_ orientation: Int) async throws
     #expect(shown.share(unlike: board, by: 40) < 0.1, "the same way up as on the board")
 }
 
+/// A photo that was duplicated twenty times would make the file twenty times as large otherwise.
+@MainActor
+@Test func aPictureThatIsThereSeveralTimesIsStoredOnce() async throws {
+    var places = [box(0, 400), box(0, 0), box(200, 0), box(400, 0)].map { Picture(frame: $0, asset: "photo") }
+    // Nothing of this one shows, so the others cannot be drawn from it.
+    places[0].crop.width = 0
+    var items = places.map { Item(content: .picture($0)) }
+    items.append(Item(content: .picture(Picture(frame: box(0, 200), asset: "other"))))
+    items.append(Item(content: .file(FileCard(frame: box(200, 200), asset: "photo", name: "clip.mov"))))
+    let photos = try ["photo": pngBytes(), "other": photo(orientation: 1)]
+    let svg = try await Parsed(svgData(Board(title: "t", items: items), images: photos))
+    #expect(svg.all("image").count == 2)
+    let name = try #require(svg.all("image").first?["id"])
+    #expect(svg.all("use").map { $0["href"] } == ["#\(name)", "#\(name)", "#\(name)"])
+}
+
 /// Browsers would pass over the whole list of fonts otherwise.
 @MainActor
 @Test func aFontWithAQuoteInItsNameLeavesTheOthersToFallBackOn() async throws {

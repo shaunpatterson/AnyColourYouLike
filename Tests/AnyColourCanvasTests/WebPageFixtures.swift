@@ -20,7 +20,17 @@
             try await self.init(BoardExport(board), clips: [:], runsScripts: true)
         }
 
-        init(_ export: BoardExport, clips: [String: WebClip], runsScripts: Bool) async throws {
+        convenience init(_ export: BoardExport, files: [String: Data]) async throws {
+            try await self.init(export, files: files, clips: [:], runsScripts: true)
+        }
+
+        convenience init(_ export: BoardExport, clips: [String: WebClip], runsScripts: Bool) async throws {
+            try await self.init(export, files: [:], clips: clips, runsScripts: runsScripts)
+        }
+
+        private init(
+            _ export: BoardExport, files: [String: Data], clips: [String: WebClip], runsScripts: Bool
+        ) async throws {
             folder = try ExportFolder()
             let settings = WKWebViewConfiguration()
             settings.websiteDataStore = .nonPersistent()
@@ -31,7 +41,7 @@
             super.init()
             view.navigationDelegate = self
             let file = folder.file("page.html")
-            _ = try await export.webPage(to: file, files: [:], clips: clips) { _ in }
+            _ = try await export.webPage(to: file, files: files, clips: clips) { _ in }
             try await withCheckedThrowingContinuation { arrival in
                 self.arrival = arrival
                 view.loadFileURL(file, allowingReadAccessTo: file)
@@ -85,11 +95,16 @@
         /// What the app draws of a board in the middle of a window, as a page does.
         @MainActor
         static func fitted(_ board: Board, like other: Raster, dark: Bool) throws -> Raster {
+            try fitted(board, [:], like: other, dark: dark)
+        }
+
+        @MainActor
+        static func fitted(_ board: Board, _ images: Artwork, like other: Raster, dark: Bool) throws -> Raster {
             let area = try #require(Exporter.contentRect(board))
             let zoom = min(Double(other.width) / area.width, Double(other.height) / area.height)
             let (width, height) = (Double(other.width) / zoom, Double(other.height) / zoom)
             let shown = Rect(x: area.midX - width / 2, y: area.midY - height / 2, width: width, height: height)
-            var renderer = BoardRenderer(scale: zoom, dark: dark)
+            var renderer = BoardRenderer(images: images, scale: zoom, dark: dark)
             renderer.shadowUnit = CGSize(width: zoom, height: -zoom)
             return try Raster(width: other.width, height: other.height) { context in
                 context.translateBy(x: 0, y: Double(other.height))

@@ -55,6 +55,24 @@
             #expect(shown.share(unlike: drawn, by: 96) < 0.01, "letters differ a little, and nothing else")
         }
 
+        /// The first is what the others are drawn from, but not how it is shown.
+        @Test func everyCopyOfAPictureShows() async throws {
+            let photo = try Exporter.png(Board(title: "p", items: [box(0, 0, .blue, "a"), box(200, 60, .red, "b")]))
+            var first = Picture(frame: Rect(x: 0, y: 0, width: 200, height: 160), asset: "photo")
+            (first.mask, first.flipHorizontal) = (.ellipse, true)
+            var part = Picture(frame: Rect(x: 240, y: 0, width: 200, height: 160), asset: "photo")
+            part.crop = Rect(x: 0.5, y: 0.25, width: 0.5, height: 0.75)
+            let whole = Picture(frame: Rect(x: 0, y: 200, width: 440, height: 200), asset: "photo")
+            var items = [first, part, whole].map { Item(content: .picture($0)) }
+            (items[0].meta.opacity, items[1].rotation) = (0.2, 0.4)
+            let board = Board(title: "Copies", items: items)
+            let images = Artwork(["photo": try #require(Exporter.decode(photo))])
+            let page = try await OpenPage(BoardExport(board, images: images), files: ["photo": photo])
+            let shown = try await page.picture()
+            let drawn = try Raster.fitted(board, images, like: shown, dark: false)
+            #expect(shown.share(unlike: drawn, by: 96) < 0.01)
+        }
+
         @Test(arguments: Paper.allCases)
         func thePaperIsWhereItIsOnTheBoard(_ paper: Paper) async throws {
             // At twice its size, so that the lines are along pixels.

@@ -7,6 +7,7 @@ final class PageCheck: NSObject, XMLParserDelegate {
         "html", "head", "meta", "link", "title", "style", "body", "header", "h1", "h2", "div", "p", "main", "dialog",
         "script", "button", "select", "option", "optgroup", "svg", "defs", "filter", "feDropShadow", "g", "path",
         "rect", "circle", "polyline", "text", "tspan", "a", "clipPath", "pattern", "image",
+        "use",
     ]
     /// Attributes that are numbers and the letters of a path.
     private static let measures: Set<String> = [
@@ -116,6 +117,7 @@ final class PageCheck: NSObject, XMLParserDelegate {
         switch name {
         case "a": schemes.contains(address.prefix { $0 != ":" }.lowercased())
         case "image": address.hasPrefix("data:image/")
+        case "use": address.hasPrefix("#picture")
         case "link": address == "data:,"
         default: false
         }

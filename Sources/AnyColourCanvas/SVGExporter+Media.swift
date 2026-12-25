@@ -5,6 +5,15 @@ import UniformTypeIdentifiers
 
 extension SVGWriter {
     mutating func draw(_ picture: Picture) {
+        // One of which nothing shows must not be what later ones refer to.
+        let isEmpty = !(picture.crop.width > 0 && picture.crop.height > 0)
+        let image = isEmpty ? nil : image(for: picture)
+        if image == nil, !isEmpty { unreadable += 1 }
+        draw(picture, showing: image)
+    }
+
+    /// `image` is what `image(for:)` made for it.
+    mutating func draw(_ picture: Picture, showing image: String?) {
         let frame = picture.frame
         var clip = ""
         if let mask = picture.mask {
@@ -12,9 +21,7 @@ extension SVGWriter {
             clip = self.clip("<path d=\"\(outline)\"/>")
         }
         let crop = picture.crop
-        let uri = uri(for: picture)
-        if uri.isEmpty { unreadable += 1 }
-        guard !uri.isEmpty, crop.width > 0, crop.height > 0 else {
+        guard let image else {
             body += "<rect\(Self.geometry(frame)) fill=\"#d9d9d9\"\(clip)/>"
             return
         }
@@ -24,17 +31,22 @@ extension SVGWriter {
         // The nested viewport in unit coordinates is the crop.
         body += "<g\(clip)><g transform=\"translate(\(x) \(y)) scale(\(flip)) translate(\(-frame.midX) "
         body += "\(-frame.midY))\"><svg\(Self.geometry(frame)) viewBox=\"\(box)\" preserveAspectRatio=\"none\">"
-        body += "<image width=\"1\" height=\"1\" preserveAspectRatio=\"none\" href=\""
-        body += uri
-        body += "\"/></svg></g></g>"
+        body += image
+        body += "</svg></g></g>"
     }
 
-    mutating func uri(for picture: Picture) -> String {
+    /// All of the picture in a square of one by one, or `nil` if it cannot be read. It has to be written, as later ones
+    /// may refer to it.
+    mutating func image(for picture: Picture) -> String? {
         let key = "\(picture.asset)#\(picture.page ?? 1)"
-        if let latest, latest.key == key { return latest.uri }
-        let made = images[picture.asset].flatMap { Self.dataURI($0, page: picture.page ?? 1) } ?? ""
-        latest = (key, made)
-        return made
+        if let known = pictures[key] { return known.map { "<use href=\"#\($0)\"/>" } }
+        guard let uri = images[picture.asset].flatMap({ Self.dataURI($0, page: picture.page ?? 1) }) else {
+            pictures[key] = .some(nil)
+            return nil
+        }
+        let name = "picture\(pictures.count + 1)"
+        pictures[key] = name
+        return "<image id=\"\(name)\" width=\"1\" height=\"1\" preserveAspectRatio=\"none\" href=\"\(uri)\"/>"
     }
 
     /// Longest side in pixels of the image that stands for a PDF page, which SVG cannot hold.

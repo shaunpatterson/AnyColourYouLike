@@ -52,8 +52,9 @@ struct SVGWriter {
     let images: [String: Data]
     /// What has not been written to the file yet.
     var body = ""
-    /// The last data URI made, so a picture drawn in two steps is only encoded once. Empty when unreadable.
-    var latest: (key: String, uri: String)?
+    /// The names of pictures that are in the file already. Others that show the same refer to them, as a picture can
+    /// be large and be there many times. `nil` for what cannot be read.
+    var pictures: [String: String?] = [:]
     /// Pictures shown as grey.
     var unreadable = 0
     /// The numbers of the sounds and videos that can be played where this is shown, by asset name.
@@ -85,7 +86,6 @@ struct SVGWriter {
 
     mutating func flush(to sink: FileSink) throws {
         try sink.write(body)
-        latest = nil
         body.removeAll(keepingCapacity: body.utf8.count < 1 << 20)
     }
 

@@ -162,6 +162,7 @@ struct AnnotatedPDFTests {
         let svg = try #require(String(data: try await svgData(board, images: ["a": data]), encoding: .utf8))
         let pages = svg.components(separatedBy: "href=\"data:image/png;base64,").dropFirst()
             .map { $0.prefix { $0 != "\"" } }
-        #expect(pages.count == 3 && Set(pages).count == 2)
+        #expect(pages.count == 2 && Set(pages).count == 2)
+        #expect(svg.contains("<use href=\"#picture1\"/>"), "the first page again")
     }
 }

@@ -32,11 +32,11 @@ extension SVGWriter {
         if let clip = clips[file.asset] { body += "<g data-clip=\"\(clip)\" data-name=\"\(Self.escape(file.name))\">" }
         defer { if clips[file.asset] != nil { body += "</g>" } }
         let picture = Picture(frame: file.frame, asset: file.asset)
-        guard !uri(for: picture).isEmpty else {
+        guard let image = image(for: picture) else {
             card(file.frame, "📄 \(file.name)", tint: .black)
             return
         }
-        draw(picture)
+        draw(picture, showing: image)
         playBadge(on: file.frame)
     }
 
