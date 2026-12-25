@@ -25,7 +25,8 @@ final class SequenceUITests: XCTestCase, BoardDriver {
         tap("sequenceDone")
         keep("sequence-board")
 
-        point(0.5, 0.5).doubleTap()
+        // It is put in the middle of what is in sight, which is higher up while there is a keyboard.
+        point(0.5, 0.4).doubleTap()
         XCTAssertTrue(element("stepWords2").waitForExistence(timeout: 10))
         tap("addNote")
         app.typeText("The password is never stored")
