@@ -187,6 +187,9 @@ struct BoardView: View {
         .overlay { SelectionBar(model: model, controller: controller) }
         .overlay(alignment: .topLeading) { textEditor }
         .overlay { ConnectedItemPicker(controller: controller) }
+        .overlay(alignment: .init(horizontal: .center, vertical: GeometryBar.edge)) {
+            GeometryBar(model: model, controller: controller)
+        }
         .overlay(alignment: .top) {
             if panels.finding { FindBar(model: model, editor: editor) { panels.finding = false } }
         }
@@ -194,18 +197,20 @@ struct BoardView: View {
         .modifier(EdgeControls(model: model, controller: controller))
         .background { StarterWatch(controller: controller) }
         .background { SpotlightWatch(controller: controller) }
-        .overlay(alignment: .top) { MeasurementChip(controller: controller) }
+        .overlay(alignment: .top) { MeasurementChip(controller: controller).padding(.top, topBar) }
         .overlay(alignment: .bottom) { PresentationBar(model: model) }
         .overlay(alignment: .bottom) { NeatenBar(controller: controller) }
         .overlay(alignment: .bottom) { PassageBar(model: model, controller: controller) }
         .overlay(alignment: .bottom) { RoomBar(model: model, controller: controller) }
-        .overlay(alignment: .bottom) { GeometryBar(model: model, controller: controller) }
         .overlay(alignment: .bottom) { ExamplesBar(model: model, controller: controller) }
         .overlay(alignment: .top) {
-            UndoNoteView(model: model, controller: controller).padding(.top, panels.finding ? 64 : 0)
+            UndoNoteView(model: model, controller: controller).padding(.top, max(topBar, panels.finding ? 64 : 0))
         }
         .modifier(MediaPresentation(model: model, controller: controller))
     }
+
+    /// The room that the bar of a geometry tool takes at the top.
+    private var topBar: Double { controller.geometry == nil ? 0 : GeometryBar.topRoom }
 
     /// Whether an optional panel is showing; dismissing it clears it.
     private func presence<T>(_ panel: ReferenceWritableKeyPath<BoardPanels, T?>) -> Binding<Bool> {

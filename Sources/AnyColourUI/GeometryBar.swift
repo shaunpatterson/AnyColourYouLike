@@ -5,8 +5,19 @@ import SwiftUI
 struct GeometryBar: View {
     let model: AppModel
     let controller: CanvasController
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
-    private static let width = 460.0
+    #if os(iOS)
+        /// The pens are at the bottom.
+        static let edge = VerticalAlignment.top
+        private static let width = 640.0
+        /// What the bar takes at the top of the canvas.
+        static let topRoom = 84.0
+    #else
+        static let edge = VerticalAlignment.bottom
+        private static let width = 460.0
+        static let topRoom = 0.0
+    #endif
     private static let corner = 16.0
     private static let fieldWidth = 170.0
 
@@ -18,32 +29,46 @@ struct GeometryBar: View {
 
     var body: some View {
         if let tool = shown {
-            VStack(spacing: 8) {
-                HStack(spacing: HitTarget.spacing) {
-                    status(tool)
-                    Button {
-                        controller.toggleGeometry(tool.kind, in: nil)
-                    } label: {
-                        Text("Done").hitTarget()
+            Group {
+                if Self.edge == .top, sizeClass == .regular {
+                    HStack(spacing: 2 * HitTarget.spacing) {
+                        status(tool)
+                        fields(tool)
+                        done(tool)
                     }
-                    .buttonStyle(.plain)
-                    .keyboardShortcut(.cancelAction)
-                    .accessibilityHint("Puts it away. What you have drawn stays.")
-                    .accessibilityIdentifier("geometryDone")
-                }
-                HStack(spacing: 2 * HitTarget.spacing) {
-                    fields(tool)
-                    Spacer(minLength: 0)
+                } else {
+                    VStack(spacing: 8) {
+                        HStack(spacing: HitTarget.spacing) {
+                            status(tool)
+                            done(tool)
+                        }
+                        HStack(spacing: 2 * HitTarget.spacing) {
+                            fields(tool)
+                            Spacer(minLength: 0)
+                        }
+                    }
                 }
             }
             .padding(12)
             .frame(maxWidth: Self.width)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Self.corner))
             .padding(.horizontal, 8)
-            .padding(.bottom, 16)
+            .padding(Self.edge == .top ? .top : .bottom, Self.edge == .top ? 8 : 16)
             .accessibilityElement(children: .contain)
             .onAppear { say("\(tool.kind.title), \(words(tool))") }
         }
+    }
+
+    private func done(_ tool: GeometryTool) -> some View {
+        Button {
+            controller.toggleGeometry(tool.kind, in: nil)
+        } label: {
+            Text("Done").hitTarget()
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut(.cancelAction)
+        .accessibilityHint("Puts it away. What you have drawn stays.")
+        .accessibilityIdentifier("geometryDone")
     }
 
     private func status(_ tool: GeometryTool) -> some View {

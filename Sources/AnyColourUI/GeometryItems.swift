@@ -27,12 +27,20 @@ struct GeometryItems: MenuContent {
         SubMenu("Geometry Tools", systemImage: "triangle") {
             for kind in GeometryTool.Kind.allCases {
                 MenuCommand(kind.title, systemImage: kind.icon) {
-                    board.controller.toggleGeometry(kind, in: board.model.visibleRect)
+                    board.controller.toggleGeometry(kind, in: free)
                 }
                 .ticked(board.controller.geometry?.kind == kind)
                 .disabled(board.controller.isReading)
                 .accessibilityIdentifier("geometry-\(kind)")
             }
         }
+    }
+
+    /// What can be seen of the board, below the bar.
+    private var free: Rect? {
+        guard var rect = board.model.visibleRect else { return nil }
+        let room = min(GeometryBar.topRoom / board.controller.viewport.zoom, rect.height / 2)
+        (rect.y, rect.height) = (rect.y + room, rect.height - room)
+        return rect
     }
 }
