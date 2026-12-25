@@ -26,7 +26,11 @@ public struct RootView: View {
                 boards.safeAreaInset(edge: .top, spacing: 0) { AudienceBar(model: model) }
             }
         }
-        .task { await model.refresh() }
+        .task {
+            await model.refresh()
+            // What the app did not get round to before it was last closed.
+            model.readable.schedule()
+        }
         .modifier(SyncPresentation(syncing: model.syncing))
         .modifier(VaultPresentation(model: model))
         .modifier(NewBoardPresentation(model: model))
@@ -45,6 +49,7 @@ public struct RootView: View {
         .onChange(of: phase) { _, next in
             // The day may have changed since, or what the system's settings allow.
             if next == .active { model.toDos.follow() }
+            if next != .inactive { model.readable.note(isAway: next == .background) }
             #if os(iOS)
                 // From now on, and not only once the task gets its turn.
                 let time = BackgroundTime("Saving")
@@ -52,6 +57,7 @@ public struct RootView: View {
             Task {
                 if next == .background { await model.closeIfLocked() }
                 await model.flush()
+                await model.readable.leave()
                 #if os(iOS)
                     time.end()
                 #endif

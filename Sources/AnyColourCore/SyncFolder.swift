@@ -70,16 +70,7 @@ struct SyncFolder: Sendable {
 
     func read(_ path: String) async throws -> Contents {
         let url = url(path)
-        let placeholder = url.deletingLastPathComponent().appending(path: ".\(url.lastPathComponent).icloud")
-        let status = try? url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey])
-            .ubiquitousItemDownloadingStatus
-        let files = FileManager.default
-        if files.fileExists(atPath: placeholder.path) || status == .notDownloaded {
-            try? files.startDownloadingUbiquitousItem(at: url)
-            return .waiting
-        }
-        // An older version is here. Use it, and have the newer one fetched.
-        if status == .downloaded { try? files.startDownloadingUbiquitousItem(at: url) }
+        if Self.isElsewhere(url) { return .waiting }
         do {
             return .data(try await Self.coordinate(.readingIntent(with: url)) { try Data(contentsOf: $0) })
         } catch CocoaError.fileReadNoSuchFile {
@@ -105,6 +96,24 @@ struct SyncFolder: Sendable {
         }
     }
 
+    /// Whether there is a file that has yet to be downloaded, which is then asked for.
+    static func isElsewhere(_ url: URL) -> Bool {
+        let status = try? url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey])
+            .ubiquitousItemDownloadingStatus
+        let isMissing = hasPlaceholder(url) || status == .notDownloaded
+        // If an older version is here, that will do, and the newer one is fetched.
+        if isMissing || status == .downloaded {
+            try? FileManager.default.startDownloadingUbiquitousItem(at: url)
+        }
+        return isMissing
+    }
+
+    /// Whether iCloud Drive has put something smaller in the place of the file.
+    static func hasPlaceholder(_ url: URL) -> Bool {
+        let hidden = ".\(url.lastPathComponent).icloud"
+        return FileManager.default.fileExists(atPath: url.deletingLastPathComponent().appending(path: hidden).path)
+    }
+
     /// The real name of an iCloud placeholder such as `.index.icloud`.
     private static func placeholder(_ name: String) -> String? {
         guard name.hasPrefix("."), name.hasSuffix(".icloud") else { return nil }
@@ -112,7 +121,7 @@ struct SyncFolder: Sendable {
     }
 
     /// Runs `work` when no other process is in the way, giving up after `patience`.
-    private static func coordinate<T: Sendable>(
+    static func coordinate<T: Sendable>(
         _ intent: NSFileAccessIntent, _ work: @escaping @Sendable (URL) throws -> T
     ) async throws -> T {
         // Made to be cancelled from another thread.

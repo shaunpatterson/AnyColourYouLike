@@ -15,7 +15,8 @@ extension AppModel {
             let export = BoardExport(board.asItLooks, images: images, covers: covers)
             let url = try scratch.makeExportFolder().appending(path: "\(FileName.safe(board.title, or: "Board")).html")
             let content = WebPageSession.Content(
-                export: export, files: await pictureFiles(for: board), clips: await clips(of: export, in: board.id))
+                export: export, files: await pictureFiles(for: board),
+                clips: await Self.clips(of: export, in: await library.store(for: board.id)))
             return WebPageSession(content, scope: scope, isLocked: openInfo?.locked == true, at: url)
         } catch {
             say(error, about: scope)
@@ -24,8 +25,8 @@ extension AppModel {
     }
 
     /// The sounds and videos that show in an export.
-    private func clips(of export: BoardExport, in board: UUID) async -> [String: WebClip] {
-        let store = await library.store(for: board)
+    @concurrent
+    nonisolated static func clips(of export: BoardExport, in store: BoardStore) async -> [String: WebClip] {
         var clips: [String: WebClip] = [:]
         for card in export.fileCards where clips[card.asset] == nil {
             guard let type = MediaFiles.webType(of: card.name), let data = try? await store.asset(card.asset)

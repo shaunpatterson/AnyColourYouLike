@@ -38,6 +38,8 @@ final class WhereBoardsUITests: XCTestCase, BoardDriver {
         tap("copyLine")
         XCTAssertTrue(element("whereChooseFolder").waitForExistence(timeout: 10))
         keep("where-boards")
+        reveal("readableFolder")
+        keep("readable-copies")
         reveal("lastWords")
         XCTAssertEqual(element("lastWords").label, "Deleting the app deletes the boards on this iPad.")
         tap("whereDone")

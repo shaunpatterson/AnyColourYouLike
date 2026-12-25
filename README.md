@@ -122,6 +122,7 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 - Export just the selection
 - Send a whole board to someone else
 - Shortcuts actions and `anycolour://` links
+- Readable copies: a PDF, Markdown outline or web page of every board in a folder you choose, such as an Obsidian vault, kept up to date by itself
 - A [documented package format](Sources/AnyColourCore/BoardStore.swift): JSON and your files
 
 </td>

@@ -152,12 +152,9 @@ extension AppModel {
 
     /// The pictures of the open board as they are stored, and a poster for each video, for files that hold them whole.
     func pictureFiles(for board: Board) async -> [String: Data] {
-        let store = await library.store(for: board.id)
-        var files = posterFiles(for: board)
-        for case .picture(let picture) in board.items.map(\.content) where files[picture.asset] == nil {
-            files[picture.asset] = try? await store.asset(picture.asset)
-        }
-        return files
+        var posters: [String: CGImage] = [:]
+        for case .file(let card) in board.items.map(\.content) { posters[card.asset] = images[card.asset] }
+        return await Self.pictureFiles(for: board, in: await library.store(for: board.id), posters: posters)
     }
 
     // MARK: Any board
@@ -167,6 +164,19 @@ extension AppModel {
         var made = await Artwork.of(board) { (try? await store.asset($0)) ?? Data() }
         made.merge(await posters(for: board, in: store))
         return made
+    }
+
+    /// The pictures of a board as they are stored, along with its posters, which formats that cannot show a video get
+    /// as PNG files.
+    @concurrent
+    nonisolated static func pictureFiles(
+        for board: Board, in store: BoardStore, posters: [String: CGImage]
+    ) async -> [String: Data] {
+        var files = posters.compactMapValues(MediaFiles.png)
+        for case .picture(let picture) in board.items.map(\.content) where files[picture.asset] == nil {
+            files[picture.asset] = try? await store.asset(picture.asset)
+        }
+        return files
     }
 
     /// A board that need not be open, ready to be written.

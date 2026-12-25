@@ -219,6 +219,20 @@ Only the Mac has been tested, by a program that presses keys. What decides is wh
 - VoiceOver, and the largest text size: the line and the suggestion should be read whole, and nothing should be cut off.
 - Ask five people, "If this iPad broke now, what would you lose?"
 
+## Readable copies
+- More → Find a Tool, type "obsidian", and open Readable Copies…. Choose a new folder in iCloud Drive: every board that is not locked should be there as a PDF, under its own name. Look in Files on the iPad and on another device.
+- Write on a board, close it, and look again within a minute: the PDF should have what you wrote, and no other file a new date.
+- Write on a board with a lot of ink and go to the Home Screen without closing it. After a minute look at the PDF on another device: it should have all of the ink. If it is still the old one, open the app again, close the board, and the new one should follow. There must never be a PDF without its ink.
+- Do that again and lock the iPad at once.
+- Close a very large board, open another at once and write on it: the ink should follow the Pencil as always.
+- Rename a board, make a second one with the same name, and delete one: the files should follow, and that of the deleted board should stay until it is gone from Recently Deleted.
+- Lock a board: its file should go. Check on the other device, and in Recently Deleted in Files, where iCloud Drive may keep it for 30 days.
+- Mark up one of the PDFs in Files, then change its board: your marked-up file should stay, and the new copy should be beside it.
+- In Files, choose Remove Download on a copy, then change its board and close it, with and without a network.
+- In Airplane Mode, change a board and close it. Then rename the folder in Files, and change another. Then delete the folder: no alert should appear, and the line at the foot of the library should say that the copies are not up to date.
+- Choose Markdown Outline with a folder inside an Obsidian vault, and open the files there.
+- Restart the iPad, change a board and close it: its copy should follow without the folder having been chosen again.
+
 ## Exports and backups
 - Export a board with thousands of strokes as PDF, then as PNG, and go on drawing meanwhile: a bar with Cancel should appear after a second, drawing should stay smooth, and the app should not be closed for using too much memory. Try Cancel half-way.
 - Print a large board, and check the preview.

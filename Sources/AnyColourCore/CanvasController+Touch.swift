@@ -58,6 +58,7 @@ public extension CanvasController {
     func touch(
         _ changed: [TouchGuard.Touch], settings: TouchSettings, date: Double = Date.now.timeIntervalSince1970
     ) -> Set<TouchRequest> {
+        onTouch()
         var requests: Set<TouchRequest> = []
         for touch in changed where touch.phase == .down {
             var chosen = settings
