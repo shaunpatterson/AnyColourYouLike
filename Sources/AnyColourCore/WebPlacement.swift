@@ -67,7 +67,7 @@ public extension CanvasController {
     /// Whether a touch at `view` is for the web page on the card `id`, rather than for the board: nothing on the
     /// board is over it there, and the tool chosen would only have picked the card.
     func isForPage(_ view: Point, on id: UUID, presenting: Bool) -> Bool {
-        guard presenting || tool == .select, !isOnHandle(view) else { return false }
+        guard presenting || tool == .select, !isOnHandle(view), !isOnGeometry(view) else { return false }
         return editor.hit(viewport.toBoard(view), tolerance: 0)?.id == id
     }
 }

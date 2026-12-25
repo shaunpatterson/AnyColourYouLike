@@ -16,6 +16,7 @@ struct ExamplesBar: View {
         // Other bars go in the same place.
         controller.offersToClearExamples && model.presenting == nil && controller.editingItem == nil
             && controller.neatening == nil && !controller.isPickingWords && controller.tool != .room
+            && controller.geometry == nil
     }
 
     var body: some View {

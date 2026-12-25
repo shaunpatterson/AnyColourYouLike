@@ -115,7 +115,7 @@
         override func mouseDown(with event: NSEvent) {
             window?.makeFirstResponder(self)
             controller.constrains = event.modifierFlags.contains(.shift)
-            if event.clickCount == 2, controller.tool == .select {
+            if event.clickCount == 2, controller.tool == .select, !controller.isOnGeometry(location(event)) {
                 controller.doubleClick(at: location(event))
             } else {
                 controller.pointerDown(

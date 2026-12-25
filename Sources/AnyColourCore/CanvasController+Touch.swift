@@ -35,6 +35,9 @@ struct BeforeTouch {
     var viewport: Viewport
     /// The selection, if the touch used the tool. Fingers that only move the board leave it, and typing, alone.
     var selection: Set<UUID>?
+    var geometry: GeometryTool?
+    /// Whether two fingers have hold of the geometry tool instead of the board.
+    var steersGeometry = false
 }
 
 public extension CanvasController {
@@ -64,7 +67,9 @@ public extension CanvasController {
             var chosen = settings
             // A mouse cannot scroll with two fingers, and rests no hand on the screen.
             if touch.kind == .pointer { chosen.oneFingerScrolls = true }
-            let role = routing(chosen).role(pencil: touch.kind == .pencil, onHandle: isOnHandle(touch.place))
+            let role = role(pencil: touch.kind == .pencil, at: touch.place, chosen)
+            // PencilKit has taken a finger that moves a geometry tool for one that draws.
+            if tool == .pen, touch.kind != .pencil, role == .tool { requests.insert(.dropFingerInk) }
             if touch.kind == .pencil { requests.insert(.pencilUsed) }
             requests.formUnion(perform(touches.land(touch, role: role, typing: editingItem != nil), settings, date))
         }
@@ -90,10 +95,11 @@ public extension CanvasController {
             case .undo, .redo, .doubleTap: finish(action, settings, date)
             case .ink: requests.insert(.showPens)
             case .dropInk: requests.insert(.dropFingerInk)
-            case .hold: beforeTouch = BeforeTouch(viewport: viewport)
+            case .hold:
+                beforeTouch = BeforeTouch(
+                    viewport: viewport, geometry: geometry, steersGeometry: holdsGeometry(touches.steeringStarts))
             case .steer(let shift, let scale, let centre):
-                if scale != 1 { requests.insert(.pinching) }
-                steer(by: shift, scale: scale, around: centre)
+                if steer(by: shift, scale: scale, around: centre) { requests.insert(.pinching) }
             case .takeBack: takeBackTouch()
             case .press, .drag, .lift, .cancel: if let request = use(action) { requests.insert(request) }
             }
@@ -114,9 +120,10 @@ public extension CanvasController {
     private func use(_ action: TouchGuard.Action) -> TouchRequest? {
         switch action {
         case .press(let place, let time):
-            beforeTouch = BeforeTouch(viewport: viewport, selection: editor.selection)
-            pointerDown(at: place, time: time)
-            return .takeFocus
+            beforeTouch = BeforeTouch(viewport: viewport, selection: editor.selection, geometry: geometry)
+            press(at: place, time: time, extending: false, by: touches.pencil == nil ? .finger : .pencil)
+            // With Draw chosen it can only have been a geometry tool, and the pens stay.
+            return tool == .pen ? .showPens : .takeFocus
         case .drag(let place, let time): pointerMoved(to: place, time: time)
         case .lift(let place, let time): pointerUp(at: place, time: time)
         case .cancel(let place, let time):
@@ -128,11 +135,18 @@ public extension CanvasController {
     }
 
     /// Always from where the board was taken hold of, so that nothing adds up, or is lost where the zoom ends.
-    private func steer(by shift: Point, scale: Double, around centre: Point) {
-        guard var next = beforeTouch?.viewport else { return }
+    /// Returns whether the board is being zoomed.
+    private func steer(by shift: Point, scale: Double, around centre: Point) -> Bool {
+        guard let before = beforeTouch else { return false }
+        if before.steersGeometry, let held = before.geometry {
+            steerGeometry(held, by: shift, around: centre, turn: touches.steeringTurn)
+            return false
+        }
+        var next = before.viewport
         next.zoom(by: scale, at: centre)
         next.pan(by: shift)
         if next != viewport { viewport = next }
+        return scale != 1
     }
 
     /// Puts back what a hand did before the Pencil landed.
@@ -140,6 +154,8 @@ public extension CanvasController {
         guard let before = beforeTouch else { return }
         beforeTouch = nil
         if viewport != before.viewport { viewport = before.viewport }
+        // Not if it has been put away or changed for another meanwhile.
+        if let was = before.geometry, geometry?.kind == was.kind { geometry = was }
         guard let selection = before.selection else { return }
         editor.rollBack()
         letGo()
@@ -149,7 +165,7 @@ public extension CanvasController {
     }
 
     private func doubleTap(at place: Point, pencil: Bool, date: Double) {
-        guard tool == .select else { return }
+        guard tool == .select, !isOnGeometry(place) else { return }
         if pencil {
             pencilDoubleTap(at: place, time: date)
         } else {

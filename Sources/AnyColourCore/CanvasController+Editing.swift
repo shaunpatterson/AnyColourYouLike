@@ -74,6 +74,8 @@ extension CanvasController {
     private func adjustBoard(to p: Point) {
         if case .room(let room) = drag {
             dragRoom(room, to: p)
+        } else if case .geometry(let held) = drag {
+            dragGeometry(held, to: p)
         } else if case .laser = drag {
             laserTrail = Array((laserTrail + [p]).suffix(Self.laserLength))
         }
@@ -84,13 +86,18 @@ extension CanvasController {
             finishLink(link, at: view)
         } else if case .room(let room) = drag {
             finishRoom(room)
+        } else if case .geometry(let held) = drag {
+            finishGeometry(held)
         }
     }
 
+    static func settled(_ angle: Double) -> Double {
+        let nearest = (angle / angleStep).rounded() * angleStep
+        return abs(angle - nearest) < angleSlop ? nearest : angle
+    }
+
     func turn(to p: Point, around pivot: Point, from last: Double) {
-        var next = angle(of: p, around: pivot)
-        let nearest = (next / Self.angleStep).rounded() * Self.angleStep
-        if abs(next - nearest) < Self.angleSlop { next = nearest }
+        let next = Self.settled(angle(of: p, around: pivot))
         editor.rotate(by: next - last, around: pivot)
         drag = .rotate(pivot: pivot, last: next)
     }

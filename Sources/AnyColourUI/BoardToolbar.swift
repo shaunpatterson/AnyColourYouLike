@@ -64,6 +64,7 @@ struct BoardToolbar: ToolbarContent {
                 ToolFinderItem(panels: board.panels, isLinking: board.controller.typing?.canLink == true)
                 Divider()
                 EditItems(model: board.model)
+                GeometryItems(board: board)
                 OutlineItems(board: board)
                 PresentItems(board: board)
                 CoverItems(board: board)

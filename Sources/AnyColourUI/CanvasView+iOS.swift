@@ -130,8 +130,7 @@
         /// The ink view lies over the board to catch the Pencil, except where the Pencil has something else to do.
         override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
             guard let found = super.hitTest(point, with: event) else { return nil }
-            let onHandle = controller.isOnHandle(Point(x: point.x, y: point.y))
-            return controller.routing(settings).role(pencil: true, onHandle: onHandle) == .ink ? found : self
+            return controller.role(pencil: true, at: Point(x: point.x, y: point.y), settings) == .ink ? found : self
         }
 
         private var isDarkCanvas: Bool {

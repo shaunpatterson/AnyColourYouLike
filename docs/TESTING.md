@@ -62,6 +62,18 @@ None of this has met a real hand. The numbers that decide are guesses, all in `T
 - VoiceOver: select a note, choose Make Room with Find a Tool, and find the bar. It should say what is next to the line and how much will move. Swipe up or down on it, then use More Room and Less Room.
 - With 5,000 items: does the drag keep up with your finger?
 
+## Set square, protractor and compass
+- More → Geometry Tools → Set Square 45°. Draw along each edge with the Pencil. While you draw, the line follows your hand; when you lift, it should jump onto the edge and end where the edge does. Is the jump disturbing? Is it clear how near you must begin?
+- Write words right under an edge, and put short marks and dots beside it: all of them must stay as you wrote them. Then write across the middle of the tool.
+- Move the tool with one finger and turn it with two, with Draw, Select and Erase chosen, with Draw with Finger on and off. The board must stay where it is, no ink may appear, and the pen palette must stay open. It should catch at every 15°, and show the angle.
+- Rest your hand on the tool while you draw along it: it must not move.
+- Protractor: drag the arm to 60° and draw along it, then along the curve. Pinch the board to its smallest and largest: the degrees should be as easy to read as before.
+- Compass: drag the outer handle to open it, and the one with the pen to draw, with a finger and with the Pencil. Draw an arc, go back a little, then go all the way round. One undo should take it away. Try a marker and a fountain pen.
+- Set the units to millimeters at full size, type a radius of 50, draw a circle and print the board: measure it with a real ruler. Do it again at 1:50 with 2.5 m.
+- With a trackpad on iPad, move and turn each tool. Lay one over a checklist and a web page card: neither should answer.
+- VoiceOver: find the bar at the bottom. It should say the tool, its angle or radius. Swipe up and down on it, use its Move actions, type an angle, and draw a circle with Draw Circle.
+- Dark Mode, and a board with a dark color: are the marks easy to read?
+
 ## Knowledge maps
 - Insert → Knowledge Map…: type `Ann`, tap the arrow button, type `Ben, Cy`. Is the preview in sight above the keyboard, and is what is wrong said where you look?
 - Rebuild the picture of a map you know from typed facts, with a clock running. Under a minute for 15 nodes?

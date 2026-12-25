@@ -73,6 +73,18 @@ extension TouchGuard {
         return actions + dropInk(of: hand)
     }
 
+    /// Where the two fingers that move something were when they took hold of it.
+    var steeringStarts: [Point] { contacts.filter { $0.state == .steering }.map(\.start) }
+
+    /// How far those two have turned since, in radians, clockwise as the board turns things.
+    var steeringTurn: Double {
+        let pair = contacts.filter { $0.state == .steering }
+        guard pair.count == 2 else { return 0 }
+        func angle(_ a: Point, _ b: Point) -> Double { atan2(b.y - a.y, b.x - a.x) }
+        return (angle(pair[0].place, pair[1].place) - angle(pair[0].start, pair[1].start))
+            .remainder(dividingBy: 2 * .pi)
+    }
+
     /// Two fingers move the board, and zoom once they have clearly closed or spread.
     mutating func steer(moved: Set<Int>) -> [Action] {
         let pair = Array(active.prefix(2))

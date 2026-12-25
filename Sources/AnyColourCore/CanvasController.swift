@@ -26,6 +26,7 @@ public final class CanvasController {
         case cover(UUID, start: Point)
         /// Picks words of a PDF page, from this one on. A tap picks one, unless it was to reach further.
         case passage(anchor: Int, canTap: Bool)
+        case geometry(GeometryDrag)
     }
 
     /// Sizes in view points; divided by zoom to get board units.
@@ -70,12 +71,15 @@ public final class CanvasController {
             guard isReading != oldValue else { return }
             // What was being typed is kept.
             editingItem = nil
+            geometry = nil
             editor.endTransaction()
             editor.selection = []
             tool = isReading ? .hand : .select
             editor.isReadOnly = isReading
         }
     }
+    /// The set square, protractor or compass on the canvas. Never part of the board.
+    public internal(set) var geometry: GeometryTool?
     /// The looks given to newly created items.
     public var styles = InsertStyles()
     /// The loop being drawn with the lasso, in board coordinates.
@@ -93,7 +97,7 @@ public final class CanvasController {
     /// Covers that are open here, so that what is under them shows.
     public internal(set) var openCovers: Set<UUID> = []
     /// The stroke being drawn, before it is committed.
-    public private(set) var liveStroke: Stroke?
+    public internal(set) var liveStroke: Stroke?
     /// Handwriting shown neater than it is on the board, while its strength is being chosen.
     public internal(set) var neatening: NeatPreview?
     /// Board coordinates of alignment guides to show during a move.
@@ -167,6 +171,10 @@ public final class CanvasController {
     // MARK: Pointer
 
     public func pointerDown(at view: Point, time: Double, extending: Bool = false) {
+        press(at: view, time: time, extending: extending, by: .pointer)
+    }
+
+    func press(at view: Point, time: Double, extending: Bool, by presser: Presser) {
         onTouch()
         let p = viewport.toBoard(view)
         // Like typing, neatening is kept when attention moves elsewhere.
@@ -176,6 +184,7 @@ public final class CanvasController {
         endsTyping = editingItem != nil
         editingItem = nil
         connectedItemOffer = nil
+        if beginGeometry(at: view, by: presser) { return }
         if beginPassage(at: view, extending: extending) { return }
         switch tool {
         case .hand: drag = .pan(last: view)
@@ -215,7 +224,8 @@ public final class CanvasController {
             editor.select(in: Rect(start, p))
         case .draw(let stroke): extend(stroke, to: view, time: time)
         case .erase(let last): erase(from: last, to: p)
-        case .create, .rotate, .end, .link, .lasso, .laser, .room, .tick, .cover, .passage: adjust(to: p)
+        case .create, .rotate, .end, .link, .lasso, .laser, .room, .tick, .cover, .passage, .geometry:
+            adjust(to: p)
         case .connect(let start, _, let arrow):
             liveStroke = nil
             marquee = nil
@@ -223,18 +233,6 @@ public final class CanvasController {
                 start: .init(point: start), end: .init(point: constrained(p, from: start), arrow: arrow))
         case nil: break
         }
-    }
-
-    /// One stroke from start to finish, so that its grain does not change when it is put on the board.
-    private func extend(_ stroke: Stroke, to view: Point, time: Double) {
-        let p = viewport.toBoard(view)
-        if let last = stroke.points.last, Point(x: last.x, y: last.y).distance(to: p) < 0.5 / viewport.zoom { return }
-        var longer = stroke
-        longer.points.append(pens.point(p, at: time - stroke.createdAt))
-        drag = .draw(longer)
-        liveStroke = longer
-        downPoint = view
-        lastMoveTime = time
     }
 
     /// What the eraser covers, while it rubs out parts of strokes.
@@ -258,19 +256,13 @@ public final class CanvasController {
             connect(start, item: item, to: constrained(p, from: start), arrow: arrow)
         case .draw(let stroke): finish(stroke, at: p, time: time)
         case .lasso(let points): editor.finishLasso(points + [p])
-        case .link, .room: finishAdjusting(at: view)
+        case .link, .room, .geometry: finishAdjusting(at: view)
         case .move:
             if let dropCell { editor.put(in: dropCell) }
             if view.distance(to: downPoint) <= Self.tapSlop { pickCell(at: p) }
         case .tick, .cover, .pan, .laser, .passage: tap(at: view)
         case .resize, .marquee, .erase, .rotate, .end, nil: break
         }
-    }
-
-    private func finish(_ stroke: Stroke, at p: Point, time: Double) {
-        var stroke = stroke
-        if stroke.points.count == 1 { stroke.points.append(pens.point(p, at: time - stroke.createdAt)) }
-        commit(stroke, heldStill: time - lastMoveTime > Self.holdTime)
     }
 
     /// Forgets the drag and all that is shown while it lasts.

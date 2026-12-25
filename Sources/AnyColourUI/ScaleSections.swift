@@ -75,7 +75,7 @@ struct SizeSection: View {
 }
 
 /// A length to type in any unit: "12", "3.5 cm" or "8 ft 2 in". Words that are no length change nothing.
-private struct LengthField: View {
+struct LengthField: View {
     let title: String
     let length: Double
     let scale: BoardScale
@@ -88,12 +88,13 @@ private struct LengthField: View {
     }
 }
 
-private struct AngleField: View {
+struct AngleField: View {
+    var title = "Angle"
     let angle: Double
     let set: (Double) -> Void
 
     var body: some View {
-        MeasureField(title: "Angle", value: angle.formatted(.number.precision(.fractionLength(0...1))) + "°") { typed in
+        MeasureField(title: title, value: angle.formatted(.number.precision(.fractionLength(0...1))) + "°") { typed in
             if let next = try? Double(typed.replacing("°", with: ""), format: .number) { set(next) }
         }
     }

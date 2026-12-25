@@ -17,7 +17,9 @@ public struct DueRequest: Identifiable {
 /// Dates on the lines of checklists.
 public extension CanvasController {
     /// The box a finger or pointer is on, if it may be changed.
-    func checkBox(under view: Point) -> CheckBox? { checkBox(at: viewport.toBoard(view)) }
+    func checkBox(under view: Point) -> CheckBox? {
+        isOnGeometry(view) ? nil : checkBox(at: viewport.toBoard(view))
+    }
 
     /// The checklist lines the cursor or selection is in while typing, or else all those of the selected items.
     var boxesInHand: [CheckBox] {

@@ -75,7 +75,8 @@ public struct BoardScale: Codable, Equatable, Sendable {
         "\(number(width, locale)) × \(number(height, locale)) \(unit.symbol)"
     }
 
-    private func number(_ length: Double, _ locale: Locale) -> String {
+    /// The length without its unit, for marks along a ruler.
+    public func number(_ length: Double, _ locale: Locale) -> String {
         (length / step).formatted(.number.locale(locale).precision(.fractionLength(0...digits)))
     }
 
@@ -103,10 +104,11 @@ public struct BoardScale: Codable, Equatable, Sendable {
 
     // MARK: Paper
 
-    /// How far apart the lines of the paper are: 1, 2 or 5 times a power of ten of the unit, and near enough together
-    /// to draw by.
-    public var gridSpacing: Double {
-        let least = 14.0
+    /// How far apart the lines of the paper are, near enough together to draw by.
+    public var gridSpacing: Double { spacing(least: 14) }
+
+    /// The shortest round length of at least `least`: 1, 2 or 5 times a power of ten of the unit.
+    public func spacing(least: Double) -> Double {
         var size = pow(10, (log10(least / step)).rounded(.down))
         for factor in [1.0, 2, 5, 10] where size * factor * step >= least {
             size *= factor

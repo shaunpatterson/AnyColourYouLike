@@ -32,6 +32,10 @@ enum EverydayWords {
         "Make Room":
             "insert space gap push apart spread expand between middle squeeze close up shift everything below down",
         "Laser Pointer": "point present",
+        "Geometry Tools: Set Square 45°": "triangle ruler right angle straight edge maths math drafting",
+        "Geometry Tools: Set Square 30° and 60°": "triangle ruler right angle straight edge maths math drafting",
+        "Geometry Tools: Protractor": "angle degrees measure half circle arc maths math",
+        "Geometry Tools: Compass": "circle arc radius round pair of compasses maths math",
         "Add to Favorites": "keep save pen",
         "Zoom In": "bigger closer magnify larger enlarge",
         "Zoom Out": "smaller further",

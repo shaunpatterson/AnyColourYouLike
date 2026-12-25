@@ -57,7 +57,11 @@ enum CommandPlace: CaseIterable {
     func entries(_ board: BoardContext) -> [MenuEntry] {
         let model = board.model
         switch self {
-        case .tools: ToolItems(board: board, choices: ToolChoice.all, hasShortcuts: true)
+        case .tools:
+            ToolItems(board: board, choices: ToolChoice.all, hasShortcuts: true)
+            #if os(macOS)
+                GeometryItems(board: board)
+            #endif
         case .pens: PenItems(board: board)
         case .insert: InsertItems(board: board)
         case .shapes: ShapeItems(board: board)
@@ -86,6 +90,9 @@ enum CommandPlace: CaseIterable {
             ExportItems(board: board)
             PrintButton(board: board)
         case .board:
+            #if !os(macOS)
+                GeometryItems(board: board)
+            #endif
             OutlineItems(board: board)
             PresentItems(board: board)
             CoverItems(board: board)

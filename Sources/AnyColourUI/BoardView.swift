@@ -199,6 +199,7 @@ struct BoardView: View {
         .overlay(alignment: .bottom) { NeatenBar(controller: controller) }
         .overlay(alignment: .bottom) { PassageBar(model: model, controller: controller) }
         .overlay(alignment: .bottom) { RoomBar(model: model, controller: controller) }
+        .overlay(alignment: .bottom) { GeometryBar(model: model, controller: controller) }
         .overlay(alignment: .bottom) { ExamplesBar(model: model, controller: controller) }
         .overlay(alignment: .top) {
             UndoNoteView(model: model, controller: controller).padding(.top, panels.finding ? 64 : 0)
