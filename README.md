@@ -109,6 +109,7 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 - Paste, drag and drop, or open files from other apps
 - Handwriting copied in Notes or Freeform stays handwriting
 - Import Excalidraw, with its images and frames, and JSON Canvas
+- Turn a list or cells copied from Numbers, Excel or Google Sheets into sticky notes, one for each row, or open a `.csv` or `.tsv` file
 - Paste a Mermaid flowchart or sequence diagram, as chatbots write them, and get shapes and lines you can move
 
 </td>

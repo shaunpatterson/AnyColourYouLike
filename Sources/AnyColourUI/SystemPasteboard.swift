@@ -9,6 +9,10 @@ protocol SystemPasteboard {
     /// Whether the newest thing copied anywhere is items from a board.
     var holdsBoardItems: Bool { get }
     func contents() async -> [Incoming]
+    /// Whether there may be words to read, or a file of them. Asking is silent, also on an iPad.
+    var mayHoldWords: Bool { get }
+    /// The words just as they were copied, tabs and all, however long. `nil` when it is files.
+    func words() async -> String?
     /// Notes that board items were just copied, offering their words to other apps.
     func claimForBoardItems(text: String)
     func write(png: Data)

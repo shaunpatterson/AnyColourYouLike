@@ -93,6 +93,9 @@ None of this has met a real hand. The numbers that decide are guesses, all in `T
 - Drag an image from Photos or Safari onto the canvas; paste text copied in another app. iPadOS should ask first; with Allow Paste, the text must arrive. The iPadOS 27.3 simulator cannot ask.
 
 - Files → an image, PDF or `.excalidraw` file → Share → Any Colour You Like. It should land on the open board.
+- Copy a few rows and columns in Numbers, in Excel and in Google Sheets, one cell with a line break in it, then More → Paste as Sticky Notes: one note for each row, selected, and one undo should take them all away. Then a bulleted and a numbered list from Notes, Pages and Word: the marks should be gone. Plain Paste should still make a single note.
+- Copy a photo and open More: Paste as Sticky Notes should be dimmed. Copy words in an app beside this one, in Split View and in a window of its own, and open More again: it should not be.
+- Files → a `.csv` from Miro or Excel → Share → Any Colour You Like, and drag one from Files onto the canvas: a note for each row. Insert → Attach File… should still keep it as a file.
 - Play a video on its card, then pan and zoom. Scrub with a finger, and try sound with the silent switch on.
 
 ## Passages in a PDF

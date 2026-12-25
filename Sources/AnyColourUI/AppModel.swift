@@ -82,6 +82,8 @@ public final class AppModel {
     let scratch: Scratch
     /// Boards being opened or on screen, which sync leaves alone or changes through the editor.
     private var held: [UUID] = []
+    /// Whether there may be words on the clipboard.
+    var clipboardHoldsWords = false
     /// Files opened from other apps, on their way in.
     var arrivals = ArrivalQueue()
     let library: Library

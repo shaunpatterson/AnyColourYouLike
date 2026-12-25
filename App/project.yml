@@ -51,6 +51,10 @@ targets:
             LSItemContentTypes: [public.plain-text, net.daringfireball.markdown]
             LSHandlerRank: Alternate
             CFBundleTypeRole: Viewer
+          - CFBundleTypeName: List or Table
+            LSItemContentTypes: [public.comma-separated-values-text, public.tab-separated-values-text]
+            LSHandlerRank: Alternate
+            CFBundleTypeRole: Viewer
           - CFBundleTypeName: Web Address
             LSItemContentTypes: [public.url, com.apple.web-internet-location, com.microsoft.internet-shortcut]
             LSHandlerRank: Alternate

@@ -21,6 +21,16 @@
 
         func contents() -> [Incoming] { Self.read(board) }
 
+        /// A file has its name as words.
+        var mayHoldWords: Bool { board.availableType(from: [.string, .fileURL]) != nil }
+
+        func words() -> String? {
+            let items = (board.pasteboardItems ?? []).prefix(Incoming.itemLimit)
+            if items.contains(where: { $0.types.contains(.fileURL) }) { return nil }
+            let words = items.compactMap { $0.string(forType: .string) }
+            return words.isEmpty ? nil : words.joined(separator: "\n")
+        }
+
         func claimForBoardItems(text: String) {
             board.clearContents()
             board.setData(Data([1]), forType: Self.boardItems)
@@ -83,7 +93,7 @@
                 return true
             }
             guard !contents.isEmpty else { return false }
-            Task { await place(contents, at: point) }
+            Task { await take(dropped: contents, at: point) }
             return true
         }
 
@@ -95,7 +105,7 @@
             promise.receivePromisedFiles(atDestination: folder, operationQueue: .main) { [weak self] url, failure in
                 Task { @MainActor in
                     let file = failure == nil ? Incoming.file(at: url) : nil
-                    await self?.place(file.map { [$0] } ?? [], at: point)
+                    await self?.take(dropped: file.map { [$0] } ?? [], at: point)
                     try? FileManager.default.removeItem(at: folder)
                 }
             }

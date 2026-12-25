@@ -17,6 +17,13 @@
 
         func contents() -> [Incoming] { things }
 
+        var mayHoldWords: Bool { words() != nil }
+
+        func words() -> String? {
+            let words = things.compactMap { if case .text(let text) = $0 { text } else { nil } }
+            return words.isEmpty ? nil : words.joined(separator: "\n")
+        }
+
         func claimForBoardItems(text: String) {
             holdsBoardItems = true
             things = text.isEmpty ? [] : [.text(text)]

@@ -36,6 +36,7 @@ public struct RootView: View {
         .modifier(LongTaskPresentation(tasks: [model.work, model.archive.work]))
         .modifier(UnsupportedDeviceNotice())
         .modifier(ToDoClockwork(model: model))
+        .modifier(ClipboardWatch(model: model))
         .onChange(of: model.toDos.sight) { _, sight in show(sight) }
         #if os(iOS)
             // An open board gets the whole screen; the library is one tap away.

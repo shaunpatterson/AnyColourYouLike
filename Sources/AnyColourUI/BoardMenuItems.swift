@@ -18,6 +18,7 @@ struct EditItems: MenuContent {
             MenuCommand("Cut") { model.run(.cut) }.keyboardShortcut("x").keyRule(.fixed)
             MenuCommand("Copy") { model.run(.copy) }.keyboardShortcut("c").keyRule(.fixed)
             MenuCommand("Paste") { model.run(.paste) }.keyboardShortcut("v").keyRule(.fixed)
+            PasteNotesItem(model: model)
             MenuCommand("Delete") { TextFieldCommand.delete.run { model.editor?.delete() } }.destructive()
                 .keyRule(Self.others)
             MenuCommand("Select All") { TextFieldCommand.selectAll.run { model.editor?.selectAll() } }
