@@ -167,7 +167,7 @@ final class BuildingUITests: XCTestCase, BoardDriver {
         reveal("size-Width")
         let width = element("size-Width")
         width.tap()
-        width.typeText(XCUIKeyboardKey.delete.rawValue + String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12))
+        // Over the old width, which is not deleted first.
         width.typeText("50 mm\n")
         let done = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '5 cm'"), object: width)
         XCTAssertEqual(XCTWaiter.wait(for: [done], timeout: 10), .completed, "\(String(describing: width.value))")

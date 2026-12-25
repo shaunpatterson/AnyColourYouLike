@@ -105,11 +105,13 @@ private struct MeasureField: View {
     let value: String
     let commit: (String) -> Void
     @State private var typed = ""
+    /// All of it at first. A touch puts the caret at either end, where a new number would join the old one.
+    @State private var selection: TextSelection?
     @FocusState private var focused: Bool
 
     var body: some View {
         LabeledContent(title) {
-            TextField(title, text: $typed)
+            TextField(title, text: $typed, selection: $selection)
                 .labelsHidden()
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
@@ -119,7 +121,9 @@ private struct MeasureField: View {
                 .accessibilityLabel(title)
                 .accessibilityIdentifier("size-\(title)")
         }
-        .onChange(of: focused) { if !focused { finish() } }
+        .onChange(of: focused) {
+            if focused { selection = TextSelection(range: typed.startIndex..<typed.endIndex) } else { finish() }
+        }
         // Also while typing: it changes because of what was typed, which now reads differently.
         .onChange(of: value, initial: true) { typed = value }
     }
