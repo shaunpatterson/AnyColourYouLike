@@ -89,7 +89,7 @@ None of this has met a real hand. The numbers that decide are guesses, all in `T
 - Show New Board to five people who have never seen the app. Say nothing. Do four of them choose something within ten seconds, and can they say what they would use it for?
 - Choose Trip. Move one of the notes, write on another by hand, then tap Clear Examples: those two should stay and the other examples go. Undo: they should come back, and so should the question.
 - Tap a note to write on it: the question should make room for the keyboard and return afterwards.
-- With a hardware keyboard, Command-N should make a blank board at once. Tap New Board and press Return: the same.
+- With a hardware keyboard, Command-N should make a blank board at once. Tap New Board and press Return: the same. Tap it again and press Escape: the sheet should close. If only Return fails, that is our bug.
 - Turn on Always Start Blank: New Board should no longer ask. Library Options → New Board from Template… should still open the sheet, where it can be turned off.
 - Turn on Dark Mode with the sheet open: the pictures should turn dark. At the largest text size there should be a list without pictures, and nothing cut off.
 - In a narrow window, look at the question at the bottom: both buttons should fit, and it should not hide the examples.

@@ -129,4 +129,21 @@ struct SequenceReadingTests {
         let known = try #require(editor.sequence(in: frame))
         #expect(known.byHand.isEmpty && words(known.diagram) == ["A>B one", "B: two\nthree"])
     }
+
+    /// A board file can say anything, and an open block would not be drawn.
+    @Test(arguments: [997, 998, 999, 1_000, 1_001])
+    func blocksCloseHoweverLongTheDiagramIs(messages: Int) {
+        let said = String(repeating: "A->>B: x\n", count: messages - 2)
+        let long = "sequenceDiagram\nloop often\n\(said)opt perhaps\nA->>B: y\nend\nA->>B: z\nend\nopt last\nend"
+        let (diagram, problems) = SequenceDiagram.reading(long)
+        #expect(diagram.isSound)
+        #expect(diagram.steps.count <= SequenceDiagram.stepLimit)
+        #expect(problems.filter { $0.message.contains("too many") }.count == 1)
+    }
+
+    @Test func aDiagramAsLongAsItMayBeIsReadWhole() {
+        let said = String(repeating: "A->>B: x\n", count: SequenceDiagram.stepLimit - 2)
+        let (diagram, problems) = SequenceDiagram.reading("sequenceDiagram\nloop often\n\(said)end")
+        #expect(diagram.steps.count == SequenceDiagram.stepLimit && diagram.isSound && problems.isEmpty)
+    }
 }
