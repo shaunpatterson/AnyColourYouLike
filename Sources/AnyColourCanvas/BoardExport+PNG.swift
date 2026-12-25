@@ -14,8 +14,10 @@ public extension BoardExport {
         of part: Rect? = nil, to url: URL, longestSide: Double? = nil,
         progress: @escaping ProgressReport
     ) async throws -> [ExportNote] {
-        let area = try part.map(Self.check) ?? contentArea()
-        let artwork = Artwork(source)
+        let content = try await content()
+        let board = content.board
+        let area = try part.map(Self.check) ?? content.area()
+        let artwork = Artwork(content.source)
         let scale = min(2, (longestSide ?? Exporter.pixelLimit) / max(area.width, area.height))
         let width = max(1, Int((area.width * scale).rounded(.up)))
         let height = max(1, Int((area.height * scale).rounded(.up)))
@@ -31,7 +33,8 @@ public extension BoardExport {
             renderer.shadowUnit = CGSize(width: scale, height: -scale)
             let drawing = PatientDrawing(
                 renderer: renderer, scene: BoardRenderer.Scene(board: board, index: BoardIndex(board.items)),
-                grid: PixelGrid(scale: scale, offset: Point(x: area.x * scale, y: area.y * scale)))
+                grid: PixelGrid(scale: scale, offset: Point(x: area.x * scale, y: area.y * scale)),
+                needsAllInk: needsAllInk)
             let sink = try FileSink(pixels)
             for top in stride(from: 0, to: height, by: Self.bandHeight) {
                 let rows = PixelRect(minX: 0, minY: top, maxX: width, maxY: min(height, top + Self.bandHeight))
@@ -43,7 +46,7 @@ public extension BoardExport {
             try Self.encode(pixels, width: width, height: height, to: staged)
         }
         progress(1)
-        return missing(from: artwork) + (scale < 1 ? [.reduced(scale)] : []) + note(lost: lost)
+        return content.missing(from: artwork) + (scale < 1 ? [.reduced(scale)] : []) + (lost > 0 ? [.missingInk] : [])
     }
 
     private static func encode(_ pixels: URL, width: Int, height: Int, to url: URL) throws {

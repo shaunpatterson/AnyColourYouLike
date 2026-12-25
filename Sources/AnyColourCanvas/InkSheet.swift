@@ -90,6 +90,17 @@ struct InkSheet: Sendable {
         strokes += job.strokes.count
     }
 
+    /// The sheet with all of its ink, however long that takes; `nil` if PencilKit cannot draw it.
+    @MainActor
+    func drawWhole(_ jobs: [InkJob], on grid: PixelGrid) async throws -> CGImage? {
+        var image: CGImage?
+        try await SpareThread.current.insist {
+            image = draw(jobs, on: grid)
+            return image != nil || !SpareThread.current.isMissing
+        }
+        return image
+    }
+
     @MainActor
     func draw(_ jobs: [InkJob], on grid: PixelGrid) -> CGImage? {
         let moved = spots.flatMap { spot -> [Stroke] in

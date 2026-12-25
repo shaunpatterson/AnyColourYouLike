@@ -56,7 +56,7 @@ struct BusyThreadTests {
         #expect(busy.letGo(), "drawing came to an end while the threads were busy")
         #expect(difference(before, bare) == 0 && difference(again, bare) == 0, "the ink is still to come")
 
-        try #require(SpareThread.shared.hasCome(within: .seconds(30)))
+        try #require(SpareThread.current.hasCome(within: .seconds(30)))
         let after = try canvas.draw()
         #expect(difference(after, bare) > 0, "now it is there")
         #expect(try difference(after, canvas.drawAfresh()) == 0)

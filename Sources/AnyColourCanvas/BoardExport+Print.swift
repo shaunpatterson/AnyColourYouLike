@@ -10,7 +10,8 @@ public extension BoardExport {
     /// Writes a PDF with a page for each sheet of paper, at the size it has when printed.
     @concurrent
     func print(_ sheets: [PrintSheet], to url: URL, progress: @escaping ProgressReport) async throws -> [ExportNote] {
-        let artwork = Artwork(source)
+        let content = try await content()
+        let (board, artwork) = (content.board, Artwork(content.source))
         let scene = BoardRenderer.Scene(board: board, index: BoardIndex(board.items))
         let pages = try sheets.map { sheet in
             let area = try Self.check(sheet.area)
@@ -28,7 +29,7 @@ public extension BoardExport {
         }
         let notes = try await write(pages, to: url, artwork, titles: board, progress: progress) { _ in scene }
         let isCoarse = zip(pages, sheets).contains { $0.inkScale < $1.scale }
-        return missing(from: artwork) + (isCoarse ? [.coarseInk(1)] : []) + notes
+        return content.missing(from: artwork) + (isCoarse ? [.coarseInk(1)] : []) + notes
     }
 
     // MARK: Marks for putting a poster together

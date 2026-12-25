@@ -131,39 +131,25 @@ public struct WebClip: Sendable {
 }
 
 public extension BoardExport {
-    /// The files that show, some of which may be sound or video.
-    var fileCards: [FileCard] {
-        board.visibleItems.compactMap { if case .file(let card) = $0.content { card } else { nil } }
-    }
-
-    /// How much there is to draw, counting each stroke and each cell of a table.
-    var partCount: Int {
-        board.visibleItems.reduce(0) { sum, item in
-            switch item.content {
-            case .ink(let strokes): sum + strokes.count
-            case .table(let table): sum + table.cells.count
-            default: sum + 1
-            }
-        }
-    }
-
     /// One file that shows the board in any browser, with nothing to install and no network. `files` maps asset names
     /// to pictures, and `clips` to what can be played.
     @concurrent
     func webPage(
         to url: URL, files: [String: Data], clips: [String: WebClip], progress: @escaping ProgressReport
     ) async throws -> [ExportNote] {
-        let page = WebPage(board: board, area: try contentArea())
-        let playable = Set(fileCards.map(\.asset)).filter { clips[$0] != nil }.sorted()
+        let content = try await content()
+        let board = content.board
+        let page = WebPage(board: board, area: try content.area())
+        let playable = Set(board.fileCards.map(\.asset)).filter { clips[$0] != nil }.sorted()
         let numbers = Dictionary(uniqueKeysWithValues: zip(playable, 1...))
-        var writer = SVGWriter(images: files.merging(made) { _, new in new })
+        var writer = SVGWriter(images: files.merging(content.made) { _, new in new })
         (writer.clips, writer.opensWindows, writer.canvas) = (numbers, true, board.background)
         let drawing = playable.isEmpty ? 1 : 0.5
         try await StagedFile.make(url) { staged in
             let sink = try FileSink(staged)
             try sink.write(page.head)
             writer.background(of: board, around: page.area, showsPaper: showsPaper)
-            try write(to: sink, with: &writer) { progress($0 * drawing) }
+            try Self.write(board, to: sink, with: &writer) { progress($0 * drawing) }
             try sink.write(WebPage.foot)
             for (index, asset) in playable.enumerated() {
                 try clips[asset]?.write(as: index + 1, to: sink)
@@ -172,6 +158,24 @@ public extension BoardExport {
             try sink.write(WebPage.tail)
             try sink.finish()
         }
-        return writer.notes + note(lost: 0)
+        return writer.notes
+    }
+}
+
+extension Board {
+    /// The files that show, some of which may be sound or video.
+    var fileCards: [FileCard] {
+        visibleItems.compactMap { if case .file(let card) = $0.content { card } else { nil } }
+    }
+
+    /// How much there is to draw, counting each stroke and each cell of a table.
+    var partCount: Int {
+        visibleItems.reduce(0) { sum, item in
+            switch item.content {
+            case .ink(let strokes): sum + strokes.count
+            case .table(let table): sum + table.cells.count
+            default: sum + 1
+            }
+        }
     }
 }

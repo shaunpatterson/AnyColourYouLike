@@ -14,26 +14,46 @@ public enum CoverChoice: Sendable {
 
 public extension BoardExport {
     /// A board with covers, ready to be written.
-    @MainActor
     init(_ board: Board, images: Artwork, covers: CoverChoice) {
-        guard board.hasCovers else {
-            self.init(board, images: images)
-            return
-        }
-        switch covers {
-        case .revealed:
-            self.init(board.withoutCovers, images: images)
-        case .covered:
-            var cutter = CoverCutter(board: board, images: images)
-            cutter.cut()
-            self.init(cutter.board, images: cutter.images, made: cutter.made)
-            lacksInk = cutter.lacksInk
-        }
+        self.init(board, images: images, covers: .some(covers))
     }
 }
 
-/// Takes out of a board what its covers hide. Drawing a cover over words is not enough: they would still be in a PDF
-/// for anyone to select.
+extension BoardExport.Content {
+    /// Takes out what covers hide. Drawing a cover over words is not enough: they would still be in a PDF for anyone
+    /// to select.
+    @MainActor
+    func withoutCovered(needsAllInk: Bool) async throws -> Self {
+        var cutter = CoverCutter(board: board, images: Artwork(source), needsAllInk: needsAllInk)
+        try await cutter.cut()
+        return Self(board: cutter.board, source: cutter.images.source(for: cutter.board), made: cutter.made)
+    }
+}
+
+extension Board {
+    /// Only what no cover touches.
+    var inTheOpen: Self {
+        var open = self
+        open.items = underCovers.filter(\.covers.isEmpty).map(\.item)
+        return open
+    }
+}
+
+private extension Board {
+    /// Each item, back to front, with the covers that are over part of it.
+    var underCovers: [(item: Item, covers: [Item])] {
+        var covers: [Item] = []
+        // From the front, so that the covers above each item are known.
+        let found = items.reversed().map { item in
+            defer { if item.isCover, isVisible(item) { covers.append(item) } }
+            guard !item.isContainer, item.holdsAnswers else { return (item, [Item]()) }
+            return (item, covers.filter { $0.bounds.shares(with: item.reach) })
+        }
+        return found.reversed()
+    }
+}
+
+/// Makes pictures of what is partly hidden.
 @MainActor
 private struct CoverCutter {
     /// Pixels for each board unit, or fewer for something very large.
@@ -43,28 +63,28 @@ private struct CoverCutter {
     private(set) var board: Board
     private(set) var images: Artwork
     private(set) var made: [String: Data] = [:]
-    private(set) var lacksInk = false
+    private let needsAllInk: Bool
 
-    init(board: Board, images: Artwork) { (self.board, self.images) = (board, images) }
+    init(board: Board, images: Artwork, needsAllInk: Bool) {
+        (self.board, self.images, self.needsAllInk) = (board, images, needsAllInk)
+    }
 
-    mutating func cut() {
-        var covers: [Item] = []
+    mutating func cut() async throws {
         var kept: [Item] = []
-        // From the front, so that the covers above each item are known.
-        for item in board.items.reversed() {
-            defer { if item.isCover, board.isVisible(item) { covers.append(item) } }
-            let above = covers.filter { $0.bounds.shares(with: item.reach) }
-            if above.isEmpty || item.isContainer || !item.holdsAnswers {
+        for (item, above) in board.underCovers {
+            if above.isEmpty {
                 kept.append(item)
-            } else if !above.contains(where: { $0.hides(item.reach) }), let rest = picture(of: item, without: above) {
+            } else if !above.contains(where: { $0.hides(item.reach) }),
+                let rest = try await picture(of: item, without: above)
+            {
                 kept.append(rest)
             }
         }
-        board.items = kept.reversed()
+        board.items = kept
     }
 
     /// The item as a picture, clear where the covers are.
-    private mutating func picture(of item: Item, without covers: [Item]) -> Item? {
+    private mutating func picture(of item: Item, without covers: [Item]) async throws -> Item? {
         let area = item.extent
         let sharpness = min(Self.scale, Self.longestSide / max(area.width, area.height))
         let (width, height) = (Int((area.width * sharpness).rounded(.up)), Int((area.height * sharpness).rounded(.up)))
@@ -76,7 +96,13 @@ private struct CoverCutter {
         context.translateBy(x: -area.x, y: -area.y)
         var alone = board
         (alone.items, alone.background, alone.showsGrid) = ([item], RGBA(r: 0, g: 0, b: 0, a: 0), false)
-        if !BoardRenderer(images: images, scale: sharpness).draw(alone, visible: area, in: context) { lacksInk = true }
+        let renderer = BoardRenderer(images: images, scale: sharpness)
+        func draw() -> Bool {
+            // Half of it may be there from the last time.
+            context.clear(area.insetBy(-1).cgRect)
+            return renderer.draw(alone, visible: area, in: context)
+        }
+        if needsAllInk { try await SpareThread.current.insist(draw) } else { _ = draw() }
         context.setBlendMode(.clear)
         for cover in covers {
             context.saveGState()

@@ -68,12 +68,17 @@ public struct LibraryExport: Sendable {
         let store = BoardStore(url: library.packageURL(for: entry.board.id))
         guard let board = try? await store.load() else { return nil }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try await library.copyPackage(of: entry.board.id, to: folder.appending(path: entry.name + Self.package))
+        let copy = folder.appending(path: entry.name + Self.package)
+        try await library.copyPackage(of: entry.board.id, to: copy)
         // An empty board has no pages.
         if board.items.isEmpty, board.scenes.isEmpty { return [] }
         let drawing = await prepare(board, store)
         do {
             return try await drawing.pdf(to: folder.appending(path: entry.name + Self.pdf), progress: progress)
+        } catch Exporter.Failure.missingInk {
+            // Another board would fare no better, and half of this one is not to be taken for all of it.
+            try? FileManager.default.removeItem(at: copy)
+            throw Exporter.Failure.missingInk
         } catch is Exporter.Failure {
             return [.notDrawn]
         }

@@ -10,6 +10,8 @@ struct PatientDrawing {
     let grid: PixelGrid
     /// Compresses pictures of ink, for a context that holds on to what is drawn in it.
     var packsInk = false
+    /// Waits for ink that cannot be drawn just now, and fails when that takes too long. Otherwise it is left out.
+    var needsAllInk = false
     /// Told whenever a compressed picture is used.
     var onRead: @Sendable () -> Void = {
         // Most contexts use a picture as soon as it is drawn.
@@ -82,7 +84,12 @@ struct PatientDrawing {
             if ready.isEmpty, let sheet = sheets.popFirst() {
                 try Task.checkCancellation()
                 ready = []
-                let image = await sheet.draw(jobs, on: drawing.grid)
+                let image =
+                    if drawing.needsAllInk {
+                        try await sheet.drawWhole(jobs, on: drawing.grid)
+                    } else {
+                        await sheet.draw(jobs, on: drawing.grid)
+                    }
                 if image == nil { outcome.lost += sheet.spots.count }
                 ready = autoreleasepool { cut(sheet, image) }[...]
             }

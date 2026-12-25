@@ -40,7 +40,8 @@ extension AppModel {
     func preview(of board: Board, _ area: Rect, images: Artwork, longestSide: Double) async -> CGImage? {
         guard let url = try? scratch.makeExportFolder().appending(path: "preview.png") else { return nil }
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
-        let export = BoardExport(board, images: images, covers: .covered)
+        var export = BoardExport(board, images: images, covers: .covered)
+        export.needsAllInk = false
         _ = try? await export.png(of: area, to: url, longestSide: longestSide) { _ in }
         return (try? Data(contentsOf: url)).flatMap(Exporter.decode)
     }

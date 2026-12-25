@@ -1,10 +1,10 @@
 #if canImport(AppKit)
-    import AnyColourCanvas
     import AnyColourCore
     import AppIntents
     import Foundation
     import Testing
 
+    @testable import AnyColourCanvas
     @testable import AnyColourUI
 
     @MainActor
@@ -62,6 +62,33 @@
             #expect(await query.entities(for: [made.id]).count == 1)
 
             try await refusals(model, create: create, add: add, export: export, board: made.id)
+        }
+
+        /// While the system has no thread to lend for drawing it.
+        @Test func aBoardWithoutItsInkIsNotHandedOver() async throws {
+            let root = temporaryRoot()
+            defer { try? FileManager.default.removeItem(at: root) }
+            let model = try AppModel(root: root)
+            await model.newBoard()
+            let editor = try #require(model.editor)
+            let points = [0.0, 50, 100].map { x in
+                StrokePoint(
+                    x: x, y: x, timeOffset: x / 100, width: 8, height: 8, opacity: 1, force: 1, azimuth: 0, altitude: 1,
+                    secondaryScale: 1, threshold: 0)
+            }
+            let stroke = Stroke(inkType: "com.apple.ink.pen", color: .red, createdAt: 0, randomSeed: 1, points: points)
+            editor.addStroke(stroke)
+            let sheets = PrintSession(editor, paper: .a4)
+            let none = SpareThread(patience: .milliseconds(0), longPatience: .milliseconds(50)) { _ in }
+            await SpareThread.$current.withValue(none) {
+                await #expect(throws: IntentFailure.missingInk) { _ = try await model.pdf(ofBoard: editor.board.id) }
+                #expect(await model.export(.png, of: .board) == nil && model.error == "Some ink could not be drawn.")
+                model.error = nil
+                #expect(await model.printedFile(sheets) == nil && model.error == "Some ink could not be drawn.")
+                let preview = await model.printPreview(of: editor.board, Rect(x: 0, y: 0, width: 100, height: 100))
+                #expect(preview != nil, "on screen it does without")
+            }
+            await model.close()
         }
 
         private func refusals(

@@ -13,7 +13,8 @@ extension BoardExport {
     public func annotatedPDF(
         to url: URL, pages chosen: Set<UUID>? = nil, progress: @escaping ProgressReport
     ) async throws -> [ExportNote] {
-        let artwork = Artwork(source)
+        let content = try await content()
+        let (board, artwork) = (content.board, Artwork(content.source))
         let pages = Self.pages(of: board, images: artwork).filter { chosen?.contains($0.item.id) ?? true }
         func scene(_ index: Int) -> BoardRenderer.Scene {
             let item = pages[index].item

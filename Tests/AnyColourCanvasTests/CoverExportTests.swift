@@ -131,7 +131,8 @@ struct CoverExportTests {
         editor.insert(.shape(Shape(kind: .rectangle, frame: Rect(x: -5, y: -5, width: 105, height: 110), stroke: nil)))
         editor.setCover(true)
         let export = BoardExport(editor.board, images: ["a": image], covers: .covered)
-        #expect(export.source.images["a"] == nil, "the whole picture is not in the file")
+        let content = try await export.content()
+        #expect(content.source.images["a"] == nil, "the whole picture is not in the file")
         let pdf = try await written { try await export.pdf(to: $0) { _ in } }
         let page = try #require(PDFDocument(data: pdf)?.page(at: 0))
         let shown = page.thumbnail(of: CGSize(width: 400, height: 220), for: .mediaBox)
@@ -141,9 +142,10 @@ struct CoverExportTests {
         #endif
     }
 
-    @Test func aBoardWithoutCoversIsWrittenAsItIs() {
+    @Test func aBoardWithoutCoversIsWrittenAsItIs() async throws {
         var board = quiz()
         board.items.removeAll(where: \.isCover)
-        #expect(BoardExport(board, images: [:], covers: .covered).board.items == board.items)
+        let content = try await BoardExport(board, images: [:], covers: .covered).content()
+        #expect(content.board.items == board.items)
     }
 }

@@ -9,21 +9,24 @@ public extension BoardExport {
     func svg(
         to url: URL, files: [String: Data], progress: @escaping ProgressReport
     ) async throws -> [ExportNote] {
-        let area = try contentArea()
-        var writer = SVGWriter(images: files.merging(made) { _, new in new })
+        let content = try await content()
+        let (board, area) = (content.board, try content.area())
+        var writer = SVGWriter(images: files.merging(content.made) { _, new in new })
         writer.canvas = board.background
         try await StagedFile.make(url) { staged in
             let sink = try FileSink(staged)
             try sink.write(SVGWriter.head(area, background: board.background))
-            try write(to: sink, with: &writer, progress: progress)
+            try Self.write(board, to: sink, with: &writer, progress: progress)
             try sink.write(SVGWriter.tail)
             try sink.finish()
         }
-        return writer.notes + note(lost: 0)
+        return writer.notes
     }
 
     /// Everything on the board, back to front.
-    internal func write(to sink: FileSink, with writer: inout SVGWriter, progress: ProgressReport) throws {
+    internal static func write(
+        _ board: Board, to sink: FileSink, with writer: inout SVGWriter, progress: ProgressReport
+    ) throws {
         let items = board.visibleItems
         for (index, item) in items.enumerated() {
             try Task.checkCancellation()

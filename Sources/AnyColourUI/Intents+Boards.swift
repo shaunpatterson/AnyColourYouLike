@@ -5,7 +5,7 @@ import Foundation
 
 /// Why a shortcut could not do its work, in words Shortcuts shows.
 enum IntentFailure: Error, Equatable, CustomLocalizedStringResourceConvertible {
-    case locked, missing, invalidTitle, invalidText, emptyBoard
+    case locked, missing, invalidTitle, invalidText, emptyBoard, missingInk
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
@@ -14,6 +14,7 @@ enum IntentFailure: Error, Equatable, CustomLocalizedStringResourceConvertible {
         case .invalidTitle: "A board name needs 1 to 200 characters on one line."
         case .invalidText: "A note needs 1 to 4,000 characters of text."
         case .emptyBoard: "That board is empty, so there is nothing to export."
+        case .missingInk: "Some ink could not be drawn."
         }
     }
 }
@@ -78,7 +79,9 @@ extension AppModel {
         guard !board.items.isEmpty || !board.scenes.isEmpty else { throw IntentFailure.emptyBoard }
         let url = try scratch.makeExportFolder().appending(path: ExportFormat.pdf.fileName(info.title))
         // The system shows its own progress for a shortcut.
-        _ = try await BoardExport(board, images: pictures, covers: .covered).pdf(to: url) { _ in }
+        do {
+            _ = try await BoardExport(board, images: pictures, covers: .covered).pdf(to: url) { _ in }
+        } catch Exporter.Failure.missingInk { throw IntentFailure.missingInk }
         return url
     }
 

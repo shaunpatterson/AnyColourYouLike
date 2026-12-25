@@ -18,44 +18,65 @@ public enum ExportNote: Equatable, Sendable {
 }
 
 /// Writes a board to a file other apps can open, whatever its size: piece by piece, straight to the file, and away
-/// from the main thread but for the ink. Cancelling the task it runs in, or an error, leaves no file.
+/// from the main thread but for the ink. Cancelling the task it runs in, or an error, leaves no file, and what was
+/// there before.
 public struct BoardExport: Sendable {
-    private(set) var board: Board
-    let source: Artwork.Source
-    /// Files that are on no disk, by asset name.
-    let made: [String: Data]
-    /// Whether ink was lost already, in one of those.
-    var lacksInk = false
+    /// With all that is under covers. Only `content` is for a file.
+    private let board: Board
+    private let source: Artwork.Source
+    private let hidesCovered: Bool
     /// Whether the board shows its paper, which only a web page does too.
     let showsPaper: Bool
+    /// Ink that cannot be drawn just now is waited for, and without it there is no file. A picture that is only for
+    /// the screen does without.
+    public var needsAllInk = true
 
     /// `images` holds the pictures that could be read.
-    public init(_ board: Board, images: Artwork = [:]) { self.init(board, images: images, made: [:]) }
+    public init(_ board: Board, images: Artwork = [:]) { self.init(board, images: images, covers: nil) }
 
-    init(_ board: Board, images: Artwork, made: [String: Data]) {
-        (self.board, showsPaper) = (board, board.showsGrid)
-        self.board.showsGrid = false
-        self.made = made
-        source = images.source(for: board)
+    init(_ board: Board, images: Artwork, covers: CoverChoice?) {
+        showsPaper = board.showsGrid
+        hidesCovered = covers == .covered && board.hasCovers
+        var plain = covers == .revealed ? board.withoutCovers : board
+        plain.showsGrid = false
+        self.board = plain
+        source = images.source(for: plain)
     }
 
-    func missing(from artwork: Artwork) -> [ExportNote] {
-        let count = board.visibleItems.count { item in
-            guard case .picture(let picture) = item.content else { return false }
-            if let file = artwork.pdf(picture.asset) { return file.size(ofPage: picture.page ?? 1) == nil }
-            return artwork[picture.asset] == nil
+    /// What goes into a file.
+    struct Content: Sendable {
+        var board: Board
+        var source: Artwork.Source
+        /// Files that are on no disk, by asset name.
+        var made: [String: Data] = [:]
+
+        func missing(from artwork: Artwork) -> [ExportNote] {
+            let count = board.visibleItems.count { item in
+                guard case .picture(let picture) = item.content else { return false }
+                if let file = artwork.pdf(picture.asset) { return file.size(ofPage: picture.page ?? 1) == nil }
+                return artwork[picture.asset] == nil
+            }
+            return count == 0 ? [] : [.missingPictures(count)]
         }
-        return count == 0 ? [] : [.missingPictures(count)]
+
+        /// The part of the board to export, if it can be drawn at all.
+        func area() throws -> Rect {
+            guard let area = Exporter.contentRect(board) else { throw Exporter.Failure.nothingToExport }
+            return try BoardExport.check(area)
+        }
     }
 
-    /// What to say when so many pictures of ink could not be drawn.
-    func note(lost: Int) -> [ExportNote] { lost > 0 || lacksInk ? [.missingInk] : [] }
-
-    /// The part of the board to export, if it can be drawn at all.
-    func contentArea() throws -> Rect {
-        guard let area = Exporter.contentRect(board) else { throw Exporter.Failure.nothingToExport }
-        return try Self.check(area)
+    /// The board without what its covers hide, which may take drawing.
+    func content() async throws -> Content {
+        let whole = Content(board: board, source: source)
+        return hidesCovered ? try await whole.withoutCovered(needsAllInk: needsAllInk) : whole
     }
+
+    /// The files that show, some of which may be sound or video.
+    public var fileCards: [FileCard] { (hidesCovered ? board.inTheOpen : board).fileCards }
+
+    /// How much there is to draw, counting each stroke and each cell of a table.
+    public var partCount: Int { board.partCount }
 
     /// Only a damaged file has items so far out that the arithmetic stops working.
     static func check(_ area: Rect) throws -> Rect {
@@ -91,9 +112,11 @@ public struct BoardExport: Sendable {
     /// One page per scene, or a single page of everything when there are no scenes.
     @concurrent
     public func pdf(to url: URL, progress: @escaping ProgressReport) async throws -> [ExportNote] {
-        let pages = try board.scenes.isEmpty ? [contentArea()] : board.scenes.map { try Self.check($0.rect) }
-        let artwork = Artwork(source)
-        let scene = BoardRenderer.Scene(board: board, index: BoardIndex(board.items))
+        let content = try await content()
+        let pages =
+            try content.board.scenes.isEmpty ? [content.area()] : content.board.scenes.map { try Self.check($0.rect) }
+        let artwork = Artwork(content.source)
+        let scene = BoardRenderer.Scene(board: content.board, index: BoardIndex(content.board.items))
         let sheets = pages.map { page in
             // Text and lines are as sharp however far the page is shrunk.
             let fit = min(1, Self.pageLimit / max(page.width, page.height))
@@ -106,9 +129,9 @@ public struct BoardExport: Sendable {
                 context.clip(to: page.cgRect)
             }
         }
-        let notes = try await write(sheets, to: url, artwork, titles: board, progress: progress) { _ in scene }
+        let notes = try await write(sheets, to: url, artwork, titles: content.board, progress: progress) { _ in scene }
         let scale = sheets.map(\.inkScale).min() ?? 1
-        return missing(from: artwork) + (scale < 1 ? [.coarseInk(scale)] : []) + notes
+        return content.missing(from: artwork) + (scale < 1 ? [.coarseInk(scale)] : []) + notes
     }
 
     /// Writes a PDF. `scene` says what is on each sheet, made only when it is needed. `titles` is the board whose
@@ -136,7 +159,7 @@ public struct BoardExport: Sendable {
             context.closePDF()
             try sink.finish()
         }
-        return note(lost: lost)
+        return lost > 0 ? [.missingInk] : []
     }
 
     /// `wanted`, or less where there would be too many pixels of ink.
@@ -160,7 +183,8 @@ public struct BoardExport: Sendable {
         // Ending the page is when the ink is written, which takes about as long as drawing it.
         let written = WrittenPictures { progress(0.5 + $0 / 2) }
         let drawing = PatientDrawing(
-            renderer: renderer, scene: scene, grid: grid, packsInk: true, onRead: written.countOne)
+            renderer: renderer, scene: scene, grid: grid, packsInk: true, needsAllInk: needsAllInk,
+            onRead: written.countOne)
 
         var box = CGRect(x: 0, y: 0, width: max(1, sheet.size.width), height: max(1, sheet.size.height))
         context.beginPage(mediaBox: &box)

@@ -83,7 +83,7 @@ final class InkTiles {
                 tile.piece = piece
                 keep(tile, for: key)
             }
-            guard SpareThread.shared.isMissing else { continue }
+            guard SpareThread.current.isMissing else { continue }
             lacksInk = true
             for key in batch.keys { tiles[key] = nil }
         }
