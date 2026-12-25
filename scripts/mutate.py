@@ -106,6 +106,7 @@ TOKEN = re.compile(
     r"""(?P<space>\s+)|(?P<comment>//[^\n]*)|(?P<block>/\*.*?\*/)|(?P<string>\#*")|(?P<number>\d[\w]*(\.\d[\w]*)?)
     |(?P<word>[@\#$]?[A-Za-z_]\w*|`\w+`|\$\d+)|(?P<op>\.\.<|\.\.\.|[-/=+!*%<>&|^~?]+|[.])|(?P<mark>.)""",
     re.X | re.S)
+REGEX = re.compile(r"/(?![\s/*])(\\.|[^\\/\n])+/")
 
 
 @dataclasses.dataclass
@@ -157,7 +158,9 @@ def tokenize(text):
     while i < len(text):
         found = TOKEN.match(text, i)
         kind, end = found.lastgroup, found.end()
-        if found["number"]:  # Its fraction is a group of its own.
+        if tokens and tokens[-1].text in ("(", "[", "{", ",", "=", ":", "return") and (regex := REGEX.match(text, i)):
+            found, kind, end = regex, "regex", regex.end()
+        if kind != "regex" and found["number"]:  # Its fraction is a group of its own.
             kind = "number"
             if tokens and tokens[-1].text == ".":  # A field of a tuple, as in pair.0.
                 kind = "word"
@@ -483,10 +486,13 @@ def build(sources, jobs):
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         if done.returncode == 0:
             return invalid
-        errors = set(re.findall(r"^(/\S+?):(\d+):(\d+): error: (.*)$", done.stdout, re.M))
+        # What the parser refuses is told in another form than what the type checker does.
+        errors = {found for form in (r"^error: (/\S+?):(\d+):(\d+):? (.*)$", r"^(/\S+?):(\d+):(\d+): error: (.*)$")
+                  for found in re.findall(form, done.stdout, re.M)}
         removed = [site for source in sources for site in refused(source, errors, attempt)]
         if not removed:
-            sys.exit(f"The package does not build, and no mutant is to blame:\n{done.stdout[-4000:]}")
+            told = [line[:300] for line in done.stdout.splitlines() if "error:" in line]
+            sys.exit("The package does not build, and no mutant is to blame:\n" + "\n".join(told[:20]))
         invalid += removed
         for source in sources:
             source.sites = [site for site in source.sites if site not in removed]
@@ -540,16 +546,16 @@ def enclosed(source, position):
 
 
 class Tests:
-    """Runs suites straight from the built bundle, which starts in milliseconds; `swift test` needs a second."""
+    """Runs suites straight from the built bundles, which start in milliseconds; `swift test` needs a second."""
 
     def __init__(self, jobs, only):
         def output(*command):
             return subprocess.run(command, cwd=COPY, check=True, text=True, stdout=subprocess.PIPE).stdout.strip()
 
         self.jobs = jobs
-        binary = pathlib.Path(output("swift", "build", "--show-bin-path"))
-        binary = next(binary.glob("*PackageTests.xctest")) / "Contents" / "MacOS"
-        self.binary = str(next(binary.iterdir()))
+        products = pathlib.Path(output("swift", "build", "--show-bin-path"))
+        # Each test target has a bundle of its own.
+        self.binaries = {b.stem: str(b / "Contents" / "MacOS" / b.stem) for b in products.glob("*.xctest")}
         tools = pathlib.Path(output("xcrun", "--find", "swift")).parent.parent
         self.helper = str(tools / "libexec" / "swift" / "pm" / "swiftpm-testing-helper")
         platform = output("xcrun", "--sdk", "macosx", "--show-sdk-platform-path") + "/Developer"
@@ -566,10 +572,11 @@ class Tests:
         self.suites = sorted(suite for suite in suites if re.search(only, suite))
 
     def run(self, suites, limit, **variables):
-        """Whether they all passed (None: out of time), the seconds taken and the first failure."""
+        """Whether they all passed (None: out of time), the seconds taken and the first failure. All of one target."""
         names = "|".join(re.escape(suite) for suite in suites)
-        command = [self.helper, "--test-bundle-path", self.binary, "--testing-library", "swift-testing",
-                   "--filter", rf"^({names})(/|\()", self.binary]
+        binary = self.binaries[suites[0].split(".")[0]]
+        command = [self.helper, "--test-bundle-path", binary, "--testing-library", "swift-testing",
+                   "--filter", rf"^({names})(/|\()", binary]
         with tempfile.TemporaryFile("w+", errors="replace") as log:
             started = time.monotonic()
             child = subprocess.Popen(command, cwd=COPY, env={**self.environment, **variables}, stdout=log, stderr=log)
@@ -609,9 +616,12 @@ class Tests:
         reaching = sorted((seconds, suite) for suite, seconds, marks in traces if number in marks)
         if not reaching:
             return "unreached", "", []
-        quick = [(s, n) for s, n in reaching if s < 0.3 and not n.startswith("AnyColourAppTests")]
-        batches = ([(sum(s for s, _ in quick), [n for _, n in quick])] if quick else []) + [
-            (s, [n]) for s, n in reaching if (s, n) not in quick]
+        quick = collections.defaultdict(list)
+        for s, n in reaching:
+            if s < 0.3 and not n.startswith("AnyColourAppTests"):
+                quick[n.split(".")[0]].append((s, n))
+        batches = [(sum(s for s, _ in alike), [n for _, n in alike]) for alike in quick.values()] + [
+            (s, [n]) for s, n in reaching if (s, n) not in quick[n.split(".")[0]]]
         spent = 0
         for at, (seconds, suites) in enumerate(batches):
             if spent and spent + seconds > budget:
@@ -621,6 +631,8 @@ class Tests:
             passed, _, failure = self.exclusively(suites, limit, MUTANT=str(number))
             if passed is False and suites[0].startswith("AnyColourAppTests"):  # Windows are less predictable.
                 passed, _, failure = self.exclusively(suites, limit, MUTANT=str(number))
+            if passed is None:  # A busy Mac is slow too, but not this slow.
+                passed, _, failure = self.exclusively(suites, 5 * limit, MUTANT=str(number))
             if passed is None:
                 return "timeout", suites[0], []
             if not passed:
