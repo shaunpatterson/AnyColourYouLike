@@ -30,9 +30,9 @@ final class PassageUITests: XCTestCase, BoardDriver {
         let paste = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Paste,'")).firstMatch
         XCTAssertTrue(paste.waitForExistence(timeout: 10))
         paste.tap()
-        // The system asks before an app may read what another one has copied.
+        // The system asks before an app may read what another one has copied, unless scripts/allow-paste.sh has run.
         let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow Paste"]
-        if ask.waitForExistence(timeout: 10) { ask.tap() }
+        if ask.waitForExistence(timeout: 3) { ask.tap() }
         expectCanvas(NSPredicate(format: "value BEGINSWITH '1 item'"))
     }
 
