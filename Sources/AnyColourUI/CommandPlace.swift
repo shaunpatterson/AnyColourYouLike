@@ -97,6 +97,7 @@ enum CommandPlace: CaseIterable {
             PresentItems(board: board)
             CoverItems(board: board)
             PassageItems(model: model)
+            PictureScaleItems(model: model, controller: board.controller)
             BoardSettingsItem(board: board)
             StartHereItem(model: model)
             #if !os(macOS)

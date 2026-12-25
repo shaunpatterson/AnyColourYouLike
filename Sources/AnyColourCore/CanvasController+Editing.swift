@@ -76,6 +76,8 @@ extension CanvasController {
             dragRoom(room, to: p)
         } else if case .geometry(let held) = drag {
             dragGeometry(held, to: p)
+        } else if case .mark(let held) = drag {
+            dragMark(held, to: p)
         } else if case .laser = drag {
             laserTrail = Array((laserTrail + [p]).suffix(Self.laserLength))
         }
@@ -280,8 +282,9 @@ extension CanvasController {
         }
     }
 
+    /// On a map a line goes from place to place, not from the edge of the map.
     func attachable(at p: Point) -> UUID? {
-        whole(at: p).flatMap { $0.takesLines ? $0.id : nil }
+        whole(at: p).flatMap { $0.takesLines && Ground($0) == nil ? $0.id : nil }
     }
 
     func connect(_ start: Point, item: UUID?, to end: Point, arrow: Bool) {

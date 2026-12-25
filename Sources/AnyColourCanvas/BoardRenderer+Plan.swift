@@ -47,6 +47,7 @@ extension BoardRenderer {
         var plan = Plan(board: board, canvas: darkened ? Self.darkBackground : board.background, grid: grid)
         let visible = grid.board(area).insetBy(-shadowReach)
         let covered = grid.board(covering)
+        let grounds = board.grounds
         var runs: [InkRun] = []
         // The last drawing added to the last run, while more may still join it.
         var last: Int?
@@ -57,7 +58,7 @@ extension BoardRenderer {
             guard case .ink = stored.content else {
                 last = nil
                 if extent.intersects(visible) {
-                    let shown = board.captioned(stored)
+                    let shown = board.captioned(stored, on: grounds)
                     plan.steps.append(.item(darkened ? Self.adapted(shown) : shown))
                 }
                 continue

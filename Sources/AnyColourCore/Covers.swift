@@ -203,6 +203,8 @@ public extension CanvasController {
             return
         }
         if case .passage(_, canTap: false) = drag { return }
+        // That was to scroll, or a miss.
+        if isMarkingScale { return }
         guard view.distance(to: downPoint) <= Self.tapSlop, !tapWord(at: view),
             let item = whole(at: viewport.toBoard(view))
         else { return }

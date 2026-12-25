@@ -36,6 +36,7 @@ struct BeforeTouch {
     /// The selection, if the touch used the tool. Fingers that only move the board leave it, and typing, alone.
     var selection: Set<UUID>?
     var geometry: GeometryTool?
+    var scaling: ScaleMarking?
     /// Whether two fingers have hold of the geometry tool instead of the board.
     var steersGeometry = false
 }
@@ -53,7 +54,8 @@ public extension CanvasController {
     func routing(_ settings: TouchSettings) -> TouchRouting {
         TouchRouting(
             tool: tool, pencilDraws: settings.pencilDraws && !isReading, fingerDraws: settings.fingerDraws,
-            oneFingerScrolls: settings.oneFingerScrolls, editingText: editingItem != nil || isPickingWords)
+            oneFingerScrolls: settings.oneFingerScrolls,
+            editingText: editingItem != nil || isPickingWords || isMarkingScale)
     }
 
     /// Takes in touches that changed at the same moment. `date` is the time of day, by which strokes are dated:
@@ -97,7 +99,8 @@ public extension CanvasController {
             case .dropInk: requests.insert(.dropFingerInk)
             case .hold:
                 beforeTouch = BeforeTouch(
-                    viewport: viewport, geometry: geometry, steersGeometry: holdsGeometry(touches.steeringStarts))
+                    viewport: viewport, geometry: geometry, scaling: scaling,
+                    steersGeometry: holdsGeometry(touches.steeringStarts))
             case .steer(let shift, let scale, let centre):
                 if steer(by: shift, scale: scale, around: centre) { requests.insert(.pinching) }
             case .takeBack: takeBackTouch()
@@ -120,7 +123,8 @@ public extension CanvasController {
     private func use(_ action: TouchGuard.Action) -> TouchRequest? {
         switch action {
         case .press(let place, let time):
-            beforeTouch = BeforeTouch(viewport: viewport, selection: editor.selection, geometry: geometry)
+            beforeTouch = BeforeTouch(
+                viewport: viewport, selection: editor.selection, geometry: geometry, scaling: scaling)
             press(at: place, time: time, extending: false, by: touches.pencil == nil ? .finger : .pencil)
             // With Draw chosen it can only have been a geometry tool, and the pens stay.
             return tool == .pen ? .showPens : .takeFocus
@@ -156,6 +160,7 @@ public extension CanvasController {
         if viewport != before.viewport { viewport = before.viewport }
         // Not if it has been put away or changed for another meanwhile.
         if let was = before.geometry, geometry?.kind == was.kind { geometry = was }
+        if let was = before.scaling, scaling?.item == was.item { scaling = was }
         guard let selection = before.selection else { return }
         editor.rollBack()
         letGo()

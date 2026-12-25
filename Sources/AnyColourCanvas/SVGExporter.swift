@@ -27,11 +27,11 @@ public extension BoardExport {
     internal static func write(
         _ board: Board, to sink: FileSink, with writer: inout SVGWriter, progress: ProgressReport
     ) throws {
-        let items = board.visibleItems
+        let (items, grounds) = (board.visibleItems, board.grounds)
         for (index, item) in items.enumerated() {
             try Task.checkCancellation()
             try autoreleasepool {
-                writer.add(board.captioned(item))
+                writer.add(board.captioned(item, on: grounds))
                 try writer.flush(to: sink)
             }
             progress(Double(index + 1) / Double(items.count))

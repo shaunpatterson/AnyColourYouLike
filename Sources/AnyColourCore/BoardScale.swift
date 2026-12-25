@@ -3,7 +3,7 @@ import Foundation
 /// What lengths on a board stand for: a unit, and how much larger the real thing is than the drawing.
 public struct BoardScale: Codable, Equatable, Sendable {
     public enum Unit: String, Codable, CaseIterable, Sendable {
-        case points, millimeters, centimeters, meters, inches, feet
+        case points, millimeters, centimeters, meters, kilometers, inches, feet, miles
 
         /// Points in one unit, printed at full size.
         var points: Double {
@@ -12,10 +12,15 @@ public struct BoardScale: Codable, Equatable, Sendable {
             case .millimeters: 72 / 25.4
             case .centimeters: 72 / 2.54
             case .meters: 72 / 0.0254
+            case .kilometers: 72 / 0.0000254
             case .inches: 72
             case .feet: 864
+            case .miles: 864 * 5_280
             }
         }
+
+        /// Meters in one unit.
+        package var meters: Double { points * 0.0254 / 72 }
 
         public var symbol: String {
             switch self {
@@ -23,8 +28,10 @@ public struct BoardScale: Codable, Equatable, Sendable {
             case .millimeters: "mm"
             case .centimeters: "cm"
             case .meters: "m"
+            case .kilometers: "km"
             case .inches: "in"
             case .feet: "ft"
+            case .miles: "mi"
             }
         }
 
@@ -61,7 +68,10 @@ public struct BoardScale: Codable, Equatable, Sendable {
     /// Board units to one unit of the real thing.
     private var step: Double { unit.points / ratio }
     /// Enough to tell lengths apart that differ by a point on the board, whatever the scale.
-    private var digits: Int { min(max(Int(log10(step).rounded(.up)), 0), 9) }
+    private var digits: Int { Self.digits(toTellApart: step) }
+
+    /// The decimals to write when a unit is so many of the smallest steps.
+    static func digits(toTellApart steps: Double) -> Int { min(max(Int(log10(steps).rounded(.up)), 0), 9) }
 
     // MARK: Lengths in words
 
@@ -86,7 +96,22 @@ public struct BoardScale: Codable, Equatable, Sendable {
     /// The length on the board of what somebody typed: "2.5", "250 cm" or "8 ft 2 in". `nil` if it is not a length,
     /// or not one that fits on a board.
     public func length(_ typed: String, locale: Locale = .current) -> Double? {
+        guard let points = Self.read(typed, in: unit, locale)?.points else { return nil }
+        let length = points / ratio
+        return length > 0 && length <= Self.longest ? length : nil
+    }
+
+    /// The real length that somebody typed, in meters, and the unit it begins with, or `unit` if it names none.
+    public static func meters(
+        _ typed: String, in unit: Unit, locale: Locale = .current
+    ) -> (meters: Double, unit: Unit)? {
+        guard let read = read(typed, in: unit, locale), read.points > 0 else { return nil }
+        return (read.points * Unit.points.meters, read.unit)
+    }
+
+    private static func read(_ typed: String, in unit: Unit, _ locale: Locale) -> (points: Double, unit: Unit)? {
         var total = 0.0
+        var first: Unit?
         var rest = Substring(typed.lowercased().trimmingCharacters(in: .whitespaces))
         guard !rest.isEmpty else { return nil }
         while !rest.isEmpty {
@@ -97,9 +122,10 @@ public struct BoardScale: Codable, Equatable, Sendable {
             guard let value = try? Double(String(figures), format: .number.locale(locale)), value.isFinite, value >= 0,
                 let given = name.isEmpty ? unit : Unit(typed: String(name))
             else { return nil }
-            total += value * given.points / ratio
+            total += value * given.points
+            first = first ?? given
         }
-        return total > 0 && total <= Self.longest ? total : nil
+        return (total, first ?? unit)
     }
 
     // MARK: Paper
@@ -125,9 +151,13 @@ public extension Board {
     var gridSpacing: Double { scale?.gridSpacing ?? Self.gridSpacing }
 
     /// The item as it is drawn, with the length of a line written on it if that is wanted.
-    func captioned(_ item: Item) -> Item {
+    ///
+    /// `grounds` are those of the board, for a caller with many lines.
+    func captioned(_ item: Item) -> Item { captioned(item, on: nil) }
+
+    package func captioned(_ item: Item, on grounds: [Ground]?) -> Item {
         guard case .connector(var line) = item.content, line.showsLength == true else { return item }
-        line.label = line.caption(scale)
+        line.label = line.caption(scale, on: (grounds ?? self.grounds).under(line))
         var shown = item
         shown.content = .connector(line)
         return shown
@@ -139,9 +169,9 @@ public extension Connector {
     var length: Double { zip(polyline, polyline.dropFirst()).reduce(0) { $0 + $1.0.distance(to: $1.1) } }
 
     /// The words on the line: its label, its length, or both.
-    func caption(_ scale: BoardScale?) -> String? {
+    func caption(_ scale: BoardScale?, on ground: Ground? = nil) -> String? {
         guard showsLength == true else { return label }
-        let measure = (scale ?? BoardScale(unit: .points)).text(length)
+        let measure = ground?.text(along: polyline) ?? (scale ?? BoardScale(unit: .points)).text(length)
         return label.map { $0.isEmpty ? measure : "\($0), \(measure)" } ?? measure
     }
 }
@@ -187,23 +217,28 @@ public extension Editor {
 }
 
 public extension CanvasController {
-    /// What is being drawn, resized or turned just now, in the board's own units.
+    /// What is being drawn, resized or turned just now, in the board's own units or those of the picture under it.
     var measurement: String? {
-        guard let scale = editor.board.scale else { return nil }
-        func size(_ box: Rect?) -> String? { box.map { scale.text($0.width, by: $0.height) } }
+        let scale = editor.board.scale
+        // A map is no measure of itself.
+        var grounds: [Ground] { editor.board.grounds.filter { !editor.selection.contains($0.item.id) } }
+        func size(_ box: Rect?) -> String? {
+            guard let box else { return nil }
+            return grounds.under(box.corners)?.text(box, locale: .current) ?? scale?.text(box.width, by: box.height)
+        }
+        func words(for line: Connector) -> String? {
+            let length = grounds.under(line)?.text(along: line.polyline) ?? scale?.text(line.length)
+            return length.map { "\($0), \(Self.degrees(line.angle))" }
+        }
         switch drag {
         case .create: return size(marquee)
         case .resize: return size(editor.selectionFrame)
-        case .connect: return connectorPreview.map { Self.words(for: $0, scale) }
-        case .end: return singleLine.map { Self.words(for: $0.line, scale) }
-        case .room(let room): return room.shift == 0 ? nil : scale.text(abs(room.shift))
-        case .rotate: return editor.selectedItems.first.map { Self.degrees($0.rotation * 180 / .pi) }
+        case .connect: return connectorPreview.flatMap(words)
+        case .end: return (singleLine?.line).flatMap(words)
+        case .room(let room): return room.shift == 0 ? nil : scale?.text(abs(room.shift))
+        case .rotate where scale != nil: return editor.selectedItems.first.map { Self.degrees($0.rotation * 180 / .pi) }
         default: return nil
         }
-    }
-
-    private static func words(for line: Connector, _ scale: BoardScale) -> String {
-        "\(scale.text(line.length)), \(degrees(line.angle))"
     }
 
     private static func degrees(_ angle: Double) -> String {

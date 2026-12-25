@@ -16,7 +16,9 @@ extension BoardRenderer {
             if showsText {
                 drawText(box.text, box.style, box.formatting, in: box.frame, centred: false, context: context)
             }
-        case .picture(let picture): draw(picture, in: context)
+        case .picture(let picture):
+            draw(picture, in: context)
+            drawBar(on: picture, in: context)
         // A file card with a picture to show is a video.
         case .file(let file) where images[file.asset] != nil:
             draw(Picture(frame: file.frame, asset: file.asset), in: context)

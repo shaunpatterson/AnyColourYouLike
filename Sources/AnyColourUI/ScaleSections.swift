@@ -51,8 +51,14 @@ struct SizeSection: View {
         Section("Size") {
             if let (id, line) = line {
                 Group {
-                    LengthField(title: "Length", length: line.start.point.distance(to: line.end.point), scale: scale) {
-                        editor.setLine(id, length: $0, angle: nil)
+                    if let ground = editor.board.ground(under: line) {
+                        GroundField(line: line, ground: ground) { editor.setLine(id, length: $0, angle: nil) }
+                    } else {
+                        LengthField(
+                            title: "Length", length: line.start.point.distance(to: line.end.point), scale: scale
+                        ) {
+                            editor.setLine(id, length: $0, angle: nil)
+                        }
                     }
                     AngleField(angle: line.angle) { editor.setLine(id, length: nil, angle: $0) }
                 }
@@ -84,6 +90,23 @@ struct LengthField: View {
     var body: some View {
         MeasureField(title: title, value: scale.text(length)) { typed in
             if let next = scale.length(typed) { set(next) }
+        }
+    }
+}
+
+/// The length of a line as it is on the map under it.
+private struct GroundField: View {
+    let line: Connector
+    let ground: Ground
+    let set: (Double) -> Void
+
+    var body: some View {
+        MeasureField(title: "Length", value: ground.text(along: [line.start.point, line.end.point])) { typed in
+            if let read = BoardScale.meters(typed, in: ground.unit),
+                let length = ground.boardLength(of: read.meters, from: line.start.point, to: line.end.point)
+            {
+                set(length)
+            }
         }
     }
 }

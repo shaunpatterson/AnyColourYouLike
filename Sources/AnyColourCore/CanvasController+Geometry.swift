@@ -27,6 +27,7 @@ public extension CanvasController {
     /// Lays a tool in the middle of `view`, in place of any other. The one that is there already goes away.
     func toggleGeometry(_ kind: GeometryTool.Kind, in view: Rect?) {
         guard !isReading else { return }
+        cancelScaling()
         if geometry?.kind == kind {
             geometry = nil
             return
@@ -86,7 +87,10 @@ public extension CanvasController {
     // MARK: Touching
 
     /// Whether a finger or pointer at `view` would take hold of a tool, rather than of what is under it.
-    func isOnGeometry(_ view: Point) -> Bool { geometryPart(at: view, by: .pointer, drawing: false) != nil }
+    /// While a scale is being set, all of the canvas is for that.
+    func isOnGeometry(_ view: Point) -> Bool {
+        isMarkingScale || geometryPart(at: view, by: .pointer, drawing: false) != nil
+    }
 
     /// What a touch does alone. The Pencil draws even on a tool; only the end of the compass that draws is held by it.
     func role(pencil: Bool, at view: Point, _ settings: TouchSettings) -> TouchRouting.Role {

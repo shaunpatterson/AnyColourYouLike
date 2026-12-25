@@ -18,9 +18,13 @@ extension Editor {
     /// Makes `next` the board. Returns `false`, changing nothing, when it is the same as before.
     @discardableResult
     func adopt(_ next: Board) -> Bool {
-        let areas = storedIndex.update(from: board.items, to: next.items)
+        var areas = storedIndex.update(from: board.items, to: next.items)
         let sameSettings = board.hasSameSettings(as: next)
         if areas?.isEmpty == true, sameSettings { return false }
+        if areas != nil, board.grounds != next.grounds {
+            // Lines on a map say something else now, some of them beside it.
+            areas? += next.items.indices.filter { next.items[$0].showsLength }.map { storedIndex.extents[$0] }
+        }
         replaceBoard(with: next)
         selected = nil
         revision += 1
@@ -68,6 +72,10 @@ extension Editor {
         let left = selection.filter { storedIndex.position(of: $0) != nil }
         if left.count != selection.count { selection = left }
     }
+}
+
+private extension Item {
+    var showsLength: Bool { if case .connector(let line) = content { line.showsLength == true } else { false } }
 }
 
 /// The areas recent changes touched, so that a view can draw only those again.

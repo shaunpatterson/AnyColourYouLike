@@ -115,6 +115,7 @@ struct InspectorView: View {
         SmartSection(model: model, editor: editor)
         if items.count == 1, case .picture(let picture) = items[0].content {
             PictureSection(editor: editor, id: items[0].id, picture: picture)
+            Section("Scale") { PictureScaleItems(model: model, controller: controller) }
             PictureEffectsSection(model: model, editor: editor, item: items[0])
         }
     }

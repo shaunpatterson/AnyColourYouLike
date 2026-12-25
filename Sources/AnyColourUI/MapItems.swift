@@ -42,13 +42,13 @@ struct MapItems: MenuContent {
             MenuCommand("Arrange Nodes") { editor.arrangeMap() }.accessibilityIdentifier("arrangeMap")
             MenuCommand("Arrange with Bigger Hubs") { editor.arrangeMap(biggerHubs: true) }
         }
-        .disabled(items.isEmpty && !hasMap)
+        .disabled(nodes.isEmpty && lines.isEmpty && !hasMap)
         MenuSection("Theme") {
             for theme in MapTheme.all {
                 MenuCommand(theme.name) { editor.setMapTheme(theme) }.accessibilityIdentifier("theme-\(theme.name)")
             }
         }
-        .disabled(items.isEmpty && !hasMap)
+        .disabled(nodes.isEmpty && lines.isEmpty && !hasMap)
         MenuSection("Kind") {
             for kind in NodeKind.allCases {
                 MenuCommand(kind.name) { editor.setNodeKind(kind) }
