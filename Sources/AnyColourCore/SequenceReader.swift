@@ -45,6 +45,7 @@ struct SequenceReader {
     var known: Set<String> = []
     /// The blocks that are open, with the line each began in. `nil` is one that is left out.
     private var open: [(block: Diagram.Block?, line: Int)] = []
+    private var isTooLong = false
     var busy: [String: Int] = [:]
     private var line = 0
 
@@ -86,7 +87,7 @@ struct SequenceReader {
             if before.text.hasPrefix("title:") {
                 diagram.title = SequenceWords.plain(before.text.dropFirst(6))
             } else if before.text.hasPrefix("%%") {
-                diagram.steps.append(.init(.aside(String(before.text))))
+                add(.aside(String(before.text)))
             }
         }
         if let start {
@@ -119,12 +120,12 @@ struct SequenceReader {
     }
 
     private mutating func close() {
-        for (block, begun) in open.reversed() where block != nil {
+        while let (block, begun) = open.popLast() {
+            if block == nil { continue }
             line = begun
             say("This “\(block?.rawValue ?? "")” is not closed. Put a line that says “end” after its last step.")
             add(.close)
         }
-        open = []
     }
 
     // MARK: Statements
@@ -139,12 +140,24 @@ struct SequenceReader {
         problems.append(SequenceProblem(line: line, message: message, isError: false))
     }
 
-    mutating func add(_ kind: Diagram.Step.Kind) {
-        guard diagram.steps.count < Diagram.stepLimit else {
-            if diagram.steps.count == Diagram.stepLimit, problems.last?.message != Self.tooLong { say(Self.tooLong) }
-            return
+    /// Adds a step if there is room for it. There always is for the end of a block, which is kept free from when the
+    /// block opens: without it the diagram would make no sense.
+    @discardableResult
+    mutating func add(_ kind: Diagram.Step.Kind) -> Bool {
+        let needed =
+            switch kind {
+            case .open: 2
+            case .close: 0
+            default: 1
+            }
+        let ends = open.count { $0.block != nil }
+        guard needed == 0 || diagram.steps.count + ends + needed <= Diagram.stepLimit else {
+            if !isTooLong { say(Self.tooLong) }
+            isTooLong = true
+            return false
         }
         diagram.steps.append(.init(kind))
+        return true
     }
 
     private static let tooLong = "This diagram has too many steps."
@@ -162,8 +175,8 @@ struct SequenceReader {
         }
         let key = word.lowercased()
         if let block = Diagram.Block(rawValue: key) {
-            open.append((block, line))
-            add(.open(block, words: SequenceWords.plain(rest)))
+            let isAdded = add(.open(block, words: SequenceWords.plain(rest)))
+            open.append((isAdded ? block : nil, line))
         } else if !readParts(key, rest), !readPeople(key, rest), !readRest(key, rest, statement) {
             readMessage(statement)
         }
