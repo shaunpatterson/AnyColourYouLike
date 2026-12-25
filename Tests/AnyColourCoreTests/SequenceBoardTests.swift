@@ -132,11 +132,13 @@ struct SequenceBoardTests {
     @Test func somebodyElseMayHaveChangedItMeanwhile() throws {
         let (editor, frame) = try SequenceFixture.editor(Self.small)
         let known = try #require(editor.sequence(in: frame))
+        let note = try part("2.note", editor).id
         try change(editor, frame) { $0.steps.removeFirst() }
         var mine = known.diagram
         mine.participants[1].name = "Bea"
         editor.update(known, to: mine, known.theme)
         #expect(editor.sequence(in: frame)?.diagram == mine)
+        #expect(try part("2.note", editor).id == note)
         #expect(Set(editor.board.items.compactMap { $0.meta.part?.key }).count == editor.board.items.count)
     }
 
@@ -155,6 +157,10 @@ struct SequenceBoardTests {
         controller.sequenceRequest = nil
         controller.doubleClick(at: Point(x: 10, y: 10))
         #expect(controller.sequenceRequest == nil && controller.editingItem == note)
+        #expect(controller.askForSequence(in: frame) && controller.editingItem == nil)
+        controller.editingItem = note
+        controller.askForSequence()
+        #expect(controller.sequenceRequest?.known == nil && controller.editingItem == nil)
         editor.selection = [frame]
         editor.setLocked(true)
         #expect(!controller.askForSequence(in: frame))

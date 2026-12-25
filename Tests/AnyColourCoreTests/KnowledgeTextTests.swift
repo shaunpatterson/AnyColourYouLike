@@ -77,7 +77,7 @@ import Testing
         ("Main:", "Say which names are main, such as Main: Record."),
         ("Big: Record", "“Big” is not a kind. The kinds are main, item, detail and faded."),
         ("\"Ann -> Ben", "There is no quotation mark to end the name."),
-        (", b, c", "The first of the three parts is empty."),
+        (", b, c", "The first of the three parts is empty."), ("a\tb\t", "The last of the three parts is empty."),
     ]
 
     @Test(arguments: mistakes)
@@ -112,4 +112,39 @@ import Testing
         let read = KnowledgeText(text.written)
         #expect(read == text, "\(text.written)")
     }
+
+    @Test func whatASpreadsheetWritesIsReadCellByCell() {
+        #expect(facts("Ann\tknows\tBen\t\t ") == ["Ann | knows | Ben | solid>"], "empty cells at the end are nothing")
+        #expect(facts("\"Ann; Ben\";know;Cy") == ["Ann; Ben | know | Cy | solid>"])
+    }
+
+    @Test func quotesWithinANameAndUnusualNumbersAreRead() {
+        #expect(facts("\"Ann\" \"Annie\" -> Ben") == ["Ann “Annie” | Ben | solid>"])
+        #expect(facts("Chunk#old_1 -> Chunk") == ["Chunk | Chunk | solid>"])
+    }
+
+    @Test func aWordWithAColonIsANameWhenNoKindWasMeant() {
+        let read = KnowledgeText("Record -> Chunk\nProject: Alpha")
+        #expect(read.nodes.map(\.name.words) == ["Record", "Chunk", "Project: Alpha"] && read.problems.isEmpty)
+    }
+
+    @Test func problemsAreToldInTheOrderOfTheLines() {
+        let read = KnowledgeText("Big: Record\nChunk ->\nRecord -> Chunk")
+        #expect(read.problems.map(\.line) == [1, 2])
+    }
+
+    @Test func whatIsTooMuchIsSaidWithTheLastLineThatFits() {
+        for (line, count) in [(0, KnowledgeText.nodeLimit / 2), (1, KnowledgeText.factLimit)] {
+            let lines = (0...count).map { line == 0 ? "a\($0) -> b\($0)" : "A -> B" }
+            let read = KnowledgeText(lines.joined(separator: "\n"))
+            #expect(read.facts.count == count && read.problems.map(\.line) == [count + 1])
+            #expect(read.problems.first?.message.contains("after line \(count).") == true)
+        }
+    }
+
+    @Test(arguments: [
+        "Lonely", "Main: Hub#1", "Main: Record\nRecord#1 -> Record#2", "A -> B\nLonely",
+        "Main: Record#1\nItem: Record#2\nRecord#1 -> Record#2", "Main: Record, Hub\nA -> B\nRecord#1\nRecord#2",
+    ])
+    func kindsAndLoneNamesAreWrittenOnce(text: String) { #expect(KnowledgeText(text).written == text) }
 }

@@ -41,7 +41,8 @@ struct SequenceTextTests {
     }
 
     @Test(arguments: [
-        "Save; close", "50% #1 <b>", "two\nlines", "a<br>b", "wrap: it", "->> B: x", "#35;", "colon: here", "", "%% no",
+        "Save; close", "50% #1 <b>", "two\nlines", "two\n\nparts", "a<br>b", "wrap: it", "->> B: x", "#35;",
+        "colon: here", "", "%% no",
         "a &amp; b #lt; c", "🎉 done",
     ])
     func wordsWithSignsOfTheLanguageComeBack(words: String) {

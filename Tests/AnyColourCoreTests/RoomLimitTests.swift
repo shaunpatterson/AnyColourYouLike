@@ -42,6 +42,43 @@ struct RoomLimitTests {
         #expect(r.editor.board == before && r.c.roomStop == .pageEdge && f.home(note) == first)
     }
 
+    @Test func nothingLeavesAPageThatIsFurtherDown() {
+        _ = r.page(at: at(0, 2_000))
+        let (top, low) = (f.note(100, 2_300), f.note(300, 2_500))
+        r.drag(at(200, 2_200), at(200, 9_000))
+        #expect(abs(f.box(low).maxY - 2_000 - PaperSize.a4.height) < 1e-6 && f.corner(low).y - f.corner(top).y == 200)
+        r.editor.undo()
+        r.drag(at(200, 2_200), at(200, -9_000))
+        #expect(f.corner(top) == at(100, 2_000) && f.corner(low) == at(300, 2_200) && r.c.roomStop == .pageEdge)
+        for _ in 0..<40 { r.c.makeRoom(closing: true) }
+        #expect(f.corner(top) == at(100, 2_000))
+        for _ in 0..<40 { r.c.makeRoom(closing: false) }
+        #expect(abs(f.box(low).maxY - 2_000 - PaperSize.a4.height) < 1e-6)
+    }
+
+    @Test(arguments: [(PaperSize.a4 as PaperSize?, nil as Ruling?, true), (nil, .lined, true), (nil, nil, false)])
+    func onlyPaperKeepsItsSize(paper: PaperSize?, ruling: Ruling?, isPage: Bool) {
+        let frame =
+            paper.map { r.editor.addPage($0, sideways: false, ruling: nil, at: .zero) }
+            ?? r.editor.addFrame(tableBox(0, 0, 400, 500))
+        r.editor.selection = [frame]
+        r.editor.setRuling(ruling)
+        let note = f.note(100, 300)
+        r.editor.selection = []
+        r.drag(at(200, 200), at(200, 250))
+        #expect(f.corner(note) == at(100, 350) && (r.c.roomPage?.id == frame) == isPage)
+        #expect(f.corner(frame).y == (isPage ? 0 : 50), "a frame moves whole")
+    }
+
+    @Test func aThingInAFrameOnAPageMakesRoomOnThatPage() {
+        let page = r.page(at: .zero)
+        _ = r.editor.addFrame(tableBox(50, 200, 300, 200))
+        let note = f.note(100, 250)
+        r.editor.selection = [note]
+        r.c.tool = .room
+        #expect(r.c.roomPage?.id == page && r.c.roomLine?.place == at(125, 245), "just above it")
+    }
+
     // MARK: Closing
 
     @Test func closingStopsBeforeThingsTouch() {

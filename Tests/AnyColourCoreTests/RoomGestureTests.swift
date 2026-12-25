@@ -54,8 +54,9 @@ struct RoomGestureTests {
         r.c.pointerMoved(to: at(0, 150), time: 0)
         r.editor.undo()
         r.c.pointerMoved(to: at(0, 160), time: 0)
-        r.c.pointerUp(at: at(0, 160), time: 1)
         #expect(f.corner(below) == at(0, 100) && !r.c.isDragging)
+        r.c.pointerUp(at: at(0, 160), time: 1)
+        #expect(f.corner(below) == at(0, 100))
     }
 
     // MARK: Without a pointer

@@ -62,7 +62,7 @@ import Testing
         }
     }
 
-    func theSameTextAlwaysMakesTheSamePicture() {
+    @Test func theSameTextAlwaysMakesTheSamePicture() {
         let made = (0..<6).map { _ in lines(typed(KnowledgeFixture.relations)).map(\.polyline) }
         #expect(made.allSatisfy { $0 == made[0] })
     }

@@ -22,6 +22,30 @@ struct SequenceDrawingTests {
         }
     }
 
+    /// Boxes are as high as the lines that are counted here, so there may not be more of them.
+    @Test(arguments: [90.0, 170, 260])
+    func wordsNeedNoMoreLinesThanThereIsRoomFor(room: Double) {
+        let samples = [
+            "", "One", "one\ntwo\n\nthree", "Checks the password against the one that is kept, and says no after five",
+            "a b c d e f g h i j k l m n o p q r s t u v w x y z", "Donaudampfschifffahrtsgesellschaftskapitän",
+            "See https://example.com/a/very/long/address/that/has/no/spaces/at/all for more",
+        ]
+        for sample in samples {
+            let text = BoardRenderer.attributed(sample, SequenceSize.note)
+            let path = CGPath(rect: CGRect(x: 0, y: 0, width: room, height: 9_000), transform: nil)
+            let setter = CTFramesetterCreateWithAttributedString(text)
+            let lines = CTFrameGetLines(CTFramesetterCreateFrame(setter, CFRange(), path, nil))
+            let real = max(1, CFArrayGetCount(lines))
+            let guess = SequenceRuler.wrapped(sample, SequenceSize.note, in: room)
+            #expect((real...(real * 2)).contains(guess.count), "\(sample): \(real) and \(guess.count)")
+            #expect(guess.width <= room && (sample.isEmpty || guess.width > 10), "\(sample): \(guess.width)")
+        }
+        let short = SequenceRuler.wrapped("One\nand two\nor", SequenceSize.note, in: room)
+        let widest = SequenceRuler.width("and two", SequenceSize.note)
+        #expect(abs(short.width - widest) < 1e-9 && short.count == 3)
+        #expect(SequenceRuler.natural("One\nand two\nor", SequenceSize.note) == widest)
+    }
+
     /// Red, green and blue from 0 to 255, at a place on the board.
     private func colors(_ line: Connector, dark: Bool, at places: [Point]) throws -> [[Int]] {
         let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))

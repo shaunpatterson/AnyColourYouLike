@@ -73,3 +73,62 @@ enum SequenceFixture {
         return (editor, frame)
     }
 }
+
+/// A diagram on a board, and what people do to it there.
+struct SequenceOnDesk {
+    let editor: Editor
+    let frame: UUID
+
+    init() throws {
+        (editor, frame) = try SequenceFixture.editor(
+            """
+            sequenceDiagram
+            participant A
+            participant B
+            participant C
+            A->>+B: one
+            B-->>-A: two
+            Note over B: three
+            alt x
+            A->>B: four
+            else y
+            A->>B: five
+            end
+            """)
+    }
+
+    func part(_ key: String) throws -> Item {
+        try #require(editor.board.items.first { $0.meta.part?.key == key })
+    }
+
+    func known() throws -> SequenceOnBoard { try #require(editor.sequence(in: frame)) }
+
+    func change(_ body: (inout SequenceDiagram) -> Void) throws { try change(tidied: false, body) }
+
+    func change(tidied: Bool, _ body: (inout SequenceDiagram) -> Void) throws {
+        let known = try known()
+        var next = known.diagram
+        body(&next)
+        editor.update(known, to: next, known.theme, tidied: tidied)
+    }
+
+    func delete(_ keys: String...) throws {
+        editor.selection = Set(try keys.map { try part($0).id })
+        editor.delete()
+    }
+
+    func move(_ id: UUID, _ x: Double, _ y: Double) {
+        editor.selection = [id]
+        editor.move(by: Point(x: x, y: y))
+    }
+
+    func insertStep(at place: Int, _ words: String) throws {
+        try change { $0.insert([.init(.message(.init(from: "A", to: "B", words: words)))], at: place) }
+    }
+
+    func edit(_ id: UUID, _ body: (inout Rect) -> Void) {
+        editor.change { board in
+            for i in board.items.indices where board.items[i].id == id { body(&board.items[i].frame) }
+        }
+    }
+}
