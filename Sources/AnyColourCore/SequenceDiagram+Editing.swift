@@ -175,11 +175,8 @@ public extension SequenceDiagram {
         let start = zip(steps, old.steps).prefix { $0 == $1 }.count
         let room = min(steps.count, old.steps.count) - start
         let end = zip(steps.reversed(), old.steps.reversed()).prefix(room).prefix { $0 == $1 }.count
-        for i in 0..<start { (places[i], isTaken[i]) = (i, true) }
-        for i in 0..<end {
-            let place = old.steps.count - 1 - i
-            (places[steps.count - 1 - i], isTaken[place]) = (place, true)
-        }
+        for i in 0..<start { places[i] = i }
+        for i in 0..<end { places[steps.count - 1 - i] = old.steps.count - 1 - i }
         let changed = start..<(steps.count - end)
         let before = start..<(old.steps.count - end)
         for i in changed {

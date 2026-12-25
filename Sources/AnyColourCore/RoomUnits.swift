@@ -11,7 +11,6 @@ struct RoomUnits {
         var isOnlyLines = true
         /// Whether it has to stay, because some of it does.
         var isLocked = false
-        var isVisible = false
     }
 
     private(set) var all: [Unit] = []
@@ -42,7 +41,6 @@ struct RoomUnits {
             // What is partly on the page would be torn apart.
             if isLocked[i] || !isInScope[i] { units[root].isLocked = true }
             guard counts[i] else { continue }
-            units[root].isVisible = true
             units[root].add(index.bounds[i], isLine: items[i].isConnector)
         }
         for unit in units where !unit.places.isEmpty {
@@ -50,7 +48,7 @@ struct RoomUnits {
                 connector.start.item != nil || connector.end.item != nil
             {
                 let isWhole = connector.start.item != nil && connector.end.item != nil
-                if !isWhole, !unit.isLocked, unit.isVisible {
+                if !isWhole, !unit.isLocked, unit.box != nil {
                     halfAttached.append((items[unit.places[0]].id, connector))
                 }
             } else {

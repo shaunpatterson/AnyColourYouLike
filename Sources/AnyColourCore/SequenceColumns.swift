@@ -36,13 +36,6 @@ struct SequenceColumns {
     private(set) var x: [Double] = []
     let widths: [Double]
 
-    /// So much room between two people.
-    private struct Need {
-        var from: Int
-        var to: Int
-        var width: Double
-    }
-
     init(_ diagram: SequenceDiagram, _ places: [String: Int]) {
         widths = diagram.participants.map { participant in
             let words = SequenceRuler.wrapped(
@@ -51,56 +44,34 @@ struct SequenceColumns {
         }
         guard !widths.isEmpty else { return }
         var gaps = zip(widths, widths.dropFirst()).map { ($0 + $1) / 2 + SequenceSize.gap }
-        // Near neighbors first, as their needs may already make room for the others.
-        let all: [Need] = diagram.steps.flatMap { Self.needs(of: $0.kind, places) }
-        let real = all.filter { $0.from >= 0 && $0.to < widths.count && $0.from < $0.to }
-        let needs = real.sorted { a, b in a.to - a.from < b.to - b.from }
-        for need in needs {
-            let span = need.from..<need.to
-            let missing = need.width - gaps[span].reduce(0, +)
-            if missing > 0 {
-                let share = missing / Double(span.count)
-                for i in span { gaps[i] += share }
-            }
+        for step in diagram.steps {
+            guard let need = Self.need(of: step.kind, places), gaps.indices.contains(need.gap) else { continue }
+            gaps[need.gap] = max(gaps[need.gap], need.width)
         }
         x = [0]
         for (i, gap) in gaps.enumerated() { x.append(x[i] + gap.rounded(.up)) }
     }
 
-    private static func needs(of kind: SequenceDiagram.Step.Kind, _ places: [String: Int]) -> [Need] {
+    /// How much room a step needs between somebody and the next one, by the place of the first of them. `nil` if the
+    /// boxes alone leave enough: for a note over people, and for words between any who are no neighbors.
+    private static func need(
+        of kind: SequenceDiagram.Step.Kind, _ places: [String: Int]
+    ) -> (gap: Int, width: Double)? {
         switch kind {
         case .message(let message):
-            guard let from = places[message.from], let to = places[message.to] else { return [] }
+            guard let from = places[message.from], let to = places[message.to], abs(from - to) < 2 else { return nil }
             let words = min(
                 SequenceSize.widestWords, SequenceRuler.natural(message.words, SequenceSize.words))
             if from == to {
                 let out = SequenceSize.bar + SequenceSize.loop + min(words, Connector.uprightRoom)
-                return [Need(from: from, to: from + 1, width: out + 4 * SequenceSize.inset)]
+                return (from, out + 4 * SequenceSize.inset)
             }
-            let room = words + 2 * Connector.besideInset + 2 * SequenceSize.bar
-            return [Need(from: min(from, to), to: max(from, to), width: room)]
+            return (min(from, to), words + 2 * Connector.besideInset + 2 * SequenceSize.bar)
         case .note(let note):
-            let ends = note.of.compactMap { places[$0] }
-            guard let first = ends.min(), let last = ends.max() else { return [] }
-            let width = width(of: note)
-            switch note.side {
-            case .right: return [Need(from: last, to: last + 1, width: width + 4 * SequenceSize.inset)]
-            case .left: return [Need(from: first - 1, to: first, width: width + 4 * SequenceSize.inset)]
-            case .over where first < last:
-                return [Need(from: first, to: last, width: width - 2 * SequenceSize.overhang)]
-                    + beside(first, last, SequenceSize.overhang)
-            case .over: return beside(first, last, width / 2)
-            }
-        default: return []
+            guard note.side != .over, let person = note.of.compactMap({ places[$0] }).first else { return nil }
+            return (note.side == .right ? person : person - 1, width(of: note) + 4 * SequenceSize.inset)
+        default: return nil
         }
-    }
-
-    /// Room for something that goes so far past people on both sides, clear of the lines of the next.
-    private static func beside(_ first: Int, _ last: Int, _ reach: Double) -> [Need] {
-        [
-            Need(from: first - 1, to: first, width: reach + SequenceSize.gap),
-            Need(from: last, to: last + 1, width: reach + SequenceSize.gap),
-        ]
     }
 
     /// How wide a note is, unless the people it is over are further apart.

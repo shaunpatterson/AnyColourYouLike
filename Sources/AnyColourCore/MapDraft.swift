@@ -58,7 +58,7 @@ public struct MapDraft: Sendable {
         let nodes = result(nodes: next, look)
         let lines = result(lines: next, nodes, look)
         var made = KnowledgeMap(nodes: nodes, lines: lines)
-        if let theme, theme != map.theme || isNew { made.dress(as: theme) }
+        if let theme, theme != map.theme { made.dress(as: theme) }
         let known = Set(nodeIDs)
         if isNew || made.nodes.contains(where: { !known.contains($0.id) }) {
             return made.arranged(biggerHubs: biggerHubs) {
@@ -151,9 +151,7 @@ public struct MapDraft: Sendable {
         guard case .connector(var line) = item.content else { return }
         if old.label != new.label { line.label = new.label.isEmpty ? nil : new.label }
         if (old.arrow, old.backArrow) != (new.arrow, new.backArrow) {
-            let isTurned = line.start.arrow && !line.end.arrow
-            (line.start.arrow, line.end.arrow) =
-                isTurned ? (new.arrow, new.backArrow) : (new.backArrow, new.arrow)
+            (line.start.arrow, line.end.arrow) = (new.backArrow, new.arrow)
         }
         item.content = .connector(line)
         if old.kind != new.kind { (item.meta.mapPart?.look ?? look).dress(&item, as: new.kind) }

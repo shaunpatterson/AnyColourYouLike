@@ -96,8 +96,9 @@ extension SequenceMaker {
     mutating func add(_ note: SequenceDiagram.Note, _ step: Int) {
         let ends = note.of.compactMap { places[$0] }
         guard let first = ends.min(), let last = ends.max() else { return }
-        var width = SequenceColumns.width(of: note)
-        if first < last { width = max(width, columns.x[last] - columns.x[first] + 2 * Size.overhang) }
+        let width =
+            first < last
+            ? columns.x[last] - columns.x[first] + 2 * Size.overhang : SequenceColumns.width(of: note)
         let words = Self.size(of: note.words, in: width - 2 * Size.inset, Size.note)
         let height = max(32, words.height + 2 * Size.inset + 2)
         let left =

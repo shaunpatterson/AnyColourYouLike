@@ -55,12 +55,11 @@ struct SequenceMaker {
     }
 
     private mutating func make() -> [SequencePiece] {
-        addHeads()
+        let bottom = addHeads()
         for i in diagram.steps.indices { add(diagram.steps[i].kind, i) }
-        while !blocks.isEmpty { closeBlock() }
         y += 14
         for person in bars.indices { while !bars[person].isEmpty { endBar(of: person, at: y) } }
-        addLifelines(to: y + 6)
+        addLifelines(from: bottom, to: y + 6)
         return framed(backdrops.reversed() + lifelines + busy + lines + notes + tags + heads)
     }
 
@@ -98,7 +97,8 @@ struct SequenceMaker {
 
     // MARK: People
 
-    mutating func addHeads() {
+    /// Returns where the boxes end.
+    private mutating func addHeads() -> Double {
         let names = diagram.participants.map(\.title)
         let height = names.reduce(Size.boxHeight) { most, name in
             let words = SequenceRuler.wrapped(name, Size.name, in: Size.widestName)
@@ -125,6 +125,7 @@ struct SequenceMaker {
                     about: "Figure of \(person.title)"))
         }
         y = top + height + 18
+        return top + height
     }
 
     /// A head over shoulders.
@@ -140,14 +141,10 @@ struct SequenceMaker {
         ]
     }()
 
-    mutating func addLifelines(to end: Double) {
+    private mutating func addLifelines(from start: Double, to end: Double) {
         for (i, person) in diagram.participants.enumerated() {
-            guard
-                case .shape(let box) = heads.first(where: { $0.key == SequencePiece.key(person: person.id, "box") })?
-                    .content
-            else { continue }
             var line = Connector(
-                start: .init(point: Point(x: columns.x[i], y: box.frame.maxY)),
+                start: .init(point: Point(x: columns.x[i], y: start)),
                 end: .init(point: Point(x: columns.x[i], y: end)), color: SequenceTheme.lifeline, lineWidth: 1.5)
             line.dash = .dashed
             lifelines.append(

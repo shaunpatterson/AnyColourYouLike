@@ -82,7 +82,7 @@ public struct RoomPlan: Sendable {
         var moving = [Bool](repeating: false, count: board.items.count)
         var first = Double.infinity
         for unit in units.all {
-            guard unit.isVisible, let box = unit.box else { continue }
+            guard let box = unit.box else { continue }
             let low = line.way.low(box)
             if !unit.isLocked { stops.append(low - Self.clearance / 2) }
             guard line.way.middle(box) > line.position else { continue }

@@ -96,8 +96,7 @@ public extension Editor {
             board.items.insert(contentsOf: new(map.lines), at: bottom)
             board.items += new(map.nodes)
         }
-        selection = Set(map.nodes.map(\.id).filter { item($0) != nil })
-        forgetMissing()
+        selection = Set(map.nodes.map(\.id))
     }
 
     private func add(_ map: KnowledgeMap, near center: Point) {
