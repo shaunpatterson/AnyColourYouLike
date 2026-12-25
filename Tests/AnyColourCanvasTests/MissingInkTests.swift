@@ -110,6 +110,11 @@ struct MissingInkTests {
         #expect(try folder.names.isEmpty)
     }
 
+    @Test func whetherInkComesOutIsSeenFromAPicture() {
+        #expect(InkRenderer.comesOut())
+        SpareThread.$current.withValue(Lender().thread(waiting: .zero)) { #expect(!InkRenderer.comesOut()) }
+    }
+
     @Test func aLibraryStopsAtTheBoardAndLeavesNothingOfIt() async throws {
         let folder = try ExportFolder()
         let library = try Library(root: folder.file("Library"))

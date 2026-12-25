@@ -18,6 +18,7 @@ extension AppModel {
         } onChange: { [weak self, id = ObjectIdentifier(editor)] in
             Task { @MainActor in
                 guard let self, let editor = self.editor, ObjectIdentifier(editor) == id else { return }
+                self.readable.changed()
                 self.startSaving()
                 self.watch(editor)
             }

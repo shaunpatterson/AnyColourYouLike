@@ -127,6 +127,7 @@ public extension AppModel {
             guard isClean else { throw VaultError.leftover }
         }
         await library.release(id)
+        readable.schedule()
         try result.get()
     }
 

@@ -72,13 +72,7 @@ public final class ArchiveSession {
         var next = settings
         body(&next)
         do {
-            var directory = file.deletingLastPathComponent()
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            // An iPad set up from this one's own backup is another library, and must not delete this one's copies.
-            var values = URLResourceValues()
-            values.isExcludedFromBackup = true
-            try directory.setResourceValues(values)
-            try JSONEncoder().encode(next).write(to: file, options: .atomic)
+            try DeviceFile.write(next, to: file)
             settings = next
         } catch {
             problem = "The settings could not be saved: \(error.localizedDescription)"
@@ -140,7 +134,7 @@ public final class ArchiveSession {
             await model?.flush()
             let backup = LibraryBackup(library)
             let options = settings.options
-            let made = try await open(chosen) { url in
+            let made = try await chosen.use { url in
                 try await self.work.run("Backing Up…", isQuiet: isDaily) { progress in
                     try await backup.make(in: url, options, progress: progress)
                 }
@@ -230,7 +224,7 @@ public final class ArchiveSession {
         } catch {
             trouble = error.localizedDescription
         }
-        model?.syncing.schedule()
+        model?.libraryChanged()
         await model?.refresh()
     }
 
@@ -238,20 +232,9 @@ public final class ArchiveSession {
 
     /// Uses a folder this once.
     func open<T>(_ folder: ChosenFolder, _ body: (URL) async throws -> T) async throws -> T {
-        try await open(folder, body) { _ in
+        try await folder.use(body) { _ in
             // It is not remembered, so neither is where it went.
         }
-    }
-
-    /// Uses a folder while there is permission to. `moved` is given a fresh bookmark when the old one is out of date.
-    private func open<T>(
-        _ folder: ChosenFolder, _ body: (URL) async throws -> T, moved: (ChosenFolder) -> Void
-    ) async throws -> T {
-        let (url, isStale) = try await folder.resolve()
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        if isStale, let fresh = try? folder.chosenAgain(at: url) { moved(fresh) }
-        return try await body(url)
     }
 
     static func count(_ boards: Int) -> String { boards == 1 ? "1 Board" : "\(boards) Boards" }

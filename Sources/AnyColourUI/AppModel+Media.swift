@@ -117,15 +117,6 @@ extension AppModel {
         return made
     }
 
-    /// Posters as PNG files, for formats that embed pictures and cannot show a video.
-    func posterFiles(for board: Board) -> [String: Data] {
-        var files: [String: Data] = [:]
-        for case .file(let card) in board.items.map(\.content) {
-            files[card.asset] = images[card.asset].flatMap(MediaFiles.png)
-        }
-        return files
-    }
-
     // MARK: Playback
 
     /// What plays a file card in the app; `nil` for files to preview instead.

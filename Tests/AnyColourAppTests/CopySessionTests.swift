@@ -234,6 +234,10 @@ struct SyncOfferTests {
             let harness = try Harness(root: root)
             harness.model.copies.isShown = true
             try await harness.until("the page is up") { harness.window.attachedSheet != nil }
+            harness.model.copies.isShown = false
+            try await harness.until("the page is gone") { harness.window.attachedSheet == nil }
+            harness.model.copies.showReadable()
+            try await harness.until("the page is up again") { harness.window.attachedSheet != nil }
             harness.model.copies.next = .backup
             harness.model.copies.isShown = false
             try await harness.until("the settings follow") { harness.model.archive.panel == .backup }

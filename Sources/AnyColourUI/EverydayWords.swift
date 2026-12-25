@@ -148,6 +148,8 @@ enum EverydayWords {
         "Export All…": "save everything every board whole library files folder",
         "Back Up Library…": "backup copy save everything safe daily",
         "Restore from Backup…": "get back lost deleted recover backup old",
+        "Readable Copies…":
+            "obsidian markdown md pdf html web page folder files export all every automatic vault open other apps",
         "Where Your Boards Are…": "safe lose lost broken copies backup sync storage location files keep",
         "Storage…": "space size full disk gigabytes memory large big smaller shrink compress clean free up",
         "Export Annotated PDF…": "save marked up notes",

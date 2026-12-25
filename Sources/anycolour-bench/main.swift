@@ -9,6 +9,7 @@ import Foundation
 //     swift run -c release anycolour-bench app        the same steps through the whole app in a window
 //     swift run -c release anycolour-bench quiet      how busy the app is when left alone, and for each stroke written
 //     swift run -c release anycolour-bench export     only writing them as PDF, PNG and SVG
+//     swift run -c release anycolour-bench copies     closing a board of which a readable copy is kept
 //     swift run -c release anycolour-bench todo       opening the To Do list of 500 boards
 //     swift run -c release anycolour-bench ink 10000  what PencilKit charges to draw and save bare strokes
 //     swift run -c release anycolour-bench check      fails if a step has become slower on large boards than on small
@@ -20,6 +21,8 @@ if arguments.contains("check") {
     exit(try await Growth.check() ? EXIT_SUCCESS : EXIT_FAILURE)
 } else if arguments.contains("todo") {
     try await ToDoSteps.report()
+} else if arguments.contains("copies") {
+    for size in sizes.isEmpty ? [5_000] : sizes { try await CopySteps.report(SampleBoards.mixed(items: size)) }
 } else if arguments.contains("quiet") {
     for size in sizes.isEmpty ? [50, 5_000, 20_000] : sizes {
         try await AppSteps.reportQuiet(SampleBoards.mixed(items: size))

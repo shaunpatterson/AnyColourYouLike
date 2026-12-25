@@ -54,6 +54,18 @@ struct ChosenFolder: Codable, Equatable, Sendable {
         return next
     }
 
+    func isSame(as other: Self) -> Bool { path != nil && path == other.path }
+
+    /// Uses the folder while there is permission to. `moved` is given a fresh bookmark when this one is out of date.
+    @MainActor
+    func use<T>(_ body: (URL) async throws -> T, moved: (Self) -> Void) async throws -> T {
+        let (url, isStale) = try await resolve()
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        if isStale, let fresh = try? chosenAgain(at: url) { moved(fresh) }
+        return try await body(url)
+    }
+
     func copy(waiting: Int) -> CopyFacts.Copy {
         CopyFacts.Copy(
             folder: name, place: place, last: lastUse, trouble: trouble, boards: boards, waiting: waiting)

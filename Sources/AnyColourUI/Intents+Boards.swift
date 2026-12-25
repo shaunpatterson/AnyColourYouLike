@@ -55,6 +55,7 @@ extension AppModel {
             let frame = Rect(x: area.map { $0.x + 24 } ?? -100, y: area?.maxY ?? -100, width: 200, height: 200)
             board.items.append(Item(content: .sticky(noteSticky(text, frame))))
             try await library.save(board)
+            readable.schedule()
             await refresh()
         }
     }

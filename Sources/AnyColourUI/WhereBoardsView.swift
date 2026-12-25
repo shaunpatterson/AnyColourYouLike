@@ -6,23 +6,16 @@ import UniformTypeIdentifiers
 struct WhereBoardsView: View {
     let model: AppModel
     @State private var isChoosing = false
+    @State private var isChoosingReadable = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             // Ages change while the page is open.
             TimelineView(.everyMinute) { _ in
-                let (facts, time) = (model.copies.facts, model.copies.time)
-                Form {
-                    here(facts, time)
-                    BackupPlace(archive: model.archive, facts: facts, time: time, isChoosing: $isChoosing) {
-                        leave(for: .backup)
-                    }
-                    SyncPlace(syncing: model.syncing, facts: facts, time: time) { leave(for: .sync) }
-                    kept
-                    Section { Text(Self.lastWords).accessibilityIdentifier("lastWords") }
+                ScrollViewReader { page in
+                    places.task { if model.copies.showsReadable { page.scrollTo(ReadablePlace.place, anchor: .top) } }
                 }
-                .formStyle(.grouped)
             }
             .navigationTitle("Where Your Boards Are")
             .toolbar {
@@ -36,6 +29,28 @@ struct WhereBoardsView: View {
             if case .success(let url) = result { Task { await model.archive.keepCopies(in: url) } }
         }
         .fileDialogConfirmationLabel("Keep Copies Here")
+        .background {
+            // Of its own, as a view can only have one.
+            Color.clear.fileImporter(isPresented: $isChoosingReadable, allowedContentTypes: [.folder]) { result in
+                if case .success(let url) = result { Task { await model.readable.choose(url) } }
+            }
+            .fileDialogConfirmationLabel("Keep Copies Here")
+        }
+    }
+
+    private var places: some View {
+        let (facts, time) = (model.copies.facts, model.copies.time)
+        return Form {
+            here(facts, time)
+            BackupPlace(archive: model.archive, facts: facts, time: time, isChoosing: $isChoosing) {
+                leave(for: .backup)
+            }
+            ReadablePlace(readable: model.readable, facts: facts, time: time, isChoosing: $isChoosingReadable)
+            SyncPlace(syncing: model.syncing, facts: facts, time: time) { leave(for: .sync) }
+            kept
+            Section { Text(Self.lastWords).accessibilityIdentifier("lastWords") }
+        }
+        .formStyle(.grouped)
     }
 
     private func leave(for next: CopySession.Next) {
@@ -148,7 +163,7 @@ private struct SyncPlace: View {
 }
 
 /// What backups and sync have in common.
-private struct CopyRows: View {
+struct CopyRows: View {
     let facts: CopyFacts
     let copy: CopyFacts.Copy
     let title: String

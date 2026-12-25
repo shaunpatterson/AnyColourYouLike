@@ -65,6 +65,8 @@ public final class AppModel {
     let work = LongTask()
     /// Backups, and exports of the whole library.
     let archive: ArchiveSession
+    /// Files of the boards that other apps can open.
+    package let readable: ReadableSession
     /// Where the boards are, and how old the copies.
     let copies: CopySession
     /// What takes the space, and making it less.
@@ -127,6 +129,7 @@ public final class AppModel {
         inkText.recognize = { [writing] in try await writing.text($0) }
         writing.onLearning = { [inkText] in inkText.forget() }
         archive = ArchiveSession(library: library, directory: root.appending(path: "Backup"))
+        readable = ReadableSession(library: library, directory: root.appending(path: "Readable"))
         copies = CopySession(file: root.appending(path: "copies.json"))
         storage = StorageSession(library: library, work: archive.work)
         toDos = ToDoSession(
@@ -134,6 +137,7 @@ public final class AppModel {
             reminders: ReminderSession(settings: root.appending(path: "reminders.json"), center: SystemReminders()))
         syncing.model = self
         archive.model = self
+        readable.model = self
         copies.model = self
         storage.model = self
         toDos.model = self
@@ -174,8 +178,14 @@ public final class AppModel {
 
     func attempt(_ action: () async throws -> Void) async {
         do { try await action() } catch { self.error = Self.words(for: error) }
-        syncing.schedule()
+        libraryChanged()
         await refresh()
+    }
+
+    /// Others are told of what has changed here.
+    func libraryChanged() {
+        syncing.schedule()
+        readable.schedule()
     }
 
     // MARK: Open board
@@ -209,6 +219,7 @@ public final class AppModel {
             enter(board, in: opened)
             opened.checkBoxFinder = BoardRenderer.checkBox(in:at:reach:)
             opened.strokeCutter = Stroke.cutter
+            opened.onTouch = { [readable] in readable.touched() }
             (opened.styles, opened.pens) = (savedStyles(), savedPens())
             (controller, openID, openInfo) = (opened, board.id, info)
             watch(opened.editor)
@@ -243,6 +254,8 @@ public final class AppModel {
             }
             await library.release(id)
         }
-        if !released.isEmpty { archive.boardClosed() }
+        guard !released.isEmpty else { return }
+        archive.boardClosed()
+        readable.schedule()
     }
 }

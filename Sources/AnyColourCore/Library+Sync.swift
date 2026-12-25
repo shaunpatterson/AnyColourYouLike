@@ -96,7 +96,7 @@ extension BoardStore {
     }
 
     /// Size in bytes of a picture or file, or `nil` if it is not here.
-    func assetSize(_ name: String) -> Int? {
+    package func assetSize(_ name: String) -> Int? {
         try? files.url(Self.assetPath(name)).resourceValues(forKeys: [.fileSizeKey]).fileSize
     }
 }

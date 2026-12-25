@@ -16,6 +16,8 @@ final class CopySession {
     #endif
 
     var isShown = false
+    /// Whether the page opens at the readable copies.
+    @ObservationIgnored var showsReadable = false
     @ObservationIgnored var next: Next?
     /// The boards on this device but for those in Recently Deleted.
     private var boards: [BoardInfo] = []
@@ -44,6 +46,7 @@ final class CopySession {
         guard let model else { return known }
         known.backup = model.archive.settings.folder?.copy(waiting: 0)
         known.isDaily = model.archive.settings.isDaily
+        if model.readable.settings.isOn { known.readable = model.readable.settings.folder?.copy(waiting: 0) }
         known.sync = model.syncing.choice?.copy(waiting: model.syncing.waiting)
         return known
     }
@@ -59,6 +62,9 @@ final class CopySession {
         if current != boards { boards = current }
         remember { $0.follow(boards: current.count, hasFolder: hasFolder, at: clock.now()) }
     }
+
+    /// Opens the page where readable copies are set up.
+    func showReadable() { (showsReadable, isShown) = (true, true) }
 
     func notNow() { remember { $0.refuse(at: clock.now()) } }
 
@@ -79,6 +85,6 @@ final class CopySession {
         case .sync: model?.syncing.isShowingSettings = true
         case nil: break
         }
-        next = nil
+        (next, showsReadable) = (nil, false)
     }
 }

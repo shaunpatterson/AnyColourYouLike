@@ -14,6 +14,8 @@ struct ArchiveItems: MenuContent {
             MenuCommand("Back Up Library…") { archive.panel = .backup }.accessibilityIdentifier("backUp")
             MenuCommand("Restore from Backup…") { archive.panel = .restore }
                 .accessibilityIdentifier("restoreBackup")
+            MenuCommand("Readable Copies…") { archive.model?.copies.showReadable() }
+                .accessibilityIdentifier("readableCopies")
             MenuCommand("Where Your Boards Are…") { archive.model?.copies.isShown = true }
                 .accessibilityIdentifier("whereBoards")
         }

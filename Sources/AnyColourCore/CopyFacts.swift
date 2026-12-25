@@ -48,6 +48,8 @@ public struct CopyFacts: Equatable, Sendable {
     /// Whether a backup is made every day by itself.
     public var isDaily = false
     public var sync: Copy?
+    /// Files that other apps can open, which cannot be turned back into boards.
+    public var readable: Copy?
 
     public init(device: String) { self.device = device }
 
@@ -61,8 +63,16 @@ public struct CopyFacts: Equatable, Sendable {
             if a.tone == .trouble { return a.last > b.last }
             return a.isElsewhere == b.isElsewhere ? a.last < b.last : b.isElsewhere
         }
-        guard let worst else { return CopyLine(tone: .onlyHere, words: "Only on this \(device)") }
-        return CopyLine(tone: worst.tone, words: worst.words, detail: detail)
+        guard let worst else {
+            return CopyLine(tone: .onlyHere, words: "Only on this \(device)", detail: late)
+        }
+        let details = [detail, late].compactMap(\.self)
+        return CopyLine(
+            tone: worst.tone, words: worst.words, detail: details.isEmpty ? nil : details.joined(separator: "\n"))
+    }
+
+    private var late: String? {
+        readable?.trouble.map { "Readable copies are not up to date: \($0.cause)" }
     }
 
     private struct State {

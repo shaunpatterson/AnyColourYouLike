@@ -153,6 +153,10 @@ public final class CanvasController {
     @ObservationIgnored var beforeTouch: BeforeTouch?
     /// The lines gone along with the keyboard.
     @ObservationIgnored var trail = LineTrail()
+    /// Told of every touch, for whatever should wait until nobody is drawing.
+    @ObservationIgnored public var onTouch: () -> Void = {
+        // Nothing waits.
+    }
     /// What a tap has just undone or redone, for the app to show and then clear.
     public var undoNote: UndoNote?
 
@@ -163,6 +167,7 @@ public final class CanvasController {
     // MARK: Pointer
 
     public func pointerDown(at view: Point, time: Double, extending: Bool = false) {
+        onTouch()
         let p = viewport.toBoard(view)
         // Like typing, neatening is kept when attention moves elsewhere.
         finishNeatening()
@@ -192,6 +197,7 @@ public final class CanvasController {
     }
 
     public func pointerMoved(to view: Point, time: Double) {
+        onTouch()
         let p = viewport.toBoard(view)
         if view.distance(to: downPoint) > Self.tapSlop { lastMoveTime = time }
         switch drag {

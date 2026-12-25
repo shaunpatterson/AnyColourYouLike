@@ -25,6 +25,7 @@ extension AppModel {
 
     /// Shows what a sync has changed. A board deleted on another device does not stay open here.
     func showSynced() async {
+        readable.schedule()
         await refresh()
         guard let board = editor?.board, await !library.boards().contains(where: { $0.id == board.id }) else { return }
         await close()
