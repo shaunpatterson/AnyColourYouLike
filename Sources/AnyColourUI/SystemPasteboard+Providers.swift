@@ -17,6 +17,20 @@ extension Incoming {
             return found
         }
     }
+
+    /// The words that were copied, just as they are. `nil` when it is files, which have names.
+    @MainActor
+    static func loadWords(_ providers: [NSItemProvider]) -> Task<String?, Never> {
+        let isFile = providers.contains { $0.suggestedName != nil }
+        let offers = isFile ? [] : providers.prefix(itemLimit).map(Offer.string)
+        return Task {
+            var words: [String] = []
+            for offer in offers {
+                if let some = await Offer.first(offer) { words.append(some) }
+            }
+            return words.isEmpty ? nil : words.joined(separator: "\n")
+        }
+    }
 }
 
 /// The forms one dropped thing is offered in, each already being loaded.
@@ -59,7 +73,7 @@ private struct Offer: Sendable {
         return "\(name).\(suffix)"
     }
 
-    private static func first<T: Sendable>(_ stream: AsyncStream<T?>) async -> T? {
+    static func first<T: Sendable>(_ stream: AsyncStream<T?>) async -> T? {
         for await value in stream { return value }
         return nil
     }
@@ -93,7 +107,7 @@ private struct Offer: Sendable {
     }
 
     @MainActor
-    private static func string(_ provider: NSItemProvider) -> AsyncStream<String?> {
+    static func string(_ provider: NSItemProvider) -> AsyncStream<String?> {
         let (stream, continuation) = AsyncStream<String?>.makeStream()
         guard provider.canLoadObject(ofClass: String.self) else {
             continuation.finish()

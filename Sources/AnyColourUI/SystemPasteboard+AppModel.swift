@@ -11,6 +11,7 @@ extension AppModel {
 
     /// A menu button or its shortcut: the text being typed comes before the board.
     func run(_ command: EditCommand) {
+        defer { lookAtClipboard(GeneralPasteboard()) }
         if GeneralPasteboard.sendToTextField(command) { return }
         switch command {
         case .cut: cut(to: GeneralPasteboard())

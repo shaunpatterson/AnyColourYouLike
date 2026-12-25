@@ -31,6 +31,7 @@ private extension AppModel {
     func take(_ urls: [URL]) async {
         var items: [Incoming] = []
         var drawings: [ImportedDrawing] = []
+        var lists: [RowList] = []
         var boards: [URL] = []
         var unreadable: [String] = []
         for url in urls {
@@ -38,12 +39,13 @@ private extension AppModel {
             switch await reading.value {
             case .board(let package): boards.append(package)
             case .drawing(let drawing): drawings.append(drawing)
+            case .rows(let rows): lists.append(rows)
             case .shapes(let data): await take(shapes: data)
             case .item(let item): items.append(item)
             case nil: unreadable.append(url.lastPathComponent)
             }
         }
-        await place(items, drawings, from: urls)
+        await place(items, drawings, lists, from: urls)
         // Last, as each opens the board it brings.
         for package in boards { await importBoard(from: package) }
         urls.forEach(arrivals.discard)
@@ -53,12 +55,13 @@ private extension AppModel {
     }
 
     /// Puts what several files held on one board, named after the first if there is none yet.
-    func place(_ items: [Incoming], _ drawings: [ImportedDrawing], from urls: [URL]) async {
-        guard !items.isEmpty || !drawings.isEmpty, let first = urls.first,
+    func place(_ items: [Incoming], _ drawings: [ImportedDrawing], _ lists: [RowList], from urls: [URL]) async {
+        guard !items.isEmpty || !drawings.isEmpty || !lists.isEmpty, let first = urls.first,
             await readyBoard(titled: first.deletingPathExtension().lastPathComponent)
         else { return }
         if !items.isEmpty { await place(items, at: clearCentre) }
         for drawing in drawings { await place(drawing, at: nil) }
+        for rows in lists { place(rows, at: nil) }
     }
 
     /// Adds shapes from another person to one's own. They go on no board until they are wanted there.

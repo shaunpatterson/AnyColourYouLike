@@ -74,7 +74,10 @@ public struct BoardCommands: Commands {
             CommandGroup(replacing: .pasteboard) { EditItems(model: model) }
         #else
             // iPadOS sends its own Cut, Copy and Paste to whatever is being used: a field or the canvas.
-            CommandGroup(after: .pasteboard) { BoardEditItems(model: model) }
+            CommandGroup(after: .pasteboard) {
+                PasteNotesItem(model: model)
+                BoardEditItems(model: model)
+            }
         #endif
         CommandGroup(after: .pasteboard) { FindItem(panels: board?.panels) }
         CommandGroup(replacing: .textFormatting) { menu(.format) }

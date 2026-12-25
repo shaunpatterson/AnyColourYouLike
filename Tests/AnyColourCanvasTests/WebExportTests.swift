@@ -98,14 +98,14 @@
             let fitted = try await page.zoom()
             _ = try await page.ask("get('in').click(); get('in').click()")
             #expect(abs(try await page.zoom() / fitted - 1.96) < 0.01)
-            func scrolled() async throws -> [Double] {
-                try await page.numbers("const m = document.querySelector('main'); return [m.scrollLeft, m.scrollTop]")
-            }
-            let before = try await scrolled()
-            let press =
-                "document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))"
-            _ = try await page.ask(press)
-            #expect(try await scrolled()[0] == before[0] + 60)
+            // In one go, as the page may still be settling after the zoom.
+            let press = """
+                const m = document.querySelector("main");
+                const before = m.scrollLeft;
+                document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+                return [m.scrollLeft - before];
+                """
+            #expect(try await page.numbers(press) == [60])
 
             let names = try await page.ask(
                 "return [...document.querySelectorAll('#places optgroup')].map(g => g.label)")

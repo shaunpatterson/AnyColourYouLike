@@ -79,6 +79,9 @@
             ("insert space", "Make Room"),
             ("push apart", "Make Room"),
             ("safe", "Where Your Boards Are…"),
+            ("csv", "Paste as Sticky Notes"),
+            ("paste list", "Paste as Sticky Notes"),
+            ("rows", "Paste as Sticky Notes"),
         ]
 
         @Test func peopleFindWhatTheyMean() async throws {
@@ -88,6 +91,7 @@
                     board.editor.insert(.sticky(Sticky(frame: Rect(x: x, y: 0, width: 99, height: 99))))
                 }
                 board.editor.selectAll()
+                board.model.clipboardHoldsWords = true
                 for (query, title) in Self.phrases {
                     let found = FoundCommand.matching(query, on: board).prefix(3).map(\.title)
                     #expect(found.contains(title), "\(query) found \(found)")

@@ -93,7 +93,10 @@ struct ToolFinder: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Find a Tool")
         .accessibilityAddTraits(.isModal)
-        .onAppear { focused = true }
+        .onAppear {
+            focused = true
+            board.model.lookAtClipboard(GeneralPasteboard())
+        }
     }
 
     private func field(_ found: [FoundCommand]) -> some View {

@@ -20,7 +20,8 @@ private final class Lender: Sendable {
                 if !state.isOpen { state.work.append(work) }
                 return state.isOpen
             }
-            if isOpen { DispatchQueue.global().async(execute: work) }
+            // At once: a real queue on a busy machine is later than no patience at all, however often it is asked.
+            if isOpen { work() }
             ask.yield()
         }
     }

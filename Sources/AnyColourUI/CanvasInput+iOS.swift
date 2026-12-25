@@ -122,7 +122,7 @@
             let p = session.location(in: self)
             let point = controller.viewport.toBoard(Point(x: p.x, y: p.y))
             let loading = Incoming.load(session.items.map(\.itemProvider))
-            Task { await model.place(await loading.value, at: point) }
+            Task { await model.take(dropped: await loading.value, at: point) }
         }
     }
 #endif

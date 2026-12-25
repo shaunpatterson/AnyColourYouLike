@@ -36,7 +36,7 @@ public struct FuzzTarget: Sendable {
         Self("preferences", shortRun: 60, PreferencesTarget.preferences),
         Self("webpage", shortRun: 15, WebPageTarget.webPage), Self("print", shortRun: 40, PrintTarget.print),
         Self("passages", shortRun: 20, PassagesTarget.passages), Self("smaller", shortRun: 6, SmallerTarget.smaller),
-        Self("examples", shortRun: 25, ExamplesTarget.examples),
+        Self("examples", shortRun: 25, ExamplesTarget.examples), Self("rows", shortRun: 60, RowsTarget.rows),
     ]
 
     public static func named(_ name: String) -> Self? { all.first { $0.name == name } }

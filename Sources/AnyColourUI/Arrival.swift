@@ -7,6 +7,8 @@ package enum Arrival: Sendable {
     /// One of this app's own boards, still where it was found.
     case board(URL)
     case drawing(ImportedDrawing)
+    /// A note for each row.
+    case rows(RowList)
     /// Shapes for the person's own, still to be checked.
     case shapes(Data)
     case item(Incoming)
@@ -24,6 +26,7 @@ package enum Arrival: Sendable {
             guard let drawing = try? ImportedDrawing(data, fileExtension: kind), !drawing.isEmpty else { return nil }
             return .drawing(drawing)
         }
+        if let rows = incoming.rows { return .rows(rows) }
         if let address = address(in: data, fileExtension: kind) { return .item(.link(address)) }
         if let words = words(in: data, type: UTType(filenameExtension: kind)) { return .item(.text(words)) }
         return data.isEmpty ? nil : .item(.file(data, name: name))

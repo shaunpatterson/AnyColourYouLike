@@ -10,6 +10,12 @@
 
         func contents() async -> [Incoming] { await Incoming.load(board.itemProviders).value }
 
+        var mayHoldWords: Bool { board.hasStrings || board.contains(pasteboardTypes: Self.wordFiles) }
+
+        private static let wordFiles = [UTType.plainText, .commaSeparatedText, .tabSeparatedText].map(\.identifier)
+
+        func words() async -> String? { await Incoming.loadWords(board.itemProviders).value }
+
         func claimForBoardItems(text: String) {
             var item: [String: Any] = [Incoming.boardItemsType: Data([1])]
             if !text.isEmpty { item[UTType.utf8PlainText.identifier] = text }

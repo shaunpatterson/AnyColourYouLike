@@ -72,6 +72,8 @@ enum EverydayWords {
     private static let changing = [
         "Undo": "back mistake oops",
         "Redo": "again forward",
+        "Paste as Sticky Notes":
+            "list spreadsheet rows columns cells csv tsv table excel numbers sheets bullets postit",
         "Delete": "remove trash bin",
         "Select All": "everything",
         "Copy As: Image": "picture screenshot",
