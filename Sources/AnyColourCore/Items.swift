@@ -152,6 +152,8 @@ public struct Picture: Codable, Equatable, Sendable {
     public var mask: Shape.Kind?
     /// Which page of the PDF in `asset` is shown, counting from 1; `nil` for an image. See `Picture+Page.swift`.
     public var page: Int?
+    /// What lengths on it stand for; `nil` when they stand for nothing.
+    public var scale: PictureScale?
 
     public init(
         frame: Rect, asset: String, crop: Rect = Rect(x: 0, y: 0, width: 1, height: 1), page: Int? = nil

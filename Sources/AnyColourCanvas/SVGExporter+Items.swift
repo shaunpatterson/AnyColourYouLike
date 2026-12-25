@@ -10,7 +10,9 @@ extension SVGWriter {
         case .shape(let shape): draw(shape)
         case .sticky(let sticky): draw(sticky)
         case .text(let box): text(box.text, box.style, box.formatting, in: box.frame, centred: false)
-        case .picture(let picture): draw(picture)
+        case .picture(let picture):
+            draw(picture)
+            if let bar = ScaleBar(picture, locale: .current) { draw(bar) }
         case .connector(let connector): draw(connector, isOnMap: item.meta.mapPart != nil)
         case .table(let table): draw(table)
         case .link, .file, .board: drawCard(for: item.content)

@@ -67,6 +67,7 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 - Sequence diagrams: say who takes part and what happens between them, step by step, and open them again to change them
 - Draw to scale: real units, typed sizes, and lines that show their length
 - Geometry tools: a set square, a protractor and a compass to draw along and with, in the units of the board
+- Pictures with a scale: mark two points on a map or a floor plan, say how far apart they are, and lines on it show real distances, with a scale bar if you like
 - Covers: hide an answer until you touch it, and leave it out of what you export
 - Outline: the board as a searchable list, where you can add, re-order and connect things without dragging
 - Make Room: drag a line across the board, and everything beyond it moves apart, or back together

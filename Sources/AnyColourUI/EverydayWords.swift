@@ -157,6 +157,11 @@ enum EverydayWords {
         "Where Your Boards Are…": "safe lose lost broken copies backup sync storage location files keep",
         "Storage…": "space size full disk gigabytes memory large big smaller shrink compress clean free up",
         "Export Annotated PDF…": "save marked up notes",
+        "Set Scale of Picture…":
+            "map floor plan distance measure calibrate blueprint ruler meters kilometers miles length real size",
+        "Scale Bar: Bottom Left": "map floor plan distance ruler legend",
+        "Scale Bar: None": "map hide remove ruler",
+        "Remove Scale": "map floor plan calibrate forget clear",
         "Show Web Page on Board": "website browser internet embed live",
         "Export SVG…": "save vector",
         "Export JSON Canvas…": "save obsidian",

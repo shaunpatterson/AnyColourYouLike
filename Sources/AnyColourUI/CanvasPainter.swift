@@ -44,6 +44,7 @@ package final class CanvasPainter {
         Self.paintFrames(controller, dark: dark, in: context)
         Self.paintMarks(controller, visible: visible, in: context)
         Self.paintGeometry(controller, dark: dark, in: context)
+        Self.paintScaling(controller, in: context)
         context.restoreGState()
     }
 

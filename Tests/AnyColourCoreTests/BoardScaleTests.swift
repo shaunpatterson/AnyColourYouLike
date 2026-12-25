@@ -18,6 +18,11 @@ struct BoardScaleTests {
         #expect(scale.text(length, locale: american) == words)
     }
 
+    @Test func mapsHaveKilometersAndMiles() {
+        #expect(BoardScale(unit: .kilometers, ratio: 100_000).text(72 / 2.54, locale: american) == "1 km")
+        #expect(BoardScale(unit: .miles, ratio: 63_360).text(144, locale: american) == "2 mi")
+    }
+
     @Test(arguments: [
         ("2", 144.0), ("2 in", 144), ("2.54cm", 72), ("25.4 MM", 72), ("1 ft 6 in", 1_296), ("1' 6\"", 1_296),
         ("1,000 pt", 1_000), ("0.5", 36), (" 3  in ", 216),

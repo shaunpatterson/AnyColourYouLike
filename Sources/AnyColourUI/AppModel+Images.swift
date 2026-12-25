@@ -92,6 +92,7 @@ private extension Picture {
         frame = Rect(
             x: centre.x - frame.height / 2, y: centre.y - frame.width / 2, width: frame.height, height: frame.width)
         crop = Rect(x: 1 - crop.y - crop.height, y: crop.x, width: crop.height, height: crop.width)
+        scale?.turnQuarter()
         // Turning a mirrored image is mirroring the turned image the other way.
         (flipHorizontal, flipVertical) = (flipVertical, flipHorizontal)
     }

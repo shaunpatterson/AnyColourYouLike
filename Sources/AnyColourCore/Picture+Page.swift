@@ -12,7 +12,7 @@ public extension Picture {
     private static let pageStep = 2.0
 
     private enum CodingKeys: String, CodingKey {
-        case frame, asset, crop, flipHorizontal, flipVertical, mask
+        case frame, asset, crop, flipHorizontal, flipVertical, mask, scale
     }
 
     init(from decoder: any Decoder) throws {
@@ -23,6 +23,8 @@ public extension Picture {
         flipHorizontal = try values.decodeIfPresent(Bool.self, forKey: .flipHorizontal)
         flipVertical = try values.decodeIfPresent(Bool.self, forKey: .flipVertical)
         mask = try values.decodeIfPresent(Shape.Kind.self, forKey: .mask)
+        // A scale that makes no sense is no reason to lose the board.
+        scale = try? values.decodeIfPresent(PictureScale.self, forKey: .scale)
         // Bounded before it is made an integer: boards come from strangers.
         if (Self.pageStep..<Self.pageStep * Double(Self.pageLimit + 1)).contains(crop.x) {
             let number = Int(crop.x / Self.pageStep)
@@ -41,5 +43,6 @@ public extension Picture {
         try values.encodeIfPresent(flipHorizontal, forKey: .flipHorizontal)
         try values.encodeIfPresent(flipVertical, forKey: .flipVertical)
         try values.encodeIfPresent(mask, forKey: .mask)
+        try values.encodeIfPresent(scale, forKey: .scale)
     }
 }

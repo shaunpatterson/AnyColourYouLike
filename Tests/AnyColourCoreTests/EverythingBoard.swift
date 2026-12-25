@@ -17,6 +17,7 @@ struct EverythingBoard {
         let table = Item(content: .table(Self.cells))
         var page = Picture(frame: Self.box(4), asset: pdf, crop: Rect(x: 0.125, y: 0, width: 0.8, height: 0.9), page: 1)
         (page.flipHorizontal, page.flipVertical, page.mask) = (true, false, .ellipse)
+        page.scale = PictureScale(width: 1_250.5, height: 900, unit: .miles, bar: .topRight)
         let picture = Item(content: .picture(page), rotation: 0.5)
         var note = Item(content: .sticky(Self.sticky), locked: true, group: group)
         note.meta = ItemMeta(

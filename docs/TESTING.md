@@ -72,6 +72,15 @@ None of this has met a real hand. The numbers that decide are guesses, all in `T
 - Set the units to millimeters at full size, type a radius of 50, draw a circle and print the board: measure it with a real ruler. Do it again at 1:50 with 2.5 m.
 - With a trackpad on iPad, move and turn each tool. Lay one over a checklist and a web page card: neither should answer.
 - VoiceOver: find the bar at the bottom. It should say the tool, its angle or radius. Swipe up and down on it, use its Move actions, type an angle, and draw a circle with Draw Circle.
+
+## Pictures with a scale
+- Add a screenshot of a map that has a scale bar of its own, select it, and choose More → Set Scale of Picture…. Drag the two points to the ends of that bar, with a finger and with the Pencil. Pinch in to put them down exactly: can you see what is under them, and does the board stay where it is while you drag a point?
+- Type the distance with the keyboard on screen: Cancel and Done must stay in sight, also in Split View at a third of the screen. Try `1.5 km`, `800 m` and `2 mi`.
+- Draw a line between two places whose distance you know and turn on Show Length. Then stretch, crop, turn and flip the map: draw the line again each time, and it should say the same.
+- Scale Bar → Bottom Left: it should be as long as the one on the map says. Print the board, and export it as PDF and as a web page: the bar should be there.
+- Do the same with a floor plan from a PDF, in meters and in feet and inches.
+- Send the board to another iPad, and sync it: the scale should come along.
+- VoiceOver: find the bar at the top, move each point with its actions, type a distance, and choose Done.
 - Dark Mode, and a board with a dark color: are the marks easy to read?
 
 ## Knowledge maps

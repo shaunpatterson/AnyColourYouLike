@@ -92,6 +92,7 @@ enum EditingSteps {
                 one(editor, choices).map { editor.crop($0, to: part) }
             }
         ),
+        ("set a picture's scale", { $0.setPictureScale($1.pictureScale(), of: one($0, $1) ?? UUID()) }),
     ]
 
     private static let styling: [Step] = [

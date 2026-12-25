@@ -27,6 +27,8 @@ public final class CanvasController {
         /// Picks words of a PDF page, from this one on. A tap picks one, unless it was to reach further.
         case passage(anchor: Int, canTap: Bool)
         case geometry(GeometryDrag)
+        /// Moves a point that says how large a picture really is.
+        case mark(ScaleDrag)
     }
 
     /// Sizes in view points; divided by zoom to get board units.
@@ -51,7 +53,7 @@ public final class CanvasController {
             }
             if tool != .select { editor.selection = [] }
             (writing, lastTap, passages) = (nil, nil, nil)
-            connectedItemOffer = nil
+            (connectedItemOffer, scaling) = (nil, nil)
         }
     }
     public var viewport = Viewport()
@@ -80,6 +82,8 @@ public final class CanvasController {
     }
     /// The set square, protractor or compass on the canvas. Never part of the board.
     public internal(set) var geometry: GeometryTool?
+    /// The points on a picture whose scale is being set.
+    public internal(set) var scaling: ScaleMarking?
     /// The looks given to newly created items.
     public var styles = InsertStyles()
     /// The loop being drawn with the lasso, in board coordinates.
@@ -184,7 +188,7 @@ public final class CanvasController {
         endsTyping = editingItem != nil
         editingItem = nil
         connectedItemOffer = nil
-        if beginGeometry(at: view, by: presser) { return }
+        if beginMarking(at: view, by: presser) || beginGeometry(at: view, by: presser) { return }
         if beginPassage(at: view, extending: extending) { return }
         switch tool {
         case .hand: drag = .pan(last: view)
@@ -224,7 +228,7 @@ public final class CanvasController {
             editor.select(in: Rect(start, p))
         case .draw(let stroke): extend(stroke, to: view, time: time)
         case .erase(let last): erase(from: last, to: p)
-        case .create, .rotate, .end, .link, .lasso, .laser, .room, .tick, .cover, .passage, .geometry:
+        case .create, .rotate, .end, .link, .lasso, .laser, .room, .tick, .cover, .passage, .geometry, .mark:
             adjust(to: p)
         case .connect(let start, _, let arrow):
             liveStroke = nil
@@ -261,7 +265,7 @@ public final class CanvasController {
             if let dropCell { editor.put(in: dropCell) }
             if view.distance(to: downPoint) <= Self.tapSlop { pickCell(at: p) }
         case .tick, .cover, .pan, .laser, .passage: tap(at: view)
-        case .resize, .marquee, .erase, .rotate, .end, nil: break
+        case .resize, .marquee, .erase, .rotate, .end, .mark, nil: break
         }
     }
 

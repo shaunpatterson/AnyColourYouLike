@@ -104,6 +104,8 @@ Same formula as 06: `score = round((2 x demand + distinctiveness) / (effort + ri
 
 Order follows the score, then lower effort, then higher demand, with one exception **[J]**: C35 is sixth, ahead of C32 and C45. They score 0.07 more, less than the guesses behind the numbers, and heat is what people actually leave over. C27 comes before C28 on a tie because trust comes first.
 
+**C43 without Apple's maps.** Apple's terms do not let an app store Map Data, which includes imagery, other than for a limited time, or copy or publish it, unless Apple expressly permits that ([Developer Program License Agreement](https://developer.apple.com/support/terms/apple-developer-program-license-agreement/), Attachment 6, 2.3 and 2.5, read on 2026-12-25), and its page on [map snapshots](https://developer.apple.com/documentation/mapkit/mkmapsnapshotter) permits nothing more. So instead of a map that is searched for, any picture or PDF page that people add themselves can be given a scale (F340).
+
 ### Evidence and proof
 
 | ID | Evidence, this round and earlier | What proves it done |

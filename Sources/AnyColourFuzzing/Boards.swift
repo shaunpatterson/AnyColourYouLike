@@ -119,6 +119,7 @@ extension Choices {
         picture.page = maybe { 1 + below(3) }
         picture.mask = maybe { pick(Shape.Kind.self) }
         picture.flipHorizontal = maybe { true }
+        picture.scale = maybe(pictureScale).flatMap(\.self)
         return picture
     }
 
@@ -147,6 +148,13 @@ extension Choices {
             content.richText = words
         }
         return content
+    }
+
+    /// Also ones that no picture can have.
+    func pictureScale() -> PictureScale? {
+        PictureScale(
+            width: pick([1e-6, 12, 40_000_000, 1e9, 0, .nan]), height: number(0.001...1e6),
+            unit: pick(BoardScale.Unit.self), bar: maybe { pick(PictureScale.Corner.self) })
     }
 
     func scale() -> BoardScale { BoardScale(unit: pick(BoardScale.Unit.self), ratio: pick([1, 0.001, 50, 1_000_000])) }

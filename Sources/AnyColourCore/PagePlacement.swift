@@ -77,6 +77,9 @@ struct PagePlacement {
     /// Whether the word can be seen, going by its middle.
     func shows(_ box: Rect) -> Bool { frame.contains(upright(box).center) }
 
+    /// The part of the source that is shown.
+    var visibleSource: Rect { crop }
+
     /// How far a step across the page goes compared with one down it.
     var aspect: Double { (frame.width / crop.width) / (frame.height / crop.height) }
 }

@@ -189,6 +189,7 @@ struct BoardView: View {
         .overlay { ConnectedItemPicker(controller: controller) }
         .overlay(alignment: .init(horizontal: .center, vertical: GeometryBar.edge)) {
             GeometryBar(model: model, controller: controller)
+            PictureScaleBar(model: model, controller: controller)
         }
         .overlay(alignment: .top) {
             if panels.finding { FindBar(model: model, editor: editor) { panels.finding = false } }
@@ -209,8 +210,8 @@ struct BoardView: View {
         .modifier(MediaPresentation(model: model, controller: controller))
     }
 
-    /// The room that the bar of a geometry tool takes at the top.
-    private var topBar: Double { controller.geometry == nil ? 0 : GeometryBar.topRoom }
+    /// The room that the bar of a geometry tool, or for setting a scale, takes at the top.
+    private var topBar: Double { controller.geometry == nil && controller.scaling == nil ? 0 : GeometryBar.topRoom }
 
     /// Whether an optional panel is showing; dismissing it clears it.
     private func presence<T>(_ panel: ReferenceWritableKeyPath<BoardPanels, T?>) -> Binding<Bool> {
