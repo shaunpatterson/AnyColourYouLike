@@ -79,7 +79,7 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 <td valign="top">
 
 ### 🤝 Work together
-- Live sharing with nearby iPads and Macs, no server
+- Live sharing with nearby iPads and Macs, no server; where a school or guest network hides them from each other, join by typing an address
 - Sync through a folder you choose, such as iCloud Drive or Dropbox
 - Scenes you can present, with a laser pointer
 - Timer, voting and comments

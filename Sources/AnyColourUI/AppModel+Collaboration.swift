@@ -26,13 +26,18 @@ public extension AppModel {
     /// Shares the open board with nearby devices that type the code.
     func shareLive() async {
         guard let session = await hostSession(), session.passcode == nil else { return }
-        let code = CollaborationNetwork.makeCode()
+        open(session, code: CollaborationNetwork.makeCode(), name: serviceName)
+    }
+
+    /// Lets in whoever knows the code, whether they found the board by its name or were told the address.
+    internal func open(_ session: CollaborationSession, code: String, name: String?) {
         do {
-            let listener = try CollaborationListener(code: code, name: serviceName)
+            let listener = try CollaborationListener(code: code, name: name)
             session.passcode = code
             session.whenEnded { listener.stop() }
             listener.start(
-                onReady: { _ in }, onLink: { [weak session] link in session?.admit(link) },
+                onReady: { [weak session] port in session?.port = port.rawValue },
+                onLink: { [weak session] link in session?.admit(link) },
                 onProblem: { [weak self] problem in self?.error = problem })
         } catch {
             stopCollaboration()
@@ -76,6 +81,14 @@ public extension AppModel {
     func stopCollaboration() {
         collaboration?.stop()
         collaboration = nil
+    }
+
+    /// Joins the board shared at an address somebody typed or pasted, on the same terms as one found nearby.
+    internal func joinLive(at typed: String, code: String) throws(HostAddress.Trouble) {
+        let address = try HostAddress(typed)
+        guard let endpoint = address.endpoint else { throw .notAnAddress }
+        joinAddress = address.description
+        joinLive(endpoint, code: code)
     }
 
     internal func joinLive(_ endpoint: NWEndpoint, code: String) {

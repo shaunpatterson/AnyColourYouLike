@@ -41,6 +41,8 @@ public final class AppModel {
     public internal(set) var timerEnd: Date?
     /// The live session with other devices, if there is one.
     public internal(set) var collaboration: CollaborationSession?
+    /// The address last joined by, for when the connection drops. Forgotten when the app quits.
+    var joinAddress = ""
     /// The microphone. Replaced in tests.
     var recorder: any VoiceRecorder = Microphone()
     /// The voice note being recorded, if one is.

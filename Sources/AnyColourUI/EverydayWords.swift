@@ -193,8 +193,9 @@ enum EverydayWords {
         "Mind Map…": "ai ideas tree generate",
         "Summarise Board": "ai summary summarize short",
         "Make Task Table": "ai todo to-do checklist actions",
-        "Share This Board": "live together collaborate people nearby friend",
-        "Join a Nearby Board…": "live together collaborate code connect",
+        "Share This Board": "live together collaborate people nearby friend ip address port",
+        "Join a Nearby Board…":
+            "live together collaborate code connect enter ip address vpn tailscale school guest wifi",
         "To Do": "tasks reminders overdue due today agenda open checklists",
         "Sync Settings…": "icloud dropbox devices folder mac ipad backup",
     ]

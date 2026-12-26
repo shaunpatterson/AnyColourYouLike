@@ -280,6 +280,17 @@ Only the Mac has been tested, by a program that presses keys. What decides is wh
 - Share Live on one, Join a Nearby Board on the other. Edit the same board from both, then undo on one.
 - Send one app to the background and come back.
 
+### Joining by address
+- On one device Share This Board, then open Cannot See This Board? under the code. Compare the first address with the one in Settings → Wi-Fi → ⓘ. Read it out to somebody who types it on the other device under Join a Nearby Board → Enter an Address, with the code: the board should open, and edits should go both ways. Is it easy to type, with the colon, on the iPad's keyboard?
+- Copy the address and paste it on the other device, with Universal Clipboard or in a message. Do the same with the IPv6 address in square brackets, and with the name of a Mac, such as `my-mac.local:` and the port.
+- On the iPad that joins, take away Local Network under Settings → Privacy & Security, and join: after 20 seconds it should say that the app is not allowed to use the local network.
+- Turn Wi-Fi off and on again on the device that shares, then lock it for a minute and unlock it: the port should be the same as before. Join again from the other device, which should still have the address in the field.
+- Join with a wrong code; after Stop Sharing; with an address of nobody; and with the address of a printer or router and the port 80. Each should say something different, and the last but one within 20 seconds.
+- On a guest or school network where the board does not show up under Nearby boards: does the address work? If not, turn on a private network such as Tailscale on both, or join the personal hotspot of one: its address should be in the list, and should work.
+- Through a private network with one device on cellular data: the address marked Private network (VPN) should work, and the cellular address should not be in the list.
+- With a different version of the app on each device, once there is one that shares differently: it should say so.
+- VoiceOver: an address should be read number by number with its dots and colon, and Copy should say which address. What is wrong with a typed address should be read out.
+
 ## System
 - Lock a board, then reopen it with Face ID, with the device passcode after Face ID fails, and by cancelling. Only cancelling should leave it shut, without asking for the password.
 - Remove the app, install it again and import a copy sent earlier: only the password should open it.

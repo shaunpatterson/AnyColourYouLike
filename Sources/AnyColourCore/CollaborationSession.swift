@@ -8,9 +8,15 @@ public protocol CollaborationLink: AnyObject {
     var messageLimit: Int { get set }
     var onMessage: ((Data) -> Void)? { get set }
     var onClose: (() -> Void)? { get set }
+    /// Once it has closed: what to tell somebody who was still joining, if anything is known.
+    var problem: String? { get }
     func send(_ message: Data)
     /// Delivers what has been sent, then disconnects.
     func close()
+}
+
+public extension CollaborationLink {
+    var problem: String? { nil }
 }
 
 /// Keeps a board the same on several devices. One of them hosts: the others connect to it, and it
@@ -54,6 +60,8 @@ public final class CollaborationSession {
     public internal(set) var participants = 1
     /// What others type to join, for the host to show.
     public var passcode: String?
+    /// The port others reach the board at when they type an address, once it is open.
+    public var port: UInt16?
     /// Why the session ended, when that was not this person's choice.
     public private(set) var endReason: String?
     /// The shared board; `nil` until a guest has received it.

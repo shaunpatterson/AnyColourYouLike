@@ -55,11 +55,16 @@ final class NetworkLink: CollaborationLink {
     var onClose: (() -> Void)?
     var onReady: (() -> Void)?
 
-    private static let patience = Duration.seconds(20)
+    /// How long to wait for an answer.
+    var patience = Duration.seconds(20)
     private static let lingering = Duration.seconds(10)
     private let connection: NWConnection
     private var isReady = false
     private var isClosed = false
+    private var hasHeard = false
+    private var failure: JoinFailure?
+
+    var problem: String? { failure?.words }
 
     init(_ connection: NWConnection) {
         self.connection = connection
@@ -70,8 +75,8 @@ final class NetworkLink: CollaborationLink {
             MainActor.assumeIsolated { self?.changed(to: state) }
         }
         connection.start(queue: .main)
-        Task { [weak self] in
-            try? await Task.sleep(for: Self.patience)
+        Task { [weak self, patience] in
+            try? await Task.sleep(for: patience)
             if self?.isReady == false { self?.fail() }
         }
     }
@@ -84,7 +89,7 @@ final class NetworkLink: CollaborationLink {
             connection.send(
                 content: message,
                 completion: .contentProcessed { [weak self] error in
-                    if error != nil { MainActor.assumeIsolated { self?.fail() } }
+                    if let error { MainActor.assumeIsolated { self?.fail(error) } }
                 })
         }
     }
@@ -110,17 +115,24 @@ final class NetworkLink: CollaborationLink {
             onReady?()
             onReady = nil
             readLength()
-        // A wrong code shows up as a TLS error that the connection would retry for ever.
-        case .failed, .waiting(.tls): fail()
+        case .failed(let error): fail(error)
+        // A wrong code, among others, shows up as an error after which the connection would wait for ever.
+        case .waiting(let error): if !isReady, JoinFailure(error) != nil { fail(error) }
         default: break
         }
     }
 
-    private func fail() {
+    private func fail(_ error: NWError? = nil) {
         guard !isClosed else { return }
         isClosed = true
+        failure = isReady ? hasHeard ? .cutOff : .turnedAway : error.flatMap(JoinFailure.init) ?? silence
         connection.cancel()
         onClose?()
+    }
+
+    /// Why there was no answer. The person, or whoever manages the device, may keep the app off the local network.
+    private var silence: JoinFailure {
+        connection.currentPath?.unsatisfiedReason == .localNetworkDenied ? .notAllowed : .noAnswer
     }
 
     private func readLength() {
@@ -131,6 +143,7 @@ final class NetworkLink: CollaborationLink {
                 return
             }
             link.read(length) { link, message in
+                link.hasHeard = true
                 link.onMessage?(message)
                 link.readLength()
             }
@@ -145,63 +158,6 @@ final class NetworkLink: CollaborationLink {
                 if let data, data.count == count { then(self, data) } else { self.fail() }
             }
         }
-    }
-}
-
-/// Waits for guests, announcing the board by name over Bonjour.
-@MainActor
-final class CollaborationListener {
-    /// Connections still shaking hands.
-    private var pending: [NetworkLink] = []
-    private static let pendingLimit = 8
-    private let listener: NWListener
-
-    /// With no `name` nothing is announced; the port must be passed on some other way.
-    init(code: String, name: String?) throws {
-        listener = try NWListener(using: CollaborationNetwork.parameters(code: code))
-        if let name { listener.service = NWListener.Service(name: name, type: CollaborationNetwork.service) }
-    }
-
-    func start(
-        onReady: @escaping @MainActor (NWEndpoint.Port) -> Void,
-        onLink: @escaping @MainActor (NetworkLink) -> Void, onProblem: @escaping @MainActor (String) -> Void
-    ) {
-        listener.stateUpdateHandler = { [weak self] state in
-            MainActor.assumeIsolated {
-                switch state {
-                case .ready: if let port = self?.listener.port { onReady(port) }
-                case .failed, .waiting:
-                    onProblem("Nearby devices cannot reach this one. Check that local network access is allowed.")
-                default: break
-                }
-            }
-        }
-        listener.newConnectionHandler = { [weak self] connection in
-            MainActor.assumeIsolated { self?.accept(connection, onLink: onLink) }
-        }
-        listener.start(queue: .main)
-    }
-
-    func stop() {
-        listener.cancel()
-        for link in pending { link.close() }
-        pending = []
-    }
-
-    private func accept(_ connection: NWConnection, onLink: @escaping @MainActor (NetworkLink) -> Void) {
-        guard pending.count < Self.pendingLimit else {
-            connection.cancel()
-            return
-        }
-        let link = NetworkLink(connection)
-        pending.append(link)
-        link.onReady = { [weak self, weak link] in
-            guard let link else { return }
-            self?.pending.removeAll { $0 === link }
-            onLink(link)
-        }
-        link.onClose = { [weak self, weak link] in self?.pending.removeAll { $0 === link } }
-        link.start()
     }
 }
 

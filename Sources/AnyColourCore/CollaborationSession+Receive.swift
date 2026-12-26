@@ -103,7 +103,7 @@ extension CollaborationSession {
         drop(
             peer,
             because: phase == .joining
-                ? "Could not join. Check the code, and that both devices are on the same network."
+                ? peer.link.problem ?? "Could not join. Check the code, and that both devices are on the same network."
                 : "The connection to the host was lost.")
     }
 

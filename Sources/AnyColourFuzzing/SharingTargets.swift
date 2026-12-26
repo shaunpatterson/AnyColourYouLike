@@ -1,4 +1,5 @@
 import AnyColourCore
+import AnyColourUI
 import Foundation
 
 /// Boards worked on by several people at once.
@@ -8,6 +9,7 @@ enum SharingTargets {
 
     /// A stranger's message, all the way onto a board and back out again.
     static func wire(_ choices: Choices, _ folder: URL) async throws {
+        try address(choices)
         let host = CollaborationDocument(sharing: choices.board(), peer: choices.uuid())
         var guest = CollaborationDocument(peer: choices.uuid())
         guest.merge(host.state)
@@ -24,6 +26,23 @@ enum SharingTargets {
         choices.note("accepted: \(bytes.dropFirst().text)")
         try joinsInAnyOrder(host.state, changes, received)
         try await takeIn(received, by: host, choices, folder)
+    }
+
+    private static let addresses = [
+        "192.168.1.20:52000", "[fe80::1]:52000", "[fe80::1%en0]:52000", "[fd7a:115c:a1e0::5]:1", "mac.local:52000",
+        "room-4.tail1234.ts.net:65535", "[::ffff:10.0.0.1]:80", "fe80::1:52000", "http://mac.local:52000/",
+    ]
+
+    /// What somebody typed or pasted as the address of a board.
+    private static func address(_ choices: Choices) throws {
+        let plain = Data(choices.pick(addresses).utf8)
+        let typed = (choices.once(in: 6) ? plain : choices.damagedBytes(plain)).text
+        guard let read = try? HostAddress(typed) else { return }
+        choices.note("address: \(typed)")
+        try require(read.port > 0, "a port that does not exist is taken")
+        let again = try? HostAddress(read.description)
+        try require(again == read, "\(typed) is read as \(read), and that as something else")
+        try require(read.endpoint != nil, "\(read) is an address, but nothing can connect to it")
     }
 
     private static func damagedMessage(_ changes: CollaborationState, _ choices: Choices) throws -> Data {
