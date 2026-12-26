@@ -23,6 +23,8 @@ final class CollaborationListener {
     private var listener: NWListener
     private var port: NWEndpoint.Port?
     private var events: Events?
+    /// Whether the port has closed and not been open again since.
+    private var hasFailed = false
     /// Whether the person has been told that something is wrong, which once is enough for.
     private var hasComplained = false
 
@@ -81,7 +83,7 @@ final class CollaborationListener {
         current.start(queue: .main)
     }
 
-    private func changed(to state: NWListener.State) {
+    func changed(to state: NWListener.State) {
         switch state {
         case .ready:
             guard let actual = listener.port else { return }
@@ -89,7 +91,7 @@ final class CollaborationListener {
                 retry()
                 return
             }
-            (port, hasComplained) = (actual, false)
+            (port, hasFailed, hasComplained) = (actual, false, false)
             events?.onReady(actual)
         case .waiting: complain()
         case .failed: retry()
@@ -97,8 +99,10 @@ final class CollaborationListener {
         }
     }
 
+    /// An iPad that wakes up has its port back in a moment. Only when that did not help is there something to say.
     private func retry() {
-        complain()
+        if hasFailed { complain() }
+        hasFailed = true
         Task { [weak self] in
             try? await Task.sleep(for: Self.pause)
             self?.reopen()

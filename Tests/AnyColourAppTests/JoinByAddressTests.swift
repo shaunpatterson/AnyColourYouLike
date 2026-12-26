@@ -93,6 +93,34 @@ struct JoinByAddressTests {
         host.stopCollaboration()
     }
 
+    /// An iPad that wakes up has its port back a moment later, and nobody needs to hear that it was gone.
+    @Test func aPortThatComesBackByItselfRaisesNoAlarm() async throws {
+        let (host, session) = try await hosting("Plans")
+        let listener = try CollaborationListener(code: Self.code, name: nil)
+        session.whenEnded { listener.stop() }
+        var ports: [NWEndpoint.Port] = []
+        listener.start(
+            onReady: { ports.append($0) }, onLink: { session.admit($0) }, onProblem: { host.error = $0 })
+        try await eventually("the port is open") { ports.count == 1 }
+        listener.changed(to: .failed(.posix(.ECONNABORTED)))
+        try await eventually("the port is open again") { ports.count == 2 }
+        #expect(ports[0] == ports[1])
+        #expect(host.error == nil)
+        host.stopCollaboration()
+    }
+
+    @Test func aPortThatStaysClosedIsSaidSo() async throws {
+        let (host, session) = try await hosting("Plans")
+        let listener = try CollaborationListener(code: Self.code, name: nil)
+        session.whenEnded { listener.stop() }
+        listener.start(onReady: { _ in }, onLink: { session.admit($0) }, onProblem: { host.error = $0 })
+        // A second failure, as the first was followed by no recovery.
+        listener.changed(to: .failed(.posix(.ECONNABORTED)))
+        listener.changed(to: .failed(.posix(.ECONNABORTED)))
+        try await eventually("the person is told") { host.error != nil }
+        host.stopCollaboration()
+    }
+
     @Test func aWrongCodeIsRefusedHoweverOftenItIsTried() async throws {
         let (host, session) = try await sharing()
         let port = try #require(session.port)
