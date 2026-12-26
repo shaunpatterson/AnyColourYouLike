@@ -35,6 +35,8 @@ OpenGrep enforces the first, second, atomic writes and the core imports (`.openg
 - `docs/PARITY.md` has its row, and the test count there is right.
 
 What no simulator can show, such as a second screen, has no picture, and its row in `docs/PARITY.md` says so.
+`scripts/readme-images.sh`, part of `make lint`, fails on a picture the README shows that is missing, and on one in
+`docs/images` that the README does not show. That the feature has a line in the README is for the reviewer to see.
 A feature without these is not finished, however well it is tested, and is not merged.
 
 ## Before committing

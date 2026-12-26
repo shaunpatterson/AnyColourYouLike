@@ -18,6 +18,7 @@ lint:
 	scripts/swiftlint.sh lint --strict --quiet
 	scripts/opengrep.sh test
 	scripts/opengrep.sh scan
+	scripts/readme-images.sh
 
 # The Mac build passes over whatever is only for iPadOS. This finds what does not compile there, without a simulator.
 ipad:
