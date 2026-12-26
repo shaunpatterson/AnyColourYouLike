@@ -22,14 +22,15 @@ final class PictureScaleUITests: XCTestCase, BoardDriver {
         }
         tap("emptyNewBoard")
         command("paste", "Paste,")
-        // The system asks before an app may read what another one has copied.
+        // The system asks before an app may read what another one has copied, unless scripts/allow-paste.sh has run.
         let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow Paste"]
-        if ask.waitForExistence(timeout: 10) { ask.tap() }
+        if ask.waitForExistence(timeout: 3) { ask.tap() }
         expectCanvas(NSPredicate(format: "value BEGINSWITH '1 item'"))
     }
 
     func testTwoPointsAndADistanceMakeAMapToMeasureBy() {
         pastePlan()
+        expectScale(false)
         command("calibrate", "Set Scale of Picture…")
         XCTAssertTrue(element("scaleStatus").waitForExistence(timeout: 10))
         keep("scale-points")
@@ -42,12 +43,28 @@ final class PictureScaleUITests: XCTestCase, BoardDriver {
         keep("scale-typing")
         tap("scaleDone")
         XCTAssertFalse(element("scaleStatus").waitForExistence(timeout: 2))
+        expectScale(true)
         command("legend", "Scale Bar: Bottom Left")
         keep("scale-bar")
         // Taking away the scale can be undone like anything else.
         command("remove scale", "Remove Scale")
+        expectScale(false)
         tap("undo")
+        expectScale(true)
         keep("scale-back")
+    }
+
+    /// Whether the picture has a scale, by whether there is one to take away.
+    private func expectScale(_ isThere: Bool) {
+        point(0.5, 0.5).tap()
+        tap("more")
+        tap("findTool")
+        XCTAssertTrue(element("toolField").waitForExistence(timeout: 10))
+        element("toolField").typeText("remove scale")
+        let found = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remove Scale'")).firstMatch
+        XCTAssertTrue(found.waitForExistence(timeout: 10))
+        XCTAssertEqual(found.label.contains("Not available now"), !isThere, found.label)
+        app.buttons["Close"].firstMatch.tap()
     }
 
     func testCancelLeavesThePictureAsItWas() {
