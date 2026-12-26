@@ -27,6 +27,16 @@ OpenGrep enforces the first, second, atomic writes and the core imports (`.openg
 - The 85% line floor covers Core, Canvas, `AppModel`, the Mac canvas view and its painter. SwiftUI views are covered end to end.
 - Pixel comparisons allow 4 levels per channel: PencilKit rounding, not lost data.
 
+## A feature is done when
+
+- It is in the README feature list, in the words of someone who has not seen the code.
+- It has a picture in `docs/images` that shows it working, and the README shows that picture. The picture is one that
+  the feature's iPad UI test keeps with `keep("name")`, put there by `scripts/screenshots.sh`, never a mock-up.
+- `docs/PARITY.md` has its row, and the test count there is right.
+
+What no simulator can show, such as a second screen, has no picture, and its row in `docs/PARITY.md` says so.
+A feature without these is not finished, however well it is tested, and is not merged.
+
 ## Before committing
 
 `make check`. Do not silence a rule without a comment saying why at that spot.

@@ -79,7 +79,8 @@ Freeform is a good canvas that people keep outgrowing: reviews since iPadOS 27 s
 <td valign="top">
 
 ### 🤝 Work together
-- Live sharing with nearby iPads and Macs, no server; where a school or guest network hides them from each other, join by typing an address
+- Live sharing with nearby iPads and Macs, no server, with a code to join
+- Join by address: where a school or guest network hides devices from each other, type the address the host shows, then the same code
 - Sync through a folder you choose, such as iCloud Drive or Dropbox
 - Scenes you can present, with a laser pointer
 - Timer, voting and comments
@@ -142,6 +143,20 @@ There is also an **on-device assistant** (brainstorm, mind map, summarise, task 
 | ![A mind map with three coloured branches](docs/images/mindmap.png) | ![The shape library sheet](docs/images/shapes.png) |
 | **Inks** | **Templates** |
 | ![Six wide strokes in different inks with the PencilKit tool picker](docs/images/ink.png) | ![A retrospective template with three columns of sticky notes](docs/images/retro.png) |
+| **Knowledge maps**: type facts, get a map, in five themes | **Sequence diagrams**: who takes part, then what happens, with Mermaid beside it |
+| ![The Knowledge Map sheet turning typed lines into a map of three linked circles](docs/images/knowledge-map.png) | ![The Sequence Diagram sheet with a live preview and its Mermaid text](docs/images/sequence-diagram.png) |
+| **Graphs of functions** | **Geometry tools**: a compass drawing a circle of 90 points |
+| ![A graph of y = x^2 on a board](docs/images/graph.png) | ![The compass tool on a board, showing its radius](docs/images/compass.png) |
+| **Pictures with a scale**: a scale bar of 0.5 km on a picture | **Make Room**: drag a line, and everything below it moves down |
+| ![A picture on a board with a scale bar reading 0.5 km](docs/images/picture-scale.png) | ![An orange line across a board, with one sticky note held above it and one pushed below](docs/images/make-room.png) |
+| **A list or spreadsheet cells become sticky notes** | **Boards that start from a meeting, a lesson or a trip** |
+| ![Three sticky notes, one for each pasted row](docs/images/rows-to-notes.png) | ![A meeting notes board with Keep and Clear Examples buttons](docs/images/new-board-examples.png) |
+| **Join by address**: the sheet says what is wrong with an address | **Readable copies** of every board, in a folder you choose |
+| ![The Join a Nearby Board sheet with an address that lacks its port, and the message about it](docs/images/join-address.png) | ![Where Your Boards Are, with Backup, Readable Copies and Sync](docs/images/readable-copies.png) |
+| **Storage**: what each board takes, before you make it smaller | **Your own keyboard shortcuts**: search for a command, then give it a key |
+| ![The Storage sheet with the size of the iPad's boards and the one board, split into drawing and text and earlier versions](docs/images/storage.png) | ![The Keyboard Shortcuts sheet searched for undo, showing Undo with Command Z](docs/images/keys.png) |
+| **A board as one web page**: its size is shown before it is saved | |
+| ![The Web Page sheet showing the size of the page, 11 kB, with Save](docs/images/web-page.png) | |
 
 ## Run it on your iPad
 

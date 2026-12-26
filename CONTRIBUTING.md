@@ -18,6 +18,7 @@ make check
 - `make check` passes: formatting, SwiftLint, the OpenGrep rules, habit-hooks, all tests and the 85% coverage floor.
 - `make e2e-ipad` passes if you changed anything under `Sources/AnyColourUI`.
 - New behaviour has a test that would fail without it.
+- A new feature is in the README feature list with a picture from its iPad UI test (`scripts/screenshots.sh`).
 - Boards saved by earlier versions still open: new fields in the model are optional.
 - No third-party dependencies without discussing it first.
 
